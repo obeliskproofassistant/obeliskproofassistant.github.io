@@ -14,134 +14,340 @@ use "space_over.obt";
 use "bounded_form.obt";
 use "../common/ordered_field_estimates.obt";
 
+Section (F : AbelianGroup) ;
+open groups_signs ;
+
 # T (c x) = c (T x), for two groups with multiplications by the same scalars
-abbrevFm KeepsMultiples (F : AbelianGroup) (G : AbelianGroup) (H : AbelianGroup) (sG : (Scaling F G)) (sH : (Scaling F H)) (T : (Map G H)) :=
-  (Forall (c : (el F)) -> (Forall (x : (el G)) -> (Id (el H) (T ((sG c) x)) ((sH c) (T x))))) ;
-abbrevFm LinearInto (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) := (Both (Additive (vectors E) (vectorsOver F) S) (KeepsMultiples (Cx E) (vectors E) (vectorsOver F) (scale_of E) (scaleOver F) S)) ;
-abbrevFm LinearFrom (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (T : (MapFrom E F)) := (Both (Additive (vectorsOver F) (vectors E) T) (KeepsMultiples (Cx E) (vectorsOver F) (vectors E) (scaleOver F) (scale_of E) T)) ;
-# |S y|^2 <= c |y|^2 and |T x|^2 <= c |x|^2
-abbrevFm BoundedInto (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (c : (el (Rx E))) := (Both (le E (gzero (Rx E)) c) (Forall (y : (Vector E)) -> (le E (nsqOver E F (S y)) (rtimes E c (nsq E y))))) ;
-abbrevFm BoundedFrom (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (T : (MapFrom E F)) (c : (el (Rx E))) := (Both (le E (gzero (Rx E)) c) (Forall (x : (VectorOver E F)) -> (le E (nsq E (T x)) (rtimes E c (nsqOver E F x))))) ;
+# F is the group of the scalars, sG and sH are the multiplications in G and in H.
+# Example: T(x1, x2) = x1 from R^2 to R.
+# Counterexample: the conjugation of C with complex scalars.
+abbrevFm KeepsMultiples (G H : AbelianGroup) (sG : Scaling F G) (sH : Scaling F H) (T : Map G H) :=
+  (Forall (c : el F) (x : el G) -> T ((sG c) x) =_H (sH c) (T x)) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# S(x + y) = S x + S y and S(c x) = c S x, for a map S from E to F.
+# Example: S x = (x, 0) from R to R^2.
+# Counterexample: S x = (x, 1).
+abbrevFm LinearInto (F : SpaceOver (field_of E)) (S : MapInto E F) :=
+  (Both
+    (Additive (vectors E) (vectorsOver F) S)
+    (KeepsMultiples C (vectors E) (vectorsOver F) (scale_of E) (scaleOver F) S)) ;
+
+# The same for a map T from F to E.
+# Example: T(x1, x2) = x1 from F = R^2 to E = R.
+# Counterexample: T(x1, x2) = x1 x2.
+abbrevFm LinearFrom (F : SpaceOver (field_of E)) (T : MapFrom E F) :=
+  (Both
+    (Additive (vectorsOver F) (vectors E) T)
+    (KeepsMultiples C (vectorsOver F) (vectors E) (scaleOver F) (scale_of E) T)) ;
+
+# |S y|^2 <= c |y|^2 with c >= 0, for a map S from E to F.
+# Example: S x = (3 x, 4 x) from R to R^2 with c = 25.
+# Counterexample: the same S with c = 5.
+abbrevFm BoundedInto (F : SpaceOver (field_of E)) (S : MapInto E F) (c : Real) :=
+  Both (0_R <=_R c) (Forall (y : Vec) -> nsqOver E F (S y) <=_R c *_R sqnorm y) ;
+
+# |T x|^2 <= c |x|^2 with c >= 0, for a map T from F to E.
+# Example: T(x1, x2) = x1 from R^2 to R with c = 1.
+# Counterexample: the same T with c = 1/2.
+abbrevFm BoundedFrom (F : SpaceOver (field_of E)) (T : MapFrom E F) (c : Real) :=
+  Both (0_R <=_R c) (Forall (x : VectorOver E F) -> sqnorm (T x) <=_R c *_R nsqOver E F x) ;
 
 # ---- the vector S* x ----
 
-abbrevFm AdjointVector (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (x : (VectorOver E F)) (z : (Vector E)) := (Forall (y : (Vector E)) -> (Id (el (Cx E)) (ip E z y) (ipOver E F x (S y)))) ;
-# y -> <x, S y>
-abbrevTerm adjointFunctional (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (x : (VectorOver E F)) : (Map (vectors E) (Cx E)) := (fn (y : (Vector E)) => (ipOver E F x (S y))) ;
+# <z, y> = <x, S y> for all y: z is the value of the adjoint of S at x; x is a vector of F, z one of E.
+# Example: S y = (y, 0) from R to R^2, x = (3, 4), z = 3.
+# Counterexample: the same S and x with z = 4.
+abbrevFm AdjointVector (F : SpaceOver (field_of E)) (S : MapInto E F) (x : VectorOver E F) (z : Vec) :=
+  (Forall (y : Vec) -> inner z y =_C ipOver E F x (S y)) ;
 
-Schema adjoint_functional_linear (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (l : (LinearInto E F S)) (x : (VectorOver E F)) : (IsFunctional E (adjointFunctional E F S x)) :=
-  (pair (a. (Forall (c : (el (Cx E))) -> (Forall (y : (Vector E)) -> (Id (el (Cx E)) (ipOver E F x (S (smul E c y))) (ctimes E c (ipOver E F x (S y)))))))
-    (fn (y : (Vector E)) => (fn (y' : (Vector E)) => (eq_trans (el (Cx E)) (ipOver E F x (S (gadd (vectors E) y y'))) (ipOver E F x (gadd (vectorsOver F) (S y) (S y'))) (gadd (Cx E) (ipOver E F x (S y)) (ipOver E F x (S y')))
-      (eq_map (VectorOver E F) (el (Cx E)) (t. (ipOver E F x t)) (S (gadd (vectors E) y y')) (gadd (vectorsOver F) (S y) (S y')) (((fst l) y) y'))
-      (ip_add_right (asSpace (field_of E) F) x (S y) (S y')))))
-    (fn (c : (el (Cx E))) => (fn (y : (Vector E)) => (eq_trans (el (Cx E)) (ipOver E F x (S (smul E c y))) (ipOver E F x (smulOver E F c (S y))) (ctimes E c (ipOver E F x (S y)))
-      (eq_map (VectorOver E F) (el (Cx E)) (t. (ipOver E F x t)) (S (smul E c y)) (smulOver E F c (S y)) (((snd l) c) y))
-      (ip_scale_right (asSpace (field_of E) F) c x (S y)))))) ;
+# y -> <x, S y>
+# It is linear if S is, and the vector that represents it is S* x.
+# Example: for S y = (y, 0) from R to R^2 and x = (3, 4) it is y -> 3 y.
+abbrevTerm adjointFunctional (F : SpaceOver (field_of E)) (S : MapInto E F) (x : VectorOver E F)
+    : Map (vectors E) C := (fn (y : Vec) => ipOver E F x (S y)) ;
+
+Schema adjoint_functional_linear (F : SpaceOver (field_of E)) (S : MapInto E F) (l : LinearInto E F S)
+    (x : VectorOver E F) : IsFunctional E (adjointFunctional E F S x) :=
+  (pair
+    (a. (Forall (c : Complex) (y : Vec) -> ipOver E F x (S (c y)) =_C c *_C ipOver E F x (S y)))
+    (fn (y y' : Vec) =>
+      (calc ipOver E F x (S (y + y'))
+        =_C ipOver E F x (gadd (vectorsOver F) (S y) (S y'))  by ((fst l) y) y' in VectorOver E F
+        =_C ipOver E F x (S y) +_C ipOver E F x (S y')
+            by ip_add_right (asSpace (field_of E) F) x (S y) (S y')))
+    (fn (c : Complex) (y : Vec) =>
+      (calc ipOver E F x (S (c y))
+        =_C ipOver E F x (smulOver E F c (S y))  by ((snd l) c) y in VectorOver E F
+        =_C c *_C ipOver E F x (S y)             by ip_scale_right (asSpace (field_of E) F) c x (S y)))) ;
 
 # |<x, S y>|^2 <= c |x|^2 |y|^2
-Schema adjoint_functional_bound (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (c : (el (Rx E))) (b : (BoundedInto E F S c)) (x : (VectorOver E F)) : (BoundedBy E (adjointFunctional E F S x) (rtimes E c (nsqOver E F x))) :=
-  (both (le E (gzero (Rx E)) (rtimes E c (nsqOver E F x))) (Forall (y : (Vector E)) -> (le E (csq E (ipOver E F x (S y))) (rtimes E (rtimes E c (nsqOver E F x)) (nsq E y)))) (fmul_nonneg (RealField E) c (nsqOver E F x) (fst b) (square_nonneg (asSpace (field_of E) F) x))
-    (fn (y : (Vector E)) => (fle_trans (RealField E) (csq E (ipOver E F x (S y))) (rtimes E (nsqOver E F x) (nsqOver E F (S y))) (rtimes E (rtimes E c (nsqOver E F x)) (nsq E y)) (cauchy_schwarz (asSpace (field_of E) F) x (S y))
-      (fle_eq (RealField E) (rtimes E (nsqOver E F x) (nsqOver E F (S y))) (rtimes E (nsqOver E F x) (nsqOver E F (S y))) (rtimes E (nsqOver E F x) (rtimes E c (nsq E y))) (rtimes E (rtimes E c (nsqOver E F x)) (nsq E y)) (refl (rtimes E (nsqOver E F x) (nsqOver E F (S y))))
-        (eq_trans (el (Rx E)) (rtimes E (nsqOver E F x) (rtimes E c (nsq E y))) (rtimes E c (rtimes E (nsqOver E F x) (nsq E y))) (rtimes E (rtimes E c (nsqOver E F x)) (nsq E y)) (ring_mul_left_comm (ring (RealField E)) (nsqOver E F x) c (nsq E y)) (eq_sym (el (Rx E)) (rtimes E (rtimes E c (nsqOver E F x)) (nsq E y)) (rtimes E c (rtimes E (nsqOver E F x) (nsq E y))) (rmul_assoc (ring (RealField E)) c (nsqOver E F x) (nsq E y))))
-        (fmul_le (RealField E) (nsqOver E F (S y)) (rtimes E c (nsq E y)) (nsqOver E F x) (square_nonneg (asSpace (field_of E) F) x) ((snd b) y)))))) ;
+Schema adjoint_functional_bound (F : SpaceOver (field_of E)) (S : MapInto E F) (c : Real) (b : BoundedInto E F S c)
+    (x : VectorOver E F) : BoundedBy E (adjointFunctional E F S x) (c *_R nsqOver E F x) :=
+  (both (0_R <=_R c *_R nsqOver E F x)
+    (Forall (y : Vec) -> sqabs (ipOver E F x (S y)) <=_R c *_R nsqOver E F x *_R sqnorm y)
+    (fmul_nonneg Reals c (nsqOver E F x) (fst b) (square_nonneg (asSpace (field_of E) F) x))
+    (fn (y : Vec) =>
+      (fle_trans Reals (sqabs (ipOver E F x (S y))) (nsqOver E F x *_R nsqOver E F (S y))
+        (c *_R nsqOver E F x *_R sqnorm y)
+        (cauchy_schwarz (asSpace (field_of E) F) x (S y))
+        (fle_eq Reals (nsqOver E F x *_R nsqOver E F (S y)) (nsqOver E F x *_R nsqOver E F (S y))
+          (nsqOver E F x *_R (c *_R sqnorm y))
+          (c *_R nsqOver E F x *_R sqnorm y)
+          (refl (nsqOver E F x *_R nsqOver E F (S y)))
+          (calc nsqOver E F x *_R (c *_R sqnorm y)
+            =_R c *_R (nsqOver E F x *_R sqnorm y)  by ring_mul_left_comm (ring Reals) (nsqOver E F x) c (sqnorm y)
+            =_R c *_R nsqOver E F x *_R sqnorm y    by sym rmul_assoc (ring Reals) c (nsqOver E F x) (sqnorm y))
+          (fmul_le Reals (nsqOver E F (S y)) (c *_R sqnorm y) (nsqOver E F x)
+            (square_nonneg (asSpace (field_of E) F) x)
+            ((snd b) y)))))) ;
 
-Schema adjoint_represents (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (x : (VectorOver E F)) (z : (Vector E)) (a : (AdjointVector E F S x z)) : (RepresentedBy E (adjointFunctional E F S x) z) := (fn (y : (Vector E)) => (eq_sym (el (Cx E)) (ip E z y) (ipOver E F x (S y)) (a y))) ;
+Schema adjoint_represents (F : SpaceOver (field_of E)) (S : MapInto E F) (x : VectorOver E F) (z : Vec)
+    (a : AdjointVector E F S x z) : RepresentedBy E (adjointFunctional E F S x) z :=
+  (fn (y : Vec) => eq_sym Complex (inner z y) (ipOver E F x (S y)) (a y)) ;
 
-Schema adjoint_between_unique (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (x : (VectorOver E F)) (z : (Vector E)) (z' : (Vector E)) (a : (AdjointVector E F S x z)) (a' : (AdjointVector E F S x z')) : (Id (Vector E) z z') :=
-  (riesz_unique (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) (adjointFunctional E F S x) z (adjoint_represents E F S x z a) z' (adjoint_represents E F S x z' a')) ;
+Schema adjoint_between_unique (F : SpaceOver (field_of E)) (S : MapInto E F) (x : VectorOver E F) (z z' : Vec)
+    (a : AdjointVector E F S x z) (a' : AdjointVector E F S x z') : z = z' :=
+  (riesz_unique (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E)))
+    (form_of E)
+    (fst (space_laws E))
+    (adjointFunctional E F S x)
+    z
+    (adjoint_represents E F S x z a)
+    z'
+    (adjoint_represents E F S x z' a')) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
 
 # for every x there is exactly one vector S* x
-Schema adjoint_between_vector (em : ExcludedMiddle) (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (h : (HilbertSpace E)) (l : (LinearInto E F S)) (c : (el (Rx E))) (b : (BoundedInto E F S c)) (x : (VectorOver E F)) : (Exists (z : (Vector E)) * (OnlyOne E (y. (AdjointVector E F S x y)) z)) :=
-  (exists_elim (z. o. ((fn (a : (AdjointVector E F S x z)) => (exists_intro (z. (OnlyOne E (y. (AdjointVector E F S x y)) z)) z
-      (both (AdjointVector E F S x z) (Forall (w : (Vector E)) -> (Forall (k : (AdjointVector E F S x w)) -> (Id (Vector E) w z))) a (fn (w : (Vector E)) => (fn (k : (AdjointVector E F S x w)) => (adjoint_between_unique E F S x w z k a))))))
-      (fn (y : (Vector E)) => (eq_sym (el (Cx E)) (ipOver E F x (S y)) (ip E z y) ((fst o) y)))))
-    (riesz_theorem em E h (adjointFunctional E F S x) (adjoint_functional_linear E F S l x) (rtimes E c (nsqOver E F x)) (adjoint_functional_bound E F S c b x))) ;
+Schema adjoint_between_vector (F : SpaceOver (field_of E)) (S : MapInto E F) (h : HilbertSpace E)
+    (l : LinearInto E F S) (c : Real) (b : BoundedInto E F S c) (x : VectorOver E F)
+    : (Exists (z : Vec) * OnlyOne E (y. AdjointVector E F S x y) z) :=
+  (exists_elim
+    (z. o. ((fn (a : AdjointVector E F S x z) => exists_intro (z. OnlyOne E (y. AdjointVector E F S x y) z) z (both (AdjointVector E F S x z) (Forall (w : Vec) (k : AdjointVector E F S x w) -> w = z) a (fn (w : Vec) (k : AdjointVector E F S x w) => adjoint_between_unique E F S x w z k a)))
+        (fn (y : Vec) => eq_sym Complex (ipOver E F x (S y)) (inner z y) ((fst o) y))))
+    (riesz_theorem em E h (adjointFunctional E F S x) (adjoint_functional_linear E F S l x)
+      (c *_R nsqOver E F x)
+      (adjoint_functional_bound E F S c b x))) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
 
 # ---- Definition 7.4.5: the operator S* ----
 
-abbrevFm AdjointMap (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (T : (MapFrom E F)) := (Forall (x : (VectorOver E F)) -> (AdjointVector E F S x (T x))) ;
+# T is the adjoint of S: <T x, y> = <x, S y> for all x of F and y of E.
+# Example: S y = (y, 0) from R to R^2 and T(x1, x2) = x1.
+# Counterexample: the same S with T(x1, x2) = x1 + x2, though T(S y) = y for both.
+abbrevFm AdjointMap (F : SpaceOver (field_of E)) (S : MapInto E F) (T : MapFrom E F) :=
+  (Forall (x : VectorOver E F) -> AdjointVector E F S x (T x)) ;
 
-Schema adjoint_map_additive (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (T : (MapFrom E F)) (t : (AdjointMap E F S T)) : (Additive (vectorsOver F) (vectors E) T) :=
-  (fn (x : (VectorOver E F)) => (fn (x' : (VectorOver E F)) => (adjoint_between_unique E F S (gadd (vectorsOver F) x x') (T (gadd (vectorsOver F) x x')) (gadd (vectors E) (T x) (T x')) (t (gadd (vectorsOver F) x x'))
-    (fn (y : (Vector E)) => (eq_trans (el (Cx E)) (ip E (gadd (vectors E) (T x) (T x')) y) (gadd (Cx E) (ip E (T x) y) (ip E (T x') y)) (ipOver E F (gadd (vectorsOver F) x x') (S y))
-      (ip_add_left E (T x) (T x') y)
-      (eq_trans (el (Cx E)) (gadd (Cx E) (ip E (T x) y) (ip E (T x') y)) (gadd (Cx E) (ipOver E F x (S y)) (ipOver E F x' (S y))) (ipOver E F (gadd (vectorsOver F) x x') (S y))
-      (eq_map2 (el (Cx E)) (el (Cx E)) (el (Cx E)) (r. s. (gadd (Cx E) r s)) (ip E (T x) y) (ipOver E F x (S y)) (ip E (T x') y) (ipOver E F x' (S y)) ((t x) y) ((t x') y))
-      (eq_sym (el (Cx E)) (ipOver E F (gadd (vectorsOver F) x x') (S y)) (gadd (Cx E) (ipOver E F x (S y)) (ipOver E F x' (S y))) (ip_add_left (asSpace (field_of E) F) x x' (S y))))))))) ;
-Schema adjoint_map_multiples (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (T : (MapFrom E F)) (t : (AdjointMap E F S T)) : (KeepsMultiples (Cx E) (vectorsOver F) (vectors E) (scaleOver F) (scale_of E) T) :=
-  (fn (c : (el (Cx E))) => (fn (x : (VectorOver E F)) => (adjoint_between_unique E F S (smulOver E F c x) (T (smulOver E F c x)) (smul E c (T x)) (t (smulOver E F c x))
-    (fn (y : (Vector E)) => (eq_trans (el (Cx E)) (ip E (smul E c (T x)) y) (ctimes E (cbar E c) (ip E (T x) y)) (ipOver E F (smulOver E F c x) (S y))
-      (ip_scale_left E c (T x) y)
-      (eq_trans (el (Cx E)) (ctimes E (cbar E c) (ip E (T x) y)) (ctimes E (cbar E c) (ipOver E F x (S y))) (ipOver E F (smulOver E F c x) (S y))
-      (eq_map (el (Cx E)) (el (Cx E)) (t. (ctimes E (cbar E c) t)) (ip E (T x) y) (ipOver E F x (S y)) ((t x) y))
-      (eq_sym (el (Cx E)) (ipOver E F (smulOver E F c x) (S y)) (ctimes E (cbar E c) (ipOver E F x (S y))) (ip_scale_left (asSpace (field_of E) F) c x (S y))))))))) ;
+Schema adjoint_map_additive (F : SpaceOver (field_of E)) (S : MapInto E F) (T : MapFrom E F)
+    (t : AdjointMap E F S T) : Additive (vectorsOver F) (vectors E) T :=
+  (fn (x x' : VectorOver E F) =>
+    (adjoint_between_unique E F S (gadd (vectorsOver F) x x') (T (gadd (vectorsOver F) x x')) (T x + T x')
+      (t (gadd (vectorsOver F) x x'))
+      (fn (y : Vec) =>
+        (calc inner (T x + T x') y
+          =_C inner (T x) y +_C inner (T x') y              by ip_add_left E (T x) (T x') y
+          =_C ipOver E F x (S y) +_C ipOver E F x' (S y)
+              by (eq_map2 Complex Complex Complex (r. s. r +_C s) (inner (T x) y) (ipOver E F x (S y))
+                (inner (T x') y)
+                (ipOver E F x' (S y))
+                ((t x) y)
+                ((t x') y))
+          =_C ipOver E F (gadd (vectorsOver F) x x') (S y)  by sym ip_add_left (asSpace (field_of E) F) x x' (S y))))) ;
+Schema adjoint_map_multiples (F : SpaceOver (field_of E)) (S : MapInto E F) (T : MapFrom E F)
+    (t : AdjointMap E F S T) : KeepsMultiples C (vectorsOver F) (vectors E) (scaleOver F) (scale_of E) T :=
+  (fn (c : Complex) (x : VectorOver E F) =>
+    (adjoint_between_unique E F S (smulOver E F c x) (T (smulOver E F c x)) (c \Scaling T x) (t (smulOver E F c x))
+      (fn (y : Vec) =>
+        (calc inner (c \Scaling T x) y
+          =_C conj c *_C inner (T x) y             by ip_scale_left E c (T x) y
+          =_C conj c *_C ipOver E F x (S y)        by (t x) y
+          =_C ipOver E F (smulOver E F c x) (S y)  by sym ip_scale_left (asSpace (field_of E) F) c x (S y))))) ;
 
 # (g), one half: every bound of S is one of S*
-Schema adjoint_map_bound (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (T : (MapFrom E F)) (t : (AdjointMap E F S T)) (c : (el (Rx E))) (b : (BoundedInto E F S c)) : (BoundedFrom E F T c) :=
-  (both (le E (gzero (Rx E)) c) (Forall (x : (VectorOver E F)) -> (le E (nsq E (T x)) (rtimes E c (nsqOver E F x)))) (fst b)
-    (fn (x : (VectorOver E F)) => (represented_norm E (adjointFunctional E F S x) (T x) (adjoint_represents E F S x (T x) (t x)) (rtimes E c (nsqOver E F x)) (adjoint_functional_bound E F S c b x)))) ;
+Schema adjoint_map_bound (F : SpaceOver (field_of E)) (S : MapInto E F) (T : MapFrom E F) (t : AdjointMap E F S T)
+    (c : Real) (b : BoundedInto E F S c) : BoundedFrom E F T c :=
+  (both (0_R <=_R c)
+    (Forall (x : VectorOver E F) -> sqnorm (T x) <=_R c *_R nsqOver E F x)
+    (fst b)
+    (fn (x : VectorOver E F) =>
+      (represented_norm E (adjointFunctional E F S x) (T x)
+        (adjoint_represents E F S x (T x) (t x))
+        (c *_R nsqOver E F x)
+        (adjoint_functional_bound E F S c b x)))) ;
 
 # S is linear and bounded by c
-abbrevFm BoundedLinearInto (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (c : (el (Rx E))) := (Both (LinearInto E F S) (BoundedInto E F S c)) ;
+# c is the square of a bound in the usual sense.
+# Example: S x = (3 x, 4 x) from R to R^2 with c = 25.
+# Counterexample: S x = (x, 1), which is not linear.
+abbrevFm BoundedLinearInto (F : SpaceOver (field_of E)) (S : MapInto E F) (c : Real) :=
+  Both (LinearInto E F S) (BoundedInto E F S c) ;
+
 # T is the adjoint of S, linear and bounded by c
-abbrevFm IsAdjointOperator (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (c : (el (Rx E))) (T : (MapFrom E F)) := (Both (AdjointMap E F S T) (Both (LinearFrom E F T) (BoundedFrom E F T c))) ;
-Schema adjoint_between_exists (em : ExcludedMiddle) (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (uc : (UniqueChoice (VectorOver E F) (Vector E))) (h : (HilbertSpace E)) (c : (el (Rx E))) (b : (BoundedLinearInto E F S c)) : (Exists (T : (MapFrom E F)) * (IsAdjointOperator E F S c T)) :=
-  (exists_elim (T. t. (exists_intro (T. (IsAdjointOperator E F S c T)) T
-      (both (AdjointMap E F S T) (Both (LinearFrom E F T) (BoundedFrom E F T c)) t (both (LinearFrom E F T) (BoundedFrom E F T c)
-        (both (Additive (vectorsOver F) (vectors E) T) (KeepsMultiples (Cx E) (vectorsOver F) (vectors E) (scaleOver F) (scale_of E) T) (adjoint_map_additive E F S T t) (adjoint_map_multiples E F S T t)) (adjoint_map_bound E F S T t c (snd b))))))
-    ((uc (fn (x : (VectorOver E F)) => (fn (z : (Vector E)) => (AdjointVector E F S x z)))) (fn (x : (VectorOver E F)) => (adjoint_between_vector em E F S h (fst b) c (snd b) x)))) ;
+# S maps E to F, and T maps F to E.
+# Example: S y = (y, 0) from R to R^2, T(x1, x2) = x1, c = 1.
+# Counterexample: the same with c = 1/2.
+abbrevFm IsAdjointOperator (F : SpaceOver (field_of E)) (S : MapInto E F) (c : Real) (T : MapFrom E F) :=
+  Both (AdjointMap E F S T) (Both (LinearFrom E F T) (BoundedFrom E F T c)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+
+Schema adjoint_between_exists (F : SpaceOver (field_of E)) (S : MapInto E F)
+    (uc : UniqueChoice (VectorOver E F) Vec) (h : HilbertSpace E) (c : Real) (b : BoundedLinearInto E F S c)
+    : (Exists (T : MapFrom E F) * IsAdjointOperator E F S c T) :=
+  (exists_elim
+    (T. t. (exists_intro (T. IsAdjointOperator E F S c T) T
+        (both (AdjointMap E F S T)
+          (Both (LinearFrom E F T) (BoundedFrom E F T c))
+          t
+          (both (LinearFrom E F T) (BoundedFrom E F T c)
+            (both
+              (Additive (vectorsOver F) (vectors E) T)
+              (KeepsMultiples C (vectorsOver F) (vectors E) (scaleOver F) (scale_of E) T)
+              (adjoint_map_additive E F S T t)
+              (adjoint_map_multiples E F S T t))
+            (adjoint_map_bound E F S T t c (snd b))))))
+    ((uc (fn (x : VectorOver E F) (z : Vec) => AdjointVector E F S x z))
+      (fn (x : VectorOver E F) => adjoint_between_vector em E F S h (fst b) c (snd b) x))) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
 # there is only one
-Schema adjoint_map_unique (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (T : (MapFrom E F)) (T' : (MapFrom E F)) (t : (AdjointMap E F S T)) (t' : (AdjointMap E F S T')) (x : (VectorOver E F)) : (Id (Vector E) (T x) (T' x)) := (adjoint_between_unique E F S x (T x) (T' x) (t x) (t' x)) ;
+Schema adjoint_map_unique (F : SpaceOver (field_of E)) (S : MapInto E F) (T T' : MapFrom E F)
+    (t : AdjointMap E F S T) (t' : AdjointMap E F S T') (x : VectorOver E F) : T x = T' x :=
+  adjoint_between_unique E F S x (T x) (T' x) (t x) (t' x) ;
 
 # ---- (d), (g), (h) ----
 
 # (d): S is the adjoint of S*, <S y, x> = <y, S* x>
-Schema adjoint_map_back (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (T : (MapFrom E F)) (t : (AdjointMap E F S T)) (x : (VectorOver E F)) (y : (Vector E)) : (Id (el (Cx E)) (ipOver E F (S y) x) (ip E y (T x))) :=
-  (eq_trans (el (Cx E)) (ipOver E F (S y) x) (cbar E (ipOver E F x (S y))) (ip E y (T x))
-      (ip_hermitian (asSpace (field_of E) F) (S y) x)
-      (eq_trans (el (Cx E)) (cbar E (ipOver E F x (S y))) (cbar E (ip E (T x) y)) (ip E y (T x))
-      (eq_map (el (Cx E)) (el (Cx E)) (t. (cbar E t)) (ipOver E F x (S y)) (ip E (T x) y) (eq_sym (el (Cx E)) (ip E (T x) y) (ipOver E F x (S y)) ((t x) y)))
-      (eq_sym (el (Cx E)) (ip E y (T x)) (cbar E (ip E (T x) y)) (ip_hermitian E y (T x))))) ;
+Schema adjoint_map_back (F : SpaceOver (field_of E)) (S : MapInto E F) (T : MapFrom E F) (t : AdjointMap E F S T)
+    (x : VectorOver E F) (y : Vec) : ipOver E F (S y) x =_C inner y (T x) :=
+  calc ipOver E F (S y) x
+    =_C conj (ipOver E F x (S y))  by ip_hermitian (asSpace (field_of E) F) (S y) x
+    =_C conj (inner (T x) y)       by sym (t x) y
+    =_C inner y (T x)              by sym ip_hermitian E y (T x) ;
 
 # |S y|^4 = |<S* S y, y>|^2 <= |S* S y|^2 |y|^2
-Schema image_square (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (T : (MapFrom E F)) (t : (AdjointMap E F S T)) (y : (Vector E)) : (le E (rtimes E (nsqOver E F (S y)) (nsqOver E F (S y))) (rtimes E (nsq E (T (S y))) (nsq E y))) :=
-  (fle_eq (RealField E) (csq E (ip E (T (S y)) y)) (rtimes E (nsqOver E F (S y)) (nsqOver E F (S y))) (rtimes E (nsq E (T (S y))) (nsq E y)) (rtimes E (nsq E (T (S y))) (nsq E y))
-    (eq_trans (el (Rx E)) (csq E (ip E (T (S y)) y)) (csq E (creal E (nsqOver E F (S y)))) (rtimes E (nsqOver E F (S y)) (nsqOver E F (S y)))
-      (eq_map (el (Cx E)) (el (Rx E)) (t. (csq E t)) (ip E (T (S y)) y) (creal E (nsqOver E F (S y))) (eq_trans (el (Cx E)) (ip E (T (S y)) y) (ipOver E F (S y) (S y)) (creal E (nsqOver E F (S y)))
-      ((t (S y)) y)
-      (eq_sym (el (Cx E)) (creal E (nsqOver E F (S y))) (ipOver E F (S y) (S y)) (square_real (asSpace (field_of E) F) (S y)))))
-      (modulus_of_real E (nsqOver E F (S y))))
-    (refl (rtimes E (nsq E (T (S y))) (nsq E y))) (cauchy_schwarz E (T (S y)) y)) ;
+Schema image_square (F : SpaceOver (field_of E)) (S : MapInto E F) (T : MapFrom E F) (t : AdjointMap E F S T)
+    (y : Vec) : nsqOver E F (S y) *_R nsqOver E F (S y) <=_R sqnorm (T (S y)) *_R sqnorm y :=
+  (fle_eq Reals (sqabs (inner (T (S y)) y))
+    (nsqOver E F (S y) *_R nsqOver E F (S y))
+    (sqnorm (T (S y)) *_R sqnorm y)
+    (sqnorm (T (S y)) *_R sqnorm y)
+    (calc sqabs (inner (T (S y)) y)
+      =_R sqabs (complex (nsqOver E F (S y)))
+          by (calc inner (T (S y)) y
+            =_C ipOver E F (S y) (S y)       by (t (S y)) y
+            =_C complex (nsqOver E F (S y))  by sym square_real (asSpace (field_of E) F) (S y)) in Complex
+      =_R nsqOver E F (S y) *_R nsqOver E F (S y)  by modulus_of_real E (nsqOver E F (S y)))
+    (refl (sqnorm (T (S y)) *_R sqnorm y))
+    (cauchy_schwarz E (T (S y)) y)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
 
 # a a <= (c a) d gives a <= c d, for a >= 0 and c d >= 0
-Schema cancel_square (K : OrderedField) (a : (rel (ring K))) (c : (rel (ring K))) (d : (rel (ring K))) (p : (fle K (rzero (ring K)) (rmul (ring K) c d))) (h : (fle K (rmul (ring K) a a) (rmul (ring K) (rmul (ring K) c a) d)))
-    : (fle K a (rmul (ring K) c d)) :=
-  (or_elim (fle K a (rmul (ring K) c d)) (flt K (rmul (ring K) c d) a) (fle K a (rmul (ring K) c d)) (k. k)
-    (k. (false_elim (fle K a (rmul (ring K) c d)) (flt_not_le K (rmul (ring K) a (rmul (ring K) c d)) (rmul (ring K) a a) (fmul_lt_left K (rmul (ring K) c d) a a (fle_lt_trans K (rzero (ring K)) (rmul (ring K) c d) a p k) k)
-      (fle_eq K (rmul (ring K) a a) (rmul (ring K) a a) (rmul (ring K) (rmul (ring K) c a) d) (rmul (ring K) a (rmul (ring K) c d)) (refl (rmul (ring K) a a))
-        (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) c a) d) (rmul (ring K) c (rmul (ring K) a d)) (rmul (ring K) a (rmul (ring K) c d)) (rmul_assoc (ring K) c a d) (ring_mul_left_comm (ring K) c a d)) h))))
-    (fle_or_lt K a (rmul (ring K) c d))) ;
+Schema cancel_square (a c d : Scalar) (p : 0 <= c * d) (h : a * a <= c * a * d) : a <= c * d :=
+  (or_elim (a <= c * d) (c * d < a) (a <= c * d) (k. k)
+    (k. (false_elim (a <= c * d)
+        (flt_not_le K (a * (c * d)) (a * a)
+          (fmul_lt_left K (c * d) a a (fle_lt_trans K 0 (c * d) a p k) k)
+          (fle_eq K (a * a) (a * a) (c * a * d) (a * (c * d)) (refl (a * a))
+            (calc c * a * d
+              = c * (a * d)  by rmul_assoc Ring c a d
+              = a * (c * d)  by ring_mul_left_comm Ring c a d)
+            h))))
+    (fle_or_lt K a (c * d))) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
 
 # (g), the other half: every bound of S* is one of S
-Schema adjoint_map_bound_back (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (T : (MapFrom E F)) (t : (AdjointMap E F S T)) (c : (el (Rx E))) (b : (BoundedFrom E F T c)) : (BoundedInto E F S c) :=
-  (both (le E (gzero (Rx E)) c) (Forall (y : (Vector E)) -> (le E (nsqOver E F (S y)) (rtimes E c (nsq E y)))) (fst b)
-    (fn (y : (Vector E)) => (cancel_square (RealField E) (nsqOver E F (S y)) c (nsq E y) (fmul_nonneg (RealField E) c (nsq E y) (fst b) (square_nonneg E y))
-      (fle_trans (RealField E) (rtimes E (nsqOver E F (S y)) (nsqOver E F (S y))) (rtimes E (nsq E (T (S y))) (nsq E y)) (rtimes E (rtimes E c (nsqOver E F (S y))) (nsq E y)) (image_square E F S T t y)
-        (fmul_le_both (RealField E) (nsq E (T (S y))) (rtimes E c (nsqOver E F (S y))) (nsq E y) (nsq E y) (square_nonneg E (T (S y))) ((snd b) (S y)) (square_nonneg E y) (fle_refl (RealField E) (nsq E y))))))) ;
+Schema adjoint_map_bound_back (F : SpaceOver (field_of E)) (S : MapInto E F) (T : MapFrom E F)
+    (t : AdjointMap E F S T) (c : Real) (b : BoundedFrom E F T c) : BoundedInto E F S c :=
+  (both (0_R <=_R c)
+    (Forall (y : Vec) -> nsqOver E F (S y) <=_R c *_R sqnorm y)
+    (fst b)
+    (fn (y : Vec) =>
+      (cancel_square Reals (nsqOver E F (S y)) c (sqnorm y)
+        (fmul_nonneg Reals c (sqnorm y) (fst b) (square_nonneg E y))
+        (fle_trans Reals
+          (nsqOver E F (S y) *_R nsqOver E F (S y))
+          (sqnorm (T (S y)) *_R sqnorm y)
+          (c *_R nsqOver E F (S y) *_R sqnorm y)
+          (image_square E F S T t y)
+          (fmul_le_both Reals (sqnorm (T (S y))) (c *_R nsqOver E F (S y)) (sqnorm y) (sqnorm y)
+            (square_nonneg E (T (S y)))
+            ((snd b) (S y))
+            (square_nonneg E y)
+            (fle_refl Reals (sqnorm y))))))) ;
 
-# (h): k is a bound of S if and only if k^2 is one of S* S
-abbrevTerm starProduct (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (T : (MapFrom E F)) : (Operator E) := (fn (y : (Vector E)) => (T (S y))) ;
-Schema star_bound (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (T : (MapFrom E F)) (t : (AdjointMap E F S T)) (k : (el (Rx E))) (b : (BoundedInto E F S k)) : (OperatorBoundedBy E (starProduct E F S T) (rtimes E k k)) :=
-  (both (le E (gzero (Rx E)) (rtimes E k k)) (Forall (y : (Vector E)) -> (le E (nsq E (T (S y))) (rtimes E (rtimes E k k) (nsq E y)))) (fmul_nonneg (RealField E) k k (fst b) (fst b))
-    (fn (y : (Vector E)) => (fle_trans (RealField E) (nsq E (T (S y))) (rtimes E k (nsqOver E F (S y))) (rtimes E (rtimes E k k) (nsq E y)) ((snd (adjoint_map_bound E F S T t k b)) (S y))
-      (fle_eq (RealField E) (rtimes E k (nsqOver E F (S y))) (rtimes E k (nsqOver E F (S y))) (rtimes E k (rtimes E k (nsq E y))) (rtimes E (rtimes E k k) (nsq E y)) (refl (rtimes E k (nsqOver E F (S y))))
-        (eq_sym (el (Rx E)) (rtimes E (rtimes E k k) (nsq E y)) (rtimes E k (rtimes E k (nsq E y))) (rmul_assoc (ring (RealField E)) k k (nsq E y))) (fmul_le (RealField E) (nsqOver E F (S y)) (rtimes E k (nsq E y)) k (fst b) ((snd b) y)))))) ;
+# (h): S* S, the map y -> T(S y) of E into itself, where T is the adjoint of S. k is a bound of S if and only if k^2 is one of S* S.
+# Example: for S x = (3 x, 4 x) from R to R^2 and T(x1, x2) = 3 x1 + 4 x2 it is x -> 25 x.
+abbrevTerm starProduct (F : SpaceOver (field_of E)) (S : MapInto E F) (T : MapFrom E F) : Operator E :=
+  (fn (y : Vec) => T (S y)) ;
+Schema star_bound (F : SpaceOver (field_of E)) (S : MapInto E F) (T : MapFrom E F) (t : AdjointMap E F S T)
+    (k : Real) (b : BoundedInto E F S k) : OperatorBoundedBy E (starProduct E F S T) (k *_R k) :=
+  (both (0_R <=_R k *_R k)
+    (Forall (y : Vec) -> sqnorm (T (S y)) <=_R k *_R k *_R sqnorm y)
+    (fmul_nonneg Reals k k (fst b) (fst b))
+    (fn (y : Vec) =>
+      (fle_trans Reals (sqnorm (T (S y))) (k *_R nsqOver E F (S y)) (k *_R k *_R sqnorm y)
+        ((snd (adjoint_map_bound E F S T t k b)) (S y))
+        (fle_eq Reals (k *_R nsqOver E F (S y)) (k *_R nsqOver E F (S y)) (k *_R (k *_R sqnorm y))
+          (k *_R k *_R sqnorm y)
+          (refl (k *_R nsqOver E F (S y)))
+          (eq_sym Real (k *_R k *_R sqnorm y) (k *_R (k *_R sqnorm y))
+            (rmul_assoc (ring Reals) k k (sqnorm y)))
+          (fmul_le Reals (nsqOver E F (S y)) (k *_R sqnorm y) k (fst b) ((snd b) y)))))) ;
 
-Schema star_bound_back (E : InnerProductSpace) (F : (SpaceOver (field_of E))) (S : (MapInto E F)) (T : (MapFrom E F)) (t : (AdjointMap E F S T)) (k : (el (Rx E))) (p : (le E (gzero (Rx E)) k)) (b : (OperatorBoundedBy E (starProduct E F S T) (rtimes E k k))) : (BoundedInto E F S k) :=
-  (both (le E (gzero (Rx E)) k) (Forall (y : (Vector E)) -> (le E (nsqOver E F (S y)) (rtimes E k (nsq E y)))) p
-    (fn (y : (Vector E)) => (fle_of_square_le (RealField E) (nsqOver E F (S y)) (rtimes E k (nsq E y)) (fmul_nonneg (RealField E) k (nsq E y) p (square_nonneg E y))
-      (fle_eq (RealField E) (rtimes E (nsqOver E F (S y)) (nsqOver E F (S y))) (rtimes E (nsqOver E F (S y)) (nsqOver E F (S y))) (rtimes E (rtimes E (rtimes E k k) (nsq E y)) (nsq E y)) (rtimes E (rtimes E k (nsq E y)) (rtimes E k (nsq E y))) (refl (rtimes E (nsqOver E F (S y)) (nsqOver E F (S y))))
-        (eq_trans (el (Rx E)) (rtimes E (rtimes E (rtimes E k k) (nsq E y)) (nsq E y)) (rtimes E (rtimes E k k) (rtimes E (nsq E y) (nsq E y))) (rtimes E (rtimes E k (nsq E y)) (rtimes E k (nsq E y))) (rmul_assoc (ring (RealField E)) (rtimes E k k) (nsq E y) (nsq E y)) (ring_mul_medial (ring (RealField E)) k k (nsq E y) (nsq E y)))
-        (fle_trans (RealField E) (rtimes E (nsqOver E F (S y)) (nsqOver E F (S y))) (rtimes E (nsq E (T (S y))) (nsq E y)) (rtimes E (rtimes E (rtimes E k k) (nsq E y)) (nsq E y)) (image_square E F S T t y)
-          (fmul_le_both (RealField E) (nsq E (T (S y))) (rtimes E (rtimes E k k) (nsq E y)) (nsq E y) (nsq E y) (square_nonneg E (T (S y))) ((snd b) y) (square_nonneg E y) (fle_refl (RealField E) (nsq E y)))))))) ;
+Schema star_bound_back (F : SpaceOver (field_of E)) (S : MapInto E F) (T : MapFrom E F) (t : AdjointMap E F S T)
+    (k : Real) (p : 0_R <=_R k) (b : OperatorBoundedBy E (starProduct E F S T) (k *_R k)) : BoundedInto E F S k :=
+  (both (0_R <=_R k)
+    (Forall (y : Vec) -> nsqOver E F (S y) <=_R k *_R sqnorm y)
+    p
+    (fn (y : Vec) =>
+      (fle_of_square_le Reals (nsqOver E F (S y)) (k *_R sqnorm y)
+        (fmul_nonneg Reals k (sqnorm y) p (square_nonneg E y))
+        (fle_eq Reals
+          (nsqOver E F (S y) *_R nsqOver E F (S y))
+          (nsqOver E F (S y) *_R nsqOver E F (S y))
+          (k *_R k *_R sqnorm y *_R sqnorm y)
+          (k *_R sqnorm y *_R (k *_R sqnorm y))
+          (refl (nsqOver E F (S y) *_R nsqOver E F (S y)))
+          (calc k *_R k *_R sqnorm y *_R sqnorm y
+            =_R k *_R k *_R (sqnorm y *_R sqnorm y)  by rmul_assoc (ring Reals) (k *_R k) (sqnorm y) (sqnorm y)
+            =_R k *_R sqnorm y *_R (k *_R sqnorm y)  by ring_mul_medial (ring Reals) k k (sqnorm y) (sqnorm y))
+          (fle_trans Reals
+            (nsqOver E F (S y) *_R nsqOver E F (S y))
+            (sqnorm (T (S y)) *_R sqnorm y)
+            (k *_R k *_R sqnorm y *_R sqnorm y)
+            (image_square E F S T t y)
+            (fmul_le_both Reals (sqnorm (T (S y))) (k *_R k *_R sqnorm y) (sqnorm y) (sqnorm y)
+              (square_nonneg E (T (S y)))
+              ((snd b) y)
+              (square_nonneg E y)
+              (fle_refl Reals (sqnorm y)))))))) ;
+
+End ;

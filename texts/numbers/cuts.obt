@@ -12,16 +12,39 @@ use "predicates.obt";
 
 # ---- the laws of a cut ----
 
+# Each element q of the set S has 0 <= q. S is a predicate on the elements of the ordered field K.
+# Example: S(q) for 0 <= q < 2.
+# Counterexample: S(q) for q < 2, as -1 is in it.
 abbrevFm CutNonneg (K : OrderedField) (S : (Predicate (rel (ring K)))) :=
   (Forall (q : (rel (ring K))) -> (Forall (s : (S q)) -> (fle K (rzero (ring K)) q))) ;
+
+# If q is in the set S and 0 <= p <= q, then p is in S, for elements of the ordered field K.
+# Example: S(q) for 0 <= q < 2.
+# Counterexample: S(q) for 1 <= q < 2, as 0 is not in it.
 abbrevFm CutDown (K : OrderedField) (S : (Predicate (rel (ring K)))) :=
   (Forall (q : (rel (ring K))) -> (Forall (p : (rel (ring K))) -> (Forall (s : (S q)) ->
     (Forall (h : (fle K (rzero (ring K)) p)) -> (Forall (k : (fle K p q)) -> (S p)))))) ;
-# S has an element above q
+
+# The set S has an element r above q: q < r, in the ordered field K.
+# Example: S(q) for 0 <= q < 2 and q = 1.9, with r = 1.95.
+# Counterexample: S(q) for 0 <= q <= 2 and q = 2.
 abbrevFm Above (K : OrderedField) (S : (Predicate (rel (ring K)))) (q : (rel (ring K))) := (Exists (r : (rel (ring K))) * (Both (S r) (flt K q r))) ;
+
+# Each positive element q of the set S has a larger one in S, so S has no largest element, unless it is 0.
+# Example: S(q) for 0 <= q < 2, and the set {0}.
+# Counterexample: S(q) for 0 <= q <= 2, as 2 is its largest element.
 abbrevFm CutOpen (K : OrderedField) (S : (Predicate (rel (ring K)))) :=
   (Forall (q : (rel (ring K))) -> (Forall (s : (S q)) -> (Forall (h : (flt K (rzero (ring K)) q)) -> (Above K S q)))) ;
+
+# The set S of elements of the ordered field K has an upper bound.
+# Example: S(q) for 0 <= q < 2.
+# Counterexample: S(q) for 0 <= q.
 abbrevFm CutBounded (K : OrderedField) (S : (Predicate (rel (ring K)))) := (BoundedAbove K (q. (S q))) ;
+
+# The set S of elements of the ordered field K is a cut: no element is negative, 0 is in S, with q also each p with 0 <= p <= q is, a positive element
+# has a larger one in S, and S has an upper bound.
+# Example: S(q) for 0 <= q < 2, which stands for the number 2; also the q >= 0 with q^2 < 2 among the rational numbers.
+# Counterexample: S(q) for 0 <= q <= 2, as 2 has no larger element there.
 abbrevFm CutLaws (K : OrderedField) (S : (Predicate (rel (ring K)))) :=
   (Both (Both (CutNonneg K S) (S (rzero (ring K)))) (Both (CutDown K S) (Both (CutOpen K S) (CutBounded K S)))) ;
 
@@ -49,11 +72,26 @@ Schema padded_cut (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : 
 
 # ---- the type of the cuts ----
 
+# S is a cut, written as a padded predicate: S(q) is the same as "T and S(q)" for the true proposition T. Then cuts with the same elements are equal.
+# Example: "T and 0 <= q < 2".
 abbrevFm IsCut (K : OrderedField) (T : prop) (S : (Predicate (rel (ring K)))) := (Both (IsPadded T (rel (ring K)) S) (CutLaws K S)) ;
+
+# The proposition that S is a cut, as a type of the first level. It is a step to LargeIsCut and says nothing new.
+# Example: for "T and 0 <= q < 2" it is the type of the proofs that this is a cut.
 abbrevTerm SmallIsCut (K : OrderedField) (T : prop) (S : (Predicate (rel (ring K)))) : (SmallType 0) := (IsCut K T S) ;
+
+# The proposition that S is a cut, as a type of the level of the elements of K, so that the type Cut is of this level too.
+# Example: for "T and 0 <= q < 2" it is the type of the proofs that this is a cut.
 abbrevTerm LargeIsCut (K : OrderedField) (T : prop) (S : (Predicate (rel (ring K)))) : (LargeType 0) := (SmallIsCut K T S) ;
+
+# The type of the cuts of the ordered field K: a predicate S with a proof that it is a cut. Each cut stands for a number that is not negative. T is a
+# true proposition, needed for the equality of cuts.
+# Example: the q with 0 <= q < 2, for the number 2; the q >= 0 with q^2 < 2, for its square root; and {0}, for 0.
 abbrevTerm Cut (K : OrderedField) (T : prop) : (LargeType 0) := (Sigma (S : (Predicate (rel (ring K)))) * (LargeIsCut K T S)) ;
-# q is an element of the cut x
+
+# q is an element of the cut x: q = 0, or 0 < q and q is below the number for which x stands.
+# Example: x the cut of 2 and q = 1.5.
+# Counterexample: x the cut of 2 and q = 2.
 abbrevFm Mem (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (ring K))) := ((fst x) q) ;
 
 Schema mem_nonneg (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (ring K))) (s : (Mem K T x q))
@@ -90,7 +128,8 @@ Schema below_nonmember (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (
 
 # ---- the cut of a predicate ----
 
-# x has the elements that S has
+# The cut x has the same elements as the set S.
+# Example: S(q) for 0 <= q < 2 and x the cut of 2.
 abbrevFm HasElements (K : OrderedField) (T : prop) (S : (Predicate (rel (ring K)))) (x : (Cut K T)) :=
   (Forall (q : (rel (ring K))) -> (Both (Forall (s : (S q)) -> (Mem K T x q)) (Forall (s : (Mem K T x q)) -> (S q)))) ;
 
@@ -102,6 +141,8 @@ Schema cut_exists (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : 
     (fn (q : (rel (ring K))) => (both (Forall (s : (S q)) -> (Padded T (S q))) (Forall (s : (Padded T (S q))) -> (S q))
       (fn (s : (S q)) => (padded_intro T h (S q) s)) (fn (s : (Padded T (S q))) => (snd s))))) ;
 
+# The cut with the elements of the set S, for a proof c that S satisfies the laws of a cut. h gives the premises on equality.
+# Example: S(q) for 0 <= q < 2: the cut of 2.
 abbrevTerm cutOf (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : (Predicate (rel (ring K)))) (c : (CutLaws K S)) : (Cut K T) := (fst (cut_exists K T h S c)) ;
 
 Schema cut_in (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : (Predicate (rel (ring K)))) (c : (CutLaws K S)) (q : (rel (ring K))) (s : (S q))
@@ -114,6 +155,9 @@ Schema cut_out (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : (Pr
 
 # ---- the order ----
 
+# x <= y for the cuts x and y: each element of x is one of y.
+# Example: the cut of 2 and that of 3.
+# Counterexample: the cut of 3 and that of 2, as 2.5 is only in the first.
 abbrevFm CutLe (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) := (Forall (q : (rel (ring K))) -> (Forall (s : (Mem K T x q)) -> (Mem K T y q))) ;
 
 # cuts with the same elements are equal

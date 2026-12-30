@@ -10,86 +10,241 @@
 # Premises: em, excluded middle, and complete, the law of the supremum, for the powers of q to become small. No choice.
 use "fixed_point.obt";
 
-abbrevFm IsFactor (K : OrderedField) (q : (rel (ring K))) := (Both (fle K (rzero (ring K)) q) (flt K (rzero (ring K)) (rsub (ring K) (rone (ring K)) q))) ;
-Schema factor_inverse_nonneg (K : OrderedField) (q : (rel (ring K))) (f : (IsFactor K q)) : (fle K (rzero (ring K)) (finv K (rsub (ring K) (rone (ring K)) q))) := (fst (finv_pos K (rsub (ring K) (rone (ring K)) q) (snd f))) ;
-Schema gap_cancel (K : OrderedField) (q : (rel (ring K))) (f : (IsFactor K q)) (a : (rel (ring K))) : (Id (rel (ring K)) (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) a)) a) :=
-  (eq_trans (rel (ring K)) (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) a)) (rmul (ring K) (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) (rsub (ring K) (rone (ring K)) q)) a) a (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) (rsub (ring K) (rone (ring K)) q)) a) (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) a)) (rmul_assoc (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) (rsub (ring K) (rone (ring K)) q) a))
-    (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) (rsub (ring K) (rone (ring K)) q)) a) (rmul (ring K) (rone (ring K)) a) a (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) z a)) (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) (rsub (ring K) (rone (ring K)) q)) (rone (ring K)) (finv_left K (rsub (ring K) (rone (ring K)) q) (fpos_ne_zero K (rsub (ring K) (rone (ring K)) q) (snd f)))) (rone_left (ring K) a))) ;
-Schema gap_times (K : OrderedField) (q : (rel (ring K))) (a : (rel (ring K))) : (Id (rel (ring K)) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) a) (rsub (ring K) a (rmul (ring K) q a))) :=
-  (eq_trans (rel (ring K)) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) a) (rsub (ring K) (rmul (ring K) (rone (ring K)) a) (rmul (ring K) q a)) (rsub (ring K) a (rmul (ring K) q a)) (ring_sub_mul (ring K) (rone (ring K)) q a)
-    (eq_map (rel (ring K)) (rel (ring K)) (z. (rsub (ring K) z (rmul (ring K) q a))) (rmul (ring K) (rone (ring K)) a) a (rone_left (ring K) a))) ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# q is a number with 0 <= q < 1.
+# Example: q = 9/10.
+# Counterexample: q = 1: T(x) = x + 1 keeps all distances and has no fixed point.
+abbrevFm IsFactor (q : Scalar) := Both (0 <= q) (0 < 1 - q) ;
+Schema factor_inverse_nonneg (q : Scalar) (f : IsFactor K q) : 0 <= inv (1 - q) :=
+  fst (finv_pos K (1 - q) (snd f)) ;
+Schema gap_cancel (q : Scalar) (f : IsFactor K q) (a : Scalar) : inv (1 - q) * ((1 - q) * a) = a :=
+  calc inv (1 - q) * ((1 - q) * a)
+    = inv (1 - q) * (1 - q) * a  by sym rmul_assoc Ring (inv (1 - q)) (1 - q) a
+    = 1 * a                      by finv_left K (1 - q) (fpos_ne_zero K (1 - q) (snd f))
+    = a                          by rone_left Ring a ;
+Schema gap_times (q a : Scalar) : (1 - q) * a = a - q * a :=
+  calc (1 - q) * a
+    = 1 * a - q * a  by ring_sub_mul Ring 1 q a
+    = a - q * a      by rone_left Ring a ;
 # a <= q a + c gives a <= c / (1 - q)
-Schema factor_absorbed (K : OrderedField) (q : (rel (ring K))) (f : (IsFactor K q)) (a : (rel (ring K))) (c : (rel (ring K))) (h : (fle K a (radd (ring K) (rmul (ring K) q a) c))) : (fle K a (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) c)) :=
-  (fle_eq K (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) a)) a (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) c) (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) c) (gap_cancel K q f a) (refl (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) c))
-    (fmul_le K (rmul (ring K) (rsub (ring K) (rone (ring K)) q) a) c (finv K (rsub (ring K) (rone (ring K)) q)) (factor_inverse_nonneg K q f)
-      (fle_eq K (rsub (ring K) a (rmul (ring K) q a)) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) a) c c (eq_sym (rel (ring K)) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) a) (rsub (ring K) a (rmul (ring K) q a)) (gap_times K q a)) (refl c) (fsub_le_of_le_add K a (rmul (ring K) q a) c h)))) ;
+Schema factor_absorbed (q : Scalar) (f : IsFactor K q) (a c : Scalar) (h : a <= q * a + c) : a <= inv (1 - q) * c :=
+  (fle_eq K (inv (1 - q) * ((1 - q) * a)) a (inv (1 - q) * c) (inv (1 - q) * c) (gap_cancel K q f a)
+    (refl (inv (1 - q) * c))
+    (fmul_le K ((1 - q) * a) c (inv (1 - q)) (factor_inverse_nonneg K q f)
+      (fle_eq K (a - q * a) ((1 - q) * a) c c
+        (eq_sym Scalar ((1 - q) * a) (a - q * a) (gap_times K q a))
+        (refl c)
+        (fsub_le_of_le_add K a (q * a) c h)))) ;
 # q a <= a
-Schema factor_smaller (K : OrderedField) (q : (rel (ring K))) (f : (IsFactor K q)) (a : (rel (ring K))) (h : (fle K (rzero (ring K)) a)) : (fle K (rmul (ring K) q a) a) :=
-  (fle_eq K (rmul (ring K) q a) (rmul (ring K) q a) (rmul (ring K) (rone (ring K)) a) a (refl (rmul (ring K) q a)) (rone_left (ring K) a) (fmul_le_right K q (rone (ring K)) a h (fle_of_sub K q (rone (ring K)) (fst (snd f))))) ;
+Schema factor_smaller (q : Scalar) (f : IsFactor K q) (a : Scalar) (h : 0 <= a) : q * a <= a :=
+  (fle_eq K (q * a) (q * a) (1 * a) a (refl (q * a)) (rone_left Ring a)
+    (fmul_le_right K q 1 a h (fle_of_sub K q 1 (fst (snd f))))) ;
 
 # ---- q^n c becomes small ----
 
-abbrevTerm powered (K : OrderedField) (q : (rel (ring K))) (c : (rel (ring K))) (n : Nat) : (rel (ring K)) := (nat_rec (j. (rel (ring K))) c (j. h. (rmul (ring K) q h)) n) ;
-abbrevFm IsPowered (K : OrderedField) (q : (rel (ring K))) (c : (rel (ring K))) (x : (rel (ring K))) := (Exists (n : Nat) * (Id (rel (ring K)) (powered K q c n) x)) ;
-Schema powered_nonneg (K : OrderedField) (q : (rel (ring K))) (f : (IsFactor K q)) (c : (rel (ring K))) (h : (fle K (rzero (ring K)) c)) (n : Nat) : (fle K (rzero (ring K)) (powered K q c n)) :=
-  (nat_rec (j. (fle K (rzero (ring K)) (powered K q c j))) h (j. r. (fmul_nonneg K q (powered K q c j) (fst f) r)) n) ;
-Schema powered_decreases (K : OrderedField) (q : (rel (ring K))) (f : (IsFactor K q)) (c : (rel (ring K))) (h : (fle K (rzero (ring K)) c)) (n : Nat) (k : Nat) : (fle K (powered K q c (nadd n k)) (powered K q c n)) :=
-  (nat_rec (j. (fle K (powered K q c (nadd n j)) (powered K q c n))) (fle_refl K (powered K q c n))
-    (j. r. (fle_trans K (powered K q c (succ (nadd n j))) (powered K q c (nadd n j)) (powered K q c n) (factor_smaller K q f (powered K q c (nadd n j)) (powered_nonneg K q f c h (nadd n j))) r)) k) ;
+# The number q^n c, by recursion on n.
+# Example: q = 1/3, c = 9 and n = 2: 1.
+abbrevTerm powered (q c : Scalar) (n : Nat) : Scalar := nat_rec (j. Scalar) c (j. h. q * h) n ;
+
+# x is one of the numbers c, q c, q^2 c, ...
+# Example: q = 1/3, c = 9 and x = 1.
+# Counterexample: q = 1/3, c = 9 and x = 2.
+abbrevFm IsPowered (q c x : Scalar) := (Exists (n : Nat) * powered K q c n = x) ;
+Schema powered_nonneg (q : Scalar) (f : IsFactor K q) (c : Scalar) (h : 0 <= c) (n : Nat) : 0 <= powered K q c n :=
+  nat_rec (j. 0 <= powered K q c j) h (j. r. fmul_nonneg K q (powered K q c j) (fst f) r) n ;
+Schema powered_decreases (q : Scalar) (f : IsFactor K q) (c : Scalar) (h : 0 <= c) (n k : Nat)
+    : powered K q c (nadd n k) <= powered K q c n :=
+  (nat_rec
+    (j. powered K q c (nadd n j) <= powered K q c n)
+    (fle_refl K (powered K q c n))
+    (j. r. (fle_trans K (powered K q c (succ (nadd n j))) (powered K q c (nadd n j)) (powered K q c n)
+        (factor_smaller K q f (powered K q c (nadd n j)) (powered_nonneg K q f c h (nadd n j)))
+        r))
+    k) ;
 # The infimum d of the numbers q^n c is <= t for all t > 0: d <= q x for some x <= d + e with e = (1 - q) t, so d <= q d + e.
-Schema powered_infimum (K : OrderedField) (q : (rel (ring K))) (f : (IsFactor K q)) (c : (rel (ring K))) (d : (rel (ring K))) (i : (IsInfimum K (x. (IsPowered K q c x)) d)) (t : (rel (ring K))) (p : (flt K (rzero (ring K)) t)) : (fle K d t) :=
-  (exists_elim (x. j. (exists_elim (n. l.
-    (fle_eq K d d (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) t)) t (refl d) (gap_cancel K q f t) (factor_absorbed K q f d (rmul (ring K) (rsub (ring K) (rone (ring K)) q) t)
-      (fle_trans K d (rmul (ring K) q x) (radd (ring K) (rmul (ring K) q d) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) t))
-        (((fst i) (rmul (ring K) q x)) (exists_intro (k. (Id (rel (ring K)) (powered K q c k) (rmul (ring K) q x))) (succ n) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) q z)) (powered K q c n) x l)))
-        (fle_trans K (rmul (ring K) q x) (radd (ring K) (rmul (ring K) q d) (rmul (ring K) q (rmul (ring K) (rsub (ring K) (rone (ring K)) q) t))) (radd (ring K) (rmul (ring K) q d) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) t))
-          (fle_eq K (rmul (ring K) q x) (rmul (ring K) q x) (rmul (ring K) q (radd (ring K) d (rmul (ring K) (rsub (ring K) (rone (ring K)) q) t))) (radd (ring K) (rmul (ring K) q d) (rmul (ring K) q (rmul (ring K) (rsub (ring K) (rone (ring K)) q) t))) (refl (rmul (ring K) q x)) (rdistrib (ring K) q d (rmul (ring K) (rsub (ring K) (rone (ring K)) q) t))
-            (fmul_le K x (radd (ring K) d (rmul (ring K) (rsub (ring K) (rone (ring K)) q) t)) q (fst f) (snd j)))
-          (fle_add_both K (rmul (ring K) q d) (rmul (ring K) q d) (rmul (ring K) q (rmul (ring K) (rsub (ring K) (rone (ring K)) q) t)) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) t) (fle_refl K (rmul (ring K) q d)) (factor_smaller K q f (rmul (ring K) (rsub (ring K) (rone (ring K)) q) t) (fst (fmul_pos K (rsub (ring K) (rone (ring K)) q) t (snd f) p)))))))))
-    (fst j))) (((snd i) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) t)) (fmul_pos K (rsub (ring K) (rone (ring K)) q) t (snd f) p))) ;
-Schema powered_small (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (q : (rel (ring K))) (f : (IsFactor K q)) (c : (rel (ring K))) (h : (fle K (rzero (ring K)) c)) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) e)) : (Exists (n : Nat) * (fle K (powered K q c n) e)) :=
-  (exists_elim (d. i. (exists_elim (x. j. (exists_elim (n. l. (exists_intro (n. (fle K (powered K q c n) e)) n
-      (fle_eq K x (powered K q c n) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) e (eq_sym (rel (ring K)) (powered K q c n) x l) (fhalf_sum K e)
-        (fle_trans K x (radd (ring K) d (rmul (ring K) (fhalf K) e)) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) (snd j) (fle_add K d (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e) (powered_infimum K q f c d i (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e p))))))) (fst j)))
-    (((snd i) (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p))))
-    (infimum_exists em K complete (x. (IsPowered K q c x)) (exists_intro (x. (IsPowered K q c x)) c (exists_intro (n. (Id (rel (ring K)) (powered K q c n) c)) 0 (refl c)))
-      (exists_intro (b. (LowerBound K (x. (IsPowered K q c x)) b)) (rzero (ring K)) (fn (x : (rel (ring K))) => (fn (j : (IsPowered K q c x)) => (exists_elim (n. l. (transport (rel (ring K)) (z. (fle K (rzero (ring K)) z)) (powered K q c n) x l (powered_nonneg K q f c h n))) j)))))) ;
+Schema powered_infimum (q : Scalar) (f : IsFactor K q) (c d : Scalar) (i : IsInfimum K (x. IsPowered K q c x) d)
+    (t : Scalar) (p : 0 < t) : d <= t :=
+  (exists_elim
+    (x. j. (exists_elim
+        (n. l. (fle_eq K d d (inv (1 - q) * ((1 - q) * t)) t (refl d) (gap_cancel K q f t)
+            (factor_absorbed K q f d ((1 - q) * t)
+              (fle_trans K d (q * x) (q * d + (1 - q) * t)
+                (((fst i) (q * x))
+                  (exists_intro (k. powered K q c k = q * x) (succ n)
+                    (eq_map Scalar Scalar (z. q * z) (powered K q c n) x l)))
+                (fle_trans K (q * x) (q * d + q * ((1 - q) * t)) (q * d + (1 - q) * t)
+                  (fle_eq K (q * x) (q * x) (q * (d + (1 - q) * t)) (q * d + q * ((1 - q) * t))
+                    (refl (q * x))
+                    (rdistrib Ring q d ((1 - q) * t))
+                    (fmul_le K x (d + (1 - q) * t) q (fst f) (snd j)))
+                  (fle_add_both K (q * d) (q * d) (q * ((1 - q) * t)) ((1 - q) * t) (fle_refl K (q * d))
+                    (factor_smaller K q f ((1 - q) * t) (fst (fmul_pos K (1 - q) t (snd f) p)))))))))
+        (fst j)))
+    (((snd i) ((1 - q) * t)) (fmul_pos K (1 - q) t (snd f) p))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema powered_small (complete : SupremumLaw K) (q : Scalar) (f : IsFactor K q) (c : Scalar) (h : 0 <= c)
+    (e : Scalar) (p : 0 < e) : (Exists (n : Nat) * powered K q c n <= e) :=
+  (exists_elim
+    (d. i. (exists_elim
+        (x. j. (exists_elim
+            (n. l. (exists_intro (n. powered K q c n <= e) n
+                (fle_eq K x (powered K q c n) (half * e + half * e) e (eq_sym Scalar (powered K q c n) x l)
+                  (fhalf_sum K e)
+                  (fle_trans K x (d + half * e) (half * e + half * e) (snd j)
+                    (fle_add K d (half * e) (half * e)
+                      (powered_infimum K q f c d i (half * e) (fhalf_of_pos K e p)))))))
+            (fst j)))
+        (((snd i) (half * e)) (fhalf_of_pos K e p))))
+    (infimum_exists em K complete (x. IsPowered K q c x)
+      (exists_intro (x. IsPowered K q c x) c (exists_intro (n. powered K q c n = c) zero (refl c)))
+      (exists_intro
+        (b. LowerBound K (x. IsPowered K q c x) b)
+        0
+        (fn (x : Scalar) (j : IsPowered K q c x) =>
+          (exists_elim
+            (n. l. transport Scalar (z. 0 <= z) (powered K q c n) x l (powered_nonneg K q f c h n))
+            j))))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
 
 # ---- maps that contract ----
 
-abbrevFm Contracts (K : OrderedField) (E : (NormedSpace K)) (T : (Fun K E E)) (q : (rel (ring K))) := (Forall (x : (el (vecs E))) -> (Forall (y : (el (vecs E))) -> (fle K (norm E (nsub K E (T x) (T y))) (rmul (ring K) q (norm E (nsub K E x y)))))) ;
-Schema contraction_distance (K : OrderedField) (E : (NormedSpace K)) (q : (rel (ring K))) (f : (IsFactor K q)) (T : (Fun K E E)) (h : (Contracts K E T q)) (x : (el (vecs E))) (y : (el (vecs E))) (d : (rel (ring K))) (e : (rel (ring K))) (i : (AlmostFixed K E T d x)) (j : (AlmostFixed K E T e y)) : (IsNear K E (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) (radd (ring K) d e)) x y) :=
-  (factor_absorbed K q f (norm E (nsub K E x y)) (radd (ring K) d e) (fle_eq K (norm E (nsub K E x y)) (norm E (nsub K E x y)) (radd (ring K) d (radd (ring K) (rmul (ring K) q (norm E (nsub K E x y))) e)) (radd (ring K) (rmul (ring K) q (norm E (nsub K E x y))) (radd (ring K) d e)) (refl (norm E (nsub K E x y)))
-    (ring_add_left_comm (ring K) d (rmul (ring K) q (norm E (nsub K E x y))) e)
-    (near_trans K E d (radd (ring K) (rmul (ring K) q (norm E (nsub K E x y))) e) x (T x) y i (near_trans K E (rmul (ring K) q (norm E (nsub K E x y))) e (T x) (T y) y ((h x) y) (near_flip K E e y (T y) j))))) ;
+# |T(x) - T(y)| <= q |x - y| for all vectors x and y.
+# Example: T(x) = 0.9 x + 1 on R with q = 0.9.
+# Counterexample: T(x) = x^2 on R, for each q.
+abbrevFm Contracts (T : Fun K E E) (q : Scalar) :=
+  (Forall (x y : Vec E) -> |T x -_E T y|_E <= q * |x -_E y|_E) ;
+Schema contraction_distance (q : Scalar) (f : IsFactor K q) (T : Fun K E E) (h : Contracts K E T q) (x y : Vec E)
+    (d e : Scalar) (i : AlmostFixed K E T d x) (j : AlmostFixed K E T e y)
+    : IsNear K E (inv (1 - q) * (d + e)) x y :=
+  (factor_absorbed K q f (|x -_E y|_E) (d + e)
+    (fle_eq K (|x -_E y|_E) (|x -_E y|_E) (d + (q * |x -_E y|_E + e)) (q * |x -_E y|_E + (d + e))
+      (refl (|x -_E y|_E))
+      (ring_add_left_comm Ring d (q * |x -_E y|_E) e)
+      (near_trans K E d (q * |x -_E y|_E + e) x (T x) y i
+        (near_trans K E (q * |x -_E y|_E) e (T x) (T y) y ((h x) y) (near_flip K E e y (T y) j))))) ;
 # |x - T(x)| and |y - T(y)| at most (1 - q) e / 2 give |x - y| <= e
-Schema contraction_near (K : OrderedField) (E : (NormedSpace K)) (q : (rel (ring K))) (f : (IsFactor K q)) (T : (Fun K E E)) (h : (Contracts K E T q)) (x : (el (vecs E))) (y : (el (vecs E))) (e : (rel (ring K))) (i : (AlmostFixed K E T (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)) x)) (j : (AlmostFixed K E T (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)) y)) : (IsNear K E e x y) :=
-  (transport (rel (ring K)) (z. (IsNear K E z x y)) (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) (radd (ring K) (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)) (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)))) e
-    (eq_trans (rel (ring K)) (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) (radd (ring K) (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)) (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)))) (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)) e
-      (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (finv K (rsub (ring K) (rone (ring K)) q)) z)) (radd (ring K) (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)) (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e))) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e) (fhalf_sum K (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e))) (gap_cancel K q f e))
-    (contraction_distance K E q f T h x y (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)) (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)) i j)) ;
-Schema contraction_iterates (K : OrderedField) (E : (NormedSpace K)) (q : (rel (ring K))) (f : (IsFactor K q)) (T : (Fun K E E)) (h : (Contracts K E T q)) (x : (el (vecs E))) (n : Nat) : (AlmostFixed K E T (powered K q (norm E (nsub K E x (T x))) n) ((iterates K E T x) n)) :=
-  (nat_rec (j. (AlmostFixed K E T (powered K q (norm E (nsub K E x (T x))) j) ((iterates K E T x) j))) (fle_refl K (norm E (nsub K E x (T x))))
-    (j. r. (fle_trans K (norm E (nsub K E (T ((iterates K E T x) j)) (T (T ((iterates K E T x) j))))) (rmul (ring K) q (norm E (nsub K E ((iterates K E T x) j) (T ((iterates K E T x) j))))) (rmul (ring K) q (powered K q (norm E (nsub K E x (T x))) j)) ((h ((iterates K E T x) j)) (T ((iterates K E T x) j)))
-      (fmul_le K (norm E (nsub K E ((iterates K E T x) j) (T ((iterates K E T x) j)))) (powered K q (norm E (nsub K E x (T x))) j) q (fst f) r))) n) ;
-Schema contraction_iterates_later (K : OrderedField) (E : (NormedSpace K)) (q : (rel (ring K))) (f : (IsFactor K q)) (T : (Fun K E E)) (h : (Contracts K E T q)) (x : (el (vecs E))) (t : (rel (ring K))) (N : Nat) (i : (fle K (powered K q (norm E (nsub K E x (T x))) N) t)) (k : Nat) : (AlmostFixed K E T t ((iterates K E T x) (nadd N k))) :=
-  (almost_fixed_more K E T (powered K q (norm E (nsub K E x (T x))) (nadd N k)) t ((iterates K E T x) (nadd N k)) (contraction_iterates K E q f T h x (nadd N k))
-    (fle_trans K (powered K q (norm E (nsub K E x (T x))) (nadd N k)) (powered K q (norm E (nsub K E x (T x))) N) t (powered_decreases K q f (norm E (nsub K E x (T x))) (norm_nonneg K E (nsub K E x (T x))) N k) i)) ;
-Schema contraction_cauchy (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (q : (rel (ring K))) (f : (IsFactor K q)) (T : (Fun K E E)) (h : (Contracts K E T q)) (x : (el (vecs E))) : (IsNormCauchy K E (iterates K E T x)) :=
-  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (N. i. (exists_intro (N. (CauchyFrom K E (iterates K E T x) e N)) N (fn (k : Nat) => (fn (l : Nat) =>
-    (contraction_near K E q f T h ((iterates K E T x) (nadd N k)) ((iterates K E T x) (nadd N l)) e (contraction_iterates_later K E q f T h x (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)) N i k) (contraction_iterates_later K E q f T h x (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)) N i l))))))
-    (powered_small em K complete q f (norm E (nsub K E x (T x))) (norm_nonneg K E (nsub K E x (T x))) (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)) (fhalf_of_pos K (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e) (fmul_pos K (rsub (ring K) (rone (ring K)) q) e (snd f) p)))))) ;
-# |y - T(y)| <= e for the limit y and each e > 0
-Schema contraction_limit (K : OrderedField) (E : (NormedSpace K)) (q : (rel (ring K))) (f : (IsFactor K q)) (T : (Fun K E E)) (h : (Contracts K E T q)) (x : (el (vecs E))) (y : (el (vecs E))) (l : (HasLimit K E (iterates K E T x) y)) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) e)) : (AlmostFixed K E T e y) :=
-  (exists_elim (N. i. (transport (rel (ring K)) (z. (IsNear K E z y (T y))) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) e (fhalf_sum K e)
-    (near_trans K E (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e) y (T ((iterates K E T x) N)) (T y) (near_flip K E (rmul (ring K) (fhalf K) e) (T ((iterates K E T x) N)) y (i 1))
-      (fle_trans K (norm E (nsub K E (T ((iterates K E T x) N)) (T y))) (rmul (ring K) q (norm E (nsub K E ((iterates K E T x) N) y))) (rmul (ring K) (fhalf K) e) ((h ((iterates K E T x) N)) y)
-        (fle_trans K (rmul (ring K) q (norm E (nsub K E ((iterates K E T x) N) y))) (norm E (nsub K E ((iterates K E T x) N) y)) (rmul (ring K) (fhalf K) e) (factor_smaller K q f (norm E (nsub K E ((iterates K E T x) N) y)) (norm_nonneg K E (nsub K E ((iterates K E T x) N) y))) (i 0))))))
-    ((l (rmul (ring K) (fhalf K) e)) (fhalf_of_pos K e p))) ;
+Schema contraction_near (q : Scalar) (f : IsFactor K q) (T : Fun K E E) (h : Contracts K E T q) (x y : Vec E)
+    (e : Scalar) (i : AlmostFixed K E T (half * ((1 - q) * e)) x) (j : AlmostFixed K E T (half * ((1 - q) * e)) y)
+    : IsNear K E e x y :=
+  (transport Scalar (z. IsNear K E z x y)
+    (inv (1 - q) * (half * ((1 - q) * e) + half * ((1 - q) * e)))
+    e
+    (calc inv (1 - q) * (half * ((1 - q) * e) + half * ((1 - q) * e))
+      = inv (1 - q) * ((1 - q) * e)  by fhalf_sum K ((1 - q) * e)
+      = e                            by gap_cancel K q f e)
+    (contraction_distance K E q f T h x y (half * ((1 - q) * e)) (half * ((1 - q) * e)) i j)) ;
+Schema contraction_iterates (q : Scalar) (f : IsFactor K q) (T : Fun K E E) (h : Contracts K E T q) (x : Vec E)
+    (n : Nat) : AlmostFixed K E T (powered K q (|x -_E T x|_E) n) ((iterates K E T x) n) :=
+  (nat_rec
+    (j. AlmostFixed K E T (powered K q (|x -_E T x|_E) j) ((iterates K E T x) j))
+    (fle_refl K (|x -_E T x|_E))
+    (j. r. (fle_trans K
+        (|T ((iterates K E T x) j) -_E T (T ((iterates K E T x) j))|_E)
+        (q * |(iterates K E T x) j -_E T ((iterates K E T x) j)|_E)
+        (q * powered K q (|x -_E T x|_E) j)
+        ((h ((iterates K E T x) j)) (T ((iterates K E T x) j)))
+        (fmul_le K
+          (|(iterates K E T x) j -_E T ((iterates K E T x) j)|_E)
+          (powered K q (|x -_E T x|_E) j)
+          q
+          (fst f)
+          r)))
+    n) ;
+Schema contraction_iterates_later (q : Scalar) (f : IsFactor K q) (T : Fun K E E) (h : Contracts K E T q)
+    (x : Vec E) (t : Scalar) (N : Nat) (i : powered K q (|x -_E T x|_E) N <= t) (k : Nat)
+    : AlmostFixed K E T t ((iterates K E T x) (nadd N k)) :=
+  (almost_fixed_more K E T
+    (powered K q (|x -_E T x|_E) (nadd N k))
+    t
+    ((iterates K E T x) (nadd N k))
+    (contraction_iterates K E q f T h x (nadd N k))
+    (fle_trans K
+      (powered K q (|x -_E T x|_E) (nadd N k))
+      (powered K q (|x -_E T x|_E) N)
+      t
+      (powered_decreases K q f (|x -_E T x|_E) (norm_nonneg K E (x -_E T x)) N k)
+      i)) ;
 
-Schema contraction_fixed_point (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (b : (IsBanach K E)) (q : (rel (ring K))) (f : (IsFactor K q)) (T : (Fun K E E)) (h : (Contracts K E T q)) : (Exists (y : (el (vecs E))) * (Id (el (vecs E)) y (T y))) :=
-  (exists_elim (y. l. (exists_intro (y. (Id (el (vecs E)) y (T y))) y (near_equal K E y (T y) (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (contraction_limit K E q f T h (gzero (vecs E)) y l e p))))))
-    ((b (iterates K E T (gzero (vecs E)))) (contraction_cauchy em K complete E q f T h (gzero (vecs E))))) ;
-Schema contraction_fixed_unique (K : OrderedField) (E : (NormedSpace K)) (q : (rel (ring K))) (f : (IsFactor K q)) (T : (Fun K E E)) (h : (Contracts K E T q)) (x : (el (vecs E))) (y : (el (vecs E))) (i : (Id (el (vecs E)) x (T x))) (j : (Id (el (vecs E)) y (T y))) : (Id (el (vecs E)) x y) :=
-  (near_equal K E x y (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (contraction_near K E q f T h x y e
-    (exactly_fixed K E T (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)) (fst (fhalf_of_pos K (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e) (fmul_pos K (rsub (ring K) (rone (ring K)) q) e (snd f) p))) x i) (exactly_fixed K E T (rmul (ring K) (fhalf K) (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e)) (fst (fhalf_of_pos K (rmul (ring K) (rsub (ring K) (rone (ring K)) q) e) (fmul_pos K (rsub (ring K) (rone (ring K)) q) e (snd f) p))) y j))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema contraction_cauchy (complete : SupremumLaw K) (E : NormedSpace K) (q : Scalar) (f : IsFactor K q)
+    (T : Fun K E E) (h : Contracts K E T q) (x : Vec E) : IsNormCauchy K E (iterates K E T x) :=
+  (fn (e : Scalar) (p : 0 < e) =>
+    (exists_elim
+      (N. i. (exists_intro
+          (N. CauchyFrom K E (iterates K E T x) e N)
+          N
+          (fn (k l : Nat) =>
+            (contraction_near K E q f T h ((iterates K E T x) (nadd N k)) ((iterates K E T x) (nadd N l)) e
+              (contraction_iterates_later K E q f T h x (half * ((1 - q) * e)) N i k)
+              (contraction_iterates_later K E q f T h x (half * ((1 - q) * e)) N i l)))))
+      (powered_small em K complete q f (|x -_E T x|_E) (norm_nonneg K E (x -_E T x)) (half * ((1 - q) * e))
+        (fhalf_of_pos K ((1 - q) * e) (fmul_pos K (1 - q) e (snd f) p))))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# |y - T(y)| <= e for the limit y and each e > 0
+Schema contraction_limit (q : Scalar) (f : IsFactor K q) (T : Fun K E E) (h : Contracts K E T q) (x y : Vec E)
+    (l : HasLimit K E (iterates K E T x) y) (e : Scalar) (p : 0 < e) : AlmostFixed K E T e y :=
+  (exists_elim
+    (N. i. (transport Scalar (z. IsNear K E z y (T y)) (half * e + half * e) e (fhalf_sum K e)
+        (near_trans K E (half * e) (half * e) y (T ((iterates K E T x) N)) (T y)
+          (near_flip K E (half * e) (T ((iterates K E T x) N)) y (i one))
+          (fle_trans K (|T ((iterates K E T x) N) -_E T y|_E) (q * |(iterates K E T x) N -_E y|_E)
+            (half * e)
+            ((h ((iterates K E T x) N)) y)
+            (fle_trans K (q * |(iterates K E T x) N -_E y|_E) (|(iterates K E T x) N -_E y|_E) (half * e)
+              (factor_smaller K q f (|(iterates K E T x) N -_E y|_E)
+                (norm_nonneg K E ((iterates K E T x) N -_E y)))
+              (i zero))))))
+    ((l (half * e)) (fhalf_of_pos K e p))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema contraction_fixed_point (complete : SupremumLaw K) (E : NormedSpace K) (b : IsBanach K E) (q : Scalar)
+    (f : IsFactor K q) (T : Fun K E E) (h : Contracts K E T q) : (Exists (y : Vec E) * y =_E T y) :=
+  (exists_elim
+    (y. l. (exists_intro (y. y =_E T y) y
+        (near_equal K E y (T y) (fn (e : Scalar) (p : 0 < e) => contraction_limit K E q f T h 0_E y l e p))))
+    ((b (iterates K E T 0_E)) (contraction_cauchy em K complete E q f T h 0_E))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema contraction_fixed_unique (q : Scalar) (f : IsFactor K q) (T : Fun K E E) (h : Contracts K E T q)
+    (x y : Vec E) (i : x =_E T x) (j : y =_E T y) : x =_E y :=
+  (near_equal K E x y
+    (fn (e : Scalar) (p : 0 < e) =>
+      (contraction_near K E q f T h x y e
+        (exactly_fixed K E T (half * ((1 - q) * e))
+          (fst (fhalf_of_pos K ((1 - q) * e) (fmul_pos K (1 - q) e (snd f) p)))
+          x
+          i)
+        (exactly_fixed K E T (half * ((1 - q) * e))
+          (fst (fhalf_of_pos K ((1 - q) * e) (fmul_pos K (1 - q) e (snd f) p)))
+          y
+          j)))) ;
+
+End ;

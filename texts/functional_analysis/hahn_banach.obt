@@ -1,0 +1,877 @@
+# texts/functional_analysis/hahn_banach.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), Theorem 5.1.6 (Hahn-Banach, algebraic and
+# real): if l is linear on a subspace U of a real vector space V and l <= p there, for a sublinear p, then a linear L on V has L = l on U and L <= p (hahn_banach).
+#
+# How to read the names:
+#   V, m c x                a vector space: an abelian group with the multiples c x
+#   GraphOn K V             a relation G of vectors x and numbers r, read as "the functional has the value r at x"
+#   IsPartialFunctional G   G is a linear subspace of the pairs, and r <= p(x) for each G x r
+#   ExtendedBy G H          each pair of G is in H
+#   StaysBelow G w b        r + b <= p(x + w) for each G x r
+#   withVector G w b        the pairs x + c w, r + c b for G x r and a number c: the extension of G with the value b at w
+#
+# [WHY] A functional on a subspace is a relation, so no type of subspaces is needed. That it has one value at each x follows from r <= p(x) alone (value_is_unique).
+# The number b lies between the r - p(x - w) and the p(y + w) - s (middle_value). A maximal functional is defined everywhere (maximal_everywhere).
+# Compared with the notes: the same theorem and proof. The scalars are any ordered field with suprema. hahn_banach_graph starts from a relation.
+# Premises: em (excluded middle), complete (the law of the supremum), zorn (the lemma of Zorn for the relations), and uc (unique choice) for L as a function.
+use "../common/zorn.obt";
+use "../common/complete_ordered_field.obt";
+use "../common/ordered_field_estimates.obt";
+use "../analysis/normed_space_laws.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+# p(x + y) <= p(x) + p(y), and p(c x) = c p(x) for c >= 0. V are the vectors, (m c x) is c x, p a function with values in K.
+# Example: p(x) = |x|; each linear p; p(x) = the larger of x and 0 on R.
+# Counterexample: p(x) = x^2 on R, as p(2) = 4, but 2 p(1) = 2.
+abbrevFm IsSublinear (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar) :=
+  (Both
+    (Forall (x y : el V) -> p (gadd V x y) <= p x + p y)
+    (Forall (c : Scalar) (h : 0 <= c) (x : el V) -> p (m c x) = c * p x)) ;
+
+# The relations between the vectors x of V and the numbers r of K. (G x) r is read as "the functional has the value r at x".
+# Example: G x r = (r = 2 x) for V = R.
+abbrevTerm GraphOn (V : AbelianGroup) : Large := (Pi (x : el V) (r : Scalar) -> prop) ;
+
+# G has the pair (0, 0), and with two pairs their sum and their multiples.
+# Example: the pairs ((a, 0), a) for V = R^2: a functional on the first axis.
+# Counterexample: G x r = (r = x + 1) for V = R.
+abbrevFm IsLinearGraph (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (G : GraphOn K V) :=
+  (Both ((G (gzero V)) 0)
+    (Both
+      (Forall (x y : el V) (r s : Scalar) (g : (G x) r) (h : (G y) s) -> (G (gadd V x y)) (r + s))
+      (Forall (c : Scalar) (x : el V) (r : Scalar) (g : (G x) r) -> (G (m c x)) (c * r)))) ;
+
+# r <= p(x) for each pair of G.
+# Example: for V = R and p(x) = |x|, G x r = (r = x).
+# Counterexample: the same with G x r = (r = 2 x), for x = 1.
+abbrevFm IsBelow (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar) (G : GraphOn K V) :=
+  (Forall (x : el V) (r : Scalar) (g : (G x) r) -> r <= p x) ;
+
+# G is the graph of a linear functional on a subspace of V, and it stays below p.
+# Example: V = R^2, p(x) = |x1| + |x2|, G = the pairs ((a, 0), a).
+# Counterexample: the same with the pairs ((a, 0), 2 a).
+abbrevFm IsPartialFunctional (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar)
+    (G : GraphOn K V) := Both (IsLinearGraph K V (c. x. m c x) G) (IsBelow K V (c. x. m c x) (x. p x) G) ;
+
+# Each pair of G is one of H.
+# Example: V = R^2, G = the pairs ((a, 0), a), H x r = (r = x1 + x2).
+# Counterexample: the same G with H x r = (r = 0).
+abbrevFm ExtendedBy (V : AbelianGroup) (G H : GraphOn K V) :=
+  (Forall (x : el V) (r : Scalar) (g : (G x) r) -> (H x) r) ;
+
+# ---- the vector space ----
+
+Schema zero_multiple (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (vl : VectorSpaceLaws K V (c. x. m c x))
+    (x : el V) : Id (el V) (m 0 x) (gzero V) :=
+  group_hom_zero Group V (c. m c x) (c. d. (((snd (fst vl)) c) d) x) ;
+Schema minus_multiple (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (vl : VectorSpaceLaws K V (c. x. m c x))
+    (x : el V) : Id (el V) (m (-1) x) (gneg V x) :=
+  (eq_trans (el V) (m (-1) x) (gneg V (m 1 x)) (gneg V x)
+    (group_hom_neg Group V (c. m c x) (c. d. (((snd (fst vl)) c) d) x) 1)
+    (eq_map (el V) (el V) (z. gneg V z) (m 1 x) x ((snd (snd vl)) x))) ;
+Schema undo_multiple (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (vl : VectorSpaceLaws K V (c. x. m c x))
+    (c d : Scalar) (e : c * d = 1) (x : el V) : Id (el V) (m c (m d x)) x :=
+  (eq_trans (el V) (m c (m d x)) (m (c * d) x) x
+    (eq_sym (el V) (m (c * d) x) (m c (m d x)) ((((fst (snd vl)) c) d) x))
+    (eq_trans (el V) (m (c * d) x) (m 1 x) x
+      (eq_map Scalar (el V) (z. m z x) (c * d) 1 e)
+      ((snd (snd vl)) x))) ;
+Schema below_zero (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar)
+    (vl : VectorSpaceLaws K V (c. x. m c x)) (sub : IsSublinear K V (c. x. m c x) (x. p x)) : p (gzero V) = 0 :=
+  calc p (gzero V)
+    = p (m 0 (gzero V))  by sym zero_multiple K V (c. x. m c x) vl (gzero V) in el V
+    = 0 * p (gzero V)    by (((snd sub) 0) (fle_refl K 0)) (gzero V)
+    = 0                  by ring_zero_mul Ring (p (gzero V)) ;
+# a functional has one value at each vector
+Schema value_below (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar)
+    (vl : VectorSpaceLaws K V (c. x. m c x)) (sub : IsSublinear K V (c. x. m c x) (x. p x)) (G : GraphOn K V)
+    (pf : IsPartialFunctional K V (c. x. m c x) (x. p x) G) (x : el V) (r s : Scalar) (g : (G x) r) (h : (G x) s)
+    : r <= s :=
+  (fle_eq K r r (gadd Group (gzero Group) s) s (refl r) (gzero_left Group s)
+    (fle_add_of_sub_le K r s 0
+      (fle_eq K (r - s) (r - s) (p (gzero V)) 0 (refl (r - s))
+        (below_zero K V (c. x. m c x) (x. p x) vl sub)
+        ((((snd pf) (gzero V)) (r - s))
+          (transport (el V) (z. (G z) (r - s)) (gadd V x (m (-1) x)) (gzero V)
+            (eq_trans (el V) (gadd V x (m (-1) x)) (gadd V x (gneg V x)) (gzero V)
+              (eq_map (el V) (el V) (z. gadd V x z) (m (-1) x) (gneg V x)
+                (minus_multiple K V (c. x. m c x) vl x))
+              (group_neg_right V x))
+            (transport Scalar (z. (G (gadd V x (m (-1) x))) z) (r + (-1) * s) (r - s)
+              (eq_map Scalar Scalar (z. r + z) ((-1) * s) (-s)
+                (calc (-1) * s
+                  = -(1 * s)  by ring_neg_mul Ring 1 s
+                  = -s        by rone_left Ring s))
+              (((((((fst (snd (fst pf))) x) (m (-1) x)) r) ((-1) * s)) g)
+                (((((snd (snd (fst pf))) (-1)) x) s) h)))))))) ;
+Schema value_is_unique (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar)
+    (vl : VectorSpaceLaws K V (c. x. m c x)) (sub : IsSublinear K V (c. x. m c x) (x. p x)) (G : GraphOn K V)
+    (pf : IsPartialFunctional K V (c. x. m c x) (x. p x) G) (x : el V) (r s : Scalar) (g : (G x) r) (h : (G x) s)
+    : r = s :=
+  (fle_antisym K r s
+    (value_below K V (c. x. m c x) (x. p x) vl sub G pf x r s g h)
+    (value_below K V (c. x. m c x) (x. p x) vl sub G pf x s r h g)) ;
+
+# ---- one more vector w ----
+
+# r + b <= p(x + w) for each pair (x, r) of G: the value b at the new vector w is not too large.
+# Example: V = R^2, p(x) = |x1| + |x2|, G = the pairs ((a, 0), a), w = (0, 1), b = 1.
+# Counterexample: the same with b = 2, for a = 0.
+abbrevFm StaysBelow (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar) (G : GraphOn K V)
+    (w : el V) (b : Scalar) := (Forall (x : el V) (r : Scalar) (g : (G x) r) -> r + b <= p (gadd V x w)) ;
+Schema below_multiple (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar)
+    (vl : VectorSpaceLaws K V (c. x. m c x)) (sub : IsSublinear K V (c. x. m c x) (x. p x)) (G : GraphOn K V)
+    (pf : IsPartialFunctional K V (c. x. m c x) (x. p x) G) (w : el V) (b : Scalar)
+    (h : StaysBelow K V (c. x. m c x) (x. p x) G w b) (d : Scalar) (d0 : 0 < d) (x : el V) (r : Scalar)
+    (g : (G x) r) : r + d * b <= p (gadd V x (m d w)) :=
+  ((fn (e : d * inv d = 1) => fle_eq K (d * (inv d * r + b)) (r + d * b) (d * p (gadd V (m (inv d) x) w)) (p (gadd V x (m d w))) (calc d * (inv d * r + b) = d * (inv d * r) + d * b by rdistrib Ring d (inv d * r) b = r + d * b by (calc d * (inv d * r) = d * inv d * r by sym rmul_assoc Ring d (inv d) r = 1 * r by eq_map (el Group) (el Group) (z. z * r) (d * inv d) 1 e at d * inv d * r = r by rone_left Ring r)) (calc d * p (gadd V (m (inv d) x) w) = p (m d (gadd V (m (inv d) x) w)) by sym (((snd sub) d) (fst d0)) (gadd V (m (inv d) x) w) = p (gadd V x (m d w)) by eq_trans (el V) (m d (gadd V (m (inv d) x) w)) (gadd V (m d (m (inv d) x)) (m d w)) (gadd V x (m d w)) ((((fst (fst vl)) d) (m (inv d) x)) w) (eq_map (el V) (el V) (z. gadd V z (m d w)) (m d (m (inv d) x)) x (undo_multiple K V (c. x. m c x) vl d (inv d) e x)) in el V) (fmul_le K (inv d * r + b) (p (gadd V (m (inv d) x) w)) d (fst d0) (((h (m (inv d) x)) (inv d * r)) (((((snd (snd (fst pf))) (inv d)) x) r) g))))
+    (finv_right K d (fpos_ne_zero K d d0))) ;
+
+# The extension of G to the multiples of w, with the value b at w: the pairs (x + c w, r + c b).
+# Example: from G = the pairs ((a, 0), a), w = (0, 1) and b = 1 it makes the pairs ((a, c), a + c).
+abbrevTerm withVector (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (G : GraphOn K V) (w : el V) (b : Scalar)
+    : GraphOn K V :=
+  (fn (z : el V) (t : Scalar) =>
+    (Exists (x : el V) (r c : Scalar) *
+      Both ((G x) r) (Both (Id (el V) (gadd V x (m c w)) z) (r + c * b = t)))) ;
+Schema with_vector (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (G : GraphOn K V) (w : el V) (b : Scalar)
+    (z : el V) (t : Scalar) (x : el V) (r c : Scalar) (g : (G x) r) (e : Id (el V) (gadd V x (m c w)) z)
+    (d : r + c * b = t) : ((withVector K V (c. x. m c x) G w b) z) t :=
+  (exists_intro
+    (x. (Exists (r c : Scalar) * Both ((G x) r) (Both (Id (el V) (gadd V x (m c w)) z) (r + c * b = t))))
+    x
+    (exists_intro
+      (r. (Exists (c : Scalar) * Both ((G x) r) (Both (Id (el V) (gadd V x (m c w)) z) (r + c * b = t))))
+      r
+      (exists_intro
+        (c. Both ((G x) r) (Both (Id (el V) (gadd V x (m c w)) z) (r + c * b = t)))
+        c
+        (both ((G x) r)
+          (Both (Id (el V) (gadd V x (m c w)) z) (r + c * b = t))
+          g
+          (both (Id (el V) (gadd V x (m c w)) z) (r + c * b = t) e d))))) ;
+Schema with_vector_extends (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V)
+    (vl : VectorSpaceLaws K V (c. x. m c x)) (G : GraphOn K V) (w : el V) (b : Scalar)
+    : ExtendedBy K V G (withVector K V (c. x. m c x) G w b) :=
+  (fn (x : el V) (r : Scalar) (g : (G x) r) =>
+    (with_vector K V (c. x. m c x) G w b x r x r 0 g
+      (eq_trans (el V) (gadd V x (m 0 w)) (gadd V x (gzero V)) x
+        (eq_map (el V) (el V) (z. gadd V x z) (m 0 w) (gzero V) (zero_multiple K V (c. x. m c x) vl w))
+        (group_zero_right V x))
+      (calc r + 0 * b
+        = r + 0  by ring_zero_mul Ring b
+        = r      by group_zero_right Group r))) ;
+Schema with_vector_value (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar)
+    (vl : VectorSpaceLaws K V (c. x. m c x)) (G : GraphOn K V)
+    (pf : IsPartialFunctional K V (c. x. m c x) (x. p x) G) (w : el V) (b : Scalar)
+    : ((withVector K V (c. x. m c x) G w b) w) b :=
+  (with_vector K V (c. x. m c x) G w b w b (gzero V) 0 1 (fst (fst pf))
+    (eq_trans (el V) (gadd V (gzero V) (m 1 w)) (m 1 w) w (gzero_left V (m 1 w)) ((snd (snd vl)) w))
+    (calc 0 + 1 * b
+      = 0 + b  by rone_left Ring b
+      = b      by gzero_left Group b)) ;
+Schema with_vector_linear (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar)
+    (vl : VectorSpaceLaws K V (c. x. m c x)) (G : GraphOn K V)
+    (pf : IsPartialFunctional K V (c. x. m c x) (x. p x) G) (w : el V) (b : Scalar)
+    : IsLinearGraph K V (c. x. m c x) (withVector K V (c. x. m c x) G w b) :=
+  (both
+    (((withVector K V (c. x. m c x) G w b) (gzero V)) 0)
+    (Both
+      (Forall (x y : el V) (r s : Scalar) (g : ((withVector K V (c. x. m c x) G w b) x) r) (h : ((withVector K V (c. x. m c x) G w b) y) s) ->
+        ((withVector K V (c. x. m c x) G w b) (gadd V x y)) (r + s))
+      (Forall (c : Scalar) (x : el V) (r : Scalar) (g : ((withVector K V (c. x. m c x) G w b) x) r) ->
+        ((withVector K V (c. x. m c x) G w b) (m c x)) (c * r)))
+    ((((with_vector_extends K V (c. x. m c x) vl G w b) (gzero V)) 0) (fst (fst pf)))
+    (both
+      (Forall (x y : el V) (r s : Scalar) (g : ((withVector K V (c. x. m c x) G w b) x) r) (h : ((withVector K V (c. x. m c x) G w b) y) s) ->
+        ((withVector K V (c. x. m c x) G w b) (gadd V x y)) (r + s))
+      (Forall (c : Scalar) (x : el V) (r : Scalar) (g : ((withVector K V (c. x. m c x) G w b) x) r) ->
+        ((withVector K V (c. x. m c x) G w b) (m c x)) (c * r))
+      (fn (z z' : el V) (t t' : Scalar) (i : ((withVector K V (c. x. m c x) G w b) z) t) (i' : ((withVector K V (c. x. m c x) G w b) z') t') =>
+        (exists_elim
+          (x. i. (exists_elim
+              (r. i. (exists_elim
+                  (c. i. (exists_elim
+                      (x'. i'. (exists_elim
+                          (r'. i'. (exists_elim
+                              (c'. i'. (with_vector K V (c. x. m c x) G w b (gadd V z z') (t + t') (gadd V x x')
+                                  (r + r')
+                                  (c + c')
+                                  (((((((fst (snd (fst pf))) x) x') r) r') (fst i)) (fst i'))
+                                  (eq_trans (el V) (gadd V (gadd V x x') (m (c + c') w))
+                                    (gadd V (gadd V x x') (gadd V (m c w) (m c' w)))
+                                    (gadd V z z')
+                                    (eq_map (el V) (el V) (d. gadd V (gadd V x x') d) (m (c + c') w)
+                                      (gadd V (m c w) (m c' w))
+                                      ((((snd (fst vl)) c) c') w))
+                                    (eq_trans (el V)
+                                      (gadd V (gadd V x x') (gadd V (m c w) (m c' w)))
+                                      (gadd V (gadd V x (m c w)) (gadd V x' (m c' w)))
+                                      (gadd V z z')
+                                      (eq_trans (el V)
+                                        (gadd V (gadd V x x') (gadd V (m c w) (m c' w)))
+                                        (gadd V (m c w) (gadd V (m c' w) (gadd V x x')))
+                                        (gadd V (gadd V x (m c w)) (gadd V x' (m c' w)))
+                                        (eq_trans (el V)
+                                          (gadd V (gadd V x x') (gadd V (m c w) (m c' w)))
+                                          (gadd V x (gadd V x' (gadd V (m c w) (m c' w))))
+                                          (gadd V (m c w) (gadd V (m c' w) (gadd V x x')))
+                                          (gassoc V x x' (gadd V (m c w) (m c' w)))
+                                          (eq_trans (el V)
+                                            (gadd V x (gadd V x' (gadd V (m c w) (m c' w))))
+                                            (gadd V x (gadd V (m c w) (gadd V (m c' w) x')))
+                                            (gadd V (m c w) (gadd V (m c' w) (gadd V x x')))
+                                            (eq_map (el V) (el V) (z. gadd V x z)
+                                              (gadd V x' (gadd V (m c w) (m c' w)))
+                                              (gadd V (m c w) (gadd V (m c' w) x'))
+                                              (eq_trans (el V) (gadd V x' (gadd V (m c w) (m c' w)))
+                                                (gadd V (m c w) (gadd V x' (m c' w)))
+                                                (gadd V (m c w) (gadd V (m c' w) x'))
+                                                (group_left_comm V x' (m c w) (m c' w))
+                                                (eq_map (el V) (el V) (z. gadd V (m c w) z)
+                                                  (gadd V x' (m c' w))
+                                                  (gadd V (m c' w) x')
+                                                  (gcomm V x' (m c' w)))))
+                                            (eq_trans (el V)
+                                              (gadd V x (gadd V (m c w) (gadd V (m c' w) x')))
+                                              (gadd V (m c w) (gadd V x (gadd V (m c' w) x')))
+                                              (gadd V (m c w) (gadd V (m c' w) (gadd V x x')))
+                                              (group_left_comm V x (m c w) (gadd V (m c' w) x'))
+                                              (eq_map (el V) (el V) (z. gadd V (m c w) z)
+                                                (gadd V x (gadd V (m c' w) x'))
+                                                (gadd V (m c' w) (gadd V x x'))
+                                                (group_left_comm V x (m c' w) x')))))
+                                        (eq_sym (el V)
+                                          (gadd V (gadd V x (m c w)) (gadd V x' (m c' w)))
+                                          (gadd V (m c w) (gadd V (m c' w) (gadd V x x')))
+                                          (eq_trans (el V)
+                                            (gadd V (gadd V x (m c w)) (gadd V x' (m c' w)))
+                                            (gadd V (gadd V (m c w) x) (gadd V (m c' w) x'))
+                                            (gadd V (m c w) (gadd V (m c' w) (gadd V x x')))
+                                            (eq_trans (el V)
+                                              (gadd V (gadd V x (m c w)) (gadd V x' (m c' w)))
+                                              (gadd V (gadd V (m c w) x) (gadd V x' (m c' w)))
+                                              (gadd V (gadd V (m c w) x) (gadd V (m c' w) x'))
+                                              (eq_map (el V) (el V) (z. gadd V z (gadd V x' (m c' w)))
+                                                (gadd V x (m c w))
+                                                (gadd V (m c w) x)
+                                                (gcomm V x (m c w)))
+                                              (eq_map (el V) (el V) (z. gadd V (gadd V (m c w) x) z)
+                                                (gadd V x' (m c' w))
+                                                (gadd V (m c' w) x')
+                                                (gcomm V x' (m c' w))))
+                                            (eq_trans (el V)
+                                              (gadd V (gadd V (m c w) x) (gadd V (m c' w) x'))
+                                              (gadd V (m c w) (gadd V x (gadd V (m c' w) x')))
+                                              (gadd V (m c w) (gadd V (m c' w) (gadd V x x')))
+                                              (gassoc V (m c w) x (gadd V (m c' w) x'))
+                                              (eq_map (el V) (el V) (z. gadd V (m c w) z)
+                                                (gadd V x (gadd V (m c' w) x'))
+                                                (gadd V (m c' w) (gadd V x x'))
+                                                (group_left_comm V x (m c' w) x'))))))
+                                      (eq_map2 (el V) (el V) (el V) (a. b. gadd V a b) (gadd V x (m c w)) z
+                                        (gadd V x' (m c' w))
+                                        z'
+                                        (fst (snd i))
+                                        (fst (snd i')))))
+                                  (calc r + r' + (c + c') * b
+                                    = r + c * b + (r' + c' * b)
+                                        by (calc r + r' + (c + c') * b
+                                          = b * c + (b * c' + (r + r'))
+                                              by (calc r + r' + (c + c') * b
+                                                = r + r' + (b * c + b * c')
+                                                    by (calc (c + c') * b
+                                                      = c * b + c' * b  by ring_distrib_right Ring c c' b
+                                                      = b * c + c' * b  by rmul_comm Ring c b
+                                                      = b * c + b * c'  by rmul_comm Ring c' b)
+                                                = r + (r' + (b * c + b * c'))  by gassoc Group r r' (b * c + b * c')
+                                                = r + (b * c + (b * c' + r'))
+                                                    by (calc r' + (b * c + b * c')
+                                                      = b * c + (r' + b * c')
+                                                          by group_left_comm Group r' (b * c) (b * c')
+                                                      = b * c + (b * c' + r')  by gcomm Group r' (b * c'))
+                                                = b * c + (r + (b * c' + r'))
+                                                    by group_left_comm Group r (b * c) (b * c' + r')
+                                                = b * c + (b * c' + (r + r'))
+                                                    by group_left_comm Group r (b * c') r')
+                                          = r + c * b + (r' + c' * b)
+                                              by sym (calc r + c * b + (r' + c' * b)
+                                                = b * c + r + (b * c' + r')
+                                                    by (calc r + c * b + (r' + c' * b)
+                                                      = b * c + r + (r' + c' * b)
+                                                          by (calc r + c * b
+                                                            = r + b * c  by rmul_comm Ring c b
+                                                            = b * c + r  by gcomm Group r (b * c))
+                                                      = b * c + r + (b * c' + r')
+                                                          by (calc r' + c' * b
+                                                            = r' + b * c'  by rmul_comm Ring c' b
+                                                            = b * c' + r'  by gcomm Group r' (b * c')))
+                                                = b * c + (r + (b * c' + r'))
+                                                    by gassoc Group (b * c) r (b * c' + r')
+                                                = b * c + (b * c' + (r + r'))
+                                                    by group_left_comm Group r (b * c') r'))
+                                    = t + t'
+                                        by (eq_map2 Scalar Scalar Scalar (a. b. a + b) (r + c * b) t
+                                          (r' + c' * b)
+                                          t'
+                                          (snd (snd i))
+                                          (snd (snd i'))))))
+                              i'))
+                          i'))
+                      i'))
+                  i))
+              i))
+          i))
+      (fn (d : Scalar) (z : el V) (t : Scalar) (i : ((withVector K V (c. x. m c x) G w b) z) t) =>
+        (exists_elim
+          (x. i. (exists_elim
+              (r. i. (exists_elim
+                  (c. i. (with_vector K V (c. x. m c x) G w b (m d z) (d * t) (m d x) (d * r) (d * c)
+                      (((((snd (snd (fst pf))) d) x) r) (fst i))
+                      (eq_trans (el V) (gadd V (m d x) (m (d * c) w)) (gadd V (m d x) (m d (m c w))) (m d z)
+                        (eq_map (el V) (el V) (a. gadd V (m d x) a) (m (d * c) w) (m d (m c w))
+                          ((((fst (snd vl)) d) c) w))
+                        (eq_trans (el V) (gadd V (m d x) (m d (m c w))) (m d (gadd V x (m c w))) (m d z)
+                          (eq_sym (el V) (m d (gadd V x (m c w))) (gadd V (m d x) (m d (m c w)))
+                            ((((fst (fst vl)) d) x) (m c w)))
+                          (eq_map (el V) (el V) (a. m d a) (gadd V x (m c w)) z (fst (snd i)))))
+                      (calc d * r + d * c * b
+                        = d * (r + c * b)
+                            by (calc d * r + d * c * b
+                              = b * (c * d) + d * r
+                                  by (calc d * r + d * c * b
+                                    = d * r + b * (c * d)
+                                        by (calc d * c * b
+                                          = c * d * b    by rmul_comm Ring d c
+                                          = c * (d * b)  by rmul_assoc Ring c d b
+                                          = c * (b * d)  by rmul_comm Ring d b
+                                          = b * (c * d)  by ring_mul_left_comm Ring c b d)
+                                    = b * (c * d) + d * r  by gcomm Group (d * r) (b * (c * d)))
+                              = d * (r + c * b)
+                                  by sym (calc d * (r + c * b)
+                                    = d * (b * c + r)
+                                        by (calc r + c * b
+                                          = r + b * c  by rmul_comm Ring c b
+                                          = b * c + r  by gcomm Group r (b * c))
+                                    = d * (b * c) + d * r  by rdistrib Ring d (b * c) r
+                                    = b * (c * d) + d * r
+                                        by (calc d * (b * c)
+                                          = b * (d * c)  by ring_mul_left_comm Ring d b c
+                                          = b * (c * d)  by rmul_comm Ring d c)))
+                        = d * t
+                            by eq_map (el Group) (el Group) (a. d * a) (r + c * b) t (snd (snd i)) at d * (r + c * b))))
+                  i))
+              i))
+          i)))) ;
+Schema with_vector_below (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar)
+    (vl : VectorSpaceLaws K V (c. x. m c x)) (sub : IsSublinear K V (c. x. m c x) (x. p x)) (G : GraphOn K V)
+    (pf : IsPartialFunctional K V (c. x. m c x) (x. p x) G) (w : el V) (b : Scalar)
+    (h : StaysBelow K V (c. x. m c x) (x. p x) G w b) (h' : StaysBelow K V (c. x. m c x) (x. p x) G (gneg V w) (-b))
+    : IsBelow K V (c. x. m c x) (x. p x) (withVector K V (c. x. m c x) G w b) :=
+  (fn (z : el V) (t : Scalar) (i : ((withVector K V (c. x. m c x) G w b) z) t) =>
+    (exists_elim
+      (x. i. (exists_elim
+          (r. i. (exists_elim
+              (c. i. (fle_eq K (r + c * b) t (p (gadd V x (m c w))) (p z) (snd (snd i))
+                  (eq_map (el V) Scalar (a. p a) (gadd V x (m c w)) z (fst (snd i)))
+                  (or_elim (c = 0) (c ≠ 0) (r + c * b <= p (gadd V x (m c w)))
+                    (e. (fle_eq K r (r + c * b) (p x) (p (gadd V x (m c w)))
+                        (calc r
+                          = r + 0 * b
+                              by sym (calc r + 0 * b
+                                = r + 0  by ring_zero_mul Ring b
+                                = r      by group_zero_right Group r)
+                          = r + c * b  by sym e in el Group)
+                        (eq_map (el V) Scalar (a. p a) x (gadd V x (m c w))
+                          (eq_trans (el V) x (gadd V x (gzero V)) (gadd V x (m c w))
+                            (eq_sym (el V) (gadd V x (gzero V)) x (group_zero_right V x))
+                            (eq_map (el V) (el V) (a. gadd V x a) (gzero V) (m c w)
+                              (eq_sym (el V) (m c w) (gzero V)
+                                (eq_trans (el V) (m c w) (m 0 w) (gzero V)
+                                  (eq_map Scalar (el V) (a. m a w) c 0 e)
+                                  (zero_multiple K V (c. x. m c x) vl w))))))
+                        ((((snd pf) x) r) (fst i))))
+                    (n. (or_elim (0 <= c) (c <= 0) (r + c * b <= p (gadd V x (m c w)))
+                        (l. (below_multiple K V (c. x. m c x) (x. p x) vl sub G pf w b h c
+                            (both (0 <= c) (0 ≠ c) l (fn (e : 0 = c) => n (eq_sym Scalar 0 c e)))
+                            x
+                            r
+                            (fst i)))
+                        (l. ((fn (d0 : 0 < -c) => fle_eq K (r + (-c) * (-b)) (r + c * b) (p (gadd V x (m (-c) (gneg V w)))) (p (gadd V x (m c w))) (calc r + (-c) * (-b) = b * c + r by (calc r + (-c) * (-b) = r + b * c by (calc (-c) * (-b) = c * b by ring_neg_mul_neg Ring c b = b * c by rmul_comm Ring c b) = b * c + r by gcomm Group r (b * c)) = r + c * b by sym (calc r + c * b = r + b * c by rmul_comm Ring c b = b * c + r by gcomm Group r (b * c))) (eq_map (el V) Scalar (a. p (gadd V x a)) (m (-c) (gneg V w)) (m c w) (eq_trans (el V) (m (-c) (gneg V w)) (m (-c) (m (-1) w)) (m c w) (eq_map (el V) (el V) (a. m (-c) a) (gneg V w) (m (-1) w) (eq_sym (el V) (m (-1) w) (gneg V w) (minus_multiple K V (c. x. m c x) vl w))) (eq_trans (el V) (m (-c) (m (-1) w)) (m ((-c) * (-1)) w) (m c w) (eq_sym (el V) (m ((-c) * (-1)) w) (m (-c) (m (-1) w)) ((((fst (snd vl)) (-c)) (-1)) w)) (eq_map Scalar (el V) (a. m a w) ((-c) * (-1)) c (calc (-c) * (-1) = c * 1 by ring_neg_mul_neg Ring c 1 = c by ring_one_right Ring c))))) (below_multiple K V (c. x. m c x) (x. p x) vl sub G pf (gneg V w) (-b) h' (-c) d0 x r (fst i)))
+                            (both (0 <= -c) (0 ≠ -c) (fneg_nonneg K c l)
+                              (fn (e : 0 = -c) =>
+                                (n
+                                  (calc c
+                                    = -(-c)  by sym group_neg_neg Group c
+                                    = -0     by sym e
+                                    = 0      by group_neg_zero Group))))))
+                        (fle_total K 0 c)))
+                    (feq_or_ne K c 0))))
+              i))
+          i))
+      i)) ;
+
+# ---- the value at w ----
+
+Schema rgcomm (a b : Scalar) : a + b = b + a := eq_sym Scalar (b + a) (a + b) (gcomm Group b a) ;
+Schema shift_value (r b t : Scalar) (h : r - t <= b) : r + (-b) <= t + 0 :=
+  (fle_eq K (r - t + (t + (-b))) (r + (-b)) (b + (t + (-b))) (t + 0)
+    (calc r + (-t) + (t + (-b))
+      = -b + r
+          by (calc r + (-t) + (t + (-b))
+            = r + (-t) + (-b + t)  by gcomm Group t (-b)
+            = r + (-t + (-b + t))  by gassoc Group r (-t) (-b + t)
+            = r + (-b)
+                by (calc -t + (-b + t)
+                  = -b + 0
+                      by (calc -t + (-b + t)
+                        = -b + (-t + t)  by group_left_comm Group (-t) (-b) t
+                        = -b + 0         by gneg_left Group t)
+                  = -b      by group_zero_right Group (-b))
+            = -b + r               by gcomm Group r (-b))
+      = r + (-b)  by sym gcomm Group r (-b))
+    (calc b + (t + (-b))
+      = t
+          by (calc b + (t + (-b))
+            = b + (-b + t)  by gcomm Group t (-b)
+            = t             by group_add_neg_cancel Group b t)
+      = t + 0  by sym group_zero_right Group t)
+    (fle_add K (r - t) b (t + (-b)) h)) ;
+Schema values_apart (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar)
+    (sub : IsSublinear K V (c. x. m c x) (x. p x)) (G : GraphOn K V)
+    (pf : IsPartialFunctional K V (c. x. m c x) (x. p x) G) (w x : el V) (r : Scalar) (g : (G x) r) (y : el V)
+    (s : Scalar) (h : (G y) s) : r - p (gadd V x (gneg V w)) <= p (gadd V y w) - s :=
+  (fle_add_cancel K (r - p (gadd V x (gneg V w))) (p (gadd V y w) - s) (p (gadd V x (gneg V w)) + s)
+    (fle_eq K (r + s)
+      (r - p (gadd V x (gneg V w)) + (p (gadd V x (gneg V w)) + s))
+      (p (gadd V x (gneg V w)) + p (gadd V y w))
+      (p (gadd V y w) - s + (p (gadd V x (gneg V w)) + s))
+      (eq_sym Scalar
+        (r + (-p (gadd V x (gneg V w))) + (p (gadd V x (gneg V w)) + s))
+        (r + s)
+        (calc r + (-p (gadd V x (gneg V w))) + (p (gadd V x (gneg V w)) + s)
+          = -p (gadd V x (gneg V w)) + r + (p (gadd V x (gneg V w)) + s)
+              by gcomm Group r (-p (gadd V x (gneg V w)))
+          = -p (gadd V x (gneg V w)) + (r + (p (gadd V x (gneg V w)) + s))
+              by gassoc Group (-p (gadd V x (gneg V w))) r (p (gadd V x (gneg V w)) + s)
+          = -p (gadd V x (gneg V w)) + (p (gadd V x (gneg V w)) + (r + s))
+              by group_left_comm Group r (p (gadd V x (gneg V w))) s
+          = r + s
+              by group_neg_add_cancel Group (p (gadd V x (gneg V w))) (r + s)))
+      (eq_sym Scalar
+        (p (gadd V y w) + (-s) + (p (gadd V x (gneg V w)) + s))
+        (p (gadd V x (gneg V w)) + p (gadd V y w))
+        (calc p (gadd V y w) + (-s) + (p (gadd V x (gneg V w)) + s)
+          = p (gadd V y w) + (-s + (p (gadd V x (gneg V w)) + s))
+              by gassoc Group (p (gadd V y w)) (-s) (p (gadd V x (gneg V w)) + s)
+          = p (gadd V y w) + p (gadd V x (gneg V w))
+              by (calc -s + (p (gadd V x (gneg V w)) + s)
+                = p (gadd V x (gneg V w)) + 0
+                    by (calc -s + (p (gadd V x (gneg V w)) + s)
+                      = p (gadd V x (gneg V w)) + (-s + s)
+                          by group_left_comm Group (-s) (p (gadd V x (gneg V w))) s
+                      = p (gadd V x (gneg V w)) + 0         by gneg_left Group s)
+                = p (gadd V x (gneg V w))      by group_zero_right Group (p (gadd V x (gneg V w))))
+          = p (gadd V x (gneg V w)) + p (gadd V y w)
+              by gcomm Group (p (gadd V y w)) (p (gadd V x (gneg V w)))))
+      (fle_trans K (r + s) (p (gadd V x y))
+        (p (gadd V x (gneg V w)) + p (gadd V y w))
+        ((((snd pf) (gadd V x y)) (r + s)) (((((((fst (snd (fst pf))) x) y) r) s) g) h))
+        (fle_eq K
+          (p (gadd V (gadd V x (gneg V w)) (gadd V y w)))
+          (p (gadd V x y))
+          (p (gadd V x (gneg V w)) + p (gadd V y w))
+          (p (gadd V x (gneg V w)) + p (gadd V y w))
+          (eq_map (el V) Scalar (z. p z)
+            (gadd V (gadd V x (gneg V w)) (gadd V y w))
+            (gadd V x y)
+            (eq_trans (el V)
+              (gadd V (gadd V x (gneg V w)) (gadd V y w))
+              (gadd V (gadd V (gneg V w) x) (gadd V w y))
+              (gadd V x y)
+              (eq_trans (el V)
+                (gadd V (gadd V x (gneg V w)) (gadd V y w))
+                (gadd V (gadd V (gneg V w) x) (gadd V y w))
+                (gadd V (gadd V (gneg V w) x) (gadd V w y))
+                (eq_map (el V) (el V) (z. gadd V z (gadd V y w)) (gadd V x (gneg V w)) (gadd V (gneg V w) x)
+                  (gcomm V x (gneg V w)))
+                (eq_map (el V) (el V) (z. gadd V (gadd V (gneg V w) x) z) (gadd V y w) (gadd V w y)
+                  (gcomm V y w)))
+              (eq_trans (el V)
+                (gadd V (gadd V (gneg V w) x) (gadd V w y))
+                (gadd V (gneg V w) (gadd V x (gadd V w y)))
+                (gadd V x y)
+                (gassoc V (gneg V w) x (gadd V w y))
+                (eq_trans (el V)
+                  (gadd V (gneg V w) (gadd V x (gadd V w y)))
+                  (gadd V (gneg V w) (gadd V w (gadd V x y)))
+                  (gadd V x y)
+                  (eq_map (el V) (el V) (z. gadd V (gneg V w) z) (gadd V x (gadd V w y))
+                    (gadd V w (gadd V x y))
+                    (group_left_comm V x w y))
+                  (group_neg_add_cancel V w (gadd V x y))))))
+          (refl (p (gadd V x (gneg V w)) + p (gadd V y w)))
+          (((fst sub) (gadd V x (gneg V w))) (gadd V y w)))))) ;
+Schema middle_value (complete : SupremumLaw K) (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V)
+    (p(x : el V) : Scalar) (sub : IsSublinear K V (c. x. m c x) (x. p x)) (G : GraphOn K V)
+    (pf : IsPartialFunctional K V (c. x. m c x) (x. p x) G) (w : el V)
+    : (Exists (b : Scalar) * Both (StaysBelow K V (c. x. m c x) (x. p x) G w b) (StaysBelow K V (c. x. m c x) (x. p x) G (gneg V w) (-b))) :=
+  (exists_elim
+    (b. i. (exists_intro
+        (b. (Both
+            (StaysBelow K V (c. x. m c x) (x. p x) G w b)
+            (StaysBelow K V (c. x. m c x) (x. p x) G (gneg V w) (-b))))
+        b
+        (both
+          (StaysBelow K V (c. x. m c x) (x. p x) G w b)
+          (StaysBelow K V (c. x. m c x) (x. p x) G (gneg V w) (-b))
+          (fn (y : el V) (s : Scalar) (h : (G y) s) =>
+            (fle_eq K (b + s) (s + b) (p (gadd V y w)) (p (gadd V y w)) (rgcomm K b s)
+              (refl (p (gadd V y w)))
+              (fle_eq K (b + s) (b + s) (p (gadd V y w) - s + s) (p (gadd V y w)) (refl (b + s))
+                (calc p (gadd V y w) + (-s) + s
+                  = p (gadd V y w) + (-s + s)  by gassoc Group (p (gadd V y w)) (-s) s
+                  = p (gadd V y w) + 0         by gneg_left Group s
+                  = p (gadd V y w)             by group_zero_right Group (p (gadd V y w)))
+                (fle_add K b (p (gadd V y w) - s) s
+                  (((snd i) (p (gadd V y w) - s))
+                    (fn (t : Scalar) (j : (fn (t : Scalar) => (Exists (x : el V) (r : Scalar) * Both ((G x) r) (r - p (gadd V x (gneg V w)) = t))) t) =>
+                      (exists_elim
+                        (x. j. (exists_elim
+                            (r. j. (fle_eq K (r - p (gadd V x (gneg V w))) t (p (gadd V y w) - s)
+                                (p (gadd V y w) - s)
+                                (snd j)
+                                (refl (p (gadd V y w) - s))
+                                (values_apart K V (c. x. m c x) (x. p x) sub G pf w x r (fst j) y s h)))
+                            j))
+                        j)))))))
+          (fn (x : el V) (r : Scalar) (g : (G x) r) =>
+            (fle_eq K (r + (-b)) (r + (-b)) (p (gadd V x (gneg V w)) + 0) (p (gadd V x (gneg V w)))
+              (refl (r + (-b)))
+              (group_zero_right Group (p (gadd V x (gneg V w))))
+              (shift_value K r b (p (gadd V x (gneg V w)))
+                (((fst i) (r - p (gadd V x (gneg V w))))
+                  (exists_intro
+                    (x'. (Exists (r' : Scalar) *
+                        Both ((G x') r') (r' - p (gadd V x' (gneg V w)) = r - p (gadd V x (gneg V w)))))
+                    x
+                    (exists_intro
+                      (r'. Both ((G x) r') (r' - p (gadd V x (gneg V w)) = r - p (gadd V x (gneg V w))))
+                      r
+                      (both ((G x) r)
+                        (r - p (gadd V x (gneg V w)) = r - p (gadd V x (gneg V w)))
+                        g
+                        (refl (r - p (gadd V x (gneg V w))))))))))))))
+    (((complete
+        (fn (t : Scalar) =>
+          (Exists (x : el V) (r : Scalar) * Both ((G x) r) (r - p (gadd V x (gneg V w)) = t))))
+       (exists_intro
+         (x. ((fn (t : Scalar) => (Exists (x : el V) (r : Scalar) * Both ((G x) r) (r - p (gadd V x (gneg V w)) = t)))
+             x))
+         (0 - p (gadd V (gzero V) (gneg V w)))
+         (exists_intro
+           (x. (Exists (r : Scalar) *
+               Both ((G x) r) (r - p (gadd V x (gneg V w)) = 0 - p (gadd V (gzero V) (gneg V w)))))
+           (gzero V)
+           (exists_intro
+             (r. (Both ((G (gzero V)) r)
+                 (r - p (gadd V (gzero V) (gneg V w)) = 0 - p (gadd V (gzero V) (gneg V w)))))
+             0
+             (both ((G (gzero V)) 0)
+               (0 - p (gadd V (gzero V) (gneg V w)) = 0 - p (gadd V (gzero V) (gneg V w)))
+               (fst (fst pf))
+               (refl (0 - p (gadd V (gzero V) (gneg V w)))))))))
+      (exists_intro
+        (b. (UpperBound K
+            (x. ((fn (t : Scalar) => (Exists (x : el V) (r : Scalar) * Both ((G x) r) (r - p (gadd V x (gneg V w)) = t)))
+                x))
+            b))
+        (p (gadd V (gzero V) w) - 0)
+        (fn (t : Scalar) (j : (fn (t : Scalar) => (Exists (x : el V) (r : Scalar) * Both ((G x) r) (r - p (gadd V x (gneg V w)) = t))) t) =>
+          (exists_elim
+            (x. j. (exists_elim
+                (r. j. (fle_eq K (r - p (gadd V x (gneg V w))) t (p (gadd V (gzero V) w) - 0)
+                    (p (gadd V (gzero V) w) - 0)
+                    (snd j)
+                    (refl (p (gadd V (gzero V) w) - 0))
+                    (values_apart K V (c. x. m c x) (x. p x) sub G pf w x r (fst j) (gzero V) 0
+                      (fst (fst pf)))))
+                j))
+            j))))) ;
+
+# ---- a maximal functional, by the lemma of Zorn ----
+
+# H contains G, is linear and stays below p.
+# Example: V = R^2, p(x) = |x1| + |x2|, G = the pairs ((a, 0), a), H x r = (r = x1 + x2).
+# Counterexample: the same with H x r = (r = x1 + 2 x2), which is not below p at (0, 1).
+abbrevFm ExtendsBelow (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar) (G H : GraphOn K V) :=
+  Both (ExtendedBy K V G H) (IsPartialFunctional K V (c. x. m c x) (x. p x) H) ;
+
+# C is a set of relations; the union has the pairs that are in some H of C.
+# Example: for the graphs of functionals on larger and larger subspaces it is the graph on their union.
+abbrevTerm unionOf (V : AbelianGroup) (C : (Pi (H : GraphOn K V) -> prop)) : GraphOn K V :=
+  (fn (x : el V) (r : Scalar) => (Exists (H : GraphOn K V) * Both (C H) ((H x) r))) ;
+Schema in_union (V : AbelianGroup) (C : (Pi (H : GraphOn K V) -> prop)) (H : GraphOn K V) (c : C H) (x : el V)
+    (r : Scalar) (h : (H x) r) : ((unionOf K V C) x) r :=
+  exists_intro (H. Both (C H) ((H x) r)) H (both (C H) ((H x) r) c h) ;
+Schema union_functional (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar) (G : GraphOn K V)
+    (C : (Pi (H : GraphOn K V) -> prop))
+    (al : (Forall (H : GraphOn K V) (c : C H) -> ExtendsBelow K V (c. x. m c x) (x. p x) G H))
+    (ch : IsChain (GraphOn K V) (fn (A B : GraphOn K V) => ExtendedBy K V A B) C) (H0 : GraphOn K V) (c0 : C H0)
+    : ExtendsBelow K V (c. x. m c x) (x. p x) G (unionOf K V C) :=
+  (both (ExtendedBy K V G (unionOf K V C))
+    (IsPartialFunctional K V (c. x. m c x) (x. p x) (unionOf K V C))
+    (fn (x : el V) (r : Scalar) (g : (G x) r) => in_union K V C H0 c0 x r ((((fst ((al H0) c0)) x) r) g))
+    (both
+      (IsLinearGraph K V (c. x. m c x) (unionOf K V C))
+      (IsBelow K V (c. x. m c x) (x. p x) (unionOf K V C))
+      (both (((unionOf K V C) (gzero V)) 0)
+        (Both
+          (Forall (x y : el V) (r s : Scalar) (g : ((unionOf K V C) x) r) (h : ((unionOf K V C) y) s) ->
+            ((unionOf K V C) (gadd V x y)) (r + s))
+          (Forall (c : Scalar) (x : el V) (r : Scalar) (g : ((unionOf K V C) x) r) ->
+            ((unionOf K V C) (m c x)) (c * r)))
+        (in_union K V C H0 c0 (gzero V) 0 (fst (fst (snd ((al H0) c0)))))
+        (both
+          (Forall (x y : el V) (r s : Scalar) (g : ((unionOf K V C) x) r) (h : ((unionOf K V C) y) s) ->
+            ((unionOf K V C) (gadd V x y)) (r + s))
+          (Forall (c : Scalar) (x : el V) (r : Scalar) (g : ((unionOf K V C) x) r) ->
+            ((unionOf K V C) (m c x)) (c * r))
+          (fn (x y : el V) (r s : Scalar) (g : ((unionOf K V C) x) r) (h : ((unionOf K V C) y) s) =>
+            (exists_elim
+              (A. a. (exists_elim
+                  (B. b. (or_elim
+                      (((fn (A B : GraphOn K V) => ExtendedBy K V A B) A) B)
+                      (((fn (A B : GraphOn K V) => ExtendedBy K V A B) B) A)
+                      (((unionOf K V C) (gadd V x y)) (r + s))
+                      (i. (in_union K V C B (fst b) (gadd V x y) (r + s)
+                          (((((((fst (snd (fst (snd ((al B) (fst b)))))) x) y) r) s) (((i x) r) (snd a)))
+                            (snd b))))
+                      (i. (in_union K V C A (fst a) (gadd V x y) (r + s)
+                          (((((((fst (snd (fst (snd ((al A) (fst a)))))) x) y) r) s) (snd a))
+                            (((i y) s) (snd b)))))
+                      ((((ch A) B) (fst a)) (fst b))))
+                  h))
+              g))
+          (fn (c : Scalar) (x : el V) (r : Scalar) (g : ((unionOf K V C) x) r) =>
+            (exists_elim
+              (A. a. (in_union K V C A (fst a) (m c x) (c * r)
+                  (((((snd (snd (fst (snd ((al A) (fst a)))))) c) x) r) (snd a))))
+              g))))
+      (fn (x : el V) (r : Scalar) (g : ((unionOf K V C) x) r) =>
+        exists_elim (A. a. (((snd (snd ((al A) (fst a)))) x) r) (snd a)) g))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+Schema chains_have_bounds (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar)
+    (G : GraphOn K V) (pf : IsPartialFunctional K V (c. x. m c x) (x. p x) G)
+    : ChainsBounded (GraphOn K V) (fn (H : GraphOn K V) => ExtendsBelow K V (c. x. m c x) (x. p x) G H) (fn (A B : GraphOn K V) => ExtendedBy K V A B) :=
+  (fn (C : (Pi (a : GraphOn K V) -> prop)) (al : (Forall (a : GraphOn K V) (c : C a) -> (fn (H : GraphOn K V) => ExtendsBelow K V (c. x. m c x) (x. p x) G H) a)) (ch : IsChain (GraphOn K V) (fn (A B : GraphOn K V) => ExtendedBy K V A B) C) =>
+    (or_elim (Exists (H : GraphOn K V) * C H) (Not (Exists (H : GraphOn K V) * C H))
+      (UpperBoundIn (GraphOn K V)
+        (fn (H : GraphOn K V) => ExtendsBelow K V (c. x. m c x) (x. p x) G H)
+        (fn (A B : GraphOn K V) => ExtendedBy K V A B)
+        C)
+      (e. (exists_elim
+          (H0. c0. (exists_intro
+              (b. (Both
+                  ((fn (H : GraphOn K V) => ExtendsBelow K V (c. x. m c x) (x. p x) G H) b)
+                  (Forall (a : GraphOn K V) (h : C a) ->
+                    ((fn (A B : GraphOn K V) => ExtendedBy K V A B) a) b)))
+              (unionOf K V C)
+              (both
+                ((fn (H : GraphOn K V) => ExtendsBelow K V (c. x. m c x) (x. p x) G H) (unionOf K V C))
+                (Forall (a : GraphOn K V) (h : C a) ->
+                  ((fn (A B : GraphOn K V) => ExtendedBy K V A B) a) (unionOf K V C))
+                (union_functional K V (c. x. m c x) (x. p x) G C al ch H0 c0)
+                (fn (H : GraphOn K V) (c : C H) (x : el V) (r : Scalar) (h : (H x) r) =>
+                  in_union K V C H c x r h))))
+          e))
+      (n. (exists_intro
+          (b. (Both
+              ((fn (H : GraphOn K V) => ExtendsBelow K V (c. x. m c x) (x. p x) G H) b)
+              (Forall (a : GraphOn K V) (h : C a) -> ((fn (A B : GraphOn K V) => ExtendedBy K V A B) a) b)))
+          G
+          (both
+            ((fn (H : GraphOn K V) => ExtendsBelow K V (c. x. m c x) (x. p x) G H) G)
+            (Forall (a : GraphOn K V) (h : C a) -> ((fn (A B : GraphOn K V) => ExtendedBy K V A B) a) G)
+            (both (ExtendedBy K V G G)
+              (IsPartialFunctional K V (c. x. m c x) (x. p x) G)
+              (fn (x : el V) (r : Scalar) (g : (G x) r) => g)
+              pf)
+            (fn (H : GraphOn K V) (c : C H) =>
+              (false_elim
+                (((fn (A B : GraphOn K V) => ExtendedBy K V A B) H) G)
+                (n (exists_intro (H. C H) H c)))))))
+      (em (Exists (H : GraphOn K V) * C H)))) ;
+Schema maximal_functional (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (zorn : ZornLaw (GraphOn K V))
+    (p(x : el V) : Scalar) (G : GraphOn K V) (pf : IsPartialFunctional K V (c. x. m c x) (x. p x) G)
+    : (Exists (M : GraphOn K V) * IsMaximal (GraphOn K V) (fn (H : GraphOn K V) => ExtendsBelow K V (c. x. m c x) (x. p x) G H) (fn (A B : GraphOn K V) => ExtendedBy K V A B) M) :=
+  ((((zorn (fn (H : GraphOn K V) => ExtendsBelow K V (c. x. m c x) (x. p x) G H))
+      (fn (A B : GraphOn K V) => ExtendedBy K V A B))
+     (both
+       (Forall (a : GraphOn K V) -> ((fn (A B : GraphOn K V) => ExtendedBy K V A B) a) a)
+       (Forall (a b c : GraphOn K V) (h : ((fn (A B : GraphOn K V) => ExtendedBy K V A B) a) b) (k : ((fn (A B : GraphOn K V) => ExtendedBy K V A B) b) c) ->
+         ((fn (A B : GraphOn K V) => ExtendedBy K V A B) a) c)
+       (fn (A : GraphOn K V) (x : el V) (r : Scalar) (g : (A x) r) => g)
+       (fn (A B C : GraphOn K V) (h : ((fn (A B : GraphOn K V) => ExtendedBy K V A B) A) B) (k : ((fn (A B : GraphOn K V) => ExtendedBy K V A B) B) C) (x : el V) (r : Scalar) (g : (A x) r) =>
+         ((k x) r) (((h x) r) g))))
+    (chains_have_bounds em K V (c. x. m c x) (x. p x) G pf)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+# ---- the theorem of Hahn and Banach ----
+
+Schema maximal_everywhere (complete : SupremumLaw K) (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V)
+    (vl : VectorSpaceLaws K V (c. x. m c x)) (p(x : el V) : Scalar) (sub : IsSublinear K V (c. x. m c x) (x. p x))
+    (G M : GraphOn K V)
+    (mx : IsMaximal (GraphOn K V) (fn (H : GraphOn K V) => ExtendsBelow K V (c. x. m c x) (x. p x) G H) (fn (A B : GraphOn K V) => ExtendedBy K V A B) M)
+    (w : el V) : (Exists (b : Scalar) * (M w) b) :=
+  ((fn (pf : IsPartialFunctional K V (c. x. m c x) (x. p x) M) => exists_elim (b. h. (fn (e : ExtendedBy K V M (withVector K V (c. x. m c x) M w b)) => exists_intro (b. (M w) b) b (((((((snd mx) (withVector K V (c. x. m c x) M w b)) (both (ExtendedBy K V G (withVector K V (c. x. m c x) M w b)) (IsPartialFunctional K V (c. x. m c x) (x. p x) (withVector K V (c. x. m c x) M w b)) (fn (x : el V) (r : Scalar) (g : (G x) r) => ((e x) r) ((((fst (fst mx)) x) r) g)) (both (IsLinearGraph K V (c. x. m c x) (withVector K V (c. x. m c x) M w b)) (IsBelow K V (c. x. m c x) (x. p x) (withVector K V (c. x. m c x) M w b)) (with_vector_linear K V (c. x. m c x) (x. p x) vl M pf w b) (with_vector_below K V (c. x. m c x) (x. p x) vl sub M pf w b (fst h) (snd h))))) e) w) b) (with_vector_value K V (c. x. m c x) (x. p x) vl M pf w b))) (with_vector_extends K V (c. x. m c x) vl M w b)) (middle_value K complete V (c. x. m c x) (x. p x) sub M pf w))
+    (snd (fst mx))) ;
+
+# L(x + y) = L(x) + L(y) and L(c x) = c L(x).
+# Example: L(x) = x1 + 2 x2 on R^2.
+# Counterexample: L(x) = |x1|.
+abbrevFm IsLinearFunctional (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (L : (Pi (x : el V) -> Scalar)) :=
+  (Both
+    (Forall (x y : el V) -> L (gadd V x y) = L x + L y)
+    (Forall (c : Scalar) (x : el V) -> L (m c x) = c * L x)) ;
+
+# L is linear on all of V, L <= p, and L has the values that G gives.
+# Example: V = R^2, p(x) = |x1| + |x2|, G = the pairs ((a, 0), a): L(x) = x1, and also L(x) = x1 + x2, so there may be several.
+# Counterexample: L(x) = x1 + 2 x2 for the same p and G.
+abbrevFm HahnBanachExtension (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (p(x : el V) : Scalar)
+    (G : GraphOn K V) (L : (Pi (x : el V) -> Scalar)) :=
+  (Both
+    (IsLinearFunctional K V (c. x. m c x) L)
+    (Both (Forall (x : el V) -> L x <= p x) (Forall (x : el V) (r : Scalar) (g : (G x) r) -> L x = r))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+Schema hahn_banach_graph (complete : SupremumLaw K) (V : AbelianGroup) (zorn : ZornLaw (GraphOn K V))
+    (uc : UniqueChoice (el V) Scalar) (m(c : Scalar)(x : el V) : el V) (vl : VectorSpaceLaws K V (c. x. m c x))
+    (p(x : el V) : Scalar) (sub : IsSublinear K V (c. x. m c x) (x. p x)) (G : GraphOn K V)
+    (pf : IsPartialFunctional K V (c. x. m c x) (x. p x) G)
+    : (Exists (L : (Pi (x : el V) -> Scalar)) * HahnBanachExtension K V (c. x. m c x) (x. p x) G L) :=
+  (exists_elim
+    (M. mx. ((fn (pM : IsPartialFunctional K V (c. x. m c x) (x. p x) M) => exists_elim (L. h. exists_intro (L. HahnBanachExtension K V (c. x. m c x) (x. p x) G L) L (both (IsLinearFunctional K V (c. x. m c x) L) (Both (Forall (x : el V) -> L x <= p x) (Forall (x : el V) (r : Scalar) (g : (G x) r) -> L x = r)) (both (Forall (x y : el V) -> L (gadd V x y) = L x + L y) (Forall (c : Scalar) (x : el V) -> L (m c x) = c * L x) (fn (x y : el V) => value_is_unique K V (c. x. m c x) (x. p x) vl sub M pM (gadd V x y) (L (gadd V x y)) (L x + L y) (h (gadd V x y)) (((((((fst (snd (fst pM))) x) y) (L x)) (L y)) (h x)) (h y))) (fn (c : Scalar) (x : el V) => value_is_unique K V (c. x. m c x) (x. p x) vl sub M pM (m c x) (L (m c x)) (c * L x) (h (m c x)) (((((snd (snd (fst pM))) c) x) (L x)) (h x)))) (both (Forall (x : el V) -> L x <= p x) (Forall (x : el V) (r : Scalar) (g : (G x) r) -> L x = r) (fn (x : el V) => (((snd pM) x) (L x)) (h x)) (fn (x : el V) (r : Scalar) (g : (G x) r) => value_is_unique K V (c. x. m c x) (x. p x) vl sub M pM x (L x) r (h x) ((((fst (fst mx)) x) r) g))))) ((uc M) (fn (x : el V) => exists_elim (b. g. exists_intro (y. Both ((M x) y) (Forall (z : Scalar) (k : (M x) z) -> z = y)) b (both ((M x) b) (Forall (z : Scalar) (k : (M x) z) -> z = b) g (fn (s : Scalar) (j : (M x) s) => value_is_unique K V (c. x. m c x) (x. p x) vl sub M pM x s b j g))) (maximal_everywhere K complete V (c. x. m c x) vl (x. p x) sub G M mx x))))
+        (snd (fst mx))))
+    (maximal_functional em K V (c. x. m c x) zorn (x. p x) G pf)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+# the same for a linear map l on a subspace U
+# U is a set of vectors of V that has 0, sums and multiples.
+# Example: the first axis in R^2.
+# Counterexample: the vectors of R^2 with x1 >= 0, as they lack some multiples by -1.
+abbrevFm IsSubspaceOf (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (U : (Pi (x : el V) -> prop)) :=
+  (Both (U (gzero V))
+    (Both
+      (Forall (x y : el V) (h : U x) (k : U y) -> U (gadd V x y))
+      (Forall (c : Scalar) (x : el V) (h : U x) -> U (m c x)))) ;
+
+# l keeps sums and multiples of the vectors of U; outside U nothing is said.
+# Example: U = the first axis in R^2 and l(x) = x1 + x2^2.
+# Counterexample: the same U with l(x) = x1^2.
+abbrevFm IsLinearOnSubspace (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (U : (Pi (x : el V) -> prop))
+    (l(x : el V) : Scalar) :=
+  (Both
+    (Forall (x y : el V) (h : U x) (k : U y) -> l (gadd V x y) = l x + l y)
+    (Forall (c : Scalar) (x : el V) (h : U x) -> l (m c x) = c * l x)) ;
+
+# The pairs (x, l(x)) for x in U.
+# Example: for U = the first axis in R^2 and l(x) = x1 the pairs ((a, 0), a).
+abbrevTerm graphOver (V : AbelianGroup) (U : (Pi (x : el V) -> prop)) (l(x : el V) : Scalar) : GraphOn K V :=
+  (fn (x : el V) (r : Scalar) => Both (U x) (l x = r)) ;
+Schema linear_at_zero (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V) (vl : VectorSpaceLaws K V (c. x. m c x))
+    (U : (Pi (x : el V) -> prop)) (l(x : el V) : Scalar) (u : IsSubspaceOf K V (c. x. m c x) U)
+    (h : IsLinearOnSubspace K V (c. x. m c x) U (x. l x)) : l (gzero V) = 0 :=
+  calc l (gzero V)
+    = l (m 0 (gzero V))  by sym zero_multiple K V (c. x. m c x) vl (gzero V) in el V
+    = 0 * l (gzero V)    by (((snd h) 0) (gzero V)) (fst u)
+    = 0                  by ring_zero_mul Ring (l (gzero V)) ;
+Schema graph_over_functional (V : AbelianGroup) (m(c : Scalar)(x : el V) : el V)
+    (vl : VectorSpaceLaws K V (c. x. m c x)) (p(x : el V) : Scalar) (U : (Pi (x : el V) -> prop))
+    (l(x : el V) : Scalar) (u : IsSubspaceOf K V (c. x. m c x) U)
+    (h : IsLinearOnSubspace K V (c. x. m c x) U (x. l x)) (b : (Forall (x : el V) (i : U x) -> l x <= p x))
+    : IsPartialFunctional K V (c. x. m c x) (x. p x) (graphOver K V U (x. l x)) :=
+  (both
+    (IsLinearGraph K V (c. x. m c x) (graphOver K V U (x. l x)))
+    (IsBelow K V (c. x. m c x) (x. p x) (graphOver K V U (x. l x)))
+    (both
+      (((graphOver K V U (x. l x)) (gzero V)) 0)
+      (Both
+        (Forall (x y : el V) (r s : Scalar) (g : ((graphOver K V U (x. l x)) x) r) (h : ((graphOver K V U (x. l x)) y) s) ->
+          ((graphOver K V U (x. l x)) (gadd V x y)) (r + s))
+        (Forall (c : Scalar) (x : el V) (r : Scalar) (g : ((graphOver K V U (x. l x)) x) r) ->
+          ((graphOver K V U (x. l x)) (m c x)) (c * r)))
+      (both (U (gzero V)) (l (gzero V) = 0) (fst u) (linear_at_zero K V (c. x. m c x) vl U (x. l x) u h))
+      (both
+        (Forall (x y : el V) (r s : Scalar) (g : ((graphOver K V U (x. l x)) x) r) (h : ((graphOver K V U (x. l x)) y) s) ->
+          ((graphOver K V U (x. l x)) (gadd V x y)) (r + s))
+        (Forall (c : Scalar) (x : el V) (r : Scalar) (g : ((graphOver K V U (x. l x)) x) r) ->
+          ((graphOver K V U (x. l x)) (m c x)) (c * r))
+        (fn (x y : el V) (r s : Scalar) (i : ((graphOver K V U (x. l x)) x) r) (j : ((graphOver K V U (x. l x)) y) s) =>
+          (both (U (gadd V x y)) (l (gadd V x y) = r + s)
+            (((((fst (snd u)) x) y) (fst i)) (fst j))
+            (calc l (gadd V x y)
+              = l x + l y  by ((((fst h) x) y) (fst i)) (fst j)
+              = r + s      by eq_map2 Scalar Scalar Scalar (a. b. a + b) (l x) r (l y) s (snd i) (snd j))))
+        (fn (c : Scalar) (x : el V) (r : Scalar) (i : ((graphOver K V U (x. l x)) x) r) =>
+          (both (U (m c x)) (l (m c x) = c * r) ((((snd (snd u)) c) x) (fst i))
+            (calc l (m c x)
+              = c * l x  by (((snd h) c) x) (fst i)
+              = c * r    by eq_map (el Group) (el Group) (a. c * a) (l x) r (snd i) at c * l x)))))
+    (fn (x : el V) (r : Scalar) (i : ((graphOver K V U (x. l x)) x) r) =>
+      fle_eq K (l x) r (p x) (p x) (snd i) (refl (p x)) ((b x) (fst i)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+Schema hahn_banach (complete : SupremumLaw K) (V : AbelianGroup) (zorn : ZornLaw (GraphOn K V))
+    (uc : UniqueChoice (el V) Scalar) (m(c : Scalar)(x : el V) : el V) (vl : VectorSpaceLaws K V (c. x. m c x))
+    (p(x : el V) : Scalar) (sub : IsSublinear K V (c. x. m c x) (x. p x)) (U : (Pi (x : el V) -> prop))
+    (l(x : el V) : Scalar) (u : IsSubspaceOf K V (c. x. m c x) U)
+    (h : IsLinearOnSubspace K V (c. x. m c x) U (x. l x)) (b : (Forall (x : el V) (i : U x) -> l x <= p x))
+    : (Exists (L : (Pi (x : el V) -> Scalar)) * Both (IsLinearFunctional K V (c. x. m c x) L) (Both (Forall (x : el V) -> L x <= p x) (Forall (x : el V) (i : U x) -> L x = l x))) :=
+  (exists_elim
+    (L. j. (exists_intro
+        (L. (Both
+            (IsLinearFunctional K V (c. x. m c x) L)
+            (Both (Forall (x : el V) -> L x <= p x) (Forall (x : el V) (i : U x) -> L x = l x))))
+        L
+        (both
+          (IsLinearFunctional K V (c. x. m c x) L)
+          (Both (Forall (x : el V) -> L x <= p x) (Forall (x : el V) (i : U x) -> L x = l x))
+          (fst j)
+          (both (Forall (x : el V) -> L x <= p x)
+            (Forall (x : el V) (i : U x) -> L x = l x)
+            (fst (snd j))
+            (fn (x : el V) (i : U x) => (((snd (snd j)) x) (l x)) (both (U x) (l x = l x) i (refl (l x))))))))
+    (hahn_banach_graph em K complete V zorn uc (c. x. m c x) vl (x. p x) sub (graphOver K V U (x. l x))
+      (graph_over_functional K V (c. x. m c x) vl (x. p x) U (x. l x) u h b))) ;
+
+End ;

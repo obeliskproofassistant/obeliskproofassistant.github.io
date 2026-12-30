@@ -4,7 +4,7 @@
 # How to read the names:
 #   (Near T a P)               P holds on an open set around a: P is a neighbourhood of a
 #   (LimitAlong T S D f a l)   f(x) tends to l as x tends to a in the set D: for each open V around l, f(x) is in V for the x in D near a
-#   (LimitAt T S f a l)        D is the set of the points x /= a, so the value f(a) does not matter
+#   (LimitAt T S f a l)        D is the set of the points x ≠ a, so the value f(a) does not matter
 #   (ContinuousAt T S f a)     D is the set of all points and l = f(a)
 # [WHY] With the set D the rules for constants, pairs and compositions are proved once, for limits and for continuity at a point.
 use "product.obt";
@@ -12,6 +12,9 @@ use "countable.obt";
 
 # ---- neighbourhoods ----
 
+# P holds near the point a of the space T: some open set around a is a subset of the set P.
+# Example: on the real line a = 0 and P the x with -1 <= x <= 1.
+# Counterexample: a = 1 and the same P, as P has no number above 1.
 abbrevFm Near (T : TopSpace) (a : (pt T)) (P : (Sets (pt T))) := (Inside (pt T) (opens T) P a) ;
 
 Schema near_open (T : TopSpace) (a : (pt T)) (P : (Sets (pt T))) (o : (Open T P)) (h : (P a)) : (Near T a P) :=
@@ -30,14 +33,30 @@ Schema near_everywhere (T : TopSpace) (a : (pt T)) (P : (Sets (pt T))) (h : (For
 
 # ---- limits ----
 
-# f(x) is in V if x is in D
+# The set of the points x of T such that f(x) is in V if x is in D. A point outside of D is always in it. f is a map from T to S, D a set of points of T
+# and V one of S.
+# Example: f(x) = 1/x on the real line with some value at 0, D the x ≠ 0 and V the y with y > 1: the x with 0 < x < 1, and x = 0.
 abbrevTerm sentInto (T : TopSpace) (S : TopSpace) (D : (Sets (pt T))) (f : (SpaceMap T S)) (V : (Sets (pt S))) : (Sets (pt T)) :=
   (fn (x : (pt T)) => (Forall (d : (D x)) -> (V (f x)))) ;
+
+# f(x) tends to l as x tends to a within the set D: for each open set V around l, f(x) is in V for all x in D near a. f is a map from T to S.
+# Example: f(x) = |x| / x on the real line with f(0) = 0, D the x > 0, a = 0 and l = 1.
+# Counterexample: the same f with D the x ≠ 0, as f(x) = -1 for x < 0.
 abbrevFm LimitAlong (T : TopSpace) (S : TopSpace) (D : (Sets (pt T))) (f : (SpaceMap T S)) (a : (pt T)) (l : (pt S)) :=
   (Forall (V : (Sets (pt S))) -> (Forall (o : (Open S V)) -> (Forall (h : (V l)) -> (Near T a (sentInto T S D f V))))) ;
-# the points x /= a
+
+# away(X, a) is the set of all x ≠ a in X.
+# Example: X the real numbers and a = 0: all numbers but 0.
 abbrevTerm away (X : (LargeType 0)) (a : X) : (Sets X) := (fn (x : X) => (Not (Id X x a))) ;
+
+# f(x) tends to l as x tends to a, x ≠ a: the value f(a) does not matter. f is a map from the space T to S.
+# Example: f(x) = 1 for x ≠ 0 and f(0) = 5 on the real line, a = 0 and l = 1.
+# Counterexample: the same f with l = 5.
 abbrevFm LimitAt (T : TopSpace) (S : TopSpace) (f : (SpaceMap T S)) (a : (pt T)) (l : (pt S)) := (LimitAlong T S (away (pt T) a) f a l) ;
+
+# The map f from T to S is continuous at the point a: f(x) tends to f(a) as x tends to a.
+# Example: f(x) = 0 for rational x and f(x) = x for the others is continuous at a = 0.
+# Counterexample: the same f at a = 1, as f(1) = 0, but f(x) is near 1 for irrational x near 1.
 abbrevFm ContinuousAt (T : TopSpace) (S : TopSpace) (f : (SpaceMap T S)) (a : (pt T)) := (LimitAlong T S (wholeSet (pt T)) f a (f a)) ;
 
 Schema limit_constant (T : TopSpace) (S : TopSpace) (D : (Sets (pt T))) (a : (pt T)) (l : (pt S)) : (LimitAlong T S D (fn (x : (pt T)) => l) a l) :=
@@ -86,7 +105,9 @@ Schema limit_pairing (T : TopSpace) (S : TopSpace) (R : TopSpace) (D : (Sets (pt
 
 # ---- uniqueness ----
 
-# each open set around a has a point of D
+# Each open set around the point a of the space T has a point of the set D: a lies in the closure of D.
+# Example: on the real line D the x with x > 0 and a = 0, though 0 is not in D.
+# Counterexample: the same D and a = -1.
 abbrevFm Adherent (T : TopSpace) (D : (Sets (pt T))) (a : (pt T)) :=
   (Forall (P : (Sets (pt T))) -> (Forall (h : (Near T a P)) -> (Exists (x : (pt T)) * (Both (D x) (P x))))) ;
 
@@ -115,7 +136,7 @@ Schema continuous_from_points (T : TopSpace) (S : TopSpace) (f : (SpaceMap T S))
       (near_within T a (sentInto T S (wholeSet (pt T)) f V) (preimage T S f V)
         (fn (x : (pt T)) => (fn (m : ((sentInto T S (wholeSet (pt T)) f V) x)) => (m (refl x)))) ((((c a) V) o) v)))))) ;
 
-# f is continuous at a if and only if f(x) tends to f(a) as x tends to a with x /= a. The converse decides whether x = a.
+# f is continuous at a if and only if f(x) tends to f(a) as x tends to a with x ≠ a. The converse decides whether x = a.
 Schema continuous_at_limit (T : TopSpace) (S : TopSpace) (f : (SpaceMap T S)) (a : (pt T)) (c : (ContinuousAt T S f a)) : (LimitAt T S f a (f a)) :=
   (limit_subset T S (wholeSet (pt T)) (away (pt T) a) f a (f a) (fn (x : (pt T)) => (fn (n : ((away (pt T) a) x)) => (refl x))) c) ;
 

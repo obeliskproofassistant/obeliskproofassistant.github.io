@@ -1,0 +1,773 @@
+# texts/functional_analysis/uniform_lower_bound.obt
+# If 1 - g(t, s) is bounded below at each point (t, s) of a disc, and g is steady, then one bound is enough for the whole disc. This is the compactness of a
+# disc in the plane, as the spectrum of an operator needs it (spectrum_not_empty.obt).
+#
+# How to read the names:
+#   KeepsApart K E S C      |v| <= C |v - S v| for all v
+#   MapsWithin K E S S' d   |S v - S' v| <= d |v| for all v
+#   P C t s                 a property of the points (t, s) with a bound C, which a larger bound keeps (LargerBoundToo)
+#   BoundNear K P t s       one C and P C at all points near (t, s); StripBound, BlockBound: near {t} x [s, s'], and on [t, t'] x [a, b]
+#   OperatorFamily K E      an operator g(t)(s) of E for all numbers t and s
+#   SteadyFamily K E g L    |g(t)(s) v - g(t')(s') v| <= e L |v| if |t - t'| <= e and |s - s'| <= e
+#   InDisc K q t s          t^2 + s^2 <= q^2
+# Proved: plane_bound (a property with a bound near each point has one bound on a square), apart_in_disc (one bound for the disc), and solutions_compare:
+# solutions of u = x + P(u) and u' = x + Q(u') satisfy |u' - u| <= C d C |x| if |P - Q| <= d and C is a bound for P and for Q.
+#
+# [WHY] No covering and no sequence: "[s, s'] has a common bound" is a transitive relation, so interval_chain (mean_value.obt) gives an interval from bounds
+# near its points. Twice this gives the square. For the disc, P C t s says "if (t, s) is in the disc": near a point outside it, nothing has to be shown.
+# Premises: em (excluded middle) and complete (the law of the supremum). E need not be complete.
+use "nearby_inverse.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# |v| <= C |v - S v| for all v: S is a map of E into itself that brings no vector too near to itself.
+# Example: S v = v/2 with C = 2.
+# Counterexample: S v = v, for every C, if E has a vector other than 0.
+abbrevFm KeepsApart (E : NormedSpace K) (S : Fun K E E) (C : Scalar) :=
+  (Forall (v : Vec E) -> |v|_E <= C * |v -_E S v|_E) ;
+
+# |S v - S' v| <= d |v| for all v; S and S' are maps of E into itself.
+# Example: S v = 2 v and S' v = 3 v with d = 1.
+# Counterexample: the same with d = 1/2.
+abbrevFm MapsWithin (E : NormedSpace K) (S S' : Fun K E E) (d : Scalar) :=
+  (Forall (v : Vec E) -> |S v -_E S' v|_E <= d * |v|_E) ;
+
+# W <= b + W / 2 gives W <= b + b
+Schema half_moved (b W : Scalar) (h : W <= b + half * W) : W <= b + b :=
+  ((fn (g : half * W <= b) => fle_eq K (half * W + half * W) W (b + b) (b + b) (fhalf_sum K W) (refl (b + b)) (fle_add_both K (half * W) b (half * W) b g g))
+    (fle_add_cancel K (half * W) b (half * W)
+      (fle_eq K W (half * W + half * W) (b + half * W) (b + half * W)
+        (eq_sym Scalar (half * W + half * W) W (fhalf_sum K W))
+        (refl (b + half * W))
+        h))) ;
+# if S has the bound C, |S - S'| <= d and C d <= 1/2, then S' has the bound 2 C
+Schema apart_moved (E : NormedSpace K) (S S' : Fun K E E) (C d : Scalar) (C0 : 0 <= C) (h : KeepsApart K E S C)
+    (n : MapsWithin K E S S' d) (q : C * d <= half) : KeepsApart K E S' (C + C) :=
+  (fn (v : Vec E) =>
+    (fle_eq K (|v|_E) (|v|_E)
+      (C * |v -_E S' v|_E + C * |v -_E S' v|_E)
+      ((C + C) * |v -_E S' v|_E)
+      (refl (|v|_E))
+      (eq_sym Scalar ((C + C) * |v -_E S' v|_E)
+        (C * |v -_E S' v|_E + C * |v -_E S' v|_E)
+        (ring_distrib_right Ring C C (|v -_E S' v|_E)))
+      (half_moved K (C * |v -_E S' v|_E) (|v|_E)
+        (fle_trans K (|v|_E) (C * |v -_E S v|_E) (C * |v -_E S' v|_E + half * |v|_E) (h v)
+          (fle_trans K (C * |v -_E S v|_E)
+            (C * (|v -_E S' v|_E + |S v -_E S' v|_E))
+            (C * |v -_E S' v|_E + half * |v|_E)
+            (fmul_le K (|v -_E S v|_E) (|v -_E S' v|_E + |S v -_E S' v|_E) C C0
+              (fle_eq K (|v -_E S' v -_E (S v -_E S' v)|_E) (|v -_E S v|_E)
+                (|v -_E S' v|_E + |S v -_E S' v|_E)
+                (|v -_E S' v|_E + |S v -_E S' v|_E)
+                (norm_eq K E (v -_E S' v -_E (S v -_E S' v)) (v -_E S v)
+                  (calc v +_E (-_E S' v) +_E (-_E (S v +_E (-_E S' v)))
+                    =_E -_E S v +_E v
+                        by (calc v +_E (-_E S' v) +_E (-_E (S v +_E (-_E S' v)))
+                          =_E -_E S' v +_E v +_E (-_E S v +_E S' v)
+                              by (calc v +_E (-_E S' v) +_E (-_E (S v +_E (-_E S' v)))
+                                =_E -_E S' v +_E v +_E (-_E (S v +_E (-_E S' v)))  by gcomm (vecs E) v (-_E S' v)
+                                =_E -_E S' v +_E v +_E (-_E S v +_E S' v)
+                                    by (calc -_E (S v +_E (-_E S' v))
+                                      =_E -_E S v +_E (-_E (-_E S' v))  by group_neg_add (vecs E) (S v) (-_E S' v)
+                                      =_E -_E S v +_E S' v              by group_neg_neg (vecs E) (S' v)))
+                          =_E -_E S' v +_E (v +_E (-_E S v +_E S' v))
+                              by gassoc (vecs E) (-_E S' v) v (-_E S v +_E S' v)
+                          =_E -_E S' v +_E (-_E S v +_E (S' v +_E v))
+                              by (calc v +_E (-_E S v +_E S' v)
+                                =_E -_E S v +_E (v +_E S' v)  by group_left_comm (vecs E) v (-_E S v) (S' v)
+                                =_E -_E S v +_E (S' v +_E v)  by gcomm (vecs E) v (S' v))
+                          =_E -_E S v +_E (-_E S' v +_E (S' v +_E v))
+                              by group_left_comm (vecs E) (-_E S' v) (-_E S v) (S' v +_E v)
+                          =_E -_E S v +_E v                            by group_neg_add_cancel (vecs E) (S' v) v)
+                    =_E v +_E (-_E S v)  by sym gcomm (vecs E) v (-_E S v)))
+                (refl (|v -_E S' v|_E + |S v -_E S' v|_E))
+                (norm_sub_le K E (v -_E S' v) (S v -_E S' v))))
+            (fle_eq K
+              (C * |v -_E S' v|_E + C * |S v -_E S' v|_E)
+              (C * (|v -_E S' v|_E + |S v -_E S' v|_E))
+              (C * |v -_E S' v|_E + half * |v|_E)
+              (C * |v -_E S' v|_E + half * |v|_E)
+              (eq_sym Scalar
+                (C * (|v -_E S' v|_E + |S v -_E S' v|_E))
+                (C * |v -_E S' v|_E + C * |S v -_E S' v|_E)
+                (rdistrib Ring C (|v -_E S' v|_E) (|S v -_E S' v|_E)))
+              (refl (C * |v -_E S' v|_E + half * |v|_E))
+              (fle_add_both K (C * |v -_E S' v|_E) (C * |v -_E S' v|_E) (C * |S v -_E S' v|_E)
+                (half * |v|_E)
+                (fle_refl K (C * |v -_E S' v|_E))
+                (fle_trans K (C * |S v -_E S' v|_E) (C * (d * |v|_E)) (half * |v|_E)
+                  (fmul_le K (|S v -_E S' v|_E) (d * |v|_E) C C0 (n v))
+                  (fle_eq K (|v|_E * (C * d)) (C * (d * |v|_E)) (|v|_E * half) (half * |v|_E)
+                    (calc |v|_E * (C * d)
+                      = C * d * |v|_E    by rmul_comm Ring (|v|_E) (C * d)
+                      = C * (d * |v|_E)  by rmul_assoc Ring C d (|v|_E))
+                    (rmul_comm Ring (|v|_E) half)
+                    (fmul_le K (C * d) half (|v|_E) (norm_nonneg K E v) q)))))))))) ;
+Schema apart_larger (E : NormedSpace K) (S : Fun K E E) (C C' : Scalar) (c : C <= C') (h : KeepsApart K E S C)
+    : KeepsApart K E S C' :=
+  (fn (v : Vec E) =>
+    (fle_trans K (|v|_E) (C * |v -_E S v|_E) (C' * |v -_E S v|_E) (h v)
+      (fle_eq K (|v -_E S v|_E * C) (C * |v -_E S v|_E) (|v -_E S v|_E * C') (C' * |v -_E S v|_E)
+        (rmul_comm Ring (|v -_E S v|_E) C)
+        (rmul_comm Ring (|v -_E S v|_E) C')
+        (fmul_le K C C' (|v -_E S v|_E) (norm_nonneg K E (v -_E S v)) c)))) ;
+
+# r between t and t' is not farther from t than t'
+Schema between_after (t r t' : Scalar) (h : t <= r) (k : r <= t') : |r - t| <= |t' - t| :=
+  (fle_eq K (r - t) (|r - t|) (|t' - t|) (|t' - t|)
+    (eq_sym Scalar (|r - t|) (r - t) (fabs_of_nonneg K (r - t) (fsub_nonneg K t r h)))
+    (refl (|t' - t|))
+    (fle_trans K (r - t) (t' + (-t)) (|t' - t|) (fle_add K r t' (-t) k) (fle_abs K (t' - t)))) ;
+Schema between_before (t r t' : Scalar) (h : t' <= r) (k : r <= t) : |r - t| <= |t' - t| :=
+  ((fn (s : (Forall (x : Scalar) -> |x - t| = |t - x|)) => fle_eq K (t + (-r)) (|r - t|) (|t - t'|) (|t' - t|) (calc t + (-r) = |t + (-r)| by sym fabs_of_nonneg K (t + (-r)) (fsub_nonneg K r t k) = |r - t| by sym s r at |t + (-r)|) (eq_sym Scalar (|t' - t|) (|t - t'|) (s t')) (fle_trans K (t + (-r)) (gadd Group t (-t')) (|t - t'|) (fle_eq K (gadd Group (-r) t) (t + (-r)) (gadd Group (-t') t) (gadd Group t (-t')) (gcomm Group (-r) t) (gcomm Group (-t') t) (fle_add K (-r) (-t') t (fle_neg K t' r h))) (fle_abs K (t - t'))))
+    (fn (x : Scalar) =>
+      (calc |x - t|
+        = |gneg Group (gadd Group t (gneg Group x))|  by sym group_neg_sub Group t x
+        = |t - x|
+            by fabs_neg K (t - x) at |gneg Group (gadd Group t (gneg Group x))|))) ;
+
+# ---- one bound for a square ----
+
+# P C t s is a property of the point (t, s) with a bound C; a larger bound keeps it.
+# Example: P C t s = (t + s <= C).
+# Counterexample: P C t s = (t + s = C).
+abbrevFm LargerBoundToo (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) :=
+  (Forall (C D t s : Scalar) (h : C <= D) (k : P C t s) -> P D t s) ;
+
+# P C holds at all points of the square around (t, s) whose sides are 2 d long; also d > 0 and C >= 0.
+# Example: P C t s = (t + s <= C), the point (0, 0), d = 1, C = 2.
+# Counterexample: the same with C = 1, at the point (1, 1) of the square.
+abbrevFm NearPoint (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (t s d C : Scalar) :=
+  (Both (Both (0 < d) (0 <= C))
+    (Forall (t' s' : Scalar) (h : |t' - t| <= d) (k : |s' - s| <= d) -> P C t' s')) ;
+
+# Around (t, s) there is a square on which one bound C serves.
+# Example: P C t s = (t + s <= C), at every point.
+# Counterexample: P C t s = (1 <= C |t|), at the point (0, 0).
+abbrevFm BoundNear (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (t s : Scalar) :=
+  (Exists (d C : Scalar) * NearPoint K (C. t. s. P C t s) t s d C) ;
+
+# One bound C serves on the strip of the points (t', r) with |t' - t| <= d and s <= r <= s'.
+# Example: P C t s = (t + s <= C), t = 0, s = 0, s' = 1, d = 1, C = 2.
+# Counterexample: the same with C = 1.
+abbrevFm NearStrip (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (t s s' d C : Scalar) :=
+  (Both (Both (0 < d) (0 <= C))
+    (Forall (t' : Scalar) (h : |t' - t| <= d) (r : Scalar) (k : s <= r) (l : r <= s') -> P C t' r)) ;
+
+# Such a strip around {t} x [s, s'] and such a C exist.
+# Example: P C t s = (t + s <= C), for all t, s and s'.
+# Counterexample: P C t s = (1 <= C |t|), at t = 0.
+abbrevFm StripBound (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (t s s' : Scalar) :=
+  (Exists (d C : Scalar) * NearStrip K (C. t. s. P C t s) t s s' d C) ;
+
+# The bound C serves on the rectangle [t, t'] x [a, b].
+# Example: P C t s = (t + s <= C) on [0, 1] x [0, 1] with C = 2.
+# Counterexample: the same with C = 1.
+abbrevFm OnBlock (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (a b t t' C : Scalar) :=
+  (Both (0 <= C)
+    (Forall (r : Scalar) (h : t <= r) (k : r <= t') (s : Scalar) (i : a <= s) (j : s <= b) -> P C r s)) ;
+
+# Some C serves on the rectangle [t, t'] x [a, b].
+# Example: P C t s = (t + s <= C), for each rectangle.
+# Counterexample: P C t s = (1 <= C |t|) on [0, 1] x [0, 1].
+abbrevFm BlockBound (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (a b t t' : Scalar) :=
+  (Exists (C : Scalar) * OnBlock K (C. t. s. P C t s) a b t t' C) ;
+
+Schema below_other_sum (C D : Scalar) (h : 0 <= C) : D <= C + D :=
+  fle_eq K D D (gadd Group D C) (C + D) (refl D) (gcomm Group D C) (fle_add_nonneg K D C h) ;
+Schema strip_joined (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (g : LargerBoundToo K (C. t. s. P C t s))
+    (t : Scalar) : TransitiveRelation K (s. s'. StripBound K (C. t. s. P C t s) t s s') :=
+  (fn (p q r : Scalar) (h : StripBound K (C. t. s. P C t s) t p q) (k : StripBound K (C. t. s. P C t s) t q r) =>
+    (exists_elim
+      (d. h1. (exists_elim
+          (C. i. (exists_elim
+              (d'. k1. (exists_elim
+                  (D. j. (exists_elim
+                      (e. m. (exists_intro
+                          (d. (Exists (C : Scalar) * NearStrip K (C. t. s. P C t s) t p r d C))
+                          e
+                          (exists_intro
+                            (C. NearStrip K (C. t. s. P C t s) t p r e C)
+                            (C + D)
+                            (both (Both (0 < e) (0 <= C + D))
+                              (Forall (t' : Scalar) (h : |t' - t| <= e) (r' : Scalar) (k : p <= r') (l : r' <= r) ->
+                                P (C + D) t' r')
+                              (both (0 < e) (0 <= C + D) (fst m)
+                                (fadd_nonneg K C D (snd (fst i)) (snd (fst j))))
+                              (fn (t' : Scalar) (n : |t' - t| <= e) (u : Scalar) (a : p <= u) (b : u <= r) =>
+                                (or_elim (u <= q) (q <= u) (P (C + D) t' u)
+                                  (y. ((((((g C) (C + D)) t') u) (fle_add_nonneg K C D (snd (fst j))))
+                                      ((((((snd i) t') (fle_trans K (|t' - t|) e d n (fst (snd m)))) u) a) y)))
+                                  (y. ((((((g D) (C + D)) t') u) (below_other_sum K C D (snd (fst i))))
+                                      ((((((snd j) t') (fle_trans K (|t' - t|) e d' n (snd (snd m)))) u) y)
+                                        b)))
+                                  (fle_total K u q)))))))
+                      (smaller_above K d d' 0 (fst (fst i)) (fst (fst j)))))
+                  k1))
+              k))
+          h1))
+      h)) ;
+Schema strip_near (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (t s : Scalar)
+    (h : BoundNear K (C. t. s. P C t s) t s) : LocallyRelated K (s. s'. StripBound K (C. t. s. P C t s) t s s') s :=
+  (exists_elim
+    (d. h1. (exists_elim
+        (C. i. (exists_intro
+            (d. Both (0 < d) (RelatedWithin K (s. s'. StripBound K (C. t. s. P C t s) t s s') s d))
+            d
+            (both (0 < d)
+              (RelatedWithin K (s. s'. StripBound K (C. t. s. P C t s) t s s') s d)
+              (fst (fst i))
+              (fn (s' : Scalar) (n : |s' - s| < d) =>
+                (both
+                  (Forall (l : s <= s') -> StripBound K (C. t. s. P C t s) t s s')
+                  (Forall (l : s' <= s) -> StripBound K (C. t. s. P C t s) t s' s)
+                  (fn (l : s <= s') =>
+                    (exists_intro
+                      (d. (Exists (C : Scalar) * NearStrip K (C. t. s. P C t s) t s s' d C))
+                      d
+                      (exists_intro
+                        (C. NearStrip K (C. t. s. P C t s) t s s' d C)
+                        C
+                        (both (Both (0 < d) (0 <= C))
+                          (Forall (t' : Scalar) (h : |t' - t| <= d) (r : Scalar) (k : s <= r) (l : r <= s') ->
+                            P C t' r)
+                          (fst i)
+                          (fn (t' : Scalar) (p : |t' - t| <= d) (r : Scalar) (a : s <= r) (b : r <= s') =>
+                            (((((snd i) t') r) p)
+                              (fle_trans K (|r - s|) (|s' - s|) d (between_after K s r s' a b) (fst n))))))))
+                  (fn (l : s' <= s) =>
+                    (exists_intro
+                      (d. (Exists (C : Scalar) * NearStrip K (C. t. s. P C t s) t s' s d C))
+                      d
+                      (exists_intro
+                        (C. NearStrip K (C. t. s. P C t s) t s' s d C)
+                        C
+                        (both (Both (0 < d) (0 <= C))
+                          (Forall (t' : Scalar) (h : |t' - t| <= d) (r : Scalar) (k : s' <= r) (l : r <= s) ->
+                            P C t' r)
+                          (fst i)
+                          (fn (t' : Scalar) (p : |t' - t| <= d) (r : Scalar) (a : s' <= r) (b : r <= s) =>
+                            (((((snd i) t') r) p)
+                              (fle_trans K (|r - s|) (|s' - s|) d (between_before K s r s' a b) (fst n)))))))))))))
+        h1))
+    h) ;
+Schema block_joined (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (g : LargerBoundToo K (C. t. s. P C t s))
+    (a b : Scalar) : TransitiveRelation K (t. t'. BlockBound K (C. t. s. P C t s) a b t t') :=
+  (fn (p q r : Scalar) (h : BlockBound K (C. t. s. P C t s) a b p q) (k : BlockBound K (C. t. s. P C t s) a b q r) =>
+    (exists_elim
+      (C. i. (exists_elim
+          (D. j. (exists_intro
+              (C. OnBlock K (C. t. s. P C t s) a b p r C)
+              (C + D)
+              (both (0 <= C + D)
+                (Forall (r' : Scalar) (h : p <= r') (k : r' <= r) (s : Scalar) (i : a <= s) (j : s <= b) ->
+                  P (C + D) r' s)
+                (fadd_nonneg K C D (fst i) (fst j))
+                (fn (u : Scalar) (x : p <= u) (x' : u <= r) (s : Scalar) (y : a <= s) (y' : s <= b) =>
+                  (or_elim (u <= q) (q <= u) (P (C + D) u s)
+                    (z. ((((((g C) (C + D)) u) s) (fle_add_nonneg K C D (fst j)))
+                        (((((((snd i) u) x) z) s) y) y')))
+                    (z. ((((((g D) (C + D)) u) s) (below_other_sum K C D (fst i)))
+                        (((((((snd j) u) z) x') s) y) y')))
+                    (fle_total K u q))))))
+          k))
+      h)) ;
+Schema block_near (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (a b t : Scalar)
+    (h : StripBound K (C. t. s. P C t s) t a b)
+    : LocallyRelated K (t. t'. BlockBound K (C. t. s. P C t s) a b t t') t :=
+  (exists_elim
+    (d. h1. (exists_elim
+        (C. i. (exists_intro
+            (d. Both (0 < d) (RelatedWithin K (t. t'. BlockBound K (C. t. s. P C t s) a b t t') t d))
+            d
+            (both (0 < d)
+              (RelatedWithin K (t. t'. BlockBound K (C. t. s. P C t s) a b t t') t d)
+              (fst (fst i))
+              (fn (t' : Scalar) (n : |t' - t| < d) =>
+                (both
+                  (Forall (l : t <= t') -> BlockBound K (C. t. s. P C t s) a b t t')
+                  (Forall (l : t' <= t) -> BlockBound K (C. t. s. P C t s) a b t' t)
+                  (fn (l : t <= t') =>
+                    (exists_intro
+                      (C. OnBlock K (C. t. s. P C t s) a b t t' C)
+                      C
+                      (both (0 <= C)
+                        (Forall (r : Scalar) (h : t <= r) (k : r <= t') (s : Scalar) (i : a <= s) (j : s <= b) ->
+                          P C r s)
+                        (snd (fst i))
+                        (fn (r : Scalar) (x : t <= r) (y : r <= t') =>
+                          (((snd i) r)
+                            (fle_trans K (|r - t|) (|t' - t|) d (between_after K t r t' x y) (fst n)))))))
+                  (fn (l : t' <= t) =>
+                    (exists_intro
+                      (C. OnBlock K (C. t. s. P C t s) a b t' t C)
+                      C
+                      (both (0 <= C)
+                        (Forall (r : Scalar) (h : t' <= r) (k : r <= t) (s : Scalar) (i : a <= s) (j : s <= b) ->
+                          P C r s)
+                        (snd (fst i))
+                        (fn (r : Scalar) (x : t' <= r) (y : r <= t) =>
+                          (((snd i) r)
+                            (fle_trans K (|r - t|) (|t' - t|) d (between_before K t r t' x y) (fst n))))))))))))
+        h1))
+    h) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+# a bound near each point gives one bound for the square [a, b] x [a, b]
+Schema plane_bound (complete : SupremumLaw K) (P(C : Scalar)(t : Scalar)(s : Scalar) : prop)
+    (g : LargerBoundToo K (C. t. s. P C t s)) (n : (Forall (t s : Scalar) -> BoundNear K (C. t. s. P C t s) t s))
+    (a b : Scalar) (ab : a <= b) : BlockBound K (C. t. s. P C t s) a b a b :=
+  (interval_chain em K complete
+    (t. t'. BlockBound K (C. t. s. P C t s) a b t t')
+    a
+    b
+    ab
+    (block_joined K (C. t. s. P C t s) g a b)
+    (fn (t : Scalar) (j : a <= t) (j' : t <= b) =>
+      (block_near K (C. t. s. P C t s) a b t
+        (interval_chain em K complete
+          (s. s'. StripBound K (C. t. s. P C t s) t s s')
+          a
+          b
+          ab
+          (strip_joined K (C. t. s. P C t s) g t)
+          (fn (s : Scalar) (i : a <= s) (i' : s <= b) => strip_near K (C. t. s. P C t s) t s ((n t) s)))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- one bound for a disc ----
+
+# The point (t, s) is in the disc around 0 with the radius q, for q >= 0.
+# Example: t = s = 1/2 with q = 1.
+# Counterexample: t = s = 1 with q = 1.
+abbrevFm InDisc (q t s : Scalar) := t * t + s * s <= q * q ;
+
+# A map of E into itself for each two numbers t and s.
+# Example: g(t)(s) v = (t + s) v.
+abbrevType OperatorFamily (E : NormedSpace K) := (Pi (t s : Scalar) -> Fun K E E) ;
+
+# If t and t', and s and s', differ by at most e, then the operators differ by at most e L.
+# Example: g(t)(s) v = (t + s) v with L = 2.
+# Counterexample: g(t)(s) v = t^2 v on R, for every L, as the square becomes steeper.
+abbrevFm SteadyFamily (E : NormedSpace K) (g : OperatorFamily K E) (L : Scalar) :=
+  (Forall (t s t' s' e : Scalar) (h : |t - t'| <= e) (k : |s - s'| <= e) ->
+    MapsWithin K E ((g t) s) ((g t') s') (e * L)) ;
+
+# If (t, s) is in the disc with the radius q, then g(t)(s) has the bound C of KeepsApart. Outside the disc nothing is said.
+# Example: g(t)(s) v = (t + s) v, q = 1/2, t = s = 1/4, C = 2.
+# Counterexample: the same with C = 1.
+abbrevFm ApartInDisc (E : NormedSpace K) (g : OperatorFamily K E) (q C t s : Scalar) :=
+  (Forall (h : InDisc K q t s) -> KeepsApart K E ((g t) s) C) ;
+Schema distance_flip (x y : Scalar) : |x - y| <= |y - x| :=
+  (fle_of_eq K (|x - y|) (|y - x|)
+    (calc |x - y|
+      = |gneg Group (gadd Group y (gneg Group x))|  by sym group_neg_sub Group y x
+      = |y - x|
+          by fabs_neg K (y - x) at |gneg Group (gadd Group y (gneg Group x))|)) ;
+Schema times_share_below (a : Scalar) (a0 : 0 <= a) (e : Scalar) (p : 0 < e) (b : Scalar) (l : b <= shareOf K a e)
+    : a * b <= e :=
+  (fle_trans K (a * b) (a * shareOf K a e) e (fmul_le K b (shareOf K a e) a a0 l)
+    (fle_eq K (shareOf K a e * a) (a * shareOf K a e) e e (rmul_comm Ring (shareOf K a e) a) (refl e)
+      (share_times K a e a0 p))) ;
+Schema disc_near_inside (E : NormedSpace K) (g : OperatorFamily K E) (L : Scalar) (L0 : 0 <= L)
+    (y : SteadyFamily K E g L) (q t s C : Scalar) (C0 : 0 <= C) (h : KeepsApart K E ((g t) s) C)
+    : BoundNear K (C. t. s. ApartInDisc K E g q C t s) t s :=
+  (exists_intro
+    (d. (Exists (C : Scalar) * NearPoint K (C. t. s. ApartInDisc K E g q C t s) t s d C))
+    (shareOf K (C * L) half)
+    (exists_intro
+      (C'. NearPoint K (C. t. s. ApartInDisc K E g q C t s) t s (shareOf K (C * L) half) C')
+      (C + C)
+      (both
+        (Both (0 < shareOf K (C * L) half) (0 <= C + C))
+        (Forall (t' s' : Scalar) (h : |t' - t| <= shareOf K (C * L) half) (k : |s' - s| <= shareOf K (C * L) half) ->
+          ApartInDisc K E g q (C + C) t' s')
+        (both (0 < shareOf K (C * L) half) (0 <= C + C)
+          (share_pos K (C * L) half (fmul_nonneg K C L C0 L0) (fhalf_pos K))
+          (fadd_nonneg K C C C0 C0))
+        (fn (t' s' : Scalar) (n : |t' - t| <= shareOf K (C * L) half) (k : |s' - s| <= shareOf K (C * L) half) (i : InDisc K q t' s') =>
+          (apart_moved K E ((g t) s) ((g t') s') C (shareOf K (C * L) half * L) C0 h
+            (((((((y t) s) t') s') (shareOf K (C * L) half))
+               (fle_trans K (|t - t'|) (|t' - t|) (shareOf K (C * L) half) (distance_flip K t t') n))
+              (fle_trans K (|s - s'|) (|s' - s|) (shareOf K (C * L) half) (distance_flip K s s') k))
+            (fle_eq K (C * L * shareOf K (C * L) half) (C * (shareOf K (C * L) half * L)) half half
+              (calc C * L * shareOf K (C * L) half
+                = shareOf K (C * L) half * (C * L)
+                    by (calc C * L * shareOf K (C * L) half
+                      = C * (L * shareOf K (C * L) half)  by rmul_assoc Ring C L (shareOf K (C * L) half)
+                      = C * (shareOf K (C * L) half * L)  by rmul_comm Ring L (shareOf K (C * L) half)
+                      = shareOf K (C * L) half * (C * L)  by ring_mul_left_comm Ring C (shareOf K (C * L) half) L)
+                = C * (shareOf K (C * L) half * L)  by sym ring_mul_left_comm Ring C (shareOf K (C * L) half) L)
+              (refl half)
+              (times_share_below K (C * L) (fmul_nonneg K C L C0 L0) half (fhalf_pos K)
+                (shareOf K (C * L) half)
+                (fle_refl K (shareOf K (C * L) half))))))))) ;
+# x^2 <= y^2 + 2 |x| d if |y - x| <= d
+Schema square_moved (x y d : Scalar) (h : |y - x| <= d) : x * x <= y * y + (|x| + |x|) * d :=
+  ((fn (p : x * (x - y) <= |x| * d) => fle_trans K (x * x) (x * x + (y - x) * (y - x)) (y * y + (|x| + |x|) * d) (fle_add_nonneg K (x * x) ((y - x) * (y - x)) (fsquare_nonneg K (y - x))) (fle_eq K (y * y + (x * (x - y) + x * (x - y))) (x * x + (y - x) * (y - x)) (y * y + (|x| * d + |x| * d)) (y * y + (|x| + |x|) * d) (calc y * y + (x * (x + (-y)) + x * (x + (-y))) = x * x + (x * x + (-(x * y) + (-(x * y) + y * y))) by (calc y * y + (x * (x + (-y)) + x * (x + (-y))) = y * y + (x * x + (x * x + (-(x * y) + (-(x * y))))) by (calc x * (x + (-y)) + x * (x + (-y)) = x * x + (-(x * y)) + (x * x + (-(x * y))) by (calc x * (x + (-y)) + x * (x + (-y)) = x * x + (-(x * y)) + x * (x + (-y)) by (calc x * (x + (-y)) = x * x + x * (-y) by rdistrib Ring x x (-y) = x * x + (-(x * y)) by ring_mul_neg Ring x y) = x * x + (-(x * y)) + (x * x + (-(x * y))) by (calc x * (x + (-y)) = x * x + x * (-y) by rdistrib Ring x x (-y) = x * x + (-(x * y)) by ring_mul_neg Ring x y)) = x * x + (-(x * y) + (x * x + (-(x * y)))) by gassoc Group (x * x) (-(x * y)) (x * x + (-(x * y))) = x * x + (x * x + (-(x * y) + (-(x * y)))) by group_left_comm Group (-(x * y)) (x * x) (-(x * y))) = x * x + (y * y + (x * x + (-(x * y) + (-(x * y))))) by group_left_comm Group (y * y) (x * x) (x * x + (-(x * y) + (-(x * y)))) = x * x + (x * x + (-(x * y) + (-(x * y) + y * y))) by (calc y * y + (x * x + (-(x * y) + (-(x * y)))) = x * x + (y * y + (-(x * y) + (-(x * y)))) by group_left_comm Group (y * y) (x * x) (-(x * y) + (-(x * y))) = x * x + (-(x * y) + (-(x * y) + y * y)) by (calc y * y + (-(x * y) + (-(x * y))) = -(x * y) + (y * y + (-(x * y))) by group_left_comm Group (y * y) (-(x * y)) (-(x * y)) = -(x * y) + (-(x * y) + y * y) by gcomm Group (y * y) (-(x * y))))) = x * x + (y + (-x)) * (y + (-x)) by sym eq_map Scalar Scalar (z. x * x + z) ((y + (-x)) * (y + (-x))) (x * x + (-(x * y) + (-(x * y) + y * y))) (calc (y + (-x)) * (y + (-x)) = (-x + y) * (-x + y) by (calc (y + (-x)) * (y + (-x)) = (-x + y) * (y + (-x)) by gcomm Group y (-x) = (-x + y) * (-x + y) by gcomm Group y (-x)) = (-x) * (-x + y) + y * (-x + y) by ring_distrib_right Ring (-x) y (-x + y) = x * x + (-(x * y)) + (-(x * y) + y * y) by (calc (-x) * (-x + y) + y * (-x + y) = x * x + (-(x * y)) + y * (-x + y) by (calc (-x) * (-x + y) = (-x) * (-x) + (-x) * y by rdistrib Ring (-x) (-x) y = x * x + (-x) * y by ring_neg_mul_neg Ring x x = x * x + (-(x * y)) by ring_neg_mul Ring x y) = x * x + (-(x * y)) + (-(x * y) + y * y) by (calc y * (-x + y) = y * (-x) + y * y by rdistrib Ring y (-x) y = -(x * y) + y * y by (calc y * (-x) = -(y * x) by ring_mul_neg Ring y x = -(x * y) by rmul_comm Ring y x))) = x * x + (-(x * y) + (-(x * y) + y * y)) by gassoc Group (x * x) (-(x * y)) (-(x * y) + y * y)) at x * x + (x * x + (-(x * y) + (-(x * y) + y * y)))) (calc y * y + (|x| * d + |x| * d) = |x| * d + (|x| * d + y * y) by (calc y * y + (|x| * d + |x| * d) = |x| * d + (y * y + |x| * d) by group_left_comm Group (y * y) (|x| * d) (|x| * d) = |x| * d + (|x| * d + y * y) by gcomm Group (y * y) (|x| * d)) = y * y + (|x| + |x|) * d by sym (calc y * y + (|x| + |x|) * d = y * y + (|x| * d + |x| * d) by ring_distrib_right Ring (|x|) (|x|) d = |x| * d + (y * y + |x| * d) by group_left_comm Group (y * y) (|x| * d) (|x| * d) = |x| * d + (|x| * d + y * y) by gcomm Group (y * y) (|x| * d))) (fle_add_both K (y * y) (y * y) (x * (x - y) + x * (x - y)) (|x| * d + |x| * d) (fle_refl K (y * y)) (fle_add_both K (x * (x - y)) (|x| * d) (x * (x - y)) (|x| * d) p p))))
+    (fle_trans K (x * (x - y)) (|x * (x - y)|) (|x| * d) (fle_abs K (x * (x - y)))
+      (fle_eq K (|x| * |x - y|) (|x * (x - y)|) (|x| * d) (|x| * d)
+        (eq_sym Scalar (|x * (x - y)|) (|x| * |x - y|) (fabs_mul K x (x - y)))
+        (refl (|x| * d))
+        (fmul_le K (|x - y|) d (|x|) (fabs_nonneg K x)
+          (fle_trans K (|x - y|) (|y - x|) d (distance_flip K x y) h))))) ;
+Schema half_not_all (G : Scalar) (p : 0 < G) (h : G <= half * G) : False :=
+  (flt_not_le K 0 (half * G) (fhalf_of_pos K G p)
+    (fle_add_cancel K (half * G) 0 (half * G)
+      (fle_eq K G (half * G + half * G) (half * G) (0 + half * G)
+        (eq_sym Scalar (half * G + half * G) G (fhalf_sum K G))
+        (eq_sym Scalar (0 + half * G) (half * G) (gzero_left Group (half * G)))
+        h))) ;
+
+# 2 |t| + 2 |s|.
+# Example: twiceParts(1, -2) = 6.
+abbrevTerm twiceParts (t s : Scalar) : Scalar := |t| + |t| + (|s| + |s|) ;
+Schema twice_parts_nonneg (t s : Scalar) : 0 <= twiceParts K t s :=
+  (fadd_nonneg K (|t| + |t|) (|s| + |s|)
+    (fadd_nonneg K (|t|) (|t|) (fabs_nonneg K t) (fabs_nonneg K t))
+    (fadd_nonneg K (|s|) (|s|) (fabs_nonneg K s) (fabs_nonneg K s))) ;
+# the points near a point outside the disc are outside
+Schema outside_stays (q t s G : Scalar) (e : t * t + s * s - q * q = G) (p : 0 < G) (t' s' : Scalar)
+    (h : |t' - t| <= shareOf K (twiceParts K t s) (half * G))
+    (k : |s' - s| <= shareOf K (twiceParts K t s) (half * G)) (i : InDisc K q t' s') : False :=
+  (half_not_all K G p
+    (fle_eq K (t * t + s * s - q * q) G (half * G) (half * G) e (refl (half * G))
+      (fsub_le_of_le_add K (t * t + s * s) (q * q) (half * G)
+        (fle_trans K (t * t + s * s)
+          (t' * t' + (|t| + |t|) * shareOf K (twiceParts K t s) (half * G) + (s' * s' + (|s| + |s|) * shareOf K (twiceParts K t s) (half * G)))
+          (q * q + half * G)
+          (fle_add_both K (t * t)
+            (t' * t' + (|t| + |t|) * shareOf K (twiceParts K t s) (half * G))
+            (s * s)
+            (s' * s' + (|s| + |s|) * shareOf K (twiceParts K t s) (half * G))
+            (square_moved K t t' (shareOf K (twiceParts K t s) (half * G)) h)
+            (square_moved K s s' (shareOf K (twiceParts K t s) (half * G)) k))
+          (fle_eq K
+            (t' * t' + s' * s' + (|t| + |t| + (|s| + |s|)) * shareOf K (twiceParts K t s) (half * G))
+            (t' * t' + (|t| + |t|) * shareOf K (twiceParts K t s) (half * G) + (s' * s' + (|s| + |s|) * shareOf K (twiceParts K t s) (half * G)))
+            (q * q + half * G)
+            (q * q + half * G)
+            (calc t' * t' + s' * s' + (|t| + |t| + (|s| + |s|)) * shareOf K (twiceParts K t s) (half * G)
+              = |s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t'))))
+                  by (calc t' * t' + s' * s' + (|t| + |t| + (|s| + |s|)) * shareOf K (twiceParts K t s) (half * G)
+                    = s' * s' + t' * t' + (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + |t| * shareOf K (twiceParts K t s) (half * G))))
+                        by (calc t' * t' + s' * s' + (|t| + |t| + (|s| + |s|)) * shareOf K (twiceParts K t s) (half * G)
+                          = s' * s' + t' * t' + (|t| + |t| + (|s| + |s|)) * shareOf K (twiceParts K t s) (half * G)
+                              by gcomm Group (t' * t') (s' * s')
+                          = s' * s' + t' * t' + (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + |t| * shareOf K (twiceParts K t s) (half * G))))
+                              by (calc (|t| + |t| + (|s| + |s|)) * shareOf K (twiceParts K t s) (half * G)
+                                = (|s| + (|s| + (|t| + |t|))) * shareOf K (twiceParts K t s) (half * G)
+                                    by (calc |t| + |t| + (|s| + |s|)
+                                      = |t| + (|t| + (|s| + |s|))  by gassoc Group (|t|) (|t|) (|s| + |s|)
+                                      = |t| + (|s| + (|s| + |t|))
+                                          by (calc |t| + (|s| + |s|)
+                                            = |s| + (|t| + |s|)  by group_left_comm Group (|t|) (|s|) (|s|)
+                                            = |s| + (|s| + |t|)  by gcomm Group (|t|) (|s|))
+                                      = |s| + (|t| + (|s| + |t|))  by group_left_comm Group (|t|) (|s|) (|s| + |t|)
+                                      = |s| + (|s| + (|t| + |t|))  by group_left_comm Group (|t|) (|s|) (|t|))
+                                = |s| * shareOf K (twiceParts K t s) (half * G) + (|s| + (|t| + |t|)) * shareOf K (twiceParts K t s) (half * G)
+                                    by (ring_distrib_right Ring (|s|) (|s| + (|t| + |t|))
+                                      (shareOf K (twiceParts K t s) (half * G)))
+                                = |s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + |t| * shareOf K (twiceParts K t s) (half * G)))
+                                    by (calc (|s| + (|t| + |t|)) * shareOf K (twiceParts K t s) (half * G)
+                                      = |s| * shareOf K (twiceParts K t s) (half * G) + (|t| + |t|) * shareOf K (twiceParts K t s) (half * G)
+                                          by (ring_distrib_right Ring (|s|) (|t| + |t|)
+                                            (shareOf K (twiceParts K t s) (half * G)))
+                                      = |s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + |t| * shareOf K (twiceParts K t s) (half * G))
+                                          by (ring_distrib_right Ring (|t|) (|t|)
+                                            (shareOf K (twiceParts K t s) (half * G))))))
+                    = s' * s' + (t' * t' + (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + |t| * shareOf K (twiceParts K t s) (half * G)))))
+                        by (gassoc Group (s' * s') (t' * t')
+                          (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + |t| * shareOf K (twiceParts K t s) (half * G)))))
+                    = s' * s' + (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t'))))
+                        by (calc t' * t' + (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + |t| * shareOf K (twiceParts K t s) (half * G))))
+                          = |s| * shareOf K (twiceParts K t s) (half * G) + (t' * t' + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + |t| * shareOf K (twiceParts K t s) (half * G))))
+                              by (group_left_comm Group (t' * t')
+                                (|s| * shareOf K (twiceParts K t s) (half * G))
+                                (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + |t| * shareOf K (twiceParts K t s) (half * G))))
+                          = |s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t')))
+                              by (calc t' * t' + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + |t| * shareOf K (twiceParts K t s) (half * G)))
+                                = |s| * shareOf K (twiceParts K t s) (half * G) + (t' * t' + (|t| * shareOf K (twiceParts K t s) (half * G) + |t| * shareOf K (twiceParts K t s) (half * G)))
+                                    by (group_left_comm Group (t' * t')
+                                      (|s| * shareOf K (twiceParts K t s) (half * G))
+                                      (|t| * shareOf K (twiceParts K t s) (half * G) + |t| * shareOf K (twiceParts K t s) (half * G)))
+                                = |s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t'))
+                                    by (calc t' * t' + (|t| * shareOf K (twiceParts K t s) (half * G) + |t| * shareOf K (twiceParts K t s) (half * G))
+                                      = |t| * shareOf K (twiceParts K t s) (half * G) + (t' * t' + |t| * shareOf K (twiceParts K t s) (half * G))
+                                          by (group_left_comm Group (t' * t')
+                                            (|t| * shareOf K (twiceParts K t s) (half * G))
+                                            (|t| * shareOf K (twiceParts K t s) (half * G)))
+                                      = |t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t')
+                                          by (gcomm Group (t' * t')
+                                            (|t| * shareOf K (twiceParts K t s) (half * G))))))
+                    = |s| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t'))))
+                        by (group_left_comm Group (s' * s')
+                          (|s| * shareOf K (twiceParts K t s) (half * G))
+                          (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t'))))
+                    = |s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t'))))
+                        by (calc s' * s' + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t')))
+                          = |s| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + (|t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t')))
+                              by (group_left_comm Group (s' * s')
+                                (|s| * shareOf K (twiceParts K t s) (half * G))
+                                (|t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t')))
+                          = |s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t')))
+                              by (calc s' * s' + (|t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t'))
+                                = |t| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t'))
+                                    by (group_left_comm Group (s' * s')
+                                      (|t| * shareOf K (twiceParts K t s) (half * G))
+                                      (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t'))
+                                = |t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t'))
+                                    by (group_left_comm Group (s' * s')
+                                      (|t| * shareOf K (twiceParts K t s) (half * G))
+                                      (t' * t')))))
+              = t' * t' + (|t| + |t|) * shareOf K (twiceParts K t s) (half * G) + (s' * s' + (|s| + |s|) * shareOf K (twiceParts K t s) (half * G))
+                  by sym (calc t' * t' + (|t| + |t|) * shareOf K (twiceParts K t s) (half * G) + (s' * s' + (|s| + |s|) * shareOf K (twiceParts K t s) (half * G))
+                    = |t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t') + (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + s' * s'))
+                        by (calc t' * t' + (|t| + |t|) * shareOf K (twiceParts K t s) (half * G) + (s' * s' + (|s| + |s|) * shareOf K (twiceParts K t s) (half * G))
+                          = |t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t') + (s' * s' + (|s| + |s|) * shareOf K (twiceParts K t s) (half * G))
+                              by (calc t' * t' + (|t| + |t|) * shareOf K (twiceParts K t s) (half * G)
+                                = t' * t' + (|t| * shareOf K (twiceParts K t s) (half * G) + |t| * shareOf K (twiceParts K t s) (half * G))
+                                    by (ring_distrib_right Ring (|t|) (|t|)
+                                      (shareOf K (twiceParts K t s) (half * G)))
+                                = |t| * shareOf K (twiceParts K t s) (half * G) + (t' * t' + |t| * shareOf K (twiceParts K t s) (half * G))
+                                    by (group_left_comm Group (t' * t')
+                                      (|t| * shareOf K (twiceParts K t s) (half * G))
+                                      (|t| * shareOf K (twiceParts K t s) (half * G)))
+                                = |t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t')
+                                    by gcomm Group (t' * t') (|t| * shareOf K (twiceParts K t s) (half * G)))
+                          = |t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t') + (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + s' * s'))
+                              by (calc s' * s' + (|s| + |s|) * shareOf K (twiceParts K t s) (half * G)
+                                = s' * s' + (|s| * shareOf K (twiceParts K t s) (half * G) + |s| * shareOf K (twiceParts K t s) (half * G))
+                                    by (ring_distrib_right Ring (|s|) (|s|)
+                                      (shareOf K (twiceParts K t s) (half * G)))
+                                = |s| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + |s| * shareOf K (twiceParts K t s) (half * G))
+                                    by (group_left_comm Group (s' * s')
+                                      (|s| * shareOf K (twiceParts K t s) (half * G))
+                                      (|s| * shareOf K (twiceParts K t s) (half * G)))
+                                = |s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + s' * s')
+                                    by gcomm Group (s' * s') (|s| * shareOf K (twiceParts K t s) (half * G))))
+                    = |t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t' + (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + s' * s')))
+                        by (gassoc Group
+                          (|t| * shareOf K (twiceParts K t s) (half * G))
+                          (|t| * shareOf K (twiceParts K t s) (half * G) + t' * t')
+                          (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + s' * s')))
+                    = |t| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t'))))
+                        by (calc |t| * shareOf K (twiceParts K t s) (half * G) + t' * t' + (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + s' * s'))
+                          = |t| * shareOf K (twiceParts K t s) (half * G) + (t' * t' + (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + s' * s')))
+                              by (gassoc Group
+                                (|t| * shareOf K (twiceParts K t s) (half * G))
+                                (t' * t')
+                                (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + s' * s')))
+                          = |t| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t')))
+                              by (calc t' * t' + (|s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + s' * s'))
+                                = |s| * shareOf K (twiceParts K t s) (half * G) + (t' * t' + (|s| * shareOf K (twiceParts K t s) (half * G) + s' * s'))
+                                    by (group_left_comm Group (t' * t')
+                                      (|s| * shareOf K (twiceParts K t s) (half * G))
+                                      (|s| * shareOf K (twiceParts K t s) (half * G) + s' * s'))
+                                = |s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t'))
+                                    by (calc t' * t' + (|s| * shareOf K (twiceParts K t s) (half * G) + s' * s')
+                                      = |s| * shareOf K (twiceParts K t s) (half * G) + (t' * t' + s' * s')
+                                          by (group_left_comm Group (t' * t')
+                                            (|s| * shareOf K (twiceParts K t s) (half * G))
+                                            (s' * s'))
+                                      = |s| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t')
+                                          by gcomm Group (t' * t') (s' * s')))
+                          = |s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t')))
+                              by (group_left_comm Group
+                                (|t| * shareOf K (twiceParts K t s) (half * G))
+                                (|s| * shareOf K (twiceParts K t s) (half * G))
+                                (|s| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t')))
+                          = |s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t')))
+                              by (group_left_comm Group
+                                (|t| * shareOf K (twiceParts K t s) (half * G))
+                                (|s| * shareOf K (twiceParts K t s) (half * G))
+                                (s' * s' + t' * t')))
+                    = |s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t'))))
+                        by (group_left_comm Group
+                          (|t| * shareOf K (twiceParts K t s) (half * G))
+                          (|s| * shareOf K (twiceParts K t s) (half * G))
+                          (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t'))))
+                    = |s| * shareOf K (twiceParts K t s) (half * G) + (|s| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (|t| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t'))))
+                        by (group_left_comm Group
+                          (|t| * shareOf K (twiceParts K t s) (half * G))
+                          (|s| * shareOf K (twiceParts K t s) (half * G))
+                          (|t| * shareOf K (twiceParts K t s) (half * G) + (s' * s' + t' * t')))))
+            (refl (q * q + half * G))
+            (fle_add_both K (t' * t' + s' * s') (q * q)
+              ((|t| + |t| + (|s| + |s|)) * shareOf K (twiceParts K t s) (half * G))
+              (half * G)
+              i
+              (times_share_below K (twiceParts K t s) (twice_parts_nonneg K t s) (half * G)
+                (fhalf_of_pos K G p)
+                (shareOf K (twiceParts K t s) (half * G))
+                (fle_refl K (shareOf K (twiceParts K t s) (half * G)))))))))) ;
+Schema disc_near_outside (E : NormedSpace K) (g : OperatorFamily K E) (q t s : Scalar)
+    (p : 0 < t * t + s * s - q * q) : BoundNear K (C. t. s. ApartInDisc K E g q C t s) t s :=
+  (exists_intro
+    (d. (Exists (C : Scalar) * NearPoint K (C. t. s. ApartInDisc K E g q C t s) t s d C))
+    (shareOf K (twiceParts K t s) (half * (t * t + s * s - q * q)))
+    (exists_intro
+      (C. (NearPoint K (C. t. s. ApartInDisc K E g q C t s) t s
+          (shareOf K (twiceParts K t s) (half * (t * t + s * s - q * q)))
+          C))
+      0
+      (both
+        (Both (0 < shareOf K (twiceParts K t s) (half * (t * t + s * s - q * q))) (0 <= 0))
+        (Forall (t' s' : Scalar) (h : |t' - t| <= shareOf K (twiceParts K t s) (half * (t * t + s * s - q * q))) (k : |s' - s| <= shareOf K (twiceParts K t s) (half * (t * t + s * s - q * q))) ->
+          ApartInDisc K E g q 0 t' s')
+        (both
+          (0 < shareOf K (twiceParts K t s) (half * (t * t + s * s - q * q)))
+          (0 <= 0)
+          (share_pos K (twiceParts K t s) (half * (t * t + s * s - q * q)) (twice_parts_nonneg K t s)
+            (fhalf_of_pos K (t * t + s * s - q * q) p))
+          (fle_refl K 0))
+        (fn (t' s' : Scalar) (n : |t' - t| <= shareOf K (twiceParts K t s) (half * (t * t + s * s - q * q))) (k : |s' - s| <= shareOf K (twiceParts K t s) (half * (t * t + s * s - q * q))) (i : InDisc K q t' s') =>
+          (false_elim (KeepsApart K E ((g t') s') 0)
+            (outside_stays K q t s (t * t + s * s - q * q) (refl (t * t + s * s - q * q)) p t' s' n k i)))))) ;
+Schema part_below_radius (q : Scalar) (q0 : 0 <= q) (t s : Scalar) (h : InDisc K q t s) : Both (-q <= t) (t <= q) :=
+  ((fn (b : |t| <= q) => both (-q <= t) (t <= q) (fle_eq K (-q) (-q) (gneg Group (gneg Group t)) t (refl (-q)) (group_neg_neg Group t) (fle_neg K (gneg Group t) q (fle_trans K (gneg Group t) (|t|) q (fneg_le_abs K t) b))) (fle_trans K t (|t|) q (fle_abs K t) b))
+    (fabs_le_of_square K t q q0
+      (fle_trans K (t * t) (t * t + s * s) (q * q)
+        (fle_add_nonneg K (t * t) (s * s) (fsquare_nonneg K s))
+        h))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema apart_in_disc (E : NormedSpace K) (complete : SupremumLaw K) (g : OperatorFamily K E) (L : Scalar)
+    (L0 : 0 <= L) (y : SteadyFamily K E g L) (q : Scalar) (q0 : 0 <= q)
+    (h : (Forall (t s : Scalar) (i : InDisc K q t s) -> (Exists (C : Scalar) * Both (0 <= C) (KeepsApart K E ((g t) s) C))))
+    : (Exists (C : Scalar) * Both (0 <= C) (Forall (t s : Scalar) -> ApartInDisc K E g q C t s)) :=
+  (exists_elim
+    (C. b. (exists_intro
+        (C. Both (0 <= C) (Forall (t s : Scalar) -> ApartInDisc K E g q C t s))
+        C
+        (both (0 <= C)
+          (Forall (t s : Scalar) -> ApartInDisc K E g q C t s)
+          (fst b)
+          (fn (t s : Scalar) (i : InDisc K q t s) =>
+            ((fn (j : InDisc K q s t) => (((((((snd b) t) (fst (part_below_radius K q q0 t s i))) (snd (part_below_radius K q q0 t s i))) s) (fst (part_below_radius K q q0 s t j))) (snd (part_below_radius K q q0 s t j))) i)
+              (fle_eq K (gadd Group (t * t) (s * s)) (s * s + t * t) (q * q) (q * q)
+                (gcomm Group (t * t) (s * s))
+                (refl (q * q))
+                i))))))
+    (plane_bound em K complete (C. t. s. ApartInDisc K E g q C t s)
+      (fn (C D t s : Scalar) (l : C <= D) (k : ApartInDisc K E g q C t s) (i : InDisc K q t s) =>
+        apart_larger K E ((g t) s) C D l (k i))
+      (fn (t s : Scalar) =>
+        (or_elim (t * t + s * s <= q * q) (q * q < t * t + s * s)
+          (BoundNear K (C. t. s. ApartInDisc K E g q C t s) t s)
+          (i. exists_elim (C. b. disc_near_inside K E g L L0 y q t s C (fst b) (snd b)) (((h t) s) i))
+          (i. disc_near_outside K E g q t s (fsub_pos K (q * q) (t * t + s * s) i))
+          (fle_or_lt K (t * t + s * s) (q * q))))
+      (-q)
+      q
+      (fle_trans K (-q) 0 q (fneg_nonpos K q q0) q0))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the solutions of u = x + P(u) and u' = x + Q(u') ----
+
+Schema solutions_differ (E : NormedSpace K) (P Q : Fun K E E) (l : IsLinear K E E Q) (x u u' : Vec E)
+    (h : u =_E x +_E P u) (k : u' =_E x +_E Q u') : u' -_E u -_E Q (u' -_E u) =_E Q u -_E P u :=
+  calc u' -_E u -_E Q (u' -_E u)
+    =_E u' -_E u -_E (Q u' -_E Q u)
+        by eq_map (Vec E) (Vec E) (z. u' -_E u -_E z) (Q (u' -_E u)) (Q u' -_E Q u) (linear_sub K E E Q l u' u)
+        at u' -_E u -_E Q (u' -_E u)
+    =_E x +_E Q u' -_E (x +_E P u) -_E (Q u' -_E Q u)
+        by eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y -_E z -_E (Q u' -_E Q u)) u' (x +_E Q u') u (x +_E P u) k h
+        at u' -_E u -_E (Q u' -_E Q u)
+    =_E Q u -_E P u
+        by (calc x +_E Q u' +_E (-_E (x +_E P u)) +_E (-_E (Q u' +_E (-_E Q u)))
+          =_E -_E P u +_E Q u
+              by (calc x +_E Q u' +_E (-_E (x +_E P u)) +_E (-_E (Q u' +_E (-_E Q u)))
+                =_E -_E P u +_E Q u' +_E (-_E Q u' +_E Q u)
+                    by (calc x +_E Q u' +_E (-_E (x +_E P u)) +_E (-_E (Q u' +_E (-_E Q u)))
+                      =_E -_E P u +_E Q u' +_E (-_E (Q u' +_E (-_E Q u)))
+                          by (eq_map (Vec E) (Vec E) (z. z +_E (-_E (Q u' +_E (-_E Q u))))
+                            (x +_E Q u' +_E (-_E (x +_E P u)))
+                            (-_E P u +_E Q u')
+                            (calc x +_E Q u' +_E (-_E (x +_E P u))
+                              =_E Q u' +_E x +_E (-_E P u +_E (-_E x))
+                                  by (calc x +_E Q u' +_E (-_E (x +_E P u))
+                                    =_E Q u' +_E x +_E (-_E (x +_E P u))
+                                        by (eq_map (Vec E) (Vec E) (z. z +_E (-_E (x +_E P u))) (x +_E Q u')
+                                          (Q u' +_E x)
+                                          (gcomm (vecs E) x (Q u'))) at x +_E Q u' +_E (-_E (x +_E P u))
+                                    =_E Q u' +_E x +_E (-_E P u +_E (-_E x))
+                                        by (calc -_E (x +_E P u)
+                                          =_E -_E (P u +_E x)      by gcomm (vecs E) x (P u)
+                                          =_E -_E P u +_E (-_E x)  by group_neg_add (vecs E) (P u) x))
+                              =_E Q u' +_E (x +_E (-_E P u +_E (-_E x)))
+                                  by gassoc (vecs E) (Q u') x (-_E P u +_E (-_E x))
+                              =_E Q u' +_E (-_E P u)
+                                  by (calc x +_E (-_E P u +_E (-_E x))
+                                    =_E -_E P u +_E 0_E
+                                        by (calc x +_E (-_E P u +_E (-_E x))
+                                          =_E -_E P u +_E (x +_E (-_E x))
+                                              by group_left_comm (vecs E) x (-_E P u) (-_E x)
+                                          =_E -_E P u +_E 0_E
+                                              by (eq_map (Vec E) (Vec E) (z. -_E P u +_E z) (x +_E (-_E x)) 0_E
+                                                (group_neg_right (vecs E) x)) at -_E P u +_E (x +_E (-_E x)))
+                                    =_E -_E P u          by group_zero_right (vecs E) (-_E P u))
+                              =_E -_E P u +_E Q u'                        by gcomm (vecs E) (Q u') (-_E P u)))
+                          at x +_E Q u' +_E (-_E (x +_E P u)) +_E (-_E (Q u' +_E (-_E Q u)))
+                      =_E -_E P u +_E Q u' +_E (-_E Q u' +_E Q u)
+                          by (eq_map (Vec E) (Vec E) (z. -_E P u +_E Q u' +_E z) (-_E (Q u' +_E (-_E Q u)))
+                            (-_E Q u' +_E Q u)
+                            (calc -_E (Q u' +_E (-_E Q u))
+                              =_E -_E Q u' +_E (-_E (-_E Q u))  by group_neg_add (vecs E) (Q u') (-_E Q u)
+                              =_E -_E Q u' +_E Q u              by group_neg_neg (vecs E) (Q u)))
+                          at -_E P u +_E Q u' +_E (-_E (Q u' +_E (-_E Q u))))
+                =_E -_E P u +_E (Q u' +_E (-_E Q u' +_E Q u))
+                    by gassoc (vecs E) (-_E P u) (Q u') (-_E Q u' +_E Q u)
+                =_E -_E P u +_E Q u
+                    by (eq_map (Vec E) (Vec E) (z. -_E P u +_E z) (Q u' +_E (-_E Q u' +_E Q u)) (Q u)
+                      (group_add_neg_cancel (vecs E) (Q u') (Q u)))
+                    at -_E P u +_E (Q u' +_E (-_E Q u' +_E Q u)))
+          =_E Q u +_E (-_E P u)  by sym gcomm (vecs E) (Q u) (-_E P u)) ;
+Schema solutions_compare (E : NormedSpace K) (P Q : Fun K E E) (l : IsLinear K E E Q) (C : Scalar) (C0 : 0 <= C)
+    (p : KeepsApart K E P C) (q : KeepsApart K E Q C) (d : Scalar) (d0 : 0 <= d) (n : MapsWithin K E Q P d)
+    (x u u' : Vec E) (h : u =_E x +_E P u) (k : u' =_E x +_E Q u') : |u' -_E u|_E <= C * (d * (C * |x|_E)) :=
+  (fle_trans K (|u' -_E u|_E) (C * |u' -_E u -_E Q (u' -_E u)|_E) (C * (d * (C * |x|_E))) (q (u' -_E u))
+    (fmul_le K (|u' -_E u -_E Q (u' -_E u)|_E) (d * (C * |x|_E)) C C0
+      (fle_trans K (|u' -_E u -_E Q (u' -_E u)|_E) (d * |u|_E) (d * (C * |x|_E))
+        (fle_eq K (|Q u -_E P u|_E) (|u' -_E u -_E Q (u' -_E u)|_E) (d * |u|_E) (d * |u|_E)
+          (norm_eq K E (Q u -_E P u) (u' -_E u -_E Q (u' -_E u))
+            (eq_sym (Vec E) (u' -_E u -_E Q (u' -_E u)) (Q u -_E P u)
+              (solutions_differ K E P Q l x u u' h k)))
+          (refl (d * |u|_E))
+          (n u))
+        (fmul_le K (|u|_E) (C * |x|_E) d d0
+          (fle_eq K (|u|_E) (|u|_E) (C * |u -_E P u|_E) (C * |x|_E) (refl (|u|_E))
+            (eq_map (el Group) (el Group) (z. C * z) (|u -_E P u|_E) (|x|_E)
+              (norm_eq K E (u -_E P u) x
+                (calc u -_E P u
+                  =_E x +_E P u -_E P u  by eq_map (Vec E) (Vec E) (z. z -_E P u) u (x +_E P u) h at u -_E P u
+                  =_E x
+                      by (calc x +_E P u +_E (-_E P u)
+                        =_E P u +_E x +_E (-_E P u)
+                            by (eq_map (Vec E) (Vec E) (z. z +_E (-_E P u)) (x +_E P u) (P u +_E x)
+                              (gcomm (vecs E) x (P u))) at x +_E P u +_E (-_E P u)
+                        =_E P u +_E (x +_E (-_E P u))  by gassoc (vecs E) (P u) x (-_E P u)
+                        =_E P u +_E (-_E P u +_E x)
+                            by (eq_map (Vec E) (Vec E) (z. P u +_E z) (x +_E (-_E P u)) (-_E P u +_E x)
+                              (gcomm (vecs E) x (-_E P u))) at P u +_E (x +_E (-_E P u))
+                        =_E x                          by group_add_neg_cancel (vecs E) (P u) x))))
+            (p u)))))) ;
+
+End ;

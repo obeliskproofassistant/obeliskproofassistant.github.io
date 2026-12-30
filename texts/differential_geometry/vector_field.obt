@@ -10,120 +10,505 @@
 #   IsFieldCurve X f V  for each time t in V the curve f is smooth at t and its velocity is X(f(t))
 # Proved: sums, multiples and products with a smooth function are smooth fields (field_sum_smooth, field_multiple_smooth, field_product_smooth);
 # through each point runs an integral curve for short times (field_curve_exists).
+# Compared with C. Baer, Differential Geometry (lecture notes, version of July 6, 2023), section 1.5: IsVectorField is Definition 1.5.3, and IsSmoothField is
+# the description by coefficient functions in Remark 1.5.4, taken here as the definition, for smooth fields only and with coordinates in any normed space.
+# The notes call a map M -> TM a vector field; here there is no manifold TM. Integral curves are not in the notes.
 use "../analysis/smooth_curve.obt";
 use "velocity.obt";
 
+Section (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) ;
+open normed_signs K ;
+
 # ---- smooth fields ----
 
-abbrevType FieldFamily (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) := (Pi (m : M) -> (TangentFamily K M E A c m)) ;
-abbrevFm IsVectorField (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) := (Forall (m : M) -> (IsTangent K M E A c m (X m))) ;
-abbrevTerm chartAround (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (a : A) (s : (Part M (domainOf (c a)))) : (ChartAt K M E A c (fst s)) := (pair (a. ((domainOf (c a)) (fst s))) a (snd s)) ;
-abbrevTerm coordinatesOf (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (a : A) (s : (Part M (domainOf (c a)))) : (el (vecs E)) := (fst ((mapOf (c a)) s)) ;
-abbrevFm GivesValues (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (a : A) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) := (Forall (s : (Part M (domainOf (c a)))) -> (Forall (w : (W (coordinatesOf K M E A c a s))) -> (Id (el (vecs E)) (F (coordinatesOf K M E A c a s)) ((X (fst s)) (chartAround K M E A c a s))))) ;
-abbrevFm IsFieldForm (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (a : A) (s : (Part M (domainOf (c a)))) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) := (Both (Both (IsNormOpen K E W) (W (coordinatesOf K M E A c a s))) (Both (IsSmooth K E E W F) (GivesValues K M E A c X a W F))) ;
-abbrevFm FieldFormOn (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (a : A) (s : (Part M (domainOf (c a)))) (W : (Sets (el (vecs E)))) := (Exists (F : (Fun K E E)) * (IsFieldForm K M E A c X a s W F)) ;
-abbrevFm HasFieldForm (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (a : A) (s : (Part M (domainOf (c a)))) := (Exists (W : (Sets (el (vecs E)))) * (FieldFormOn K M E A c X a s W)) ;
-abbrevFm IsSmoothField (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) := (Forall (a : A) -> (Forall (s : (Part M (domainOf (c a)))) -> (HasFieldForm K M E A c X a s))) ;
-Schema field_form (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (a : A) (s : (Part M (domainOf (c a)))) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (o : (IsNormOpen K E W)) (w : (W (coordinatesOf K M E A c a s))) (f : (IsSmooth K E E W F)) (g : (GivesValues K M E A c X a W F)) : (HasFieldForm K M E A c X a s) :=
-  (exists_intro (W. (FieldFormOn K M E A c X a s W)) W (exists_intro (F. (IsFieldForm K M E A c X a s W F)) F (both (Both (IsNormOpen K E W) (W (coordinatesOf K M E A c a s))) (Both (IsSmooth K E E W F) (GivesValues K M E A c X a W F)) (both (IsNormOpen K E W) (W (coordinatesOf K M E A c a s)) o w) (both (IsSmooth K E E W F) (GivesValues K M E A c X a W F) f g)))) ;
+abbrevType FieldFamily := (Pi (m : M) -> TangentFamily K M E A c m) ;
+abbrevFm IsVectorField (X : FieldFamily K M E A c) := (Forall (m : M) -> IsTangent K M E A c m (X m)) ;
+abbrevTerm chartAround (a : A) (s : Part M (domainOf (c a))) : ChartAt K M E A c (fst s) :=
+  pair (a. (domainOf (c a)) (fst s)) a (snd s) ;
+abbrevTerm coordinatesOf (a : A) (s : Part M (domainOf (c a))) : Vec E := fst ((mapOf (c a)) s) ;
+abbrevFm GivesValues (X : FieldFamily K M E A c) (a : A) (W : Sets (Vec E)) (F : Fun K E E) :=
+  (Forall (s : Part M (domainOf (c a))) (w : W (coordinatesOf K M E A c a s)) ->
+    F (coordinatesOf K M E A c a s) =_E (X (fst s)) (chartAround K M E A c a s)) ;
+abbrevFm IsFieldForm (X : FieldFamily K M E A c) (a : A) (s : Part M (domainOf (c a))) (W : Sets (Vec E))
+    (F : Fun K E E) :=
+  (Both
+    (Both (IsNormOpen K E W) (W (coordinatesOf K M E A c a s)))
+    (Both (IsSmooth K E E W F) (GivesValues K M E A c X a W F))) ;
+abbrevFm FieldFormOn (X : FieldFamily K M E A c) (a : A) (s : Part M (domainOf (c a))) (W : Sets (Vec E)) :=
+  (Exists (F : Fun K E E) * IsFieldForm K M E A c X a s W F) ;
+abbrevFm HasFieldForm (X : FieldFamily K M E A c) (a : A) (s : Part M (domainOf (c a))) :=
+  (Exists (W : Sets (Vec E)) * FieldFormOn K M E A c X a s W) ;
+abbrevFm IsSmoothField (X : FieldFamily K M E A c) :=
+  (Forall (a : A) (s : Part M (domainOf (c a))) -> HasFieldForm K M E A c X a s) ;
+Schema field_form (X : FieldFamily K M E A c) (a : A) (s : Part M (domainOf (c a))) (W : Sets (Vec E))
+    (F : Fun K E E) (o : IsNormOpen K E W) (w : W (coordinatesOf K M E A c a s)) (f : IsSmooth K E E W F)
+    (g : GivesValues K M E A c X a W F) : HasFieldForm K M E A c X a s :=
+  (exists_intro (W. FieldFormOn K M E A c X a s W) W
+    (exists_intro (F. IsFieldForm K M E A c X a s W F) F
+      (both
+        (Both (IsNormOpen K E W) (W (coordinatesOf K M E A c a s)))
+        (Both (IsSmooth K E E W F) (GivesValues K M E A c X a W F))
+        (both (IsNormOpen K E W) (W (coordinatesOf K M E A c a s)) o w)
+        (both (IsSmooth K E E W F) (GivesValues K M E A c X a W F) f g)))) ;
 
 # ---- sums, multiples and products with functions ----
 
-abbrevTerm fieldSum (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (Y : (FieldFamily K M E A c)) : (FieldFamily K M E A c) := (fn (m : M) => (familySum K M E A c m (X m) (Y m))) ;
-abbrevTerm fieldMultiple (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (t : (rel (ring K))) (X : (FieldFamily K M E A c)) : (FieldFamily K M E A c) := (fn (m : M) => (familyMultiple K M E A c m t (X m))) ;
-abbrevTerm fieldProduct (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (r(m : M) : (rel (ring K))) (X : (FieldFamily K M E A c)) : (FieldFamily K M E A c) := (fn (m : M) => (familyMultiple K M E A c m (r m) (X m))) ;
-Schema field_sum (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (Y : (FieldFamily K M E A c)) (hX : (IsVectorField K M E A c X)) (hY : (IsVectorField K M E A c Y)) : (IsVectorField K M E A c (fieldSum K M E A c X Y)) := (fn (m : M) => (tangent_sum K M E A c m (X m) (Y m) (hX m) (hY m))) ;
-Schema field_product (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (r(m : M) : (rel (ring K))) (X : (FieldFamily K M E A c)) (hX : (IsVectorField K M E A c X)) : (IsVectorField K M E A c (fieldProduct K M E A c (m. (r m)) X)) := (fn (m : M) => (tangent_multiple K M E A c m (r m) (X m) (hX m))) ;
-Schema field_sum_smooth (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (Y : (FieldFamily K M E A c)) (hX : (IsSmoothField K M E A c X)) (hY : (IsSmoothField K M E A c Y)) : (IsSmoothField K M E A c (fieldSum K M E A c X Y)) :=
-  (fn (a : A) => (fn (s : (Part M (domainOf (c a)))) => (exists_elim (W. i. (exists_elim (F. f. (exists_elim (V. j. (exists_elim (G. g.
-    (field_form K M E A c (fieldSum K M E A c X Y) a s (meet (el (vecs E)) W V) (mapSum K E E F G) (open_meet (normSpace K E) W V (fst (fst f)) (fst (fst g))) (both (W (coordinatesOf K M E A c a s)) (V (coordinatesOf K M E A c a s)) (snd (fst f)) (snd (fst g)))
-      (smooth_sum K E E (meet (el (vecs E)) W V) F G (smooth_restrict K E E (meet (el (vecs E)) W V) W (fn (x : (el (vecs E))) => (fn (w : ((meet (el (vecs E)) W V) x)) => (fst w))) F (fst (snd f))) (smooth_restrict K E E (meet (el (vecs E)) W V) V (fn (x : (el (vecs E))) => (fn (w : ((meet (el (vecs E)) W V) x)) => (snd w))) G (fst (snd g))))
-      (fn (s : (Part M (domainOf (c a)))) => (fn (w : ((meet (el (vecs E)) W V) (coordinatesOf K M E A c a s))) => (group_add_eq (vecs E) (F (coordinatesOf K M E A c a s)) ((X (fst s)) (chartAround K M E A c a s)) (G (coordinatesOf K M E A c a s)) ((Y (fst s)) (chartAround K M E A c a s)) (((snd (snd f)) s) (fst w)) (((snd (snd g)) s) (snd w)))))))
-    j)) ((hY a) s))) i)) ((hX a) s)))) ;
+abbrevTerm fieldSum (X Y : FieldFamily K M E A c) : FieldFamily K M E A c :=
+  (fn (m : M) => familySum K M E A c m (X m) (Y m)) ;
+abbrevTerm fieldMultiple (t : Scalar) (X : FieldFamily K M E A c) : FieldFamily K M E A c :=
+  (fn (m : M) => familyMultiple K M E A c m t (X m)) ;
+abbrevTerm fieldProduct (r(m : M) : Scalar) (X : FieldFamily K M E A c) : FieldFamily K M E A c :=
+  (fn (m : M) => familyMultiple K M E A c m (r m) (X m)) ;
+Schema field_sum (X Y : FieldFamily K M E A c) (hX : IsVectorField K M E A c X) (hY : IsVectorField K M E A c Y)
+    : IsVectorField K M E A c (fieldSum K M E A c X Y) :=
+  (fn (m : M) => tangent_sum K M E A c m (X m) (Y m) (hX m) (hY m)) ;
+Schema field_product (r(m : M) : Scalar) (X : FieldFamily K M E A c) (hX : IsVectorField K M E A c X)
+    : IsVectorField K M E A c (fieldProduct K M E A c (m. r m) X) :=
+  (fn (m : M) => tangent_multiple K M E A c m (r m) (X m) (hX m)) ;
+Schema field_sum_smooth (X Y : FieldFamily K M E A c) (hX : IsSmoothField K M E A c X)
+    (hY : IsSmoothField K M E A c Y) : IsSmoothField K M E A c (fieldSum K M E A c X Y) :=
+  (fn (a : A) (s : Part M (domainOf (c a))) =>
+    (exists_elim
+      (W. i. (exists_elim
+          (F. f. (exists_elim
+              (V. j. (exists_elim
+                  (G. g. (field_form K M E A c (fieldSum K M E A c X Y) a s (meet (Vec E) W V) (mapSum K E E F G)
+                      (open_meet (normSpace K E) W V (fst (fst f)) (fst (fst g)))
+                      (both (W (coordinatesOf K M E A c a s)) (V (coordinatesOf K M E A c a s))
+                        (snd (fst f))
+                        (snd (fst g)))
+                      (smooth_sum K E E (meet (Vec E) W V) F G
+                        (smooth_restrict K E E (meet (Vec E) W V) W
+                          (fn (x : Vec E) (w : (meet (Vec E) W V) x) => fst w)
+                          F
+                          (fst (snd f)))
+                        (smooth_restrict K E E (meet (Vec E) W V) V
+                          (fn (x : Vec E) (w : (meet (Vec E) W V) x) => snd w)
+                          G
+                          (fst (snd g))))
+                      (fn (s : Part M (domainOf (c a))) (w : (meet (Vec E) W V) (coordinatesOf K M E A c a s)) =>
+                        (group_add_eq (vecs E) (F (coordinatesOf K M E A c a s))
+                          ((X (fst s)) (chartAround K M E A c a s))
+                          (G (coordinatesOf K M E A c a s))
+                          ((Y (fst s)) (chartAround K M E A c a s))
+                          (((snd (snd f)) s) (fst w))
+                          (((snd (snd g)) s) (snd w))))))
+                  j))
+              ((hY a) s)))
+          i))
+      ((hX a) s))) ;
 # the function r has the smooth form R around the point s of the chart c(a)
-abbrevFm FunctionForm (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (r(m : M) : (rel (ring K))) (a : A) (s : (Part M (domainOf (c a)))) (W : (Sets (el (vecs E)))) (R : (Fun K E (fieldNormed K))) := (Both (Both (IsNormOpen K E W) (W (coordinatesOf K M E A c a s))) (Both (IsSmooth K E (fieldNormed K) W R) (Forall (s : (Part M (domainOf (c a)))) -> (Forall (w : (W (coordinatesOf K M E A c a s))) -> (Id (rel (ring K)) (R (coordinatesOf K M E A c a s)) (r (fst s))))))) ;
-abbrevFm IsSmoothFunction (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (r(m : M) : (rel (ring K))) := (Forall (a : A) -> (Forall (s : (Part M (domainOf (c a)))) -> (Exists (W : (Sets (el (vecs E)))) * (Exists (R : (Fun K E (fieldNormed K))) * (FunctionForm K M E A c (m. (r m)) a s W R))))) ;
-Schema scaled_eq (K : OrderedField) (E : (NormedSpace K)) (s : (rel (ring K))) (t : (rel (ring K))) (e : (Id (rel (ring K)) s t)) (x : (el (vecs E))) (y : (el (vecs E))) (i : (Id (el (vecs E)) x y)) : (Id (el (vecs E)) (scaled E s x) (scaled E t y)) :=
-  (eq_trans (el (vecs E)) (scaled E s x) (scaled E t x) (scaled E t y) (eq_map (rel (ring K)) (el (vecs E)) (z. (scaled E z x)) s t e) (eq_map (el (vecs E)) (el (vecs E)) (z. (scaled E t z)) x y i)) ;
-Schema field_product_smooth (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (r(m : M) : (rel (ring K))) (X : (FieldFamily K M E A c)) (hr : (IsSmoothFunction K M E A c (m. (r m)))) (hX : (IsSmoothField K M E A c X)) : (IsSmoothField K M E A c (fieldProduct K M E A c (m. (r m)) X)) :=
-  (fn (a : A) => (fn (s : (Part M (domainOf (c a)))) => (exists_elim (W. i. (exists_elim (F. f. (exists_elim (V. j. (exists_elim (R. g.
-    (field_form K M E A c (fieldProduct K M E A c (m. (r m)) X) a s (meet (el (vecs E)) W V) (timesMap K E E R F) (open_meet (normSpace K E) W V (fst (fst f)) (fst (fst g))) (both (W (coordinatesOf K M E A c a s)) (V (coordinatesOf K M E A c a s)) (snd (fst f)) (snd (fst g)))
-      (smooth_times K E E (meet (el (vecs E)) W V) R F (smooth_restrict K E (fieldNormed K) (meet (el (vecs E)) W V) V (fn (x : (el (vecs E))) => (fn (w : ((meet (el (vecs E)) W V) x)) => (snd w))) R (fst (snd g))) (smooth_restrict K E E (meet (el (vecs E)) W V) W (fn (x : (el (vecs E))) => (fn (w : ((meet (el (vecs E)) W V) x)) => (fst w))) F (fst (snd f))))
-      (fn (s : (Part M (domainOf (c a)))) => (fn (w : ((meet (el (vecs E)) W V) (coordinatesOf K M E A c a s))) => (scaled_eq K E (R (coordinatesOf K M E A c a s)) (r (fst s)) (((snd (snd g)) s) (snd w)) (F (coordinatesOf K M E A c a s)) ((X (fst s)) (chartAround K M E A c a s)) (((snd (snd f)) s) (fst w)))))))
-    j)) ((hr a) s))) i)) ((hX a) s)))) ;
-Schema constant_function_smooth (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (h : (SmoothChartAtlas K M E A c)) (t : (rel (ring K))) : (IsSmoothFunction K M E A c (m. t)) :=
-  (fn (a : A) => (fn (s : (Part M (domainOf (c a)))) => (exists_intro (W. (Exists (R : (Fun K E (fieldNormed K))) * (FunctionForm K M E A c (m. t) a s W R))) (codomainOf (c a)) (exists_intro (R. (FunctionForm K M E A c (m. t) a s (codomainOf (c a)) R)) (constantMap K E (fieldNormed K) t)
-    (both (Both (IsNormOpen K E (codomainOf (c a))) ((codomainOf (c a)) (coordinatesOf K M E A c a s))) (Both (IsSmooth K E (fieldNormed K) (codomainOf (c a)) (constantMap K E (fieldNormed K) t)) (Forall (s : (Part M (domainOf (c a)))) -> (Forall (w : ((codomainOf (c a)) (coordinatesOf K M E A c a s))) -> (Id (rel (ring K)) ((constantMap K E (fieldNormed K) t) (coordinatesOf K M E A c a s)) t))))
-      (both (IsNormOpen K E (codomainOf (c a))) ((codomainOf (c a)) (coordinatesOf K M E A c a s)) ((fst h) a) (snd ((mapOf (c a)) s)))
-      (both (IsSmooth K E (fieldNormed K) (codomainOf (c a)) (constantMap K E (fieldNormed K) t)) (Forall (s : (Part M (domainOf (c a)))) -> (Forall (w : ((codomainOf (c a)) (coordinatesOf K M E A c a s))) -> (Id (rel (ring K)) ((constantMap K E (fieldNormed K) t) (coordinatesOf K M E A c a s)) t)))
-        (smooth_constant K E (fieldNormed K) (codomainOf (c a)) t) (fn (s : (Part M (domainOf (c a)))) => (fn (w : ((codomainOf (c a)) (coordinatesOf K M E A c a s))) => (refl t))))))))) ;
-Schema field_multiple_smooth (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (h : (SmoothChartAtlas K M E A c)) (t : (rel (ring K))) (X : (FieldFamily K M E A c)) (hX : (IsSmoothField K M E A c X)) : (IsSmoothField K M E A c (fieldMultiple K M E A c t X)) := (field_product_smooth K M E A c (m. t) X (constant_function_smooth K M E A c h t) hX) ;
+abbrevFm FunctionForm (r(m : M) : Scalar) (a : A) (s : Part M (domainOf (c a))) (W : Sets (Vec E))
+    (R : Fun K E (fieldNormed K)) :=
+  (Both
+    (Both (IsNormOpen K E W) (W (coordinatesOf K M E A c a s)))
+    (Both (IsSmooth K E (fieldNormed K) W R)
+      (Forall (s : Part M (domainOf (c a))) (w : W (coordinatesOf K M E A c a s)) ->
+        R (coordinatesOf K M E A c a s) = r (fst s)))) ;
+abbrevFm IsSmoothFunction (r(m : M) : Scalar) :=
+  (Forall (a : A) (s : Part M (domainOf (c a))) ->
+    (Exists (W : Sets (Vec E)) (R : Fun K E (fieldNormed K)) * FunctionForm K M E A c (m. r m) a s W R)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema scaled_eq (E : NormedSpace K) (s t : Scalar) (e : s = t) (x y : Vec E) (i : x =_E y) : s x =_E t y :=
+  calc s x
+    =_E t x  by e in Scalar
+    =_E t y  by i ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) ;
+open normed_signs K ;
+
+Schema field_product_smooth (r(m : M) : Scalar) (X : FieldFamily K M E A c)
+    (hr : IsSmoothFunction K M E A c (m. r m)) (hX : IsSmoothField K M E A c X)
+    : IsSmoothField K M E A c (fieldProduct K M E A c (m. r m) X) :=
+  (fn (a : A) (s : Part M (domainOf (c a))) =>
+    (exists_elim
+      (W. i. (exists_elim
+          (F. f. (exists_elim
+              (V. j. (exists_elim
+                  (R. g. (field_form K M E A c (fieldProduct K M E A c (m. r m) X) a s (meet (Vec E) W V)
+                      (timesMap K E E R F)
+                      (open_meet (normSpace K E) W V (fst (fst f)) (fst (fst g)))
+                      (both (W (coordinatesOf K M E A c a s)) (V (coordinatesOf K M E A c a s))
+                        (snd (fst f))
+                        (snd (fst g)))
+                      (smooth_times K E E (meet (Vec E) W V) R F
+                        (smooth_restrict K E (fieldNormed K) (meet (Vec E) W V) V
+                          (fn (x : Vec E) (w : (meet (Vec E) W V) x) => snd w)
+                          R
+                          (fst (snd g)))
+                        (smooth_restrict K E E (meet (Vec E) W V) W
+                          (fn (x : Vec E) (w : (meet (Vec E) W V) x) => fst w)
+                          F
+                          (fst (snd f))))
+                      (fn (s : Part M (domainOf (c a))) (w : (meet (Vec E) W V) (coordinatesOf K M E A c a s)) =>
+                        (scaled_eq K E (R (coordinatesOf K M E A c a s)) (r (fst s))
+                          (((snd (snd g)) s) (snd w))
+                          (F (coordinatesOf K M E A c a s))
+                          ((X (fst s)) (chartAround K M E A c a s))
+                          (((snd (snd f)) s) (fst w))))))
+                  j))
+              ((hr a) s)))
+          i))
+      ((hX a) s))) ;
+Schema constant_function_smooth (h : SmoothChartAtlas K M E A c) (t : Scalar) : IsSmoothFunction K M E A c (m. t) :=
+  (fn (a : A) (s : Part M (domainOf (c a))) =>
+    (exists_intro
+      (W. (Exists (R : Fun K E (fieldNormed K)) * FunctionForm K M E A c (m. t) a s W R))
+      (codomainOf (c a))
+      (exists_intro
+        (R. FunctionForm K M E A c (m. t) a s (codomainOf (c a)) R)
+        (constantMap K E (fieldNormed K) t)
+        (both
+          (Both (IsNormOpen K E (codomainOf (c a))) ((codomainOf (c a)) (coordinatesOf K M E A c a s)))
+          (Both
+            (IsSmooth K E (fieldNormed K) (codomainOf (c a)) (constantMap K E (fieldNormed K) t))
+            (Forall (s : Part M (domainOf (c a))) (w : (codomainOf (c a)) (coordinatesOf K M E A c a s)) ->
+              (constantMap K E (fieldNormed K) t) (coordinatesOf K M E A c a s) = t))
+          (both (IsNormOpen K E (codomainOf (c a)))
+            ((codomainOf (c a)) (coordinatesOf K M E A c a s))
+            ((fst h) a)
+            (snd ((mapOf (c a)) s)))
+          (both
+            (IsSmooth K E (fieldNormed K) (codomainOf (c a)) (constantMap K E (fieldNormed K) t))
+            (Forall (s : Part M (domainOf (c a))) (w : (codomainOf (c a)) (coordinatesOf K M E A c a s)) ->
+              (constantMap K E (fieldNormed K) t) (coordinatesOf K M E A c a s) = t)
+            (smooth_constant K E (fieldNormed K) (codomainOf (c a)) t)
+            (fn (s : Part M (domainOf (c a))) (w : (codomainOf (c a)) (coordinatesOf K M E A c a s)) =>
+              refl t)))))) ;
+Schema field_multiple_smooth (h : SmoothChartAtlas K M E A c) (t : Scalar) (X : FieldFamily K M E A c)
+    (hX : IsSmoothField K M E A c X) : IsSmoothField K M E A c (fieldMultiple K M E A c t X) :=
+  field_product_smooth K M E A c (m. t) X (constant_function_smooth K M E A c h t) hX ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- the curve on M with given coordinates Y(t) ----
 
-abbrevFm FollowsPath (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (Y : (Path K E)) (f : (Pi (t : (rel (ring K))) -> M)) := (Forall (t : (rel (ring K))) -> (Forall (p : ((codomainOf c) (Y t))) -> (HasCoordinates M (normSpace K E) c (Y t) (f t)))) ;
-Schema path_curve_exists (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (Y : (Path K E)) (uc : (UniqueChoice (rel (ring K)) M)) (m : M) : (Exists (f : (Pi (t : (rel (ring K))) -> M)) * (FollowsPath K M E c Y f)) :=
-  (choice_on_set em (rel (ring K)) M uc (t. ((codomainOf c) (Y t))) (t. y. (HasCoordinates M (normSpace K E) c (Y t) y)) m
-    (t. i. (one_related (rel (ring K)) M (t. y. (HasCoordinates M (normSpace K E) c (Y t) y)) t (fst ((inverseOf c) (point (normSpace K E) (codomainOf c) (Y t) i)))
-      (exists_intro (r. (Id M (fst ((inverseOf c) (point (normSpace K E) (codomainOf c) (Y t) i))) (fst ((inverseOf c) (point (normSpace K E) (codomainOf c) (Y t) r))))) i (refl (fst ((inverseOf c) (point (normSpace K E) (codomainOf c) (Y t) i)))))
-      (z. k. (has_coordinates_once irr M (normSpace K E) c (Y t) i z k))))) ;
-abbrevFm PathIn (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (rel (ring K)))) (Y : (Path K E)) (U : (Sets (el (vecs E)))) := (Forall (t : (rel (ring K))) -> (Forall (v : (V t)) -> (U (Y t)))) ;
+abbrevFm FollowsPath (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (Y : Path K E)
+    (f : (Pi (t : Scalar) -> M)) :=
+  (Forall (t : Scalar) (p : (codomainOf c) (Y t)) -> HasCoordinates M (normSpace K E) c (Y t) (f t)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema path_curve_exists (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (Y : Path K E)
+    (uc : UniqueChoice Scalar M) (m : M) : (Exists (f : (Pi (t : Scalar) -> M)) * FollowsPath K M E c Y f) :=
+  (choice_on_set em Scalar M uc (t. (codomainOf c) (Y t))
+    (t. y. HasCoordinates M (normSpace K E) c (Y t) y)
+    m
+    (t. i. (one_related Scalar M
+        (t. y. HasCoordinates M (normSpace K E) c (Y t) y)
+        t
+        (fst ((inverseOf c) (point (normSpace K E) (codomainOf c) (Y t) i)))
+        (exists_intro
+          (r. (Id M
+              (fst ((inverseOf c) (point (normSpace K E) (codomainOf c) (Y t) i)))
+              (fst ((inverseOf c) (point (normSpace K E) (codomainOf c) (Y t) r)))))
+          i
+          (refl (fst ((inverseOf c) (point (normSpace K E) (codomainOf c) (Y t) i)))))
+        (z. k. has_coordinates_once irr M (normSpace K E) c (Y t) i z k)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+abbrevFm PathIn (E : NormedSpace K) (V : Sets Scalar) (Y : Path K E) (U : Sets (Vec E)) :=
+  (Forall (t : Scalar) (v : V t) -> U (Y t)) ;
 # for the times t in the open set V the point f(t) lies in the domain of the chart, with the coordinates Y(t), and Y is smooth on V
-abbrevFm ReadsCurve (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (f : (Pi (t : (rel (ring K))) -> M)) (V : (Sets (rel (ring K)))) (Y : (Path K E)) := (Forall (t : (rel (ring K))) -> (Forall (v : (V t)) -> (Exists (k : ((domainOf c) (f t))) * (Id (el (vecs E)) (Y t) (fst ((mapOf c) (part M (domainOf c) (f t) k))))))) ;
-abbrevFm CurveReading (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (f : (Pi (t : (rel (ring K))) -> M)) (V : (Sets (rel (ring K)))) (Y : (Path K E)) := (Both (Both (IsNormOpen K (fieldNormed K) V) (IsSmooth K (fieldNormed K) E V Y)) (ReadsCurve K M E c f V Y)) ;
-Schema path_reading (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (Y : (Path K E)) (f : (Pi (t : (rel (ring K))) -> M)) (h : (FollowsPath K M E c Y f)) (V : (Sets (rel (ring K)))) (o : (IsNormOpen K (fieldNormed K) V)) (i : (PathIn K E V Y (codomainOf c))) (g : (IsSmooth K (fieldNormed K) E V Y)) : (CurveReading K M E c f V Y) :=
-  (both (Both (IsNormOpen K (fieldNormed K) V) (IsSmooth K (fieldNormed K) E V Y)) (ReadsCurve K M E c f V Y) (both (IsNormOpen K (fieldNormed K) V) (IsSmooth K (fieldNormed K) E V Y) o g)
-    (fn (t : (rel (ring K))) => (fn (v : (V t)) => (coordinates_value irr M (normSpace K E) c (Y t) (f t) ((h t) ((i t) v)))))) ;
-Schema path_form (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (f : (Pi (t : (rel (ring K))) -> M)) (V : (Sets (rel (ring K)))) (Y : (Path K E)) (r : (CurveReading K M E c f V Y)) (t : (rel (ring K))) (v : (V t))
-    : (IsLocalForm K (rel (ring K)) (fieldNormed K) (domainOf (spaceChart irr K (fieldNormed K))) (reading K (rel (ring K)) (fieldNormed K) (spaceChart irr K (fieldNormed K))) M E (domainOf c) (reading K M E c) (t. (f t)) (part (rel (ring K)) (domainOf (spaceChart irr K (fieldNormed K))) t (refl t)) V Y) :=
-  (form_on_line K (domainOf (spaceChart irr K (fieldNormed K))) (reading K (rel (ring K)) (fieldNormed K) (spaceChart irr K (fieldNormed K))) (fn (r : (Part (rel (ring K)) (domainOf (spaceChart irr K (fieldNormed K))))) => (line_reading irr K r)) M E c f t (refl t) V Y (fst (fst r)) v (snd (fst r)) (snd r)) ;
+abbrevFm ReadsCurve (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (f : (Pi (t : Scalar) -> M))
+    (V : Sets Scalar) (Y : Path K E) :=
+  (Forall (t : Scalar) (v : V t) ->
+    (Exists (k : (domainOf c) (f t)) * Y t =_E fst ((mapOf c) (part M (domainOf c) (f t) k)))) ;
+abbrevFm CurveReading (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (f : (Pi (t : Scalar) -> M))
+    (V : Sets Scalar) (Y : Path K E) :=
+  Both (Both (IsNormOpen K (fieldNormed K) V) (IsSmooth K (fieldNormed K) E V Y)) (ReadsCurve K M E c f V Y) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema path_reading (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (Y : Path K E)
+    (f : (Pi (t : Scalar) -> M)) (h : FollowsPath K M E c Y f) (V : Sets Scalar)
+    (o : IsNormOpen K (fieldNormed K) V) (i : PathIn K E V Y (codomainOf c)) (g : IsSmooth K (fieldNormed K) E V Y)
+    : CurveReading K M E c f V Y :=
+  (both
+    (Both (IsNormOpen K (fieldNormed K) V) (IsSmooth K (fieldNormed K) E V Y))
+    (ReadsCurve K M E c f V Y)
+    (both (IsNormOpen K (fieldNormed K) V) (IsSmooth K (fieldNormed K) E V Y) o g)
+    (fn (t : Scalar) (v : V t) => coordinates_value irr M (normSpace K E) c (Y t) (f t) ((h t) ((i t) v)))) ;
+Schema path_form (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (f : (Pi (t : Scalar) -> M))
+    (V : Sets Scalar) (Y : Path K E) (r : CurveReading K M E c f V Y) (t : Scalar) (v : V t)
+    : IsLocalForm K Scalar (fieldNormed K) (domainOf (spaceChart irr K (fieldNormed K))) (reading K Scalar (fieldNormed K) (spaceChart irr K (fieldNormed K))) M E (domainOf c) (reading K M E c) (t. f t) (part Scalar (domainOf (spaceChart irr K (fieldNormed K))) t (refl t)) V Y :=
+  (form_on_line K
+    (domainOf (spaceChart irr K (fieldNormed K)))
+    (reading K Scalar (fieldNormed K) (spaceChart irr K (fieldNormed K)))
+    (fn (r : Part Scalar (domainOf (spaceChart irr K (fieldNormed K)))) => line_reading irr K r)
+    M
+    E
+    c
+    f
+    t
+    (refl t)
+    V
+    Y
+    (fst (fst r))
+    v
+    (snd (fst r))
+    (snd r)) ;
 # [WHY] The point r of the line is a variable here: with (part ... t (refl t)) in its place the type checker gives up.
-Schema line_point_value (irr : ProofIrrelevance) (K : OrderedField) (r : (Part (rel (ring K)) (domainOf (spaceChart irr K (fieldNormed K))))) : (Id (rel (ring K)) (fst r) (fst ((mapOf (spaceChart irr K (fieldNormed K))) r))) := (refl (fst r)) ;
-Schema derivative_at_line_point (irr : ProofIrrelevance) (K : OrderedField) (E : (NormedSpace K)) (Y : (Path K E)) (L : (Fun K (fieldNormed K) E)) (r : (Part (rel (ring K)) (domainOf (spaceChart irr K (fieldNormed K))))) (l : (Both (IsDerivative K (fieldNormed K) E Y (fst r) L) (Bounded K (fieldNormed K) E L))) : (Both (IsDerivative K (fieldNormed K) E Y (fst ((mapOf (spaceChart irr K (fieldNormed K))) r)) L) (Bounded K (fieldNormed K) E L)) :=
-  (transport (rel (ring K)) (z. (Both (IsDerivative K (fieldNormed K) E Y z L) (Bounded K (fieldNormed K) E L))) (fst r) (fst ((mapOf (spaceChart irr K (fieldNormed K))) r)) (line_point_value irr K r) l) ;
-Schema path_curve_derivative (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (f : (Pi (t : (rel (ring K))) -> M)) (V : (Sets (rel (ring K)))) (Y : (Path K E)) (r : (CurveReading K M E c f V Y)) (t : (rel (ring K))) (v : (V t))
-    (L : (Fun K (fieldNormed K) E)) (l : (Both (IsDerivative K (fieldNormed K) E Y t L) (Bounded K (fieldNormed K) E L))) : (CurveDerivative irr K M E c (t. (f t)) t L) :=
-  (has_derivative_at K (rel (ring K)) (fieldNormed K) (spaceChart irr K (fieldNormed K)) M E c (t. (f t)) (part (rel (ring K)) (domainOf (spaceChart irr K (fieldNormed K))) t (refl t)) V Y L (path_form irr K M E c f V Y r t v)
-    (derivative_at_line_point irr K E Y L (part (rel (ring K)) (domainOf (spaceChart irr K (fieldNormed K))) t (refl t)) l)) ;
-Schema path_smooth_at (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (A : type) (c(a : A) : (Chart M (normSpace K (normedPower K n)))) (h : (SmoothChartAtlas K M (normedPower K n) A c)) (a : A) (f : (Pi (t : (rel (ring K))) -> M)) (V : (Sets (rel (ring K)))) (Y : (Path K (normedPower K n))) (r : (CurveReading K M (normedPower K n) (c a) f V Y)) (t : (rel (ring K))) (v : (V t)) (u : ((domainOf (c a)) (f t))) : (SmoothAtTime irr K M (normedPower K n) A c (t. (f t)) t) :=
-  (fn (b : A) => (fn (k : ((domainOf (c b)) (f t))) =>
-    (curve_form_after irr K (spaceChart irr K (fieldNormed K)) M n (c a) (t. (f t)) t (refl t) u V Y (path_form irr K M (normedPower K n) (c a) f V Y r t v) M (normedPower K n) (c b) (x. x) ((((snd (snd h)) a) b) (part M (domainOf (c a)) (f t) u) k)))) ;
+Schema line_point_value (r : Part Scalar (domainOf (spaceChart irr K (fieldNormed K))))
+    : fst r = fst ((mapOf (spaceChart irr K (fieldNormed K))) r) := refl (fst r) ;
+Schema derivative_at_line_point (E : NormedSpace K) (Y : Path K E) (L : Fun K (fieldNormed K) E)
+    (r : Part Scalar (domainOf (spaceChart irr K (fieldNormed K))))
+    (l : Both (IsDerivative K (fieldNormed K) E Y (fst r) L) (Bounded K (fieldNormed K) E L))
+    : Both (IsDerivative K (fieldNormed K) E Y (fst ((mapOf (spaceChart irr K (fieldNormed K))) r)) L) (Bounded K (fieldNormed K) E L) :=
+  (transport Scalar
+    (z. Both (IsDerivative K (fieldNormed K) E Y z L) (Bounded K (fieldNormed K) E L))
+    (fst r)
+    (fst ((mapOf (spaceChart irr K (fieldNormed K))) r))
+    (line_point_value irr K r)
+    l) ;
+Schema path_curve_derivative (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E))
+    (f : (Pi (t : Scalar) -> M)) (V : Sets Scalar) (Y : Path K E) (r : CurveReading K M E c f V Y) (t : Scalar)
+    (v : V t) (L : Fun K (fieldNormed K) E)
+    (l : Both (IsDerivative K (fieldNormed K) E Y t L) (Bounded K (fieldNormed K) E L))
+    : CurveDerivative irr K M E c (t. f t) t L :=
+  (has_derivative_at K Scalar (fieldNormed K) (spaceChart irr K (fieldNormed K)) M E c (t. f t)
+    (part Scalar (domainOf (spaceChart irr K (fieldNormed K))) t (refl t))
+    V
+    Y
+    L
+    (path_form irr K M E c f V Y r t v)
+    (derivative_at_line_point irr K E Y L
+      (part Scalar (domainOf (spaceChart irr K (fieldNormed K))) t (refl t))
+      l)) ;
+Schema path_smooth_at (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M (normSpace K (normedPower K n)))
+    (h : SmoothChartAtlas K M (normedPower K n) A c) (a : A) (f : (Pi (t : Scalar) -> M)) (V : Sets Scalar)
+    (Y : Path K (normedPower K n)) (r : CurveReading K M (normedPower K n) (c a) f V Y) (t : Scalar) (v : V t)
+    (u : (domainOf (c a)) (f t)) : SmoothAtTime irr K M (normedPower K n) A c (t. f t) t :=
+  (fn (b : A) (k : (domainOf (c b)) (f t)) =>
+    (curve_form_after irr K (spaceChart irr K (fieldNormed K)) M n (c a) (t. f t) t (refl t) u V Y
+      (path_form irr K M (normedPower K n) (c a) f V Y r t v)
+      M
+      (normedPower K n)
+      (c b)
+      (x. x)
+      ((((snd (snd h)) a) b) (part M (domainOf (c a)) (f t) u) k))) ;
 
 # ---- integral curves on M ----
 
-abbrevFm IsFieldCurve (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (f : (Pi (t : (rel (ring K))) -> M)) (V : (Sets (rel (ring K)))) := (Forall (t : (rel (ring K))) -> (Forall (v : (V t)) -> (Both (SmoothAtTime irr K M E A c (t. (f t)) t) (IsVelocity irr K M E A c (f t) (t. (f t)) t (X (f t)))))) ;
-Schema path_field_curve_at (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (A : type) (c(a : A) : (Chart M (normSpace K (normedPower K n)))) (h : (SmoothChartAtlas K M (normedPower K n) A c)) (X : (FieldFamily K M (normedPower K n) A c)) (hX : (IsVectorField K M (normedPower K n) A c X)) (a : A) (W : (Sets (el (vecs (normedPower K n))))) (F : (Fun K (normedPower K n) (normedPower K n))) (q : (GivesValues K M (normedPower K n) A c X a W F)) (f : (Pi (t : (rel (ring K))) -> M)) (V : (Sets (rel (ring K)))) (Y : (Path K (normedPower K n))) (r : (CurveReading K M (normedPower K n) (c a) f V Y)) (j : (PathIn K (normedPower K n) V Y W)) (d : (IsDerivativeField K (fieldNormed K) (normedPower K n) V Y (curveField K (normedPower K n) F Y))) (t : (rel (ring K))) (v : (V t))
-    (u : ((domainOf (c a)) (f t))) (e : (Id (el (vecs (normedPower K n))) (Y t) (fst ((mapOf (c a)) (part M (domainOf (c a)) (f t) u))))) : (Both (SmoothAtTime irr K M (normedPower K n) A c (t. (f t)) t) (IsVelocity irr K M (normedPower K n) A c (f t) (t. (f t)) t (X (f t)))) :=
-  (both (SmoothAtTime irr K M (normedPower K n) A c (t. (f t)) t) (IsVelocity irr K M (normedPower K n) A c (f t) (t. (f t)) t (X (f t)))
+abbrevFm IsFieldCurve (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart M (normSpace K E))
+    (X : FieldFamily K M E A c) (f : (Pi (t : Scalar) -> M)) (V : Sets Scalar) :=
+  (Forall (t : Scalar) (v : V t) ->
+    Both (SmoothAtTime irr K M E A c (t. f t) t) (IsVelocity irr K M E A c (f t) (t. f t) t (X (f t)))) ;
+Schema path_field_curve_at (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M (normSpace K (normedPower K n)))
+    (h : SmoothChartAtlas K M (normedPower K n) A c) (X : FieldFamily K M (normedPower K n) A c)
+    (hX : IsVectorField K M (normedPower K n) A c X) (a : A) (W : Sets (Vec (normedPower K n)))
+    (F : Fun K (normedPower K n) (normedPower K n)) (q : GivesValues K M (normedPower K n) A c X a W F)
+    (f : (Pi (t : Scalar) -> M)) (V : Sets Scalar) (Y : Path K (normedPower K n))
+    (r : CurveReading K M (normedPower K n) (c a) f V Y) (j : PathIn K (normedPower K n) V Y W)
+    (d : IsDerivativeField K (fieldNormed K) (normedPower K n) V Y (curveField K (normedPower K n) F Y))
+    (t : Scalar) (v : V t) (u : (domainOf (c a)) (f t))
+    (e : Id (Vec (normedPower K n)) (Y t) (fst ((mapOf (c a)) (part M (domainOf (c a)) (f t) u))))
+    : Both (SmoothAtTime irr K M (normedPower K n) A c (t. f t) t) (IsVelocity irr K M (normedPower K n) A c (f t) (t. f t) t (X (f t))) :=
+  (both
+    (SmoothAtTime irr K M (normedPower K n) A c (t. f t) t)
+    (IsVelocity irr K M (normedPower K n) A c (f t) (t. f t) t (X (f t)))
     (path_smooth_at irr K M n A c h a f V Y r t v u)
-    (velocity_from_one_chart irr K M n A c h (f t) (t. (f t)) t (refl (f t)) (X (f t)) (hX (f t)) (pair (a. ((domainOf (c a)) (f t))) a u) ((curveField K (normedPower K n) F Y) t)
-      (path_curve_derivative irr K M (normedPower K n) (c a) f V Y r t v ((curveField K (normedPower K n) F Y) t) ((d t) v))
-      (eq_trans (el (vecs (normedPower K n))) (((curveField K (normedPower K n) F Y) t) (rone (ring K))) (F (Y t)) ((X (f t)) (pair (a. ((domainOf (c a)) (f t))) a u)) (curve_slope_one K (normedPower K n) F Y t)
-        (eq_trans (el (vecs (normedPower K n))) (F (Y t)) (F (fst ((mapOf (c a)) (part M (domainOf (c a)) (f t) u)))) ((X (f t)) (pair (a. ((domainOf (c a)) (f t))) a u)) (eq_map (el (vecs (normedPower K n))) (el (vecs (normedPower K n))) (z. (F z)) (Y t) (fst ((mapOf (c a)) (part M (domainOf (c a)) (f t) u))) e)
-          ((q (part M (domainOf (c a)) (f t) u)) (transport (el (vecs (normedPower K n))) (z. (W z)) (Y t) (fst ((mapOf (c a)) (part M (domainOf (c a)) (f t) u))) e ((j t) v))))))) ;
-Schema path_field_curve (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (A : type) (c(a : A) : (Chart M (normSpace K (normedPower K n)))) (h : (SmoothChartAtlas K M (normedPower K n) A c)) (X : (FieldFamily K M (normedPower K n) A c)) (hX : (IsVectorField K M (normedPower K n) A c X)) (a : A) (W : (Sets (el (vecs (normedPower K n))))) (F : (Fun K (normedPower K n) (normedPower K n))) (q : (GivesValues K M (normedPower K n) A c X a W F)) (f : (Pi (t : (rel (ring K))) -> M)) (V : (Sets (rel (ring K)))) (Y : (Path K (normedPower K n))) (r : (CurveReading K M (normedPower K n) (c a) f V Y)) (j : (PathIn K (normedPower K n) V Y W)) (d : (IsDerivativeField K (fieldNormed K) (normedPower K n) V Y (curveField K (normedPower K n) F Y))) : (IsFieldCurve irr K M (normedPower K n) A c X f V) :=
-  (fn (t : (rel (ring K))) => (fn (v : (V t)) => (exists_elim (u. e. (path_field_curve_at irr K M n A c h X hX a W F q f V Y r j d t v u e)) (((snd r) t) v)))) ;
+    (velocity_from_one_chart irr K M n A c h (f t) (t. f t) t (refl (f t)) (X (f t)) (hX (f t))
+      (pair (a. (domainOf (c a)) (f t)) a u)
+      ((curveField K (normedPower K n) F Y) t)
+      (path_curve_derivative irr K M (normedPower K n) (c a) f V Y r t v
+        ((curveField K (normedPower K n) F Y) t)
+        ((d t) v))
+      (eq_trans (Vec (normedPower K n))
+        (((curveField K (normedPower K n) F Y) t) 1)
+        (F (Y t))
+        ((X (f t)) (pair (a. (domainOf (c a)) (f t)) a u))
+        (curve_slope_one K (normedPower K n) F Y t)
+        (eq_trans (Vec (normedPower K n)) (F (Y t))
+          (F (fst ((mapOf (c a)) (part M (domainOf (c a)) (f t) u))))
+          ((X (f t)) (pair (a. (domainOf (c a)) (f t)) a u))
+          (eq_map (Vec (normedPower K n)) (Vec (normedPower K n)) (z. F z) (Y t)
+            (fst ((mapOf (c a)) (part M (domainOf (c a)) (f t) u)))
+            e)
+          ((q (part M (domainOf (c a)) (f t) u))
+            (transport (Vec (normedPower K n)) (z. W z) (Y t)
+              (fst ((mapOf (c a)) (part M (domainOf (c a)) (f t) u)))
+              e
+              ((j t) v))))))) ;
+Schema path_field_curve (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M (normSpace K (normedPower K n)))
+    (h : SmoothChartAtlas K M (normedPower K n) A c) (X : FieldFamily K M (normedPower K n) A c)
+    (hX : IsVectorField K M (normedPower K n) A c X) (a : A) (W : Sets (Vec (normedPower K n)))
+    (F : Fun K (normedPower K n) (normedPower K n)) (q : GivesValues K M (normedPower K n) A c X a W F)
+    (f : (Pi (t : Scalar) -> M)) (V : Sets Scalar) (Y : Path K (normedPower K n))
+    (r : CurveReading K M (normedPower K n) (c a) f V Y) (j : PathIn K (normedPower K n) V Y W)
+    (d : IsDerivativeField K (fieldNormed K) (normedPower K n) V Y (curveField K (normedPower K n) F Y))
+    : IsFieldCurve irr K M (normedPower K n) A c X f V :=
+  (fn (t : Scalar) (v : V t) =>
+    exists_elim (u. e. path_field_curve_at irr K M n A c h X hX a W F q f V Y r j d t v u e) (((snd r) t) v)) ;
 
 # through each point runs an integral curve
-abbrevFm FieldCurveFrom (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (m : M) (b : (rel (ring K))) (f : (Pi (t : (rel (ring K))) -> M)) := (Both (Id M (f (rzero (ring K))) m) (IsFieldCurve irr K M E A c X f (normBall K (fieldNormed K) (rzero (ring K)) b))) ;
-abbrevFm HasFieldCurve (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (m : M) := (Exists (b : (rel (ring K))) * (Both (flt K (rzero (ring K)) b) (Exists (f : (Pi (t : (rel (ring K))) -> M)) * (FieldCurveFrom irr K M E A c X m b f)))) ;
-Schema has_field_curve (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) (c(a : A) : (Chart M (normSpace K E))) (X : (FieldFamily K M E A c)) (m : M) (b : (rel (ring K))) (b0 : (flt K (rzero (ring K)) b)) (f : (Pi (t : (rel (ring K))) -> M)) (e : (Id M (f (rzero (ring K))) m)) (i : (IsFieldCurve irr K M E A c X f (normBall K (fieldNormed K) (rzero (ring K)) b))) : (HasFieldCurve irr K M E A c X m) :=
-  (exists_intro (b. (Both (flt K (rzero (ring K)) b) (Exists (f : (Pi (t : (rel (ring K))) -> M)) * (FieldCurveFrom irr K M E A c X m b f)))) b (both (flt K (rzero (ring K)) b) (Exists (f : (Pi (t : (rel (ring K))) -> M)) * (FieldCurveFrom irr K M E A c X m b f)) b0
-    (exists_intro (f. (FieldCurveFrom irr K M E A c X m b f)) f (both (Id M (f (rzero (ring K))) m) (IsFieldCurve irr K M E A c X f (normBall K (fieldNormed K) (rzero (ring K)) b)) e i)))) ;
-Schema curve_from_form (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (A : type) (c(a : A) : (Chart M (normSpace K (normedPower K n)))) (h : (SmoothChartAtlas K M (normedPower K n) A c)) (uc : (UniqueChoice (rel (ring K)) M)) (X : (FieldFamily K M (normedPower K n) A c)) (hX : (IsVectorField K M (normedPower K n) A c X)) (a : A) (s : (Part M (domainOf (c a)))) (W : (Sets (el (vecs (normedPower K n))))) (F : (Fun K (normedPower K n) (normedPower K n))) (l : (IsFieldForm K M (normedPower K n) A c X a s W F))
-    (b : (rel (ring K))) (b0 : (flt K (rzero (ring K)) b)) (Y : (Path K (normedPower K n))) (y : (CurveThrough K (normedPower K n) (meet (el (vecs (normedPower K n))) W (codomainOf (c a))) F (coordinatesOf K M (normedPower K n) A c a s) b Y)) : (HasFieldCurve irr K M (normedPower K n) A c X (fst s)) :=
-  (exists_elim (f. r. (has_field_curve irr K M (normedPower K n) A c X (fst s) b b0 f
-    (coordinates_of_point irr M (normSpace K (normedPower K n)) (c a) s (Y (rzero (ring K))) (eq_sym (el (vecs (normedPower K n))) (Y (rzero (ring K))) (coordinatesOf K M (normedPower K n) A c a s) (fst y)) (f (rzero (ring K))) ((r (rzero (ring K))) (snd (curve_inside K (normedPower K n) (meet (el (vecs (normedPower K n))) W (codomainOf (c a))) F Y (rneg (ring K) b) b (snd y) (normBall K (fieldNormed K) (rzero (ring K)) b) (zero_ball_times K b) (rzero (ring K)) (zero_ball_center K b b0)))))
-    (path_field_curve irr K M n A c h X hX a W F (snd (snd l)) f (normBall K (fieldNormed K) (rzero (ring K)) b) Y
-      (path_reading irr K M (normedPower K n) (c a) Y f r (normBall K (fieldNormed K) (rzero (ring K)) b) (norm_ball_open K (fieldNormed K) (rzero (ring K)) b)
-        (fn (t : (rel (ring K))) => (fn (v : ((normBall K (fieldNormed K) (rzero (ring K)) b) t)) => (snd (curve_inside K (normedPower K n) (meet (el (vecs (normedPower K n))) W (codomainOf (c a))) F Y (rneg (ring K) b) b (snd y) (normBall K (fieldNormed K) (rzero (ring K)) b) (zero_ball_times K b) t v))))
-        (curve_smooth K (normedPower K n) (snd (snd (finite_like_power K n))) (meet (el (vecs (normedPower K n))) W (codomainOf (c a))) F (smooth_restrict K (normedPower K n) (normedPower K n) (meet (el (vecs (normedPower K n))) W (codomainOf (c a))) W (fn (x : (el (vecs (normedPower K n)))) => (fn (w : ((meet (el (vecs (normedPower K n))) W (codomainOf (c a))) x)) => (fst w))) F (fst (snd l))) Y (rneg (ring K) b) b (snd y) (normBall K (fieldNormed K) (rzero (ring K)) b) (norm_ball_open K (fieldNormed K) (rzero (ring K)) b) (zero_ball_times K b)))
-      (fn (t : (rel (ring K))) => (fn (v : ((normBall K (fieldNormed K) (rzero (ring K)) b) t)) => (fst (curve_inside K (normedPower K n) (meet (el (vecs (normedPower K n))) W (codomainOf (c a))) F Y (rneg (ring K) b) b (snd y) (normBall K (fieldNormed K) (rzero (ring K)) b) (zero_ball_times K b) t v))))
-      (curve_field K (normedPower K n) (meet (el (vecs (normedPower K n))) W (codomainOf (c a))) F Y (rneg (ring K) b) b (snd y) (normBall K (fieldNormed K) (rzero (ring K)) b) (zero_ball_times K b)))))
+abbrevFm FieldCurveFrom (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart M (normSpace K E))
+    (X : FieldFamily K M E A c) (m : M) (b : Scalar) (f : (Pi (t : Scalar) -> M)) :=
+  Both (Id M (f 0) m) (IsFieldCurve irr K M E A c X f (normBall K (fieldNormed K) 0 b)) ;
+abbrevFm HasFieldCurve (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart M (normSpace K E))
+    (X : FieldFamily K M E A c) (m : M) :=
+  (Exists (b : Scalar) *
+    Both (0 < b) (Exists (f : (Pi (t : Scalar) -> M)) * FieldCurveFrom irr K M E A c X m b f)) ;
+Schema has_field_curve (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart M (normSpace K E))
+    (X : FieldFamily K M E A c) (m : M) (b : Scalar) (b0 : 0 < b) (f : (Pi (t : Scalar) -> M)) (e : Id M (f 0) m)
+    (i : IsFieldCurve irr K M E A c X f (normBall K (fieldNormed K) 0 b)) : HasFieldCurve irr K M E A c X m :=
+  (exists_intro
+    (b. Both (0 < b) (Exists (f : (Pi (t : Scalar) -> M)) * FieldCurveFrom irr K M E A c X m b f))
+    b
+    (both (0 < b)
+      (Exists (f : (Pi (t : Scalar) -> M)) * FieldCurveFrom irr K M E A c X m b f)
+      b0
+      (exists_intro
+        (f. FieldCurveFrom irr K M E A c X m b f)
+        f
+        (both (Id M (f 0) m) (IsFieldCurve irr K M E A c X f (normBall K (fieldNormed K) 0 b)) e i)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema curve_from_form (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M (normSpace K (normedPower K n)))
+    (h : SmoothChartAtlas K M (normedPower K n) A c) (uc : UniqueChoice Scalar M)
+    (X : FieldFamily K M (normedPower K n) A c) (hX : IsVectorField K M (normedPower K n) A c X) (a : A)
+    (s : Part M (domainOf (c a))) (W : Sets (Vec (normedPower K n))) (F : Fun K (normedPower K n) (normedPower K n))
+    (l : IsFieldForm K M (normedPower K n) A c X a s W F) (b : Scalar) (b0 : 0 < b) (Y : Path K (normedPower K n))
+    (y : CurveThrough K (normedPower K n) (meet (Vec (normedPower K n)) W (codomainOf (c a))) F (coordinatesOf K M (normedPower K n) A c a s) b Y)
+    : HasFieldCurve irr K M (normedPower K n) A c X (fst s) :=
+  (exists_elim
+    (f. r. (has_field_curve irr K M (normedPower K n) A c X (fst s) b b0 f
+        (coordinates_of_point irr M (normSpace K (normedPower K n)) (c a) s (Y 0)
+          (eq_sym (Vec (normedPower K n)) (Y 0) (coordinatesOf K M (normedPower K n) A c a s) (fst y))
+          (f 0)
+          ((r 0)
+            (snd
+              (curve_inside K (normedPower K n)
+                (meet (Vec (normedPower K n)) W (codomainOf (c a)))
+                F
+                Y
+                (-b)
+                b
+                (snd y)
+                (normBall K (fieldNormed K) 0 b)
+                (zero_ball_times K b)
+                0
+                (zero_ball_center K b b0)))))
+        (path_field_curve irr K M n A c h X hX a W F (snd (snd l)) f (normBall K (fieldNormed K) 0 b) Y
+          (path_reading irr K M (normedPower K n) (c a) Y f r (normBall K (fieldNormed K) 0 b)
+            (norm_ball_open K (fieldNormed K) 0 b)
+            (fn (t : Scalar) (v : (normBall K (fieldNormed K) 0 b) t) =>
+              (snd
+                (curve_inside K (normedPower K n)
+                  (meet (Vec (normedPower K n)) W (codomainOf (c a)))
+                  F
+                  Y
+                  (-b)
+                  b
+                  (snd y)
+                  (normBall K (fieldNormed K) 0 b)
+                  (zero_ball_times K b)
+                  t
+                  v)))
+            (curve_smooth K (normedPower K n) (snd (snd (finite_like_power K n)))
+              (meet (Vec (normedPower K n)) W (codomainOf (c a)))
+              F
+              (smooth_restrict K (normedPower K n) (normedPower K n)
+                (meet (Vec (normedPower K n)) W (codomainOf (c a)))
+                W
+                (fn (x : Vec (normedPower K n)) (w : (meet (Vec (normedPower K n)) W (codomainOf (c a))) x) =>
+                  fst w)
+                F
+                (fst (snd l)))
+              Y
+              (-b)
+              b
+              (snd y)
+              (normBall K (fieldNormed K) 0 b)
+              (norm_ball_open K (fieldNormed K) 0 b)
+              (zero_ball_times K b)))
+          (fn (t : Scalar) (v : (normBall K (fieldNormed K) 0 b) t) =>
+            (fst
+              (curve_inside K (normedPower K n)
+                (meet (Vec (normedPower K n)) W (codomainOf (c a)))
+                F
+                Y
+                (-b)
+                b
+                (snd y)
+                (normBall K (fieldNormed K) 0 b)
+                (zero_ball_times K b)
+                t
+                v)))
+          (curve_field K (normedPower K n)
+            (meet (Vec (normedPower K n)) W (codomainOf (c a)))
+            F
+            Y
+            (-b)
+            b
+            (snd y)
+            (normBall K (fieldNormed K) 0 b)
+            (zero_ball_times K b)))))
     (path_curve_exists em irr K M (normedPower K n) (c a) Y uc (fst s))) ;
-Schema field_curve_exists (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (A : type) (c(a : A) : (Chart M (normSpace K (normedPower K n)))) (complete : (SupremumLaw K)) (h : (SmoothChartAtlas K M (normedPower K n) A c)) (uc : (UniqueChoice (rel (ring K)) M)) (uc' : (UniqueChoice (rel (ring K)) (el (vecs (normedPower K n))))) (X : (FieldFamily K M (normedPower K n) A c)) (hX : (IsVectorField K M (normedPower K n) A c X)) (sX : (IsSmoothField K M (normedPower K n) A c X)) (m : M) : (HasFieldCurve irr K M (normedPower K n) A c X m) :=
-  (exists_elim (a. u. (exists_elim (W. i. (exists_elim (F. l. (exists_elim (b. j. (exists_elim (Y. y. (curve_from_form em irr K M n A c h uc X hX a (part M (domainOf (c a)) m u) W F l b (fst j) Y y)) (snd j)))
-    (integral_curve_exists em K (normedPower K n) complete (power_banach K complete n) uc' (meet (el (vecs (normedPower K n))) W (codomainOf (c a))) F
-      (class_tame em K (normedPower K n) complete (fst (finite_like_power K n)) (meet (el (vecs (normedPower K n))) W (codomainOf (c a))) (open_meet (normSpace K (normedPower K n)) W (codomainOf (c a)) (fst (fst l)) ((fst h) a)) F ((smooth_restrict K (normedPower K n) (normedPower K n) (meet (el (vecs (normedPower K n))) W (codomainOf (c a))) W (fn (x : (el (vecs (normedPower K n)))) => (fn (w : ((meet (el (vecs (normedPower K n))) W (codomainOf (c a))) x)) => (fst w))) F (fst (snd l))) 1))
-      (coordinatesOf K M (normedPower K n) A c a (part M (domainOf (c a)) m u)) (both (W (coordinatesOf K M (normedPower K n) A c a (part M (domainOf (c a)) m u))) ((codomainOf (c a)) (coordinatesOf K M (normedPower K n) A c a (part M (domainOf (c a)) m u))) (snd (fst l)) (snd ((mapOf (c a)) (part M (domainOf (c a)) m u)))))))
-    i)) ((sX a) (part M (domainOf (c a)) m u)))) ((fst (snd h)) m)) ;
+Schema field_curve_exists (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M (normSpace K (normedPower K n)))
+    (complete : SupremumLaw K) (h : SmoothChartAtlas K M (normedPower K n) A c) (uc : UniqueChoice Scalar M)
+    (uc' : UniqueChoice Scalar (Vec (normedPower K n))) (X : FieldFamily K M (normedPower K n) A c)
+    (hX : IsVectorField K M (normedPower K n) A c X) (sX : IsSmoothField K M (normedPower K n) A c X) (m : M)
+    : HasFieldCurve irr K M (normedPower K n) A c X m :=
+  (exists_elim
+    (a. u. (exists_elim
+        (W. i. (exists_elim
+            (F. l. (exists_elim
+                (b. j. (exists_elim
+                    (Y. y. (curve_from_form em irr K M n A c h uc X hX a (part M (domainOf (c a)) m u) W F l b
+                        (fst j)
+                        Y
+                        y))
+                    (snd j)))
+                (integral_curve_exists em K (normedPower K n) complete (power_banach K complete n) uc'
+                  (meet (Vec (normedPower K n)) W (codomainOf (c a)))
+                  F
+                  (class_tame em K (normedPower K n) complete (fst (finite_like_power K n))
+                    (meet (Vec (normedPower K n)) W (codomainOf (c a)))
+                    (open_meet (normSpace K (normedPower K n)) W (codomainOf (c a)) (fst (fst l))
+                      ((fst h) a))
+                    F
+                    ((smooth_restrict K (normedPower K n) (normedPower K n)
+                       (meet (Vec (normedPower K n)) W (codomainOf (c a)))
+                       W
+                       (fn (x : Vec (normedPower K n)) (w : (meet (Vec (normedPower K n)) W (codomainOf (c a))) x) =>
+                         fst w)
+                       F
+                       (fst (snd l)))
+                      one))
+                  (coordinatesOf K M (normedPower K n) A c a (part M (domainOf (c a)) m u))
+                  (both
+                    (W (coordinatesOf K M (normedPower K n) A c a (part M (domainOf (c a)) m u)))
+                    ((codomainOf (c a))
+                      (coordinatesOf K M (normedPower K n) A c a (part M (domainOf (c a)) m u)))
+                    (snd (fst l))
+                    (snd ((mapOf (c a)) (part M (domainOf (c a)) m u)))))))
+            i))
+        ((sX a) (part M (domainOf (c a)) m u))))
+    ((fst (snd h)) m)) ;
+
+End ;

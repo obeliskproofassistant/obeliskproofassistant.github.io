@@ -11,210 +11,154 @@
 #   scale1, scale2, mul  multiplication by a scalar in H1, in H2 and of scalars
 use "forms.obt";
 
+Section (H : AbelianGroup) ;
+open groups_signs ;
+
 # <u, y> = <v, y> for all y gives u = v
-Schema inner_product_separates (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K))
-    (g_add_left : (AdditiveLeft H K g))
-    (g_definite : (Definite H K g))
-    (u : (el H)) (v : (el H)) (e(y : (el H)) : (Id (el K) ((g u) y) ((g v) y)))
-    : (Id (el H) u v) :=
-  (group_sub_zero H u v ((g_definite (gadd H u (gneg H v))) (eq_trans (el K) ((g (gadd H u (gneg H v))) (gadd H u (gneg H v))) (gadd K ((g u) (gadd H u (gneg H v))) (gneg K ((g v) (gadd H u (gneg H v))))) (gzero K)
-      (group_hom_sub H K (t. ((g t) (gadd H u (gneg H v)))) (s. t. (((g_add_left s) t) (gadd H u (gneg H v)))) u v)
-      (eq_trans (el K) (gadd K ((g u) (gadd H u (gneg H v))) (gneg K ((g v) (gadd H u (gneg H v))))) (gadd K ((g v) (gadd H u (gneg H v))) (gneg K ((g v) (gadd H u (gneg H v))))) (gzero K)
-        (eq_map (el K) (el K) (r. (gadd K r (gneg K ((g v) (gadd H u (gneg H v)))))) ((g u) (gadd H u (gneg H v))) ((g v) (gadd H u (gneg H v))) (e (gadd H u (gneg H v))))
-        (group_neg_right K ((g v) (gadd H u (gneg H v)))))))) ;
+Schema inner_product_separates (K : AbelianGroup) (g : Form H K) (g_add_left : AdditiveLeft H K g)
+    (g_definite : Definite H K g) (u v : el H) (e(y : el H) : (g u) y =_K (g v) y) : u =_H v :=
+  (group_sub_zero H u v
+    ((g_definite (u -_H v))
+      (calc (g (u -_H v)) (u -_H v)
+        =_K (g u) (u -_H v) -_K (g v) (u -_H v)
+            by group_hom_sub H K (t. (g t) (u -_H v)) (s. t. ((g_add_left s) t) (u -_H v)) u v
+        =_K (g v) (u -_H v) -_K (g v) (u -_H v)
+            by (eq_map (el K) (el K) (r. r -_K (g v) (u -_H v)) ((g u) (u -_H v)) ((g v) (u -_H v))
+              (e (u -_H v))) at (g u) (u -_H v) -_K (g v) (u -_H v)
+        =_K 0_K                                  by group_neg_right K ((g v) (u -_H v))))) ;
+
+End ;
+
+Section (H1 : AbelianGroup) ;
+open groups_signs ;
 
 # An operator has at most one adjoint.
-Schema adjoint_unique (H1 : AbelianGroup) (H2 : AbelianGroup) (K : AbelianGroup)
-    (g1 : (Form H1 K))
-    (g1_add_left : (AdditiveLeft H1 K g1))
-    (g1_definite : (Definite H1 K g1))
-    (g2 : (Form H2 K))
-    (S : (Map H1 H2)) (T : (Map H2 H1))
-    (T_adjoint : (AdjointBetween H1 H2 K g1 g2 T S)) (U : (Map H2 H1))
-    (U_adjoint : (AdjointBetween H1 H2 K g1 g2 U S)) (x : (el H2))
-    : (Id (el H1) (T x) (U x)) :=
-  (inner_product_separates H1 K g1 g1_add_left g1_definite (T x) (U x) (y.
-    (eq_trans (el K) ((g1 (T x)) y) ((g2 x) (S y)) ((g1 (U x)) y)
-      ((T_adjoint x) y)
-      (eq_sym (el K) ((g1 (U x)) y) ((g2 x) (S y)) ((U_adjoint x) y))))) ;
+Schema adjoint_unique (H2 K : AbelianGroup) (g1 : Form H1 K) (g1_add_left : AdditiveLeft H1 K g1)
+    (g1_definite : Definite H1 K g1) (g2 : Form H2 K) (S : Map H1 H2) (T : Map H2 H1)
+    (T_adjoint : AdjointBetween H1 H2 K g1 g2 T S) (U : Map H2 H1) (U_adjoint : AdjointBetween H1 H2 K g1 g2 U S)
+    (x : el H2) : T x =_H1 U x :=
+  (inner_product_separates H1 K g1 g1_add_left g1_definite (T x) (U x)
+    (y. (calc (g1 (T x)) y
+        =_K (g2 x) (S y)  by (T_adjoint x) y
+        =_K (g1 (U x)) y  by sym (U_adjoint x) y))) ;
 
 # (a) (S + T)* = S* + T*
-Schema adjoint_add (H1 : AbelianGroup) (H2 : AbelianGroup) (K : AbelianGroup)
-    (g1 : (Form H1 K))
-    (g1_add_left : (AdditiveLeft H1 K g1))
-    (g1_definite : (Definite H1 K g1))
-    (g2 : (Form H2 K))
-    (g2_add_right : (AdditiveRight H2 K g2))
-    (S : (Map H1 H2))
-    (T : (Map H1 H2)) (S' : (Map H2 H1))
-    (S'_adjoint : (AdjointBetween H1 H2 K g1 g2 S' S)) (T' : (Map H2 H1))
-    (T'_adjoint : (AdjointBetween H1 H2 K g1 g2 T' T)) (U : (Map H2 H1))
-    (U_adjoint(x : (el H2)) (y : (el H1)) : (Id (el K) ((g1 (U x)) y) ((g2 x) (gadd H2 (S y) (T y))))) (x : (el H2))
-    : (Id (el H1) (U x) (gadd H1 (S' x) (T' x))) :=
-  (inner_product_separates H1 K g1 g1_add_left g1_definite (U x) (gadd H1 (S' x) (T' x)) (y.
-    (eq_trans (el K) ((g1 (U x)) y) ((g2 x) (gadd H2 (S y) (T y))) ((g1 (gadd H1 (S' x) (T' x))) y)
-      (U_adjoint x y)
-      (eq_trans (el K) ((g2 x) (gadd H2 (S y) (T y))) (gadd K ((g2 x) (S y)) ((g2 x) (T y))) ((g1 (gadd H1 (S' x) (T' x))) y)
-        (((g2_add_right x) (S y)) (T y))
-        (eq_trans (el K) (gadd K ((g2 x) (S y)) ((g2 x) (T y))) (gadd K ((g1 (S' x)) y) ((g1 (T' x)) y)) ((g1 (gadd H1 (S' x) (T' x))) y)
-          (group_add_eq K ((g2 x) (S y)) ((g1 (S' x)) y) ((g2 x) (T y)) ((g1 (T' x)) y) (eq_sym (el K) ((g1 (S' x)) y) ((g2 x) (S y)) ((S'_adjoint x) y)) (eq_sym (el K) ((g1 (T' x)) y) ((g2 x) (T y)) ((T'_adjoint x) y)))
-          (eq_sym (el K) ((g1 (gadd H1 (S' x) (T' x))) y) (gadd K ((g1 (S' x)) y) ((g1 (T' x)) y)) (((g1_add_left (S' x)) (T' x)) y))))))) ;
+Schema adjoint_add (H2 K : AbelianGroup) (g1 : Form H1 K) (g1_add_left : AdditiveLeft H1 K g1)
+    (g1_definite : Definite H1 K g1) (g2 : Form H2 K) (g2_add_right : AdditiveRight H2 K g2) (S T : Map H1 H2)
+    (S' : Map H2 H1) (S'_adjoint : AdjointBetween H1 H2 K g1 g2 S' S) (T' : Map H2 H1)
+    (T'_adjoint : AdjointBetween H1 H2 K g1 g2 T' T) (U : Map H2 H1)
+    (U_adjoint(x : el H2)(y : el H1) : (g1 (U x)) y =_K (g2 x) (S y +_H2 T y)) (x : el H2)
+    : U x =_H1 S' x +_H1 T' x :=
+  (inner_product_separates H1 K g1 g1_add_left g1_definite (U x) (S' x +_H1 T' x)
+    (y. (calc (g1 (U x)) y
+        =_K (g2 x) (S y +_H2 T y)            by U_adjoint x y
+        =_K (g2 x) (S y) +_K (g2 x) (T y)    by ((g2_add_right x) (S y)) (T y)
+        =_K (g1 (S' x)) y +_K (g1 (T' x)) y
+            by (group_add_eq K ((g2 x) (S y)) ((g1 (S' x)) y) ((g2 x) (T y)) ((g1 (T' x)) y)
+              (eq_sym (el K) ((g1 (S' x)) y) ((g2 x) (S y)) ((S'_adjoint x) y))
+              (eq_sym (el K) ((g1 (T' x)) y) ((g2 x) (T y)) ((T'_adjoint x) y)))
+        =_K (g1 (S' x +_H1 T' x)) y          by sym ((g1_add_left (S' x)) (T' x)) y))) ;
 
 # (b) (c S)* = conj(c) S*
-Schema adjoint_scale (H1 : AbelianGroup) (H2 : AbelianGroup) (K : AbelianGroup)
-    (g1 : (Form H1 K))
-    (g1_add_left : (AdditiveLeft H1 K g1))
-    (g1_definite : (Definite H1 K g1))
-    (g2 : (Form H2 K))
-    (conj : (Map K K)) (conj_conj : (Involution K conj)) (mul : (Scaling K K))
-    (scale1 : (Scaling K H1)) (scale2 : (Scaling K H2))
-    (g1_scale_left : (ScalesLeft H1 K conj scale1 mul g1))
-    (g2_scale_right : (ScalesRight H2 K scale2 mul g2))
-    (c : (el K)) (S : (Map H1 H2)) (S' : (Map H2 H1))
-    (S'_adjoint : (AdjointBetween H1 H2 K g1 g2 S' S)) (U : (Map H2 H1))
-    (U_adjoint(x : (el H2)) (y : (el H1)) : (Id (el K) ((g1 (U x)) y) ((g2 x) ((scale2 c) (S y))))) (x : (el H2))
-    : (Id (el H1) (U x) ((scale1 (conj c)) (S' x))) :=
-  (inner_product_separates H1 K g1 g1_add_left g1_definite (U x) ((scale1 (conj c)) (S' x)) (y.
-    (eq_trans (el K) ((g1 (U x)) y) ((g2 x) ((scale2 c) (S y))) ((g1 ((scale1 (conj c)) (S' x))) y)
-      (U_adjoint x y)
-      (eq_trans (el K) ((g2 x) ((scale2 c) (S y))) ((mul c) ((g2 x) (S y))) ((g1 ((scale1 (conj c)) (S' x))) y)
-        (((g2_scale_right c) x) (S y))
-        (eq_sym (el K) ((g1 ((scale1 (conj c)) (S' x))) y) ((mul c) ((g2 x) (S y)))
-          (eq_trans (el K) ((g1 ((scale1 (conj c)) (S' x))) y) ((mul (conj (conj c))) ((g1 (S' x)) y)) ((mul c) ((g2 x) (S y)))
-            (((g1_scale_left (conj c)) (S' x)) y)
-            (eq_map2 (el K) (el K) (el K) (a. b. ((mul a) b)) (conj (conj c)) c ((g1 (S' x)) y) ((g2 x) (S y)) (conj_conj c) ((S'_adjoint x) y)))))))) ;
+Schema adjoint_scale (H2 K : AbelianGroup) (g1 : Form H1 K) (g1_add_left : AdditiveLeft H1 K g1)
+    (g1_definite : Definite H1 K g1) (g2 : Form H2 K) (conj : Map K K) (conj_conj : Involution K conj)
+    (mul : Scaling K K) (scale1 : Scaling K H1) (scale2 : Scaling K H2)
+    (g1_scale_left : ScalesLeft H1 K conj scale1 mul g1) (g2_scale_right : ScalesRight H2 K scale2 mul g2)
+    (c : el K) (S : Map H1 H2) (S' : Map H2 H1) (S'_adjoint : AdjointBetween H1 H2 K g1 g2 S' S) (U : Map H2 H1)
+    (U_adjoint(x : el H2)(y : el H1) : (g1 (U x)) y =_K (g2 x) ((scale2 c) (S y))) (x : el H2)
+    : U x =_H1 (scale1 (conj c)) (S' x) :=
+  (inner_product_separates H1 K g1 g1_add_left g1_definite (U x) ((scale1 (conj c)) (S' x))
+    (y. (calc (g1 (U x)) y
+        =_K (g2 x) ((scale2 c) (S y))          by U_adjoint x y
+        =_K (mul c) ((g2 x) (S y))             by ((g2_scale_right c) x) (S y)
+        =_K (g1 ((scale1 (conj c)) (S' x))) y
+            by sym (calc (g1 ((scale1 (conj c)) (S' x))) y
+              =_K (mul (conj (conj c))) ((g1 (S' x)) y)  by ((g1_scale_left (conj c)) (S' x)) y
+              =_K (mul c) ((g2 x) (S y))
+                  by (eq_map2 (el K) (el K) (el K) (a. b. (mul a) b) (conj (conj c)) c ((g1 (S' x)) y)
+                    ((g2 x) (S y))
+                    (conj_conj c)
+                    ((S'_adjoint x) y)))))) ;
 
 # (c) (R S)* = S* R*
-Schema adjoint_composition (H1 : AbelianGroup) (H2 : AbelianGroup) (H3 : AbelianGroup) (K : AbelianGroup)
-    (g1 : (Form H1 K))
-    (g1_add_left : (AdditiveLeft H1 K g1))
-    (g1_definite : (Definite H1 K g1))
-    (g2 : (Form H2 K))
-    (g3 : (Form H3 K))
-    (S : (Map H1 H2))
-    (R : (Map H2 H3)) (S' : (Map H2 H1))
-    (S'_adjoint : (AdjointBetween H1 H2 K g1 g2 S' S)) (R' : (Map H3 H2))
-    (R'_adjoint : (AdjointBetween H2 H3 K g2 g3 R' R)) (U : (Map H3 H1))
-    (U_adjoint(x : (el H3)) (y : (el H1)) : (Id (el K) ((g1 (U x)) y) ((g3 x) (R (S y))))) (x : (el H3))
-    : (Id (el H1) (U x) (S' (R' x))) :=
-  (inner_product_separates H1 K g1 g1_add_left g1_definite (U x) (S' (R' x)) (y.
-    (eq_trans (el K) ((g1 (U x)) y) ((g3 x) (R (S y))) ((g1 (S' (R' x))) y)
-      (U_adjoint x y)
-      (eq_trans (el K) ((g3 x) (R (S y))) ((g2 (R' x)) (S y)) ((g1 (S' (R' x))) y)
-        (eq_sym (el K) ((g2 (R' x)) (S y)) ((g3 x) (R (S y))) ((R'_adjoint x) (S y)))
-        (eq_sym (el K) ((g1 (S' (R' x))) y) ((g2 (R' x)) (S y)) ((S'_adjoint (R' x)) y)))))) ;
+Schema adjoint_composition (H2 H3 K : AbelianGroup) (g1 : Form H1 K) (g1_add_left : AdditiveLeft H1 K g1)
+    (g1_definite : Definite H1 K g1) (g2 : Form H2 K) (g3 : Form H3 K) (S : Map H1 H2) (R : Map H2 H3)
+    (S' : Map H2 H1) (S'_adjoint : AdjointBetween H1 H2 K g1 g2 S' S) (R' : Map H3 H2)
+    (R'_adjoint : AdjointBetween H2 H3 K g2 g3 R' R) (U : Map H3 H1)
+    (U_adjoint(x : el H3)(y : el H1) : (g1 (U x)) y =_K (g3 x) (R (S y))) (x : el H3) : U x =_H1 S' (R' x) :=
+  (inner_product_separates H1 K g1 g1_add_left g1_definite (U x) (S' (R' x))
+    (y. (calc (g1 (U x)) y
+        =_K (g3 x) (R (S y))    by U_adjoint x y
+        =_K (g2 (R' x)) (S y)   by sym (R'_adjoint x) (S y)
+        =_K (g1 (S' (R' x))) y  by sym (S'_adjoint (R' x)) y))) ;
 
 # <S x, y> = <x, S* y>
-Schema adjoint_flip (H1 : AbelianGroup) (H2 : AbelianGroup) (K : AbelianGroup)
-    (conj : (Map K K))
-    (g1 : (Form H1 K))
-    (g1_conj : (Hermitian H1 K conj g1))
-    (g2 : (Form H2 K))
-    (g2_conj : (Hermitian H2 K conj g2))
-    (S : (Map H1 H2)) (S' : (Map H2 H1))
-    (S'_adjoint : (AdjointBetween H1 H2 K g1 g2 S' S)) (x : (el H1)) (y : (el H2))
-    : (Id (el K) ((g2 (S x)) y) ((g1 x) (S' y))) :=
-  (eq_trans (el K) ((g2 (S x)) y) (conj ((g2 y) (S x))) ((g1 x) (S' y))
-    ((g2_conj (S x)) y)
-    (eq_trans (el K) (conj ((g2 y) (S x))) (conj ((g1 (S' y)) x)) ((g1 x) (S' y))
-      (eq_map (el K) (el K) (u. (conj u)) ((g2 y) (S x)) ((g1 (S' y)) x) (eq_sym (el K) ((g1 (S' y)) x) ((g2 y) (S x)) ((S'_adjoint y) x)))
-      (eq_sym (el K) ((g1 x) (S' y)) (conj ((g1 (S' y)) x)) ((g1_conj x) (S' y))))) ;
+Schema adjoint_flip (H2 K : AbelianGroup) (conj : Map K K) (g1 : Form H1 K) (g1_conj : Hermitian H1 K conj g1)
+    (g2 : Form H2 K) (g2_conj : Hermitian H2 K conj g2) (S : Map H1 H2) (S' : Map H2 H1)
+    (S'_adjoint : AdjointBetween H1 H2 K g1 g2 S' S) (x : el H1) (y : el H2) : (g2 (S x)) y =_K (g1 x) (S' y) :=
+  calc (g2 (S x)) y
+    =_K conj ((g2 y) (S x))   by (g2_conj (S x)) y
+    =_K conj ((g1 (S' y)) x)  by sym (S'_adjoint y) x
+    =_K (g1 x) (S' y)         by sym (g1_conj x) (S' y) ;
 
 # (d) (S*)* = S
-Schema adjoint_adjoint (H1 : AbelianGroup) (H2 : AbelianGroup) (K : AbelianGroup)
-    (conj : (Map K K))
-    (g1 : (Form H1 K))
-    (g1_conj : (Hermitian H1 K conj g1))
-    (g2 : (Form H2 K))
-    (g2_conj : (Hermitian H2 K conj g2))
-    (g2_add_left : (AdditiveLeft H2 K g2))
-    (g2_definite : (Definite H2 K g2))
-    (S : (Map H1 H2)) (S' : (Map H2 H1))
-    (S'_adjoint : (AdjointBetween H1 H2 K g1 g2 S' S)) (U : (Map H1 H2))
-    (U_adjoint : (AdjointBetween H2 H1 K g2 g1 U S')) (x : (el H1))
-    : (Id (el H2) (U x) (S x)) :=
-  (inner_product_separates H2 K g2 g2_add_left g2_definite (U x) (S x) (y.
-    (eq_trans (el K) ((g2 (U x)) y) ((g1 x) (S' y)) ((g2 (S x)) y)
-      ((U_adjoint x) y)
-      (eq_sym (el K) ((g2 (S x)) y) ((g1 x) (S' y)) (adjoint_flip H1 H2 K conj g1 g1_conj g2 g2_conj S S' S'_adjoint x y))))) ;
+Schema adjoint_adjoint (H2 K : AbelianGroup) (conj : Map K K) (g1 : Form H1 K) (g1_conj : Hermitian H1 K conj g1)
+    (g2 : Form H2 K) (g2_conj : Hermitian H2 K conj g2) (g2_add_left : AdditiveLeft H2 K g2)
+    (g2_definite : Definite H2 K g2) (S : Map H1 H2) (S' : Map H2 H1)
+    (S'_adjoint : AdjointBetween H1 H2 K g1 g2 S' S) (U : Map H1 H2) (U_adjoint : AdjointBetween H2 H1 K g2 g1 U S')
+    (x : el H1) : U x =_H2 S x :=
+  (inner_product_separates H2 K g2 g2_add_left g2_definite (U x) (S x)
+    (y. (calc (g2 (U x)) y
+        =_K (g1 x) (S' y)  by (U_adjoint x) y
+        =_K (g2 (S x)) y   by sym adjoint_flip H1 H2 K conj g1 g1_conj g2 g2_conj S S' S'_adjoint x y))) ;
 
 # (e) I* = I
-Schema adjoint_identity (H1 : AbelianGroup) (K : AbelianGroup)
-    (g1 : (Form H1 K))
-    (g1_add_left : (AdditiveLeft H1 K g1))
-    (g1_definite : (Definite H1 K g1)) (U : (Map H1 H1))
-    (U_adjoint(x : (el H1)) (y : (el H1)) : (Id (el K) ((g1 (U x)) y) ((g1 x) y))) (x : (el H1))
-    : (Id (el H1) (U x) x) :=
-  (inner_product_separates H1 K g1 g1_add_left g1_definite (U x) x (y.
-    (U_adjoint x y))) ;
+Schema adjoint_identity (K : AbelianGroup) (g1 : Form H1 K) (g1_add_left : AdditiveLeft H1 K g1)
+    (g1_definite : Definite H1 K g1) (U : Map H1 H1) (U_adjoint(x : el H1)(y : el H1) : (g1 (U x)) y =_K (g1 x) y)
+    (x : el H1) : U x =_H1 x :=
+  inner_product_separates H1 K g1 g1_add_left g1_definite (U x) x (y. U_adjoint x y) ;
 
 # (f) (S^-1)* = (S*)^-1, for an inverse P of S: the two composites are the identity.
-Schema adjoint_inverse_left (H1 : AbelianGroup) (H2 : AbelianGroup) (K : AbelianGroup)
-    (g1 : (Form H1 K))
-    (g1_add_left : (AdditiveLeft H1 K g1))
-    (g1_definite : (Definite H1 K g1))
-    (g2 : (Form H2 K))
-    (S : (Map H1 H2)) (S' : (Map H2 H1))
-    (S'_adjoint : (AdjointBetween H1 H2 K g1 g2 S' S))
-    (P : (Map H2 H1))
-    (left_inverse(x : (el H1)) : (Id (el H1) (P (S x)) x)) (U : (Map H1 H2))
-    (U_adjoint : (AdjointBetween H2 H1 K g2 g1 U P)) (x : (el H1))
-    : (Id (el H1) (S' (U x)) x) :=
-  (inner_product_separates H1 K g1 g1_add_left g1_definite (S' (U x)) x (y.
-    (eq_trans (el K) ((g1 (S' (U x))) y) ((g2 (U x)) (S y)) ((g1 x) y)
-      ((S'_adjoint (U x)) y)
-      (eq_trans (el K) ((g2 (U x)) (S y)) ((g1 x) (P (S y))) ((g1 x) y)
-        ((U_adjoint x) (S y))
-        (eq_map (el H1) (el K) (t. ((g1 x) t)) (P (S y)) y (left_inverse y)))))) ;
+Schema adjoint_inverse_left (H2 K : AbelianGroup) (g1 : Form H1 K) (g1_add_left : AdditiveLeft H1 K g1)
+    (g1_definite : Definite H1 K g1) (g2 : Form H2 K) (S : Map H1 H2) (S' : Map H2 H1)
+    (S'_adjoint : AdjointBetween H1 H2 K g1 g2 S' S) (P : Map H2 H1) (left_inverse(x : el H1) : P (S x) =_H1 x)
+    (U : Map H1 H2) (U_adjoint : AdjointBetween H2 H1 K g2 g1 U P) (x : el H1) : S' (U x) =_H1 x :=
+  (inner_product_separates H1 K g1 g1_add_left g1_definite (S' (U x)) x
+    (y. (calc (g1 (S' (U x))) y
+        =_K (g2 (U x)) (S y)  by (S'_adjoint (U x)) y
+        =_K (g1 x) (P (S y))  by (U_adjoint x) (S y)
+        =_K (g1 x) y          by left_inverse y in el H1))) ;
 
 # the other composite
-Schema adjoint_inverse_right (H1 : AbelianGroup) (H2 : AbelianGroup) (K : AbelianGroup)
-    (g1 : (Form H1 K))
-    (g2 : (Form H2 K))
-    (g2_add_left : (AdditiveLeft H2 K g2))
-    (g2_definite : (Definite H2 K g2))
-    (S : (Map H1 H2)) (S' : (Map H2 H1))
-    (S'_adjoint : (AdjointBetween H1 H2 K g1 g2 S' S))
-    (P : (Map H2 H1))
-    (right_inverse(x : (el H2)) : (Id (el H2) (S (P x)) x)) (U : (Map H1 H2))
-    (U_adjoint : (AdjointBetween H2 H1 K g2 g1 U P)) (x : (el H2))
-    : (Id (el H2) (U (S' x)) x) :=
-  (inner_product_separates H2 K g2 g2_add_left g2_definite (U (S' x)) x (y.
-    (eq_trans (el K) ((g2 (U (S' x))) y) ((g1 (S' x)) (P y)) ((g2 x) y)
-      ((U_adjoint (S' x)) y)
-      (eq_trans (el K) ((g1 (S' x)) (P y)) ((g2 x) (S (P y))) ((g2 x) y)
-        ((S'_adjoint x) (P y))
-        (eq_map (el H2) (el K) (t. ((g2 x) t)) (S (P y)) y (right_inverse y)))))) ;
+Schema adjoint_inverse_right (H2 K : AbelianGroup) (g1 : Form H1 K) (g2 : Form H2 K)
+    (g2_add_left : AdditiveLeft H2 K g2) (g2_definite : Definite H2 K g2) (S : Map H1 H2) (S' : Map H2 H1)
+    (S'_adjoint : AdjointBetween H1 H2 K g1 g2 S' S) (P : Map H2 H1) (right_inverse(x : el H2) : S (P x) =_H2 x)
+    (U : Map H1 H2) (U_adjoint : AdjointBetween H2 H1 K g2 g1 U P) (x : el H2) : U (S' x) =_H2 x :=
+  (inner_product_separates H2 K g2 g2_add_left g2_definite (U (S' x)) x
+    (y. (calc (g2 (U (S' x))) y
+        =_K (g1 (S' x)) (P y)  by (U_adjoint (S' x)) y
+        =_K (g2 x) (S (P y))   by (S'_adjoint x) (P y)
+        =_K (g2 x) y           by right_inverse y in el H2))) ;
 
 # (i) ker(S) is the orthogonal complement of ran(S*): both inclusions
-Schema kernel_orthogonal_to_range (H1 : AbelianGroup) (H2 : AbelianGroup) (K : AbelianGroup)
-    (conj : (Map K K))
-    (g1 : (Form H1 K))
-    (g1_conj : (Hermitian H1 K conj g1))
-    (g2 : (Form H2 K))
-    (g2_conj : (Hermitian H2 K conj g2))
-    (g2_add_left : (AdditiveLeft H2 K g2))
-    (S : (Map H1 H2)) (S' : (Map H2 H1))
-    (S'_adjoint : (AdjointBetween H1 H2 K g1 g2 S' S))
-    (x : (el H1)) (e : (Id (el H2) (S x) (gzero H2))) (y : (el H2))
-    : (Id (el K) ((g1 x) (S' y)) (gzero K)) :=
-  (eq_trans (el K) ((g1 x) (S' y)) ((g2 (S x)) y) (gzero K)
-    (eq_sym (el K) ((g2 (S x)) y) ((g1 x) (S' y)) (adjoint_flip H1 H2 K conj g1 g1_conj g2 g2_conj S S' S'_adjoint x y))
-    (eq_trans (el K) ((g2 (S x)) y) ((g2 (gzero H2)) y) (gzero K)
-      (eq_map (el H2) (el K) (t. ((g2 t) y)) (S x) (gzero H2) e)
-      (group_hom_zero H2 K (t. ((g2 t) y)) (s. t. (((g2_add_left s) t) y))))) ;
+Schema kernel_orthogonal_to_range (H2 K : AbelianGroup) (conj : Map K K) (g1 : Form H1 K)
+    (g1_conj : Hermitian H1 K conj g1) (g2 : Form H2 K) (g2_conj : Hermitian H2 K conj g2)
+    (g2_add_left : AdditiveLeft H2 K g2) (S : Map H1 H2) (S' : Map H2 H1)
+    (S'_adjoint : AdjointBetween H1 H2 K g1 g2 S' S) (x : el H1) (e : S x =_H2 0_H2) (y : el H2)
+    : (g1 x) (S' y) =_K 0_K :=
+  calc (g1 x) (S' y)
+    =_K (g2 (S x)) y  by sym adjoint_flip H1 H2 K conj g1 g1_conj g2 g2_conj S S' S'_adjoint x y
+    =_K (g2 0_H2) y   by eq_map (el H2) (el K) (t. (g2 t) y) (S x) 0_H2 e
+    =_K 0_K           by group_hom_zero H2 K (t. (g2 t) y) (s. t. ((g2_add_left s) t) y) ;
 
-Schema orthogonal_to_range_in_kernel (H1 : AbelianGroup) (H2 : AbelianGroup) (K : AbelianGroup)
-    (conj : (Map K K))
-    (g1 : (Form H1 K))
-    (g1_conj : (Hermitian H1 K conj g1))
-    (g2 : (Form H2 K))
-    (g2_conj : (Hermitian H2 K conj g2))
-    (g2_definite : (Definite H2 K g2))
-    (S : (Map H1 H2)) (S' : (Map H2 H1))
-    (S'_adjoint : (AdjointBetween H1 H2 K g1 g2 S' S))
-    (x : (el H1)) (e(y : (el H2)) : (Id (el K) ((g1 x) (S' y)) (gzero K)))
-    : (Id (el H2) (S x) (gzero H2)) :=
-  ((g2_definite (S x)) (eq_trans (el K) ((g2 (S x)) (S x)) ((g1 x) (S' (S x))) (gzero K)
-      (adjoint_flip H1 H2 K conj g1 g1_conj g2 g2_conj S S' S'_adjoint x (S x))
-      (e (S x)))) ;
+Schema orthogonal_to_range_in_kernel (H2 K : AbelianGroup) (conj : Map K K) (g1 : Form H1 K)
+    (g1_conj : Hermitian H1 K conj g1) (g2 : Form H2 K) (g2_conj : Hermitian H2 K conj g2)
+    (g2_definite : Definite H2 K g2) (S : Map H1 H2) (S' : Map H2 H1)
+    (S'_adjoint : AdjointBetween H1 H2 K g1 g2 S' S) (x : el H1) (e(y : el H2) : (g1 x) (S' y) =_K 0_K)
+    : S x =_H2 0_H2 :=
+  ((g2_definite (S x))
+    (calc (g2 (S x)) (S x)
+      =_K (g1 x) (S' (S x))  by adjoint_flip H1 H2 K conj g1 g1_conj g2 g2_conj S S' S'_adjoint x (S x)
+      =_K 0_K                by e (S x))) ;
+
+End ;

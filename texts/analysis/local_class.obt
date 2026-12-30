@@ -10,58 +10,204 @@
 use "smooth_map.obt";
 use "../common/choice_on_set.obt";
 
-abbrevFm IsGoodDerivative (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (x : (el (vecs E))) (M : (Fun K E F)) := (Both (IsDerivative K E F f x M) (Bounded K E F M)) ;
-abbrevFm HasGoodDerivative (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (x : (el (vecs E))) := (Exists (M : (Fun K E F)) * (IsGoodDerivative K E F f x M)) ;
-Schema good_derivative_same (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (x : (el (vecs E))) (M : (Fun K E F)) (N : (Fun K E F)) (e : (Forall (v : (el (vecs E))) -> (Id (el (vecs F)) (M v) (N v)))) (h : (IsGoodDerivative K E F f x M)) : (IsGoodDerivative K E F f x N) :=
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
+
+# M is the derivative of f at x, and M is bounded.
+# Example: f(x) = x^2 at x = 3: M(v) = 6 v.
+abbrevFm IsGoodDerivative (f : Fun K E F) (x : Vec E) (M : Fun K E F) :=
+  Both (IsDerivative K E F f x M) (Bounded K E F M) ;
+
+# f has a bounded derivative at x.
+# Example: f(x) = x^2 at each x.
+# Counterexample: f(x) = |x| at x = 0.
+abbrevFm HasGoodDerivative (f : Fun K E F) (x : Vec E) :=
+  (Exists (M : Fun K E F) * IsGoodDerivative K E F f x M) ;
+Schema good_derivative_same (f : Fun K E F) (x : Vec E) (M N : Fun K E F) (e : (Forall (v : Vec E) -> M v =_F N v))
+    (h : IsGoodDerivative K E F f x M) : IsGoodDerivative K E F f x N :=
   (both (IsDerivative K E F f x N) (Bounded K E F N)
-    (both (IsLinear K E F N) (SmallRemainder K E F f x N) (both (Forall (v : (el (vecs E))) -> (Forall (w : (el (vecs E))) -> (Id (el (vecs F)) (N (gadd (vecs E) v w)) (gadd (vecs F) (N v) (N w))))) (Forall (c : (rel (ring K))) -> (Forall (v : (el (vecs E))) -> (Id (el (vecs F)) (N (scaled E c v)) (scaled F c (N v)))))
-        (fn (v : (el (vecs E))) => (fn (w : (el (vecs E))) => (eq_trans (el (vecs F)) (N (gadd (vecs E) v w)) (M (gadd (vecs E) v w)) (gadd (vecs F) (N v) (N w))
-      (eq_sym (el (vecs F)) (M (gadd (vecs E) v w)) (N (gadd (vecs E) v w)) (e (gadd (vecs E) v w)))
-      (eq_trans (el (vecs F)) (M (gadd (vecs E) v w)) (gadd (vecs F) (M v) (M w)) (gadd (vecs F) (N v) (N w))
-      (((fst (fst (fst h))) v) w)
-      (eq_trans (el (vecs F)) (gadd (vecs F) (M v) (M w)) (gadd (vecs F) (N v) (M w)) (gadd (vecs F) (N v) (N w))
-      (eq_map (el (vecs F)) (el (vecs F)) (z. (gadd (vecs F) z (M w))) (M v) (N v) (e v))
-      (eq_map (el (vecs F)) (el (vecs F)) (z. (gadd (vecs F) (N v) z)) (M w) (N w) (e w)))))))
-        (fn (c : (rel (ring K))) => (fn (v : (el (vecs E))) => (eq_trans (el (vecs F)) (N (scaled E c v)) (M (scaled E c v)) (scaled F c (N v))
-      (eq_sym (el (vecs F)) (M (scaled E c v)) (N (scaled E c v)) (e (scaled E c v)))
-      (eq_trans (el (vecs F)) (M (scaled E c v)) (scaled F c (M v)) (scaled F c (N v))
-      (((snd (fst (fst h))) c) v)
-      (eq_map (el (vecs F)) (el (vecs F)) (z. (scaled F c z)) (M v) (N v) (e v)))))))
-      (small_remainder_same K E F f x M N (v. (e v)) (snd (fst h))))
-    (exists_elim (C. b. (exists_intro (C. (Both (flt K (rzero (ring K)) C) (BoundedBy K E F N C))) C (both (flt K (rzero (ring K)) C) (BoundedBy K E F N C) (fst b) (fn (v : (el (vecs E))) => (transport (el (vecs F)) (z. (fle K (norm F z) (rmul (ring K) C (norm E v)))) (M v) (N v) (e v) ((snd b) v)))))) (snd h))) ;
-abbrevFm ValueOfDerivative (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (x : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs F))) := (Exists (M : (Fun K E F)) * (Both (IsGoodDerivative K E F f x M) (Id (el (vecs F)) w (M v)))) ;
-Schema derivative_value (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (x : (el (vecs E))) (M : (Fun K E F)) (h : (IsGoodDerivative K E F f x M)) (v : (el (vecs E))) (w : (el (vecs F))) (k : (ValueOfDerivative K E F f x v w)) : (Id (el (vecs F)) w (M v)) :=
-  (exists_elim (N. i. (eq_trans (el (vecs F)) w (N v) (M v) (snd i) (map_derivative_unique K E F f x N M (fst (fst i)) (fst h) v))) k) ;
-Schema has_one_value (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (z : (PairOf K E E)) (h : (HasGoodDerivative K E F f (fst z))) : (OneRelated (PairOf K E E) (el (vecs F)) (z. w. (ValueOfDerivative K E F f (fst z) (snd z) w)) z) :=
-  (exists_elim (M. i. (one_related (PairOf K E E) (el (vecs F)) (z. w. (ValueOfDerivative K E F f (fst z) (snd z) w)) z (M (snd z))
-    (exists_intro (N. (Both (IsGoodDerivative K E F f (fst z) N) (Id (el (vecs F)) (M (snd z)) (N (snd z))))) M (both (IsGoodDerivative K E F f (fst z) M) (Id (el (vecs F)) (M (snd z)) (M (snd z))) i (refl (M (snd z)))))
-    (w. k. (derivative_value K E F f (fst z) M i (snd z) w k)))) h) ;
-Schema derivative_field_glued (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (uc : (UniqueChoice (PairOf K E E) (el (vecs F)))) (W : (Sets (el (vecs E)))) (f : (Fun K E F)) (h : (Forall (x : (el (vecs E))) -> (Forall (w : (W x)) -> (HasGoodDerivative K E F f x)))) : (Exists (D : (MapField K E E F)) * (IsDerivativeField K E F W f D)) :=
-  (exists_elim (d. r. (exists_intro (D. (IsDerivativeField K E F W f D)) (fn (x : (el (vecs E))) => (fn (v : (el (vecs E))) => (d (vpair K E E x v)))) (fn (x : (el (vecs E))) => (fn (w : (W x)) => (exists_elim (M. i. (good_derivative_same K E F f x M ((fn (x : (el (vecs E))) => (fn (v : (el (vecs E))) => (d (vpair K E E x v)))) x) (fn (v : (el (vecs E))) => (eq_sym (el (vecs F)) (d (vpair K E E x v)) (M v) (derivative_value K E F f x M i v (d (vpair K E E x v)) ((r (vpair K E E x v)) w)))) i)) ((h x) w))))))
-    (choice_on_set em (PairOf K E E) (el (vecs F)) uc (z. (W (fst z))) (z. w. (ValueOfDerivative K E F f (fst z) (snd z) w)) (gzero (vecs F)) (z. w. (has_one_value K E F f z ((h (fst z)) w))))) ;
+    (both (IsLinear K E F N) (SmallRemainder K E F f x N)
+      (both
+        (Forall (v w : Vec E) -> N (v +_E w) =_F N v +_F N w)
+        (Forall (c : Scalar) (v : Vec E) -> N (c v) =_F c \Scaling_F N v)
+        (fn (v w : Vec E) =>
+          (calc N (v +_E w)
+            =_F M (v +_E w)  by sym e (v +_E w)
+            =_F M v +_F M w  by ((fst (fst (fst h))) v) w
+            =_F N v +_F M w  by e v
+            =_F N v +_F N w  by e w))
+        (fn (c : Scalar) (v : Vec E) =>
+          (calc N (c v)
+            =_F M (c v)  by sym e (c v)
+            =_F c \Scaling_F M v    by ((snd (fst (fst h))) c) v
+            =_F c \Scaling_F N v    by e v)))
+      (small_remainder_same K E F f x M N (v. e v) (snd (fst h))))
+    (exists_elim
+      (C. b. (exists_intro (C. Both (0 < C) (BoundedBy K E F N C)) C
+          (both (0 < C) (BoundedBy K E F N C) (fst b)
+            (fn (v : Vec E) => transport (Vec F) (z. |z|_F <= C * |v|_E) (M v) (N v) (e v) ((snd b) v)))))
+      (snd h))) ;
+
+# w is the value at v of a bounded derivative of f at x.
+# Example: f(x) = x^2, x = 3, v = 2 and w = 12.
+abbrevFm ValueOfDerivative (f : Fun K E F) (x v : Vec E) (w : Vec F) :=
+  (Exists (M : Fun K E F) * Both (IsGoodDerivative K E F f x M) (w =_F M v)) ;
+Schema derivative_value (f : Fun K E F) (x : Vec E) (M : Fun K E F) (h : IsGoodDerivative K E F f x M) (v : Vec E)
+    (w : Vec F) (k : ValueOfDerivative K E F f x v w) : w =_F M v :=
+  (exists_elim
+    (N. i. (calc w
+        =_F N v  by snd i
+        =_F M v  by map_derivative_unique K E F f x N M (fst (fst i)) (fst h) v))
+    k) ;
+Schema has_one_value (f : Fun K E F) (z : PairOf K E E) (h : HasGoodDerivative K E F f (fst z))
+    : OneRelated (PairOf K E E) (Vec F) (z. w. ValueOfDerivative K E F f (fst z) (snd z) w) z :=
+  (exists_elim
+    (M. i. (one_related (PairOf K E E) (Vec F)
+        (z. w. ValueOfDerivative K E F f (fst z) (snd z) w)
+        z
+        (M (snd z))
+        (exists_intro
+          (N. Both (IsGoodDerivative K E F f (fst z) N) (M (snd z) =_F N (snd z)))
+          M
+          (both (IsGoodDerivative K E F f (fst z) M) (M (snd z) =_F M (snd z)) i (refl (M (snd z)))))
+        (w. k. derivative_value K E F f (fst z) M i (snd z) w k)))
+    h) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema derivative_field_glued (E F : NormedSpace K) (uc : UniqueChoice (PairOf K E E) (Vec F)) (W : Sets (Vec E))
+    (f : Fun K E F) (h : (Forall (x : Vec E) (w : W x) -> HasGoodDerivative K E F f x))
+    : (Exists (D : MapField K E E F) * IsDerivativeField K E F W f D) :=
+  (exists_elim
+    (d. r. (exists_intro (D. IsDerivativeField K E F W f D)
+        (fn (x v : Vec E) => d (vpair K E E x v))
+        (fn (x : Vec E) (w : W x) =>
+          (exists_elim
+            (M. i. (good_derivative_same K E F f x M
+                ((fn (x v : Vec E) => d (vpair K E E x v)) x)
+                (fn (v : Vec E) =>
+                  (eq_sym (Vec F) (d (vpair K E E x v)) (M v)
+                    (derivative_value K E F f x M i v (d (vpair K E E x v)) ((r (vpair K E E x v)) w))))
+                i))
+            ((h x) w)))))
+    (choice_on_set em (PairOf K E E) (Vec F) uc (z. W (fst z))
+      (z. w. ValueOfDerivative K E F f (fst z) (snd z) w)
+      0_F
+      (z. w. has_one_value K E F f z ((h (fst z)) w)))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
 
 # ---- from balls to the set ----
 
-abbrevFm HasClassNear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (k : Nat) (f : (Fun K E F)) (a : (el (vecs E))) := (Exists (r : (rel (ring K))) * (Both (flt K (rzero (ring K)) r) (IsC K E F (normBall K E a r) k f))) ;
-abbrevFm LocallyC (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (f : (Fun K E F)) := (Forall (a : (el (vecs E))) -> (Forall (w : (W a)) -> (HasClassNear K E F k f a))) ;
-abbrevFm LocalIsC (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) := (Forall (f : (Fun K E F)) -> (Forall (h : (LocallyC K E F W k f)) -> (IsC K E F W k f))) ;
-Schema local_continuous (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) : (LocalIsC K E F W 0) :=
-  (fn (f : (Fun K E F)) => (fn (h : (LocallyC K E F W 0 f)) => (fn (a : (el (vecs E))) => (fn (w : (W a)) => (exists_elim (r. i. (((snd i) a) (norm_ball_center K E a r (fst i)))) ((h a) w)))))) ;
-Schema fields_same (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (f : (Fun K E F)) (D : (MapField K E E F)) (D' : (MapField K E E F)) (d : (IsDerivativeField K E F W f D)) (d' : (IsDerivativeField K E F W f D')) (v : (el (vecs E))) : (SameOn K E F W (along K E E F D v) (along K E E F D' v)) :=
-  (fn (x : (el (vecs E))) => (fn (w : (W x)) => (map_derivative_unique K E F f x (D x) (D' x) (fst ((d x) w)) (fst ((d' x) w)) v))) ;
-Schema field_restrict (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) (s : (Within (el (vecs E)) W V)) (f : (Fun K E F)) (D : (MapField K E E F)) (d : (IsDerivativeField K E F V f D)) : (IsDerivativeField K E F W f D) := (fn (x : (el (vecs E))) => (fn (w : (W x)) => ((d x) ((s x) w)))) ;
-Schema ball_in_larger (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (r : (rel (ring K))) (s : (rel (ring K))) (l : (fle K r s)) : (Within (el (vecs E)) (normBall K E a r) (normBall K E a s)) := (fn (x : (el (vecs E))) => (fn (h : ((normBall K E a r) x)) => (flt_le_trans K (norm E (nsub K E x a)) r s h l))) ;
+# f is of class C^k on a ball of some radius r > 0 around a.
+# Example: f(x) = |x|, k = 1 and a = 1, with r = 1.
+# Counterexample: the same f and k at a = 0.
+abbrevFm HasClassNear (k : Nat) (f : Fun K E F) (a : Vec E) :=
+  (Exists (r : Scalar) * Both (0 < r) (IsC K E F (normBall K E a r) k f)) ;
+
+# Around each point of W there is a ball on which f is of class C^k.
+# Example: f(x) = |x|, k = 1 and W the numbers x ≠ 0: the ball around a has the radius |a|.
+abbrevFm LocallyC (W : Sets (Vec E)) (k : Nat) (f : Fun K E F) :=
+  (Forall (a : Vec E) (w : W a) -> HasClassNear K E F k f a) ;
+
+# If f is of class C^k on a ball around each point of W, then f is of class C^k on W. It is proved for each k.
+# Example: |x| is C^1 on the numbers x ≠ 0, as it is C^1 on a ball around each of them.
+abbrevFm LocalIsC (W : Sets (Vec E)) (k : Nat) :=
+  (Forall (f : Fun K E F) (h : LocallyC K E F W k f) -> IsC K E F W k f) ;
+Schema local_continuous (W : Sets (Vec E)) : LocalIsC K E F W zero :=
+  (fn (f : Fun K E F) (h : LocallyC K E F W zero f) (a : Vec E) (w : W a) =>
+    exists_elim (r. i. ((snd i) a) (norm_ball_center K E a r (fst i))) ((h a) w)) ;
+Schema fields_same (W : Sets (Vec E)) (f : Fun K E F) (D D' : MapField K E E F) (d : IsDerivativeField K E F W f D)
+    (d' : IsDerivativeField K E F W f D') (v : Vec E) : SameOn K E F W (along K E E F D v) (along K E E F D' v) :=
+  (fn (x : Vec E) (w : W x) =>
+    map_derivative_unique K E F f x (D x) (D' x) (fst ((d x) w)) (fst ((d' x) w)) v) ;
+Schema field_restrict (W V : Sets (Vec E)) (s : Within (Vec E) W V) (f : Fun K E F) (D : MapField K E E F)
+    (d : IsDerivativeField K E F V f D) : IsDerivativeField K E F W f D :=
+  (fn (x : Vec E) (w : W x) => (d x) ((s x) w)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema ball_in_larger (E : NormedSpace K) (a : Vec E) (r s : Scalar) (l : r <= s)
+    : Within (Vec E) (normBall K E a r) (normBall K E a s) :=
+  (fn (x : Vec E) (h : (normBall K E a r) x) => flt_le_trans K (|x -_E a|_E) r s h l) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
+
 # the field D on W is C^k along v near a, if f is C^(k+1) near a
-Schema field_class_near (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (f : (Fun K E F)) (D : (MapField K E E F)) (d : (IsDerivativeField K E F W f D)) (k : Nat) (a : (el (vecs E))) (w : (W a)) (h : (HasClassNear K E F (succ k) f a)) (v : (el (vecs E))) : (HasClassNear K E F k (along K E E F D v) a) :=
-  (exists_elim (r. i. (exists_elim (D'. j. (exists_elim (s. l. (exists_elim (m. n. (exists_intro (r. (Both (flt K (rzero (ring K)) r) (IsC K E F (normBall K E a r) k (along K E E F D v)))) m (both (flt K (rzero (ring K)) m) (IsC K E F (normBall K E a m) k (along K E E F D v)) (fst n)
-      (class_same K E F (normBall K E a m) (norm_ball_open K E a m) k (along K E E F D' v) (along K E E F D v)
-        (fields_same K E F (normBall K E a m) f D' D (field_restrict K E F (normBall K E a m) (normBall K E a r) (ball_in_larger K E a m r (fst (snd n))) f D' (fst j)) (field_restrict K E F (normBall K E a m) W (fn (x : (el (vecs E))) => (fn (h : ((normBall K E a m) x)) => (((snd l) x) (((ball_in_larger K E a m s (snd (snd n))) x) h)))) f D d) v)
-        (((class_restrict K E F (normBall K E a m) (normBall K E a r) (ball_in_larger K E a m r (fst (snd n))) k) (along K E E F D' v)) ((snd j) v))))))
-    (smaller_above K r s (rzero (ring K)) (fst i) (fst l)))) ((o a) w))) (snd i))) h) ;
-Schema good_near (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (k : Nat) (a : (el (vecs E))) (h : (HasClassNear K E F (succ k) f a)) : (HasGoodDerivative K E F f a) :=
-  (exists_elim (r. i. (exists_elim (D. j. (exists_intro (M. (IsGoodDerivative K E F f a M)) (D a) (((fst j) a) (norm_ball_center K E a r (fst i))))) (snd i))) h) ;
-Schema local_next (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (uc : (UniqueChoice (PairOf K E E) (el (vecs F)))) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (k : Nat) (H : (LocalIsC K E F W k)) : (LocalIsC K E F W (succ k)) :=
-  (fn (f : (Fun K E F)) => (fn (h : (LocallyC K E F W (succ k) f)) => (exists_elim (D. d. (class_next K E F W k f D d (fn (v : (el (vecs E))) => ((H (along K E E F D v)) (fn (a : (el (vecs E))) => (fn (w : (W a)) => (field_class_near K E F W o f D d k a w ((h a) w) v)))))))
-    (derivative_field_glued em K E F uc W f (fn (a : (el (vecs E))) => (fn (w : (W a)) => (good_near K E F f k a ((h a) w)))))))) ;
-Schema class_from_balls (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (uc : (UniqueChoice (PairOf K E E) (el (vecs F)))) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (k : Nat) : (LocalIsC K E F W k) :=
-  (nat_rec (j. (LocalIsC K E F W j)) (local_continuous K E F W) (j. r. (local_next em K E F uc W o j r)) k) ;
+Schema field_class_near (W : Sets (Vec E)) (o : IsNormOpen K E W) (f : Fun K E F) (D : MapField K E E F)
+    (d : IsDerivativeField K E F W f D) (k : Nat) (a : Vec E) (w : W a) (h : HasClassNear K E F (succ k) f a)
+    (v : Vec E) : HasClassNear K E F k (along K E E F D v) a :=
+  (exists_elim
+    (r. i. (exists_elim
+        (D'. j. (exists_elim
+            (s. l. (exists_elim
+                (m. n. (exists_intro
+                    (r. Both (0 < r) (IsC K E F (normBall K E a r) k (along K E E F D v)))
+                    m
+                    (both (0 < m)
+                      (IsC K E F (normBall K E a m) k (along K E E F D v))
+                      (fst n)
+                      (class_same K E F (normBall K E a m) (norm_ball_open K E a m) k (along K E E F D' v)
+                        (along K E E F D v)
+                        (fields_same K E F (normBall K E a m) f D' D
+                          (field_restrict K E F (normBall K E a m) (normBall K E a r)
+                            (ball_in_larger K E a m r (fst (snd n)))
+                            f
+                            D'
+                            (fst j))
+                          (field_restrict K E F (normBall K E a m) W
+                            (fn (x : Vec E) (h : (normBall K E a m) x) =>
+                              ((snd l) x) (((ball_in_larger K E a m s (snd (snd n))) x) h))
+                            f
+                            D
+                            d)
+                          v)
+                        (((class_restrict K E F (normBall K E a m) (normBall K E a r)
+                            (ball_in_larger K E a m r (fst (snd n)))
+                            k)
+                           (along K E E F D' v))
+                          ((snd j) v))))))
+                (smaller_above K r s 0 (fst i) (fst l))))
+            ((o a) w)))
+        (snd i)))
+    h) ;
+Schema good_near (f : Fun K E F) (k : Nat) (a : Vec E) (h : HasClassNear K E F (succ k) f a)
+    : HasGoodDerivative K E F f a :=
+  (exists_elim
+    (r. i. (exists_elim
+        (D. j. (exists_intro (M. IsGoodDerivative K E F f a M) (D a)
+            (((fst j) a) (norm_ball_center K E a r (fst i)))))
+        (snd i)))
+    h) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema local_next (E F : NormedSpace K) (uc : UniqueChoice (PairOf K E E) (Vec F)) (W : Sets (Vec E))
+    (o : IsNormOpen K E W) (k : Nat) (H : LocalIsC K E F W k) : LocalIsC K E F W (succ k) :=
+  (fn (f : Fun K E F) (h : LocallyC K E F W (succ k) f) =>
+    (exists_elim
+      (D. d. (class_next K E F W k f D d
+          (fn (v : Vec E) =>
+            ((H (along K E E F D v))
+              (fn (a : Vec E) (w : W a) => field_class_near K E F W o f D d k a w ((h a) w) v)))))
+      (derivative_field_glued em K E F uc W f (fn (a : Vec E) (w : W a) => good_near K E F f k a ((h a) w))))) ;
+Schema class_from_balls (E F : NormedSpace K) (uc : UniqueChoice (PairOf K E E) (Vec F)) (W : Sets (Vec E))
+    (o : IsNormOpen K E W) (k : Nat) : LocalIsC K E F W k :=
+  nat_rec (j. LocalIsC K E F W j) (local_continuous K E F W) (j. r. local_next em K E F uc W o j r) k ;
+
+End ;

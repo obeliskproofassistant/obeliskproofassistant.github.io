@@ -17,189 +17,506 @@ use "hilbert_space.obt";
 use "orthogonality.obt";
 use "../common/ordered_field_estimates.obt";
 
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
 # ---- middle points ----
 # m + m = x + y
-abbrevFm MiddleOf (E : InnerProductSpace) (A : (Subset (vectors E))) (x : (Vector E)) (y : (Vector E)) (m : (Vector E)) :=
-  (Both (A m) (Id (Vector E) (gadd (vectors E) m m) (gadd (vectors E) x y))) ;
-abbrevFm HasMiddles (E : InnerProductSpace) (A : (Subset (vectors E))) :=
-  (Forall (x : (Vector E)) -> (Forall (y : (Vector E)) -> (Forall (a : (A x)) -> (Forall (b : (A y)) -> (Exists (m : (Vector E)) * (MiddleOf E A x y m)))))) ;
+# m is an element of the set A and the middle of x and y.
+# Example: A = R, x = 1, y = 3, m = 2.
+# Counterexample: A = the integers in R, x = 0, y = 1, m = 1/2, which is not in A.
+abbrevFm MiddleOf (A : Subset (vectors E)) (x y m : Vec) := Both (A m) (m + m = x + y) ;
+
+# With x and y the set A contains their middle. It follows from Convex.
+# Example: a disc; also the rational numbers in R, which are not convex.
+# Counterexample: the integers in R.
+abbrevFm HasMiddles (A : Subset (vectors E)) :=
+  (Forall (x y : Vec) (a : A x) (b : A y) -> (Exists (m : Vec) * MiddleOf E A x y m)) ;
 
 # (1/2) x + (1/2) x = x
-Schema half_and_half (E : InnerProductSpace) (x : (Vector E))
-    : (Id (Vector E) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) x) (smul E (creal E (fhalf (RealField E))) x)) x) :=
-  (eq_trans (Vector E) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) x) (smul E (creal E (fhalf (RealField E))) x)) (smul E (creal E (gadd (Rx E) (fhalf (RealField E)) (fhalf (RealField E)))) x) x
-    (eq_sym (Vector E) (smul E (creal E (gadd (Rx E) (fhalf (RealField E)) (fhalf (RealField E)))) x) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) x) (smul E (creal E (fhalf (RealField E))) x)) (eq_trans (Vector E) (smul E (creal E (gadd (Rx E) (fhalf (RealField E)) (fhalf (RealField E)))) x) (smul E (gadd (Cx E) (creal E (fhalf (RealField E))) (creal E (fhalf (RealField E)))) x) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) x) (smul E (creal E (fhalf (RealField E))) x)) (eq_map (el (Cx E)) (Vector E) (u. (smul E u x)) (creal E (gadd (Rx E) (fhalf (RealField E)) (fhalf (RealField E)))) (gadd (Cx E) (creal E (fhalf (RealField E))) (creal E (fhalf (RealField E)))) (creal_add E (fhalf (RealField E)) (fhalf (RealField E)))) (scale_sum_of_scalars E (creal E (fhalf (RealField E))) (creal E (fhalf (RealField E))) x)))
-    (eq_trans (Vector E) (smul E (creal E (gadd (Rx E) (fhalf (RealField E)) (fhalf (RealField E)))) x) (smul E (creal E (rone (ring (RealField E)))) x) x (eq_map (el (Rx E)) (Vector E) (u. (smul E (creal E u) x)) (gadd (Rx E) (fhalf (RealField E)) (fhalf (RealField E))) (rone (ring (RealField E))) (fhalf_and_half (RealField E))) (scale_one E x))) ;
+Schema half_and_half (x : Vec) : complex (fhalf Reals) \Scaling x + complex (fhalf Reals) \Scaling x = x :=
+  calc complex (fhalf Reals) \Scaling x + complex (fhalf Reals) \Scaling x
+    = complex (fhalf Reals +_R fhalf Reals) \Scaling x
+        by sym (calc complex (fhalf Reals +_R fhalf Reals) \Scaling x
+          = (complex (fhalf Reals) +_C complex (fhalf Reals)) \Scaling x
+              by creal_add E (fhalf Reals) (fhalf Reals) in Complex
+          = complex (fhalf Reals) \Scaling x + complex (fhalf Reals) \Scaling x
+              by scale_sum_of_scalars E (complex (fhalf Reals)) (complex (fhalf Reals)) x)
+    = complex 1_R \Scaling x                            by fhalf_and_half Reals in Real
+    = x                                          by scale_one E x ;
 
-Schema middle_between (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E))
-    : (Id (Vector E) (gadd (vectors E) (between E (fhalf (RealField E)) x y) (between E (fhalf (RealField E)) x y)) (gadd (vectors E) x y)) :=
-  (eq_trans (el (vectors E)) (gadd (vectors E) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) x) (smul E (creal E (gadd (Rx E) (rone (ring (RealField E))) (gneg (Rx E) (fhalf (RealField E))))) y)) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) x) (smul E (creal E (gadd (Rx E) (rone (ring (RealField E))) (gneg (Rx E) (fhalf (RealField E))))) y))) (gadd (vectors E) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) x) (smul E (creal E (fhalf (RealField E))) y)) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) x) (smul E (creal E (fhalf (RealField E))) y))) (gadd (vectors E) x y) (eq_map (el (vectors E)) (el (vectors E)) (u. (gadd (vectors E) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) x) u) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) x) u))) (smul E (creal E (gadd (Rx E) (rone (ring (RealField E))) (gneg (Rx E) (fhalf (RealField E))))) y) (smul E (creal E (fhalf (RealField E))) y) (eq_map (el (Rx E)) (Vector E) (u. (smul E (creal E u) y)) (gadd (Rx E) (rone (ring (RealField E))) (gneg (Rx E) (fhalf (RealField E)))) (fhalf (RealField E)) (eq_trans (el (Rx E)) (gadd (Rx E) (rone (ring (RealField E))) (gneg (Rx E) (fhalf (RealField E)))) (gadd (Rx E) (gadd (Rx E) (fhalf (RealField E)) (fhalf (RealField E))) (gneg (Rx E) (fhalf (RealField E)))) (fhalf (RealField E)) (eq_map (el (Rx E)) (el (Rx E)) (u. (gadd (Rx E) u (gneg (Rx E) (fhalf (RealField E))))) (rone (ring (RealField E))) (gadd (Rx E) (fhalf (RealField E)) (fhalf (RealField E))) (eq_sym (el (Rx E)) (gadd (Rx E) (fhalf (RealField E)) (fhalf (RealField E))) (rone (ring (RealField E))) (fhalf_and_half (RealField E)))) (group_sum_minus_first (Rx E) (fhalf (RealField E)) (fhalf (RealField E)))))) (eq_trans (el (vectors E)) (gadd (vectors E) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) x) (smul E (creal E (fhalf (RealField E))) y)) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) x) (smul E (creal E (fhalf (RealField E))) y))) (gadd (vectors E) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) x) (smul E (creal E (fhalf (RealField E))) x)) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) y) (smul E (creal E (fhalf (RealField E))) y))) (gadd (vectors E) x y) (group_medial (vectors E) (smul E (creal E (fhalf (RealField E))) x) (smul E (creal E (fhalf (RealField E))) y) (smul E (creal E (fhalf (RealField E))) x) (smul E (creal E (fhalf (RealField E))) y)) (group_add_eq (vectors E) (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) x) (smul E (creal E (fhalf (RealField E))) x)) x (gadd (vectors E) (smul E (creal E (fhalf (RealField E))) y) (smul E (creal E (fhalf (RealField E))) y)) y (half_and_half E x) (half_and_half E y)))) ;
+Schema middle_between (x y : Vec) : between E (fhalf Reals) x y + between E (fhalf Reals) x y = x + y :=
+  (eq_trans (el (vectors E))
+    (complex (fhalf Reals) \Scaling x + complex (1_R -_R fhalf Reals) \Scaling y + (complex (fhalf Reals) \Scaling x + complex (1_R -_R fhalf Reals) \Scaling y))
+    (complex (fhalf Reals) \Scaling x + complex (fhalf Reals) \Scaling y + (complex (fhalf Reals) \Scaling x + complex (fhalf Reals) \Scaling y))
+    (x + y)
+    (eq_map (el (vectors E)) (el (vectors E))
+      (u. complex (fhalf Reals) \Scaling x + u + (complex (fhalf Reals) \Scaling x + u))
+      (complex (1_R -_R fhalf Reals) \Scaling y)
+      (complex (fhalf Reals) \Scaling y)
+      (eq_map Real Vec (u. complex u \Scaling y) (1_R -_R fhalf Reals) (fhalf Reals)
+        (calc 1_R -_R fhalf Reals
+          =_R fhalf Reals +_R fhalf Reals -_R fhalf Reals  by sym fhalf_and_half Reals
+          =_R fhalf Reals                                  by group_sum_minus_first R (fhalf Reals) (fhalf Reals))))
+    (eq_trans (el (vectors E))
+      (complex (fhalf Reals) \Scaling x + complex (fhalf Reals) \Scaling y + (complex (fhalf Reals) \Scaling x + complex (fhalf Reals) \Scaling y))
+      (complex (fhalf Reals) \Scaling x + complex (fhalf Reals) \Scaling x + (complex (fhalf Reals) \Scaling y + complex (fhalf Reals) \Scaling y))
+      (x + y)
+      (group_medial (vectors E) (complex (fhalf Reals) \Scaling x) (complex (fhalf Reals) \Scaling y)
+        (complex (fhalf Reals) \Scaling x)
+        (complex (fhalf Reals) \Scaling y))
+      (group_add_eq (vectors E)
+        (complex (fhalf Reals) \Scaling x + complex (fhalf Reals) \Scaling x)
+        x
+        (complex (fhalf Reals) \Scaling y + complex (fhalf Reals) \Scaling y)
+        y
+        (half_and_half E x)
+        (half_and_half E y)))) ;
 
 # a convex set contains (1/2) x + (1/2) y
-Schema convex_middles (E : InnerProductSpace) (A : (Subset (vectors E))) (c : (Convex E A))
-    : (HasMiddles E A) :=
-  (fn (x : (Vector E)) => (fn (y : (Vector E)) => (fn (a : (A x)) => (fn (b : (A y)) => (exists_intro (m. (MiddleOf E A x y m)) (between E (fhalf (RealField E)) x y) (both (A (between E (fhalf (RealField E)) x y)) (Id (Vector E) (gadd (vectors E) (between E (fhalf (RealField E)) x y) (between E (fhalf (RealField E)) x y)) (gadd (vectors E) x y)) (((((((c x) y) a) b) (fhalf (RealField E))) (fst (fhalf_pos (RealField E)))) (fle_eq (RealField E) (fhalf (RealField E)) (fhalf (RealField E)) (gadd (Rx E) (fhalf (RealField E)) (fhalf (RealField E))) (rone (ring (RealField E))) (refl (fhalf (RealField E))) (fhalf_and_half (RealField E)) (fle_add_nonneg (RealField E) (fhalf (RealField E)) (fhalf (RealField E)) (fst (fhalf_pos (RealField E)))))) (middle_between E x y))))))) ;
+Schema convex_middles (A : Subset (vectors E)) (c : Convex E A) : HasMiddles E A :=
+  (fn (x y : Vec) (a : A x) (b : A y) =>
+    (exists_intro (m. MiddleOf E A x y m) (between E (fhalf Reals) x y)
+      (both (A (between E (fhalf Reals) x y))
+        (between E (fhalf Reals) x y + between E (fhalf Reals) x y = x + y)
+        (((((((c x) y) a) b) (fhalf Reals)) (fst (fhalf_pos Reals)))
+          (fle_eq Reals (fhalf Reals) (fhalf Reals) (fhalf Reals +_R fhalf Reals) 1_R (refl (fhalf Reals))
+            (fhalf_and_half Reals)
+            (fle_add_nonneg Reals (fhalf Reals) (fhalf Reals) (fst (fhalf_pos Reals)))))
+        (middle_between E x y)))) ;
 
 # a subspace is convex
-Schema subspace_convex (E : InnerProductSpace) (M : (Subset (vectors E))) (s : (Subspace (vectors E) (Cx E) (scale_of E) M))
-    : (Convex E M) :=
-  (fn (x : (Vector E)) => (fn (y : (Vector E)) => (fn (a : (M x)) => (fn (b : (M y)) => (fn (t : (el (Rx E))) => (fn (p : (le E (gzero (Rx E)) t)) => (fn (q : (le E t (rone (ring (RealField E))))) => (subspace_add (vectors E) M (fst s) (fst (snd s)) (smul E (creal E t) x) (smul E (creal E (gadd (Rx E) (rone (ring (RealField E))) (gneg (Rx E) t))) y) ((((snd (snd s)) (creal E t)) x) a) ((((snd (snd s)) (creal E (gadd (Rx E) (rone (ring (RealField E))) (gneg (Rx E) t)))) y) b))))))))) ;
+Schema subspace_convex (M : Subset (vectors E)) (s : Subspace (vectors E) C (scale_of E) M) : Convex E M :=
+  (fn (x y : Vec) (a : M x) (b : M y) (t : Real) (p : 0_R <=_R t) (q : t <=_R 1_R) =>
+    (subspace_add (vectors E) M (fst s) (fst (snd s)) (complex t \Scaling x) (complex (1_R -_R t) \Scaling y)
+      ((((snd (snd s)) (complex t)) x) a)
+      ((((snd (snd s)) (complex (1_R -_R t))) y) b))) ;
+
+End ;
 
 # ---- the middle point and distances ----
 # 2 a + 2 b
+# a and b are numbers of the ordered field K.
+# Example: fdoubles(1, 2) = 6.
 abbrevTerm fdoubles (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K)) := (radd (ring K) (radd (ring K) a a) (radd (ring K) b b)) ;
-abbrevTerm doubles (E : InnerProductSpace) (a : (el (Rx E))) (b : (el (Rx E))) : (el (Rx E)) := (fdoubles (RealField E) a b) ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# The same for two real numbers of E.
+# Example: doubles(1, 2) = 6.
+abbrevTerm doubles (a b : Real) : Real := fdoubles Reals a b ;
 
 # |v + v|^2 = 4 |v|^2
-Schema square_double (E : InnerProductSpace) (v : (Vector E))
-    : (Id (el (Rx E)) (nsq E (gadd (vectors E) v v)) (gadd (Rx E) (gadd (Rx E) (nsq E v) (nsq E v)) (gadd (Rx E) (nsq E v) (nsq E v)))) :=
-  (eq_trans (el (Rx E)) (nsq E (gadd (vectors E) v v)) (gadd (Rx E) (gzero (Rx E)) (nsq E (gadd (vectors E) v v))) (gadd (Rx E) (gadd (Rx E) (nsq E v) (nsq E v)) (gadd (Rx E) (nsq E v) (nsq E v))) (eq_sym (el (Rx E)) (gadd (Rx E) (gzero (Rx E)) (nsq E (gadd (vectors E) v v))) (nsq E (gadd (vectors E) v v)) (gzero_left (additive (ring (RealField E))) (nsq E (gadd (vectors E) v v)))) (eq_trans (el (Rx E)) (gadd (Rx E) (gzero (Rx E)) (nsq E (gadd (vectors E) v v))) (gadd (Rx E) (dsq E v v) (nsq E (gadd (vectors E) v v))) (gadd (Rx E) (gadd (Rx E) (nsq E v) (nsq E v)) (gadd (Rx E) (nsq E v) (nsq E v))) (eq_map (el (Rx E)) (el (Rx E)) (u. (gadd (Rx E) u (nsq E (gadd (vectors E) v v)))) (gzero (Rx E)) (dsq E v v) (eq_sym (el (Rx E)) (dsq E v v) (gzero (Rx E)) (dsq_self E v))) (square_parallelogram E v v))) ;
+Schema square_double (v : Vec) : sqnorm (v + v) =_R sqnorm v +_R sqnorm v +_R (sqnorm v +_R sqnorm v) :=
+  calc sqnorm (v + v)
+    =_R 0_R +_R sqnorm (v + v)
+        by sym gzero_left (additive (ring Reals)) (sqnorm (v + v))
+    =_R dsq E v v +_R sqnorm (v + v)                       by sym dsq_self E v
+    =_R sqnorm v +_R sqnorm v +_R (sqnorm v +_R sqnorm v)  by square_parallelogram E v v ;
 
 # for the middle m of y and z: |z - y|^2 + 4 |x0 - m|^2 = 2 |x0 - y|^2 + 2 |x0 - z|^2
-Schema median_identity (E : InnerProductSpace) (x0 : (Vector E)) (y : (Vector E)) (z : (Vector E)) (m : (Vector E)) (e : (Id (Vector E) (gadd (vectors E) m m) (gadd (vectors E) y z)))
-    : (Id (el (Rx E)) (gadd (Rx E) (dsq E z y) (doubles E (nsq E (vsub E x0 m)) (nsq E (vsub E x0 m)))) (doubles E (nsq E (vsub E x0 y)) (nsq E (vsub E x0 z)))) :=
-  (eq_trans (el (Rx E)) (gadd (Rx E) (dsq E z y) (gadd (Rx E) (gadd (Rx E) (nsq E (vsub E x0 m)) (nsq E (vsub E x0 m))) (gadd (Rx E) (nsq E (vsub E x0 m)) (nsq E (vsub E x0 m))))) (gadd (Rx E) (nsq E (vsub E (vsub E x0 y) (vsub E x0 z))) (gadd (Rx E) (gadd (Rx E) (nsq E (vsub E x0 m)) (nsq E (vsub E x0 m))) (gadd (Rx E) (nsq E (vsub E x0 m)) (nsq E (vsub E x0 m))))) (gadd (Rx E) (gadd (Rx E) (nsq E (vsub E x0 y)) (nsq E (vsub E x0 y))) (gadd (Rx E) (nsq E (vsub E x0 z)) (nsq E (vsub E x0 z)))) (eq_map (el (Rx E)) (el (Rx E)) (u. (gadd (Rx E) u (gadd (Rx E) (gadd (Rx E) (nsq E (vsub E x0 m)) (nsq E (vsub E x0 m))) (gadd (Rx E) (nsq E (vsub E x0 m)) (nsq E (vsub E x0 m)))))) (dsq E z y) (nsq E (vsub E (vsub E x0 y) (vsub E x0 z))) (eq_map (Vector E) (el (Rx E)) (u. (nsq E u)) (vsub E z y) (vsub E (vsub E x0 y) (vsub E x0 z)) (eq_sym (Vector E) (vsub E (vsub E x0 y) (vsub E x0 z)) (vsub E z y) (group_sub_cancel_left (vectors E) x0 y z)))) (eq_trans (el (Rx E)) (gadd (Rx E) (nsq E (vsub E (vsub E x0 y) (vsub E x0 z))) (gadd (Rx E) (gadd (Rx E) (nsq E (vsub E x0 m)) (nsq E (vsub E x0 m))) (gadd (Rx E) (nsq E (vsub E x0 m)) (nsq E (vsub E x0 m))))) (gadd (Rx E) (nsq E (vsub E (vsub E x0 y) (vsub E x0 z))) (nsq E (gadd (vectors E) (vsub E x0 m) (vsub E x0 m)))) (gadd (Rx E) (gadd (Rx E) (nsq E (vsub E x0 y)) (nsq E (vsub E x0 y))) (gadd (Rx E) (nsq E (vsub E x0 z)) (nsq E (vsub E x0 z)))) (eq_map (el (Rx E)) (el (Rx E)) (u. (gadd (Rx E) (nsq E (vsub E (vsub E x0 y) (vsub E x0 z))) u)) (gadd (Rx E) (gadd (Rx E) (nsq E (vsub E x0 m)) (nsq E (vsub E x0 m))) (gadd (Rx E) (nsq E (vsub E x0 m)) (nsq E (vsub E x0 m)))) (nsq E (gadd (vectors E) (vsub E x0 m) (vsub E x0 m))) (eq_sym (el (Rx E)) (nsq E (gadd (vectors E) (vsub E x0 m) (vsub E x0 m))) (gadd (Rx E) (gadd (Rx E) (nsq E (vsub E x0 m)) (nsq E (vsub E x0 m))) (gadd (Rx E) (nsq E (vsub E x0 m)) (nsq E (vsub E x0 m)))) (square_double E (vsub E x0 m)))) (eq_trans (el (Rx E)) (gadd (Rx E) (nsq E (vsub E (vsub E x0 y) (vsub E x0 z))) (nsq E (gadd (vectors E) (vsub E x0 m) (vsub E x0 m)))) (gadd (Rx E) (nsq E (vsub E (vsub E x0 y) (vsub E x0 z))) (nsq E (gadd (vectors E) (vsub E x0 y) (vsub E x0 z)))) (gadd (Rx E) (gadd (Rx E) (nsq E (vsub E x0 y)) (nsq E (vsub E x0 y))) (gadd (Rx E) (nsq E (vsub E x0 z)) (nsq E (vsub E x0 z)))) (eq_map (el (Rx E)) (el (Rx E)) (u. (gadd (Rx E) (nsq E (vsub E (vsub E x0 y) (vsub E x0 z))) u)) (nsq E (gadd (vectors E) (vsub E x0 m) (vsub E x0 m))) (nsq E (gadd (vectors E) (vsub E x0 y) (vsub E x0 z))) (eq_map (Vector E) (el (Rx E)) (u. (nsq E u)) (gadd (vectors E) (vsub E x0 m) (vsub E x0 m)) (gadd (vectors E) (vsub E x0 y) (vsub E x0 z)) (eq_sym (Vector E) (gadd (vectors E) (vsub E x0 y) (vsub E x0 z)) (gadd (vectors E) (vsub E x0 m) (vsub E x0 m)) (eq_trans (Vector E) (gadd (vectors E) (gadd (vectors E) x0 (gneg (vectors E) y)) (gadd (vectors E) x0 (gneg (vectors E) z))) (gadd (vectors E) (gadd (vectors E) x0 x0) (gneg (vectors E) (gadd (vectors E) y z))) (gadd (vectors E) (gadd (vectors E) x0 (gneg (vectors E) m)) (gadd (vectors E) x0 (gneg (vectors E) m)))
-      (eq_sym (Vector E) (gadd (vectors E) (gadd (vectors E) x0 x0) (gneg (vectors E) (gadd (vectors E) y z))) (gadd (vectors E) (gadd (vectors E) x0 (gneg (vectors E) y)) (gadd (vectors E) x0 (gneg (vectors E) z))) (group_sum_sub (vectors E) x0 x0 y z))
-      (eq_trans (Vector E) (gadd (vectors E) (gadd (vectors E) x0 x0) (gneg (vectors E) (gadd (vectors E) y z))) (gadd (vectors E) (gadd (vectors E) x0 x0) (gneg (vectors E) (gadd (vectors E) m m))) (gadd (vectors E) (gadd (vectors E) x0 (gneg (vectors E) m)) (gadd (vectors E) x0 (gneg (vectors E) m)))
-      (eq_map (Vector E) (Vector E) (u. (gadd (vectors E) (gadd (vectors E) x0 x0) (gneg (vectors E) u))) (gadd (vectors E) y z) (gadd (vectors E) m m) (eq_sym (Vector E) (gadd (vectors E) m m) (gadd (vectors E) y z) e))
-      (group_sum_sub (vectors E) x0 x0 m m)))))) (square_parallelogram E (vsub E x0 y) (vsub E x0 z))))) ;
+Schema median_identity (x0 y z m : Vec) (e : m + m = y + z)
+    : dsq E z y +_R doubles E (sqnorm (vsub E x0 m)) (sqnorm (vsub E x0 m)) =_R doubles E (sqnorm (vsub E x0 y)) (sqnorm (vsub E x0 z)) :=
+  calc dsq E z y +_R (sqnorm (vsub E x0 m) +_R sqnorm (vsub E x0 m) +_R (sqnorm (vsub E x0 m) +_R sqnorm (vsub E x0 m)))
+    =_R sqnorm (vsub E (vsub E x0 y) (vsub E x0 z)) +_R (sqnorm (vsub E x0 m) +_R sqnorm (vsub E x0 m) +_R (sqnorm (vsub E x0 m) +_R sqnorm (vsub E x0 m)))
+        by (eq_map Vec Real (u. sqnorm u) (vsub E z y) (vsub E (vsub E x0 y) (vsub E x0 z))
+          (eq_sym Vec (vsub E (vsub E x0 y) (vsub E x0 z)) (vsub E z y)
+            (group_sub_cancel_left (vectors E) x0 y z)))
+    =_R sqnorm (vsub E (vsub E x0 y) (vsub E x0 z)) +_R sqnorm (vsub E x0 m + vsub E x0 m)  by sym square_double E (vsub E x0 m)
+    =_R sqnorm (vsub E (vsub E x0 y) (vsub E x0 z)) +_R sqnorm (vsub E x0 y + vsub E x0 z)
+        by (eq_map Vec Real (u. sqnorm u) (vsub E x0 m + vsub E x0 m) (vsub E x0 y + vsub E x0 z)
+          (eq_sym Vec (vsub E x0 y + vsub E x0 z) (vsub E x0 m + vsub E x0 m)
+            (calc x0 - y + (x0 - z)
+              = x0 + x0 - (y + z)  by sym group_sum_sub (vectors E) x0 x0 y z
+              = x0 + x0 - (m + m)  by sym e
+              = x0 - m + (x0 - m)  by group_sum_sub (vectors E) x0 x0 m m)))
+        at sqnorm (vsub E x0 m + vsub E x0 m)
+    =_R sqnorm (vsub E x0 y) +_R sqnorm (vsub E x0 y) +_R (sqnorm (vsub E x0 z) +_R sqnorm (vsub E x0 z))
+        by square_parallelogram E (vsub E x0 y) (vsub E x0 z) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
 
 # ---- two almost nearest points are near each other ----
 
 # a <= c and b <= d give 2 a + 2 b <= 2 c + 2 d
-Schema fdoubles_le (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) (d : (rel (ring K))) (h : (fle K a c)) (k : (fle K b d))
-    : (fle K (fdoubles K a b) (fdoubles K c d)) :=
-  (fle_add_both K (radd (ring K) a a) (radd (ring K) c c) (radd (ring K) b b) (radd (ring K) d d) (fle_add_both K a c a c h h) (fle_add_both K b d b d k k)) ;
+Schema fdoubles_le (a b c d : Scalar) (h : a <= c) (k : b <= d) : fdoubles K a b <= fdoubles K c d :=
+  fle_add_both K (a + a) (c + c) (b + b) (d + d) (fle_add_both K a c a c h h) (fle_add_both K b d b d k k) ;
 
 # (2 a + 2 b) + (2 c + 2 d) = 2 (a + c) + 2 (b + d)
-Schema fdoubles_add (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (c : (rel (ring K))) (d : (rel (ring K)))
-    : (Id (rel (ring K)) (radd (ring K) (fdoubles K a b) (fdoubles K c d)) (fdoubles K (radd (ring K) a c) (radd (ring K) b d))) :=
-  (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (radd (ring K) a a) (radd (ring K) b b)) (radd (ring K) (radd (ring K) c c) (radd (ring K) d d))) (radd (ring K) (radd (ring K) (radd (ring K) a a) (radd (ring K) c c)) (radd (ring K) (radd (ring K) b b) (radd (ring K) d d))) (radd (ring K) (radd (ring K) (radd (ring K) a c) (radd (ring K) a c)) (radd (ring K) (radd (ring K) b d) (radd (ring K) b d))) (group_medial (additive (ring K)) (radd (ring K) a a) (radd (ring K) b b) (radd (ring K) c c) (radd (ring K) d d)) (group_add_eq (additive (ring K)) (radd (ring K) (radd (ring K) a a) (radd (ring K) c c)) (radd (ring K) (radd (ring K) a c) (radd (ring K) a c)) (radd (ring K) (radd (ring K) b b) (radd (ring K) d d)) (radd (ring K) (radd (ring K) b d) (radd (ring K) b d)) (group_medial (additive (ring K)) a a c c) (group_medial (additive (ring K)) b b d d))) ;
+Schema fdoubles_add (a b c d : Scalar) : fdoubles K a b + fdoubles K c d = fdoubles K (a + c) (b + d) :=
+  calc a + a + (b + b) + (c + c + (d + d))
+    = a + a + (c + c) + (b + b + (d + d))  by group_medial Group (a + a) (b + b) (c + c) (d + d)
+    = a + c + (a + c) + (b + d + (b + d))
+        by (group_add_eq Group (a + a + (c + c)) (a + c + (a + c)) (b + b + (d + d)) (b + d + (b + d))
+          (group_medial Group a a c c)
+          (group_medial Group b b d d)) ;
 
 # s + 4 n = 2 a + 2 b and d <= n give s <= 2 (a - d) + 2 (b - d)
-Schema excess_estimate (K : OrderedField) (s : (rel (ring K))) (n : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) (d : (rel (ring K))) (e : (Id (rel (ring K)) (radd (ring K) s (fdoubles K n n)) (fdoubles K a b))) (h : (fle K d n))
-    : (fle K s (fdoubles K (radd (ring K) a (rneg (ring K) d)) (radd (ring K) b (rneg (ring K) d)))) :=
-  (fle_add_cancel K s (fdoubles K (radd (ring K) a (rneg (ring K) d)) (radd (ring K) b (rneg (ring K) d))) (fdoubles K d d) (fle_trans K (radd (ring K) s (fdoubles K d d)) (radd (ring K) s (fdoubles K n n)) (radd (ring K) (fdoubles K (radd (ring K) a (rneg (ring K) d)) (radd (ring K) b (rneg (ring K) d))) (fdoubles K d d))
-    (fle_add_both K s s (fdoubles K d d) (fdoubles K n n) (fle_refl K s) (fdoubles_le K d d n n h h))
-    (fle_of_eq K (radd (ring K) s (fdoubles K n n)) (radd (ring K) (fdoubles K (radd (ring K) a (rneg (ring K) d)) (radd (ring K) b (rneg (ring K) d))) (fdoubles K d d)) (eq_trans (rel (ring K)) (radd (ring K) s (fdoubles K n n)) (fdoubles K a b) (radd (ring K) (fdoubles K (radd (ring K) a (rneg (ring K) d)) (radd (ring K) b (rneg (ring K) d))) (fdoubles K d d)) e (eq_sym (rel (ring K)) (radd (ring K) (fdoubles K (radd (ring K) a (rneg (ring K) d)) (radd (ring K) b (rneg (ring K) d))) (fdoubles K d d)) (fdoubles K a b) (eq_trans (rel (ring K)) (radd (ring K) (fdoubles K (radd (ring K) a (rneg (ring K) d)) (radd (ring K) b (rneg (ring K) d))) (fdoubles K d d)) (fdoubles K (radd (ring K) (radd (ring K) a (rneg (ring K) d)) d) (radd (ring K) (radd (ring K) b (rneg (ring K) d)) d)) (fdoubles K a b) (fdoubles_add K (radd (ring K) a (rneg (ring K) d)) (radd (ring K) b (rneg (ring K) d)) d d) (eq_map2 (rel (ring K)) (rel (ring K)) (rel (ring K)) (u. v. (fdoubles K u v)) (radd (ring K) (radd (ring K) a (rneg (ring K) d)) d) a (radd (ring K) (radd (ring K) b (rneg (ring K) d)) d) b (ring_sub_add (ring K) a d) (ring_sub_add (ring K) b d)))))))) ;
+Schema excess_estimate (s n a b d : Scalar) (e : s + fdoubles K n n = fdoubles K a b) (h : d <= n)
+    : s <= fdoubles K (a + (-d)) (b + (-d)) :=
+  (fle_add_cancel K s (fdoubles K (a + (-d)) (b + (-d))) (fdoubles K d d)
+    (fle_trans K (s + fdoubles K d d) (s + fdoubles K n n)
+      (fdoubles K (a + (-d)) (b + (-d)) + fdoubles K d d)
+      (fle_add_both K s s (fdoubles K d d) (fdoubles K n n) (fle_refl K s) (fdoubles_le K d d n n h h))
+      (fle_of_eq K (s + fdoubles K n n)
+        (fdoubles K (a + (-d)) (b + (-d)) + fdoubles K d d)
+        (calc s + fdoubles K n n
+          = fdoubles K a b                                     by e
+          = fdoubles K (a + (-d)) (b + (-d)) + fdoubles K d d
+              by sym (calc fdoubles K (a + (-d)) (b + (-d)) + fdoubles K d d
+                = fdoubles K (a + (-d) + d) (b + (-d) + d)  by fdoubles_add K (a + (-d)) (b + (-d)) d d
+                = fdoubles K a b
+                    by (eq_map2 Scalar Scalar Scalar (u. v. fdoubles K u v) (a + (-d) + d) a (b + (-d) + d) b
+                      (ring_sub_add Ring a d)
+                      (ring_sub_add Ring b d))))))) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
 
 # |x0 - y|^2 <= d + e
-abbrevFm Within (E : InnerProductSpace) (x0 : (Vector E)) (d : (el (Rx E))) (e : (el (Rx E))) (y : (Vector E)) := (le E (dsq E x0 y) (gadd (Rx E) d e)) ;
+# x0 and y are vectors of E, d and e real numbers.
+# Example: in R^2, x0 = (0, 2), y = (0, 0), d = 4, e = 0.
+# Counterexample: the same with y = (1, 0), where the squared distance is 5.
+abbrevFm Within (x0 : Vec) (d e : Real) (y : Vec) := dsq E x0 y <=_R d +_R e ;
 
 # |x0 - y|^2, |x0 - z|^2 <= d + e/4 and d <= |x0 - m|^2 give |z - y|^2 <= e
-Schema almost_nearest_near (E : InnerProductSpace) (x0 : (Vector E)) (y : (Vector E)) (z : (Vector E)) (m : (Vector E)) (i : (Id (Vector E) (gadd (vectors E) m m) (gadd (vectors E) y z))) (d : (el (Rx E))) (e : (el (Rx E))) (l : (le E d (dsq E x0 m)))
-    (h : (Within E x0 d (quarter E e) y)) (k : (Within E x0 d (quarter E e) z))
-    : (le E (dsq E z y) e) :=
-  (fquarter_sum (RealField E) (dsq E z y) (gadd (Rx E) (dsq E x0 y) (gneg (Rx E) d)) (gadd (Rx E) (dsq E x0 z) (gneg (Rx E) d)) e
-    (excess_estimate (RealField E) (dsq E z y) (dsq E x0 m) (dsq E x0 y) (dsq E x0 z) d (median_identity E x0 y z m i) l)
-    (fsub_le_of_le_add (RealField E) (dsq E x0 y) d (quarter E e) h) (fsub_le_of_le_add (RealField E) (dsq E x0 z) d (quarter E e) k)) ;
+Schema almost_nearest_near (x0 y z m : Vec) (i : m + m = y + z) (d e : Real) (l : d <=_R dsq E x0 m)
+    (h : Within E x0 d (quarter E e) y) (k : Within E x0 d (quarter E e) z) : dsq E z y <=_R e :=
+  (fquarter_sum Reals (dsq E z y) (dsq E x0 y -_R d) (dsq E x0 z -_R d) e
+    (excess_estimate Reals (dsq E z y) (dsq E x0 m) (dsq E x0 y) (dsq E x0 z) d
+      (median_identity E x0 y z m i)
+      l)
+    (fsub_le_of_le_add Reals (dsq E x0 y) d (quarter E e) h)
+    (fsub_le_of_le_add Reals (dsq E x0 z) d (quarter E e) k)) ;
 
 # ---- the nearest point ----
 # r is the squared distance of x0 from an element of A
-abbrevFm DistanceTo (E : InnerProductSpace) (A : (Subset (vectors E))) (x0 : (Vector E)) (r : (el (Rx E))) :=
-  (Exists (y : (Vector E)) * (Both (A y) (Id (el (Rx E)) r (dsq E x0 y)))) ;
-abbrevFm IsDistance (E : InnerProductSpace) (A : (Subset (vectors E))) (x0 : (Vector E)) (d : (el (Rx E))) :=
-  (IsInfimum (RealField E) (r. (DistanceTo E A x0 r)) d) ;
-abbrevTerm AlmostNearest (E : InnerProductSpace) (A : (Subset (vectors E))) (x0 : (Vector E)) (d : (el (Rx E))) : (SubsetFamily E) :=
-  (fn (e : (el (Rx E))) => (fn (y : (Vector E)) => (Both (A y) (Within E x0 d e y)))) ;
-abbrevFm HasVector (E : InnerProductSpace) (A : (Subset (vectors E))) := (Exists (x : (Vector E)) * (A x)) ;
+# A is a set of vectors of E.
+# Example: in R^2, A = the first axis, x0 = (0, 2), r = 5 with y = (1, 0).
+# Counterexample: r = 1 for the same A and x0, as no point of the axis is so near.
+abbrevFm DistanceTo (A : Subset (vectors E)) (x0 : Vec) (r : Real) :=
+  (Exists (y : Vec) * Both (A y) (r =_R dsq E x0 y)) ;
+
+# d is the square of the distance of x0 from the set A: the infimum of the squared distances.
+# Example: in R^2, A = the first axis, x0 = (0, 2), d = 4.
+# Counterexample: d = 3 for the same A and x0: it is a lower bound, but not the greatest.
+abbrevFm IsDistance (A : Subset (vectors E)) (x0 : Vec) (d : Real) :=
+  IsInfimum Reals (r. DistanceTo E A x0 r) d ;
+
+# For each e the points of A whose squared distance from x0 is at most d + e.
+# Example: in R^2, A = the first axis, x0 = (0, 2), d = 4: the points (y, 0) with y^2 <= e.
+abbrevTerm AlmostNearest (A : Subset (vectors E)) (x0 : Vec) (d : Real) : SubsetFamily E :=
+  (fn (e : Real) (y : Vec) => Both (A y) (Within E x0 d e y)) ;
+
+# The set A of vectors is not empty.
+# Example: each subspace, as it contains 0.
+# Counterexample: the solutions of |x| = -1.
+abbrevFm HasVector (A : Subset (vectors E)) := (Exists (x : Vec) * A x) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
 
 # the infimum of the squared distances of x0 from the elements of A
-Schema distance_exists (em : ExcludedMiddle) (E : InnerProductSpace) (sup : (SupremumLaw (RealField E))) (A : (Subset (vectors E))) (v : (HasVector E A)) (x0 : (Vector E))
-    : (Exists (d : (el (Rx E))) * (IsDistance E A x0 d)) :=
-  (infimum_exists em (RealField E) sup (r. (DistanceTo E A x0 r))
-    (exists_elim (y. a. (exists_intro (r. (DistanceTo E A x0 r)) (dsq E x0 y) (exists_intro (w. (Both (A w) (Id (el (Rx E)) (dsq E x0 y) (dsq E x0 w)))) y (both (A y) (Id (el (Rx E)) (dsq E x0 y) (dsq E x0 y)) a (refl (dsq E x0 y)))))) v)
-    (exists_intro (b. (LowerBound (RealField E) (r. (DistanceTo E A x0 r)) b)) (gzero (Rx E)) (fn (r : (el (Rx E))) => (fn (h : (DistanceTo E A x0 r)) => (exists_elim (y. a. (fle_eq (RealField E) (gzero (Rx E)) (gzero (Rx E)) (dsq E x0 y) r (refl (gzero (Rx E))) (eq_sym (el (Rx E)) r (dsq E x0 y) (snd a)) (square_nonneg E (vsub E x0 y)))) h))))) ;
+Schema distance_exists (sup : SupremumLaw Reals) (A : Subset (vectors E)) (v : HasVector E A) (x0 : Vec)
+    : (Exists (d : Real) * IsDistance E A x0 d) :=
+  (infimum_exists em Reals sup (r. DistanceTo E A x0 r)
+    (exists_elim
+      (y. a. (exists_intro (r. DistanceTo E A x0 r) (dsq E x0 y)
+          (exists_intro
+            (w. Both (A w) (dsq E x0 y =_R dsq E x0 w))
+            y
+            (both (A y) (dsq E x0 y =_R dsq E x0 y) a (refl (dsq E x0 y))))))
+      v)
+    (exists_intro
+      (b. LowerBound Reals (r. DistanceTo E A x0 r) b)
+      0_R
+      (fn (r : Real) (h : DistanceTo E A x0 r) =>
+        (exists_elim
+          (y. a. (fle_eq Reals 0_R 0_R (dsq E x0 y) r (refl 0_R) (eq_sym Real r (dsq E x0 y) (snd a))
+              (square_nonneg E (vsub E x0 y))))
+          h)))) ;
 
-Schema almost_nearest_inhabited (E : InnerProductSpace) (A : (Subset (vectors E))) (x0 : (Vector E)) (d : (el (Rx E))) (i : (IsDistance E A x0 d))
-    : (Inhabited E (AlmostNearest E A x0 d)) :=
-  (fn (e : (el (Rx E))) => (fn (p : (pos E e)) => (exists_elim (r. s. (exists_elim (y. a. (exists_intro (y. (((AlmostNearest E A x0 d) e) y)) y (both (A y) (le E (dsq E x0 y) (gadd (Rx E) d e)) (fst a) (fle_eq (RealField E) r (dsq E x0 y) (gadd (Rx E) d e) (gadd (Rx E) d e) (snd a) (refl (gadd (Rx E) d e)) (snd s))))) (fst s))) (((snd i) e) p)))) ;
+End ;
 
-Schema almost_nearest_nested (E : InnerProductSpace) (A : (Subset (vectors E))) (x0 : (Vector E)) (d : (el (Rx E)))
-    : (Nested E (AlmostNearest E A x0 d)) :=
-  (fn (e : (el (Rx E))) => (fn (e' : (el (Rx E))) => (fn (h : (le E e e')) => (fn (y : (Vector E)) => (fn (a : (((AlmostNearest E A x0 d) e) y)) => (both (A y) (le E (dsq E x0 y) (gadd (Rx E) d e')) (fst a) (fle_trans (RealField E) (dsq E x0 y) (gadd (Rx E) d e) (gadd (Rx E) d e') (snd a) (fle_add_both (RealField E) d d e e' (fle_refl (RealField E) d) h)))))))) ;
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+Schema almost_nearest_inhabited (A : Subset (vectors E)) (x0 : Vec) (d : Real) (i : IsDistance E A x0 d)
+    : Inhabited E (AlmostNearest E A x0 d) :=
+  (fn (e : Real) (p : pos E e) =>
+    (exists_elim
+      (r. s. (exists_elim
+          (y. a. (exists_intro (y. ((AlmostNearest E A x0 d) e) y) y
+              (both (A y) (dsq E x0 y <=_R d +_R e) (fst a)
+                (fle_eq Reals r (dsq E x0 y) (d +_R e) (d +_R e) (snd a) (refl (d +_R e)) (snd s)))))
+          (fst s)))
+      (((snd i) e) p))) ;
+
+Schema almost_nearest_nested (A : Subset (vectors E)) (x0 : Vec) (d : Real) : Nested E (AlmostNearest E A x0 d) :=
+  (fn (e e' : Real) (h : e <=_R e') (y : Vec) (a : ((AlmostNearest E A x0 d) e) y) =>
+    (both (A y) (dsq E x0 y <=_R d +_R e') (fst a)
+      (fle_trans Reals (dsq E x0 y) (d +_R e) (d +_R e') (snd a)
+        (fle_add_both Reals d d e e' (fle_refl Reals d) h)))) ;
 
 # the elements of A(e/4) are near each other
-Schema almost_nearest_small (E : InnerProductSpace) (A : (Subset (vectors E))) (g : (HasMiddles E A)) (x0 : (Vector E)) (d : (el (Rx E))) (i : (IsDistance E A x0 d))
-    : (SmallMembers E (AlmostNearest E A x0 d)) :=
-  (fn (e : (el (Rx E))) => (fn (p : (pos E e)) => (exists_intro (c. (Both (pos E c) (SmallSet E ((AlmostNearest E A x0 d) c) e))) (quarter E e) (both (pos E (quarter E e)) (SmallSet E ((AlmostNearest E A x0 d) (quarter E e)) e) (fquarter_pos (RealField E) e p) (fn (z : (Vector E)) => (fn (y : (Vector E)) => (fn (b : (((AlmostNearest E A x0 d) (quarter E e)) z)) => (fn (a : (((AlmostNearest E A x0 d) (quarter E e)) y)) => (exists_elim (m. j. (almost_nearest_near E x0 y z m (snd j) d e (((fst i) (dsq E x0 m)) (exists_intro (w. (Both (A w) (Id (el (Rx E)) (dsq E x0 m) (dsq E x0 w)))) m (both (A m) (Id (el (Rx E)) (dsq E x0 m) (dsq E x0 m)) (fst j) (refl (dsq E x0 m))))) (snd a) (snd b))) ((((g y) z) (fst a)) (fst b))))))))))) ;
+Schema almost_nearest_small (A : Subset (vectors E)) (g : HasMiddles E A) (x0 : Vec) (d : Real)
+    (i : IsDistance E A x0 d) : SmallMembers E (AlmostNearest E A x0 d) :=
+  (fn (e : Real) (p : pos E e) =>
+    (exists_intro
+      (c. Both (pos E c) (SmallSet E ((AlmostNearest E A x0 d) c) e))
+      (quarter E e)
+      (both (pos E (quarter E e))
+        (SmallSet E ((AlmostNearest E A x0 d) (quarter E e)) e)
+        (fquarter_pos Reals e p)
+        (fn (z y : Vec) (b : ((AlmostNearest E A x0 d) (quarter E e)) z) (a : ((AlmostNearest E A x0 d) (quarter E e)) y) =>
+          (exists_elim
+            (m. j. (almost_nearest_near E x0 y z m (snd j) d e
+                (((fst i) (dsq E x0 m))
+                  (exists_intro
+                    (w. Both (A w) (dsq E x0 m =_R dsq E x0 w))
+                    m
+                    (both (A m) (dsq E x0 m =_R dsq E x0 m) (fst j) (refl (dsq E x0 m)))))
+                (snd a)
+                (snd b)))
+            ((((g y) z) (fst a)) (fst b))))))) ;
 
-Schema almost_nearest_cauchy (E : InnerProductSpace) (A : (Subset (vectors E))) (g : (HasMiddles E A)) (x0 : (Vector E)) (d : (el (Rx E))) (i : (IsDistance E A x0 d))
-    : (CauchyFamily E (AlmostNearest E A x0 d)) :=
-  (both (Inhabited E (AlmostNearest E A x0 d)) (Both (Nested E (AlmostNearest E A x0 d)) (SmallMembers E (AlmostNearest E A x0 d))) (almost_nearest_inhabited E A x0 d i) (both (Nested E (AlmostNearest E A x0 d)) (SmallMembers E (AlmostNearest E A x0 d)) (almost_nearest_nested E A x0 d) (almost_nearest_small E A g x0 d i))) ;
+Schema almost_nearest_cauchy (A : Subset (vectors E)) (g : HasMiddles E A) (x0 : Vec) (d : Real)
+    (i : IsDistance E A x0 d) : CauchyFamily E (AlmostNearest E A x0 d) :=
+  (both (Inhabited E (AlmostNearest E A x0 d))
+    (Both (Nested E (AlmostNearest E A x0 d)) (SmallMembers E (AlmostNearest E A x0 d)))
+    (almost_nearest_inhabited E A x0 d i)
+    (both (Nested E (AlmostNearest E A x0 d))
+      (SmallMembers E (AlmostNearest E A x0 d))
+      (almost_nearest_nested E A x0 d)
+      (almost_nearest_small E A g x0 d i))) ;
 
 # a point in the closure of every A(e) is in A if A is closed, and it is nearest
-Schema common_point_in (E : InnerProductSpace) (A : (Subset (vectors E))) (cl : (ClosedSet E A)) (x0 : (Vector E)) (d : (el (Rx E))) (x : (Vector E)) (c : (CommonPoint E (AlmostNearest E A x0 d) x))
-    : (A x) :=
-  ((cl x) (fn (e : (el (Rx E))) => (fn (p : (pos E e)) => (exists_elim (y. a. (exists_intro (y. (PointNear E A x e y)) y (both (A y) (le E (dsq E y x) e) (fst (fst a)) (snd a)))) ((((c e) p) e) p))))) ;
+Schema common_point_in (A : Subset (vectors E)) (cl : ClosedSet E A) (x0 : Vec) (d : Real) (x : Vec)
+    (c : CommonPoint E (AlmostNearest E A x0 d) x) : A x :=
+  ((cl x)
+    (fn (e : Real) (p : pos E e) =>
+      (exists_elim
+        (y. a. exists_intro (y. PointNear E A x e y) y (both (A y) (dsq E y x <=_R e) (fst (fst a)) (snd a)))
+        ((((c e) p) e) p)))) ;
 
 # |x0 - x|^2 <= d + e: go through an element of A(e/2) near x
-Schema common_point_distance (E : InnerProductSpace) (A : (Subset (vectors E))) (x0 : (Vector E)) (d : (el (Rx E))) (x : (Vector E)) (c : (CommonPoint E (AlmostNearest E A x0 d) x)) (e : (el (Rx E))) (p : (pos E e))
-    : (le E (dsq E x0 x) (gadd (Rx E) d e)) :=
-  (exists_elim (b. s. (exists_elim (z. a. (fle_trans (RealField E) (dsq E x0 x) (gadd (Rx E) (dsq E x0 z) (rtimes E (fhalf (RealField E)) e)) (gadd (Rx E) d e) (((snd s) (vsub E x0 z)) (fle_eq (RealField E) (dsq E x z) (nsq E (vsub E (vsub E x0 z) (vsub E x0 x))) b b (eq_map (Vector E) (el (Rx E)) (u. (nsq E u)) (vsub E x z) (vsub E (vsub E x0 z) (vsub E x0 x)) (eq_sym (Vector E) (vsub E (vsub E x0 z) (vsub E x0 x)) (vsub E x z) (group_sub_cancel_left (vectors E) x0 z x))) (refl b) (dsq_near_flip E z x b (snd a))))
-        (fle_eq (RealField E) (gadd (Rx E) (dsq E x0 z) (rtimes E (fhalf (RealField E)) e)) (gadd (Rx E) (dsq E x0 z) (rtimes E (fhalf (RealField E)) e)) (gadd (Rx E) (gadd (Rx E) d (rtimes E (fhalf (RealField E)) e)) (rtimes E (fhalf (RealField E)) e)) (gadd (Rx E) d e) (refl (gadd (Rx E) (dsq E x0 z) (rtimes E (fhalf (RealField E)) e)))
-          (eq_trans (el (Rx E)) (gadd (Rx E) (gadd (Rx E) d (rtimes E (fhalf (RealField E)) e)) (rtimes E (fhalf (RealField E)) e)) (gadd (Rx E) d (gadd (Rx E) (rtimes E (fhalf (RealField E)) e) (rtimes E (fhalf (RealField E)) e))) (gadd (Rx E) d e) (gassoc (additive (ring (RealField E))) d (rtimes E (fhalf (RealField E)) e) (rtimes E (fhalf (RealField E)) e)) (eq_map (el (Rx E)) (el (Rx E)) (u. (gadd (Rx E) d u)) (gadd (Rx E) (rtimes E (fhalf (RealField E)) e) (rtimes E (fhalf (RealField E)) e)) e (fhalf_sum (RealField E) e)))
-          (fle_add (RealField E) (dsq E x0 z) (gadd (Rx E) d (rtimes E (fhalf (RealField E)) e)) (rtimes E (fhalf (RealField E)) e) (snd (fst a)))))) ((((c (rtimes E (fhalf (RealField E)) e)) (fmul_pos (RealField E) (fhalf (RealField E)) e (fhalf_pos (RealField E)) p)) b) (fst s)))) 
-    (square_continuous E (vsub E x0 x) (rtimes E (fhalf (RealField E)) e) (fmul_pos (RealField E) (fhalf (RealField E)) e (fhalf_pos (RealField E)) p))) ;
+Schema common_point_distance (A : Subset (vectors E)) (x0 : Vec) (d : Real) (x : Vec)
+    (c : CommonPoint E (AlmostNearest E A x0 d) x) (e : Real) (p : pos E e) : dsq E x0 x <=_R d +_R e :=
+  (exists_elim
+    (b. s. (exists_elim
+        (z. a. (fle_trans Reals (dsq E x0 x) (dsq E x0 z +_R fhalf Reals *_R e) (d +_R e)
+            (((snd s) (vsub E x0 z))
+              (fle_eq Reals (dsq E x z)
+                (sqnorm (vsub E (vsub E x0 z) (vsub E x0 x)))
+                b
+                b
+                (eq_map Vec Real (u. sqnorm u) (vsub E x z) (vsub E (vsub E x0 z) (vsub E x0 x))
+                  (eq_sym Vec (vsub E (vsub E x0 z) (vsub E x0 x)) (vsub E x z)
+                    (group_sub_cancel_left (vectors E) x0 z x)))
+                (refl b)
+                (dsq_near_flip E z x b (snd a))))
+            (fle_eq Reals (dsq E x0 z +_R fhalf Reals *_R e) (dsq E x0 z +_R fhalf Reals *_R e)
+              (d +_R fhalf Reals *_R e +_R fhalf Reals *_R e)
+              (d +_R e)
+              (refl (dsq E x0 z +_R fhalf Reals *_R e))
+              (calc d +_R fhalf Reals *_R e +_R fhalf Reals *_R e
+                =_R d +_R (fhalf Reals *_R e +_R fhalf Reals *_R e)
+                    by gassoc (additive (ring Reals)) d (fhalf Reals *_R e) (fhalf Reals *_R e)
+                =_R d +_R e                                          by fhalf_sum Reals e)
+              (fle_add Reals (dsq E x0 z) (d +_R fhalf Reals *_R e) (fhalf Reals *_R e) (snd (fst a))))))
+        ((((c (fhalf Reals *_R e)) (fmul_pos Reals (fhalf Reals) e (fhalf_pos Reals) p)) b) (fst s))))
+    (square_continuous E (vsub E x0 x) (fhalf Reals *_R e)
+      (fmul_pos Reals (fhalf Reals) e (fhalf_pos Reals) p))) ;
 
-Schema common_point_nearest (E : InnerProductSpace) (A : (Subset (vectors E))) (x0 : (Vector E)) (d : (el (Rx E))) (i : (IsDistance E A x0 d)) (x : (Vector E)) (c : (CommonPoint E (AlmostNearest E A x0 d) x))
-    : (Nearest E A x0 x) :=
-  (fn (y : (Vector E)) => (fn (a : (A y)) => (fle_trans (RealField E) (dsq E x0 x) d (dsq E x0 y) (fle_of_all_above (RealField E) (dsq E x0 x) d (e. p. (common_point_distance E A x0 d x c e p))) (((fst i) (dsq E x0 y)) (exists_intro (w. (Both (A w) (Id (el (Rx E)) (dsq E x0 y) (dsq E x0 w)))) y (both (A y) (Id (el (Rx E)) (dsq E x0 y) (dsq E x0 y)) a (refl (dsq E x0 y)))))))) ;
+Schema common_point_nearest (A : Subset (vectors E)) (x0 : Vec) (d : Real) (i : IsDistance E A x0 d) (x : Vec)
+    (c : CommonPoint E (AlmostNearest E A x0 d) x) : Nearest E A x0 x :=
+  (fn (y : Vec) (a : A y) =>
+    (fle_trans Reals (dsq E x0 x) d (dsq E x0 y)
+      (fle_of_all_above Reals (dsq E x0 x) d (e. p. common_point_distance E A x0 d x c e p))
+      (((fst i) (dsq E x0 y))
+        (exists_intro
+          (w. Both (A w) (dsq E x0 y =_R dsq E x0 w))
+          y
+          (both (A y) (dsq E x0 y =_R dsq E x0 y) a (refl (dsq E x0 y))))))) ;
 
-abbrevFm NearestIn (E : InnerProductSpace) (A : (Subset (vectors E))) (x0 : (Vector E)) (x : (Vector E)) := (Both (A x) (Nearest E A x0 x)) ;
+# x is a point of A, and no point of A is nearer to x0.
+# Example: in R^2, A = the first axis, x0 = (3, 4), x = (3, 0).
+# Counterexample: x = (3, 4) for the same A and x0, as it is not in A.
+abbrevFm NearestIn (A : Subset (vectors E)) (x0 x : Vec) := Both (A x) (Nearest E A x0 x) ;
+
 # x is the only z with S z
-abbrevFm OnlyOne (E : InnerProductSpace) (S(z : (Vector E)) : prop) (x : (Vector E)) :=
-  (Both (S x) (Forall (z : (Vector E)) -> (Forall (h : (S z)) -> (Id (Vector E) z x)))) ;
+# S is a property of vectors of E.
+# Example: S z = (z + z = 0), x = 0.
+# Counterexample: S z = (|z| = 1) in R^2, which holds for many z.
+abbrevFm OnlyOne (S(z : Vec) : prop) (x : Vec) := Both (S x) (Forall (z : Vec) (h : S z) -> z = x) ;
 
-Schema nearest_point_exists (em : ExcludedMiddle) (E : InnerProductSpace) (h : (HilbertSpace E)) (A : (Subset (vectors E))) (cl : (ClosedSet E A)) (g : (HasMiddles E A)) (v : (HasVector E A)) (x0 : (Vector E))
-    : (Exists (x : (Vector E)) * (NearestIn E A x0 x)) :=
-  (exists_elim (d. i. (exists_elim (x. c. (exists_intro (x. (NearestIn E A x0 x)) x (both (A x) (Nearest E A x0 x) (common_point_in E A cl x0 d x c) (common_point_nearest E A x0 d i x c)))) 
-    (((snd h) (AlmostNearest E A x0 d)) (almost_nearest_cauchy E A g x0 d i)))) 
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+
+Schema nearest_point_exists (h : HilbertSpace E) (A : Subset (vectors E)) (cl : ClosedSet E A) (g : HasMiddles E A)
+    (v : HasVector E A) (x0 : Vec) : (Exists (x : Vec) * NearestIn E A x0 x) :=
+  (exists_elim
+    (d. i. (exists_elim
+        (x. c. (exists_intro (x. NearestIn E A x0 x) x
+            (both (A x) (Nearest E A x0 x) (common_point_in E A cl x0 d x c)
+              (common_point_nearest E A x0 d i x c))))
+        (((snd h) (AlmostNearest E A x0 d)) (almost_nearest_cauchy E A g x0 d i))))
     (distance_exists em E (fst h) A v x0)) ;
 
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
 # s + 4 n = 2 a + 2 b with a, b <= n gives s <= 0
-Schema fexcess_zero (K : OrderedField) (s : (rel (ring K))) (n : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) (e : (Id (rel (ring K)) (radd (ring K) s (fdoubles K n n)) (fdoubles K a b))) (h : (fle K a n)) (k : (fle K b n))
-    : (fle K s (rzero (ring K))) :=
-  (fle_add_cancel K s (rzero (ring K)) (fdoubles K n n) (fle_eq K (fdoubles K a b) (radd (ring K) s (fdoubles K n n)) (fdoubles K n n) (radd (ring K) (rzero (ring K)) (fdoubles K n n)) (eq_sym (rel (ring K)) (radd (ring K) s (fdoubles K n n)) (fdoubles K a b) e) (eq_sym (rel (ring K)) (radd (ring K) (rzero (ring K)) (fdoubles K n n)) (fdoubles K n n) (gzero_left (additive (ring K)) (fdoubles K n n))) (fdoubles_le K a b n n h k))) ;
+Schema fexcess_zero (s n a b : Scalar) (e : s + fdoubles K n n = fdoubles K a b) (h : a <= n) (k : b <= n)
+    : s <= 0 :=
+  (fle_add_cancel K s 0 (fdoubles K n n)
+    (fle_eq K (fdoubles K a b) (s + fdoubles K n n) (fdoubles K n n) (0 + fdoubles K n n)
+      (eq_sym Scalar (s + fdoubles K n n) (fdoubles K a b) e)
+      (eq_sym Scalar (0 + fdoubles K n n) (fdoubles K n n) (gzero_left Group (fdoubles K n n)))
+      (fdoubles_le K a b n n h k))) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
 
 # There is only one nearest point; this needs no completeness.
-Schema nearest_point_unique (E : InnerProductSpace) (A : (Subset (vectors E))) (g : (HasMiddles E A)) (x0 : (Vector E)) (x : (Vector E)) (z : (Vector E)) (a : (NearestIn E A x0 x)) (b : (NearestIn E A x0 z))
-    : (Id (Vector E) z x) :=
-  (exists_elim (m. j. (dsq_definite E z x (fle_antisym (RealField E) (dsq E z x) (gzero (Rx E))
-      (fexcess_zero (RealField E) (dsq E z x) (dsq E x0 m) (dsq E x0 x) (dsq E x0 z) (median_identity E x0 x z m (snd j)) (((snd a) m) (fst j)) (((snd b) m) (fst j)))
-      (square_nonneg E (vsub E z x))))) ((((g x) z) (fst a)) (fst b))) ;
+Schema nearest_point_unique (A : Subset (vectors E)) (g : HasMiddles E A) (x0 x z : Vec) (a : NearestIn E A x0 x)
+    (b : NearestIn E A x0 z) : z = x :=
+  (exists_elim
+    (m. j. (dsq_definite E z x
+        (fle_antisym Reals (dsq E z x) 0_R
+          (fexcess_zero Reals (dsq E z x) (dsq E x0 m) (dsq E x0 x) (dsq E x0 z)
+            (median_identity E x0 x z m (snd j))
+            (((snd a) m) (fst j))
+            (((snd b) m) (fst j)))
+          (square_nonneg E (vsub E z x)))))
+    ((((g x) z) (fst a)) (fst b))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
 
 # Theorem 7.2.4 (a)
-Schema nearest_point (em : ExcludedMiddle) (E : InnerProductSpace) (h : (HilbertSpace E)) (A : (Subset (vectors E))) (cl : (ClosedSet E A)) (c : (Convex E A)) (v : (HasVector E A)) (x0 : (Vector E))
-    : (Exists (x : (Vector E)) * (OnlyOne E (z. (NearestIn E A x0 z)) x)) :=
-  (exists_elim (x. a. (exists_intro (x. (OnlyOne E (z. (NearestIn E A x0 z)) x)) x (both (NearestIn E A x0 x) (Forall (z : (Vector E)) -> (Forall (h : (NearestIn E A x0 z)) -> (Id (Vector E) z x))) a (fn (z : (Vector E)) => (fn (b : (NearestIn E A x0 z)) => (nearest_point_unique E A (convex_middles E A c) x0 x z a b)))))) 
+Schema nearest_point (h : HilbertSpace E) (A : Subset (vectors E)) (cl : ClosedSet E A) (c : Convex E A)
+    (v : HasVector E A) (x0 : Vec) : (Exists (x : Vec) * OnlyOne E (z. NearestIn E A x0 z) x) :=
+  (exists_elim
+    (x. a. (exists_intro
+        (x. OnlyOne E (z. NearestIn E A x0 z) x)
+        x
+        (both (NearestIn E A x0 x)
+          (Forall (z : Vec) (h : NearestIn E A x0 z) -> z = x)
+          a
+          (fn (z : Vec) (b : NearestIn E A x0 z) =>
+            nearest_point_unique E A (convex_middles E A c) x0 x z a b))))
     (nearest_point_exists em E h A cl (convex_middles E A c) v x0)) ;
 
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
 # ---- Theorem 7.2.4 (b) ----
-abbrevFm SubspaceOf (E : InnerProductSpace) (M : (Subset (vectors E))) := (Subspace (vectors E) (Cx E) (scale_of E) M) ;
-abbrevTerm PerpOf (E : InnerProductSpace) (M : (Subset (vectors E))) : (Subset (vectors E)) := (Perp (vectors E) (Cx E) (form_of E) M) ;
+# M is a subspace of E (Subspace, complement.obt).
+# Example: a line through 0 in R^2.
+# Counterexample: the point (1, 0) alone.
+abbrevFm SubspaceOf (M : Subset (vectors E)) := Subspace (vectors E) C (scale_of E) M ;
+
+# The vectors of E that are orthogonal to each element of M.
+# Example: in R^3 for M = a line through 0, the plane through 0 orthogonal to it.
+abbrevTerm PerpOf (M : Subset (vectors E)) : Subset (vectors E) := Perp (vectors E) C (form_of E) M ;
+
 # u is the part of x in M: u is in M, and x - u is orthogonal to M
-abbrevFm PartIn (E : InnerProductSpace) (M : (Subset (vectors E))) (x : (Vector E)) (u : (Vector E)) :=
-  (Both (M u) ((PerpOf E M) (gadd (vectors E) x (gneg (vectors E) u)))) ;
+# M is a subset of the vectors of E, x and u are vectors.
+# Example: in R^2, M = the first axis, x = (3, 4), u = (3, 0).
+# Counterexample: u = (0, 0) for the same M and x, as (3, 4) is not orthogonal to M.
+abbrevFm PartIn (M : Subset (vectors E)) (x u : Vec) := Both (M u) ((PerpOf E M) (x - u)) ;
 
 # If u is the point of M nearest to x, then x - u is orthogonal to M.
-Schema nearest_orthogonal (E : InnerProductSpace) (M : (Subset (vectors E))) (s : (SubspaceOf E M)) (x : (Vector E)) (u : (Vector E)) (n : (NearestIn E M x u))
-    : ((PerpOf E M) (vsub E x u)) :=
-  (fn (y : (Vector E)) => (fn (b : (M y)) => (orthogonal_flip (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) y (vsub E x u) (orthogonal_from_norms E y (vsub E x u) (fn (a : (el (Cx E))) => (fle_eq (RealField E) (nsq E (vsub E x u)) (nsq E (vsub E x u)) (nsq E (vsub E x (vsub E u (smul E a y)))) (nsq E (gadd (vectors E) (smul E a y) (vsub E x u))) (refl (nsq E (vsub E x u)))
-      (eq_map (Vector E) (el (Rx E)) (u. (nsq E u)) (vsub E x (vsub E u (smul E a y))) (gadd (vectors E) (smul E a y) (vsub E x u)) (eq_trans (el (vectors E)) (gadd (vectors E) x (gneg (vectors E) (gadd (vectors E) u (gneg (vectors E) (smul E a y))))) (gadd (vectors E) (smul E a y) (gadd (vectors E) (gneg (vectors E) u) x)) (gadd (vectors E) (smul E a y) (gadd (vectors E) x (gneg (vectors E) u))) (eq_trans (el (vectors E)) (gadd (vectors E) x (gneg (vectors E) (gadd (vectors E) u (gneg (vectors E) (smul E a y))))) (gadd (vectors E) x (gadd (vectors E) (smul E a y) (gneg (vectors E) u))) (gadd (vectors E) (smul E a y) (gadd (vectors E) (gneg (vectors E) u) x)) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) x h')) (gneg (vectors E) (gadd (vectors E) u (gneg (vectors E) (smul E a y)))) (gadd (vectors E) (smul E a y) (gneg (vectors E) u)) (group_neg_sub (vectors E) u (smul E a y))) (eq_trans (el (vectors E)) (gadd (vectors E) x (gadd (vectors E) (smul E a y) (gneg (vectors E) u))) (gadd (vectors E) (smul E a y) (gadd (vectors E) x (gneg (vectors E) u))) (gadd (vectors E) (smul E a y) (gadd (vectors E) (gneg (vectors E) u) x)) (group_left_comm (vectors E) x (smul E a y) (gneg (vectors E) u)) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) (smul E a y) h')) (gadd (vectors E) x (gneg (vectors E) u)) (gadd (vectors E) (gneg (vectors E) u) x) (gcomm (vectors E) x (gneg (vectors E) u))))) (eq_sym (el (vectors E)) (gadd (vectors E) (smul E a y) (gadd (vectors E) x (gneg (vectors E) u))) (gadd (vectors E) (smul E a y) (gadd (vectors E) (gneg (vectors E) u) x)) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) (smul E a y) h')) (gadd (vectors E) x (gneg (vectors E) u)) (gadd (vectors E) (gneg (vectors E) u) x) (gcomm (vectors E) x (gneg (vectors E) u))))))
-      (((snd n) (vsub E u (smul E a y))) (((((fst (snd s)) u) (smul E a y)) (fst n)) ((((snd (snd s)) a) y) b))))))))) ;
+Schema nearest_orthogonal (M : Subset (vectors E)) (s : SubspaceOf E M) (x u : Vec) (n : NearestIn E M x u)
+    : (PerpOf E M) (vsub E x u) :=
+  (fn (y : Vec) (b : M y) =>
+    (orthogonal_flip (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E)))
+      (form_of E)
+      (fst (space_laws E))
+      y
+      (vsub E x u)
+      (orthogonal_from_norms E y (vsub E x u)
+        (fn (a : Complex) =>
+          (fle_eq Reals (sqnorm (vsub E x u)) (sqnorm (vsub E x u)) (sqnorm (vsub E x (vsub E u (a y))))
+            (sqnorm (a y + vsub E x u))
+            (refl (sqnorm (vsub E x u)))
+            (eq_map Vec Real (u. sqnorm u) (vsub E x (vsub E u (a y))) (a y + vsub E x u)
+              (eq_trans (el (vectors E)) (x - (u - a y)) (a y + (-u + x)) (a y + (x - u))
+                (eq_trans (el (vectors E)) (x - (u - a y)) (x + (a y - u)) (a y + (-u + x))
+                  (eq_map (el (vectors E)) (el (vectors E)) (h'. x + h') (-(u - a y)) (a y - u)
+                    (group_neg_sub (vectors E) u (a y)))
+                  (eq_trans (el (vectors E)) (x + (a y - u)) (a y + (x - u)) (a y + (-u + x))
+                    (group_left_comm (vectors E) x (a y) (-u))
+                    (eq_map (el (vectors E)) (el (vectors E)) (h'. a y + h') (x - u) (-u + x)
+                      (gcomm (vectors E) x (-u)))))
+                (eq_sym (el (vectors E)) (a y + (x - u)) (a y + (-u + x))
+                  (eq_map (el (vectors E)) (el (vectors E)) (h'. a y + h') (x - u) (-u + x)
+                    (gcomm (vectors E) x (-u))))))
+            (((snd n) (vsub E u (a y))) (((((fst (snd s)) u) (a y)) (fst n)) ((((snd (snd s)) a) y) b)))))))) ;
 
-Schema part_unique (E : InnerProductSpace) (M : (Subset (vectors E))) (s : (SubspaceOf E M)) (x : (Vector E)) (u : (Vector E)) (v : (Vector E)) (a : (PartIn E M x u)) (b : (PartIn E M x v))
-    : (Id (Vector E) v u) :=
-  (decomposition_unique (vectors E) (Cx E) (fn (r : (el (vectors E))) => (fn (s : (el (vectors E))) => (ip E r s))) (fst (fst (space_laws E))) (snd (snd (snd (snd (snd (fst (space_laws E))))))) (r. (M r)) (r. s'. p. q. (((((fst (snd s)) r) s') p) q))
-    v (vsub E x v) u (vsub E x u) (fst b) (snd b) (fst a) (snd a) (eq_trans (Vector E) (gadd (vectors E) v (vsub E x v)) x (gadd (vectors E) u (vsub E x u)) (group_add_sub (vectors E) v x) (eq_sym (Vector E) (gadd (vectors E) u (vsub E x u)) x (group_add_sub (vectors E) u x)))) ;
+Schema part_unique (M : Subset (vectors E)) (s : SubspaceOf E M) (x u v : Vec) (a : PartIn E M x u)
+    (b : PartIn E M x v) : v = u :=
+  (decomposition_unique (vectors E) C
+    (fn (r s : el (vectors E)) => inner r s)
+    (fst (fst (space_laws E)))
+    (snd (snd (snd (snd (snd (fst (space_laws E)))))))
+    (r. M r)
+    (r. s'. p. q. ((((fst (snd s)) r) s') p) q)
+    v
+    (vsub E x v)
+    u
+    (vsub E x u)
+    (fst b)
+    (snd b)
+    (fst a)
+    (snd a)
+    (calc v + vsub E x v
+      = x               by group_add_sub (vectors E) v x
+      = u + vsub E x u  by sym group_add_sub (vectors E) u x)) ;
 
-Schema part_exists (em : ExcludedMiddle) (E : InnerProductSpace) (h : (HilbertSpace E)) (M : (Subset (vectors E))) (cl : (ClosedSet E M)) (s : (SubspaceOf E M)) (x : (Vector E))
-    : (Exists (u : (Vector E)) * (PartIn E M x u)) :=
-  (exists_elim (u. n. (exists_intro (u. (PartIn E M x u)) u (both (M u) ((PerpOf E M) (vsub E x u)) (fst n) (nearest_orthogonal E M s x u n)))) 
-    (nearest_point_exists em E h M cl (convex_middles E M (subspace_convex E M s)) (exists_intro (x. (M x)) (gzero (vectors E)) (fst s)) x)) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+
+Schema part_exists (h : HilbertSpace E) (M : Subset (vectors E)) (cl : ClosedSet E M) (s : SubspaceOf E M) (x : Vec)
+    : (Exists (u : Vec) * PartIn E M x u) :=
+  (exists_elim
+    (u. n. (exists_intro (u. PartIn E M x u) u
+        (both (M u) ((PerpOf E M) (vsub E x u)) (fst n) (nearest_orthogonal E M s x u n))))
+    (nearest_point_exists em E h M cl
+      (convex_middles E M (subspace_convex E M s))
+      (exists_intro (x. M x) 0 (fst s))
+      x)) ;
 
 # Theorem 7.2.4 (b): x = u + (x - u) with u in M and x - u orthogonal to M, and u is the only such vector.
-Schema orthogonal_decomposition (em : ExcludedMiddle) (E : InnerProductSpace) (h : (HilbertSpace E)) (M : (Subset (vectors E))) (cl : (ClosedSet E M)) (s : (SubspaceOf E M)) (x : (Vector E))
-    : (Exists (u : (Vector E)) * (OnlyOne E (z. (PartIn E M x z)) u)) :=
-  (exists_elim (u. a. (exists_intro (u. (OnlyOne E (z. (PartIn E M x z)) u)) u (both (PartIn E M x u) (Forall (z : (Vector E)) -> (Forall (h : (PartIn E M x z)) -> (Id (Vector E) z u))) a (fn (z : (Vector E)) => (fn (b : (PartIn E M x z)) => (part_unique E M s x u z a b)))))) (part_exists em E h M cl s x)) ;
+Schema orthogonal_decomposition (h : HilbertSpace E) (M : Subset (vectors E)) (cl : ClosedSet E M)
+    (s : SubspaceOf E M) (x : Vec) : (Exists (u : Vec) * OnlyOne E (z. PartIn E M x z) u) :=
+  (exists_elim
+    (u. a. (exists_intro (u. OnlyOne E (z. PartIn E M x z) u) u
+        (both (PartIn E M x u)
+          (Forall (z : Vec) (h : PartIn E M x z) -> z = u)
+          a
+          (fn (z : Vec) (b : PartIn E M x z) => part_unique E M s x u z a b))))
+    (part_exists em E h M cl s x)) ;
+
+End ;

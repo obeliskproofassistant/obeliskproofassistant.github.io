@@ -1,0 +1,1125 @@
+# texts/differential_geometry/christoffel_exists.obt
+# C. Bär, Differential Geometry (lecture notes), section 2.3: a metric g on an open set V of K^n has Christoffel symbols G, and they are smooth (christoffel_exists).
+#   g x (G x u v) w = 1/2 (dg(u; v, w) + dg(v; u, w) - dg(w; u, v)), formula (2.9) of the notes
+# So the premises on the symbols in the files on geodesics, parallel transport and the exponential map hold for each metric.
+#
+# How to read the names:
+#   IsFormDerivative V g dg     dg x u v w is the derivative of x -> g x v w in the direction u, and it depends smoothly on x (it exists: form_has_derivative)
+#   half3 a b c             1/2 (a + b - c)
+#   lowered dg x u v w      the right side of formula (2.9)
+#
+# [WHY] The metric turns the functional w -> lowered dg x u v w into the vector G x u v, smoothly in x (metric_inverse.obt). The laws of G are laws of the lowered
+# symbols, because a vector is determined by its products g x a w. All derivatives dg come from one derivative, that of (x, v, w) -> g x v w, so no choice is used
+# for them. Compared with the notes: the metric need not be positive, and no coordinates or matrices occur.
+# Premises: em (excluded middle) and unique choice, both only for the inverse of the metric.
+use "metric_inverse.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the derivative of the form ----
+
+abbrevTerm formPlace (E : NormedSpace K) (v w : Vec E) : Fun K E (normedProduct K (normedProduct K E E) E) :=
+  pairMap K E (normedProduct K E E) E (withSecondPoint K E E v) (constantMap K E E w) ;
+abbrevTerm placeMoves (E : NormedSpace K) : Fun K E (normedProduct K (normedProduct K E E) E) :=
+  pairMap K E (normedProduct K E E) E (onFirstSlot K E E) (zeroMap K E E) ;
+Schema place_field (E : NormedSpace K) (V : Sets (Vec E)) (v w : Vec E)
+    : IsDerivativeField K E (normedProduct K (normedProduct K E E) E) V (formPlace K E v w) (fn (x : Vec E) => placeMoves K E) :=
+  (pair_field K E (normedProduct K E E) E V (withSecondPoint K E E v) (constantMap K E E w)
+    (fn (x : Vec E) => onFirstSlot K E E)
+    (fn (x : Vec E) => zeroMap K E E)
+    (with_second_field K E E V v)
+    (constant_field K E E V w)) ;
+Schema place_class (E : NormedSpace K) (V : Sets (Vec E)) (v w : Vec E) (k : Nat)
+    : IsC K E (normedProduct K (normedProduct K E E) E) V k (formPlace K E v w) :=
+  (class_pair K E (normedProduct K E E) E V k (withSecondPoint K E E v) (constantMap K E E w)
+    (class_pair K E E E V k (identityMap K E) (constantMap K E E v)
+      (class_linear K E E V k (identityMap K E) (identity_bounded_linear K E))
+      (class_constant K E E V k v))
+    (class_constant K E E V k w)) ;
+Schema place_inside (E : NormedSpace K) (V : Sets (Vec E)) (v w : Vec E)
+    : MapsInto K E (normedProduct K (normedProduct K E E) E) V (cylinder K (normedProduct K E E) E (cylinder K E E V)) (formPlace K E v w) :=
+  (fn (x : Vec E) (i : V x) => i) ;
+Schema place_derivative (E : NormedSpace K) (V : Sets (Vec E))
+    (N : Fun K (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (d : IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) N M)
+    (v w : Vec E)
+    : IsDerivativeField K E (fieldNormed K) V (mapAfter K E (normedProduct K (normedProduct K E E) E) (fieldNormed K) N (formPlace K E v w)) (fn (x : Vec E) => mapAfter K E (normedProduct K (normedProduct K E E) E) (fieldNormed K) (M ((formPlace K E v w) x)) (placeMoves K E)) :=
+  (chain_field K E
+    (normedProduct K (normedProduct K E E) E)
+    (fieldNormed K)
+    V
+    (cylinder K (normedProduct K E E) E (cylinder K E E V))
+    N
+    (formPlace K E v w)
+    (place_inside K E V v w)
+    M
+    (fn (x : Vec E) => placeMoves K E)
+    d
+    (place_field K E V v w)) ;
+Schema domain_open (E : NormedSpace K) (V : Sets (Vec E)) (o : IsNormOpen K E V)
+    : IsNormOpen K (normedProduct K (normedProduct K E E) E) (cylinder K (normedProduct K E E) E (cylinder K E E V)) :=
+  cylinder_open K (normedProduct K E E) E (cylinder K E E V) (cylinder_open K E E V o) ;
+Schema place_applies (E : NormedSpace K) (hE : FiniteLike K E)
+    : AlwaysApplies K (normedProduct K (normedProduct K E E) E) :=
+  snd (snd (finite_like_product K (normedProduct K E E) E (finite_like_product K E E hE hE) hE)) ;
+Schema place_value_class (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E) (o : IsNormOpen K E V)
+    (v w : Vec E) (k : Nat) (f : Fun K (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (h : IsC K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) k f)
+    : IsC K E (fieldNormed K) V k (mapAfter K E (normedProduct K (normedProduct K E E) E) (fieldNormed K) f (formPlace K E v w)) :=
+  (class_compose K E
+    (normedProduct K (normedProduct K E E) E)
+    (fieldNormed K)
+    V
+    (cylinder K (normedProduct K E E) E (cylinder K E E V))
+    (((((place_applies K E hE) E) (fieldNormed K)) V) o)
+    k
+    f
+    (formPlace K E v w)
+    (place_inside K E V v w)
+    h
+    (place_class K E V v w k)) ;
+Schema field_value_smooth (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E) (o : IsNormOpen K E V)
+    (N : Fun K (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (s : IsSmooth K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) N)
+    (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (d : IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) N M)
+    (v w : Vec E) (c : Vec (normedProduct K (normedProduct K E E) E))
+    : IsSmooth K E (fieldNormed K) V (mapAfter K E (normedProduct K (normedProduct K E E) E) (fieldNormed K) (along K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K) M c) (formPlace K E v w)) :=
+  (fn (k : Nat) =>
+    (place_value_class K E V hE o v w k
+      (along K
+        (normedProduct K (normedProduct K E E) E)
+        (normedProduct K (normedProduct K E E) E)
+        (fieldNormed K)
+        M
+        c)
+      ((smooth_field K
+         (normedProduct K (normedProduct K E E) E)
+         (fieldNormed K)
+         (cylinder K (normedProduct K E E) E (cylinder K E E V))
+         (domain_open K E V o)
+         N
+         s
+         M
+         d
+         k)
+        c))) ;
+
+abbrevTerm formAtPair (E : NormedSpace K) (g : (Pi (x u w : Vec E) -> Scalar))
+    : MapField K (normedProduct K E E) E (fieldNormed K) := (fn (p : PairOf K E E) => (g (fst p)) (snd p)) ;
+abbrevTerm formInFirst (E : NormedSpace K) (g : (Pi (x u w : Vec E) -> Scalar)) (w : Vec E)
+    : MapField K E E (fieldNormed K) := (fn (x v : Vec E) => ((g x) v) w) ;
+abbrevTerm totalForm (E : NormedSpace K) (g : (Pi (x u w : Vec E) -> Scalar))
+    : Fun K (normedProduct K (normedProduct K E E) E) (fieldNormed K) :=
+  evaluated K (normedProduct K E E) E (fieldNormed K) (formAtPair K E g) ;
+Schema first_form_class (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E) (o : IsNormOpen K E V)
+    (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g) (w : Vec E) (k : Nat)
+    : IsC K (normedProduct K E E) (fieldNormed K) (cylinder K E E V) k (evaluated K E E (fieldNormed K) (formInFirst K E g w)) :=
+  (evaluated_class K E E (fieldNormed K) (snd (snd hE)) (snd (snd hE)) V o k (formInFirst K E g w)
+    (fn (x : Vec E) (i : V x) => metric_linear_left K E V g m x i w)
+    (fn (v : Vec E) => (((snd (fst m)) v) w) k)) ;
+Schema total_form_smooth (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E) (o : IsNormOpen K E V)
+    (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g)
+    : IsSmooth K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) :=
+  (fn (k : Nat) =>
+    (evaluated_class K (normedProduct K E E) E (fieldNormed K)
+      (snd (snd (finite_like_product K E E hE hE)))
+      (snd (snd hE))
+      (cylinder K E E V)
+      (cylinder_open K E E V o)
+      k
+      (formAtPair K E g)
+      (fn (p : Vec (normedProduct K E E)) (i : (cylinder K E E V) p) =>
+        metric_linear_right K E V g m (fst p) i (snd p))
+      (fn (w : Vec E) => first_form_class K E V hE o g m w k))) ;
+abbrevTerm atDirection (E : NormedSpace K) (D : MapField K E E (fieldNormed K)) (u : Vec E)
+    : Fun K E (fieldNormed K) := (fn (x : Vec E) => (D x) u) ;
+abbrevTerm movedField (E S : NormedSpace K) (M : MapField K S S (fieldNormed K)) (P m : Fun K E S)
+    : MapField K E E (fieldNormed K) := (fn (x u : Vec E) => (M (P x)) (m u)) ;
+abbrevTerm changeOfForm (E : NormedSpace K)
+    (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    : (Pi (x u v w : Vec E) -> Scalar) :=
+  (fn (x u v w : Vec E) =>
+    ((movedField K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E)) x) u) ;
+abbrevTerm formValue (E : NormedSpace K) (g : (Pi (x u w : Vec E) -> Scalar)) (v w : Vec E)
+    : Fun K E (fieldNormed K) := (fn (x : Vec E) => ((g x) v) w) ;
+abbrevTerm changeField (E : NormedSpace K) (dg : (Pi (x u v w : Vec E) -> Scalar)) (v w : Vec E)
+    : MapField K E E (fieldNormed K) := (fn (x u : Vec E) => (((dg x) u) v) w) ;
+abbrevTerm changeValue (E : NormedSpace K) (dg : (Pi (x u v w : Vec E) -> Scalar)) (u v w : Vec E)
+    : Fun K E (fieldNormed K) := atDirection K E (changeField K E dg v w) u ;
+abbrevFm FormFields (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
+    (dg : (Pi (x u v w : Vec E) -> Scalar)) :=
+  (Forall (v w : Vec E) ->
+    IsDerivativeField K E (fieldNormed K) V (formValue K E g v w) (changeField K E dg v w)) ;
+abbrevFm FormFieldsSmooth (E : NormedSpace K) (V : Sets (Vec E)) (dg : (Pi (x u v w : Vec E) -> Scalar)) :=
+  (Forall (u v w : Vec E) -> IsSmooth K E (fieldNormed K) V (changeValue K E dg u v w)) ;
+abbrevFm IsFormDerivative (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
+    (dg : (Pi (x u v w : Vec E) -> Scalar)) := Both (FormFields K E V g dg) (FormFieldsSmooth K E V dg) ;
+Schema total_at_place (E : NormedSpace K) (g : (Pi (x u w : Vec E) -> Scalar)) (v w : Vec E)
+    : Id (Fun K E (fieldNormed K)) (mapAfter K E (normedProduct K (normedProduct K E E) E) (fieldNormed K) (totalForm K E g) (formPlace K E v w)) (formValue K E g v w) :=
+  refl (formValue K E g v w) ;
+abbrevTerm fieldAtPlace (E : NormedSpace K)
+    (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (v w : Vec E) : MapField K E E (fieldNormed K) :=
+  (fn (x : Vec E) =>
+    (mapAfter K E
+      (normedProduct K (normedProduct K E E) E)
+      (fieldNormed K)
+      (M ((formPlace K E v w) x))
+      (placeMoves K E))) ;
+Schema moved_field (E S : NormedSpace K) (M : MapField K S S (fieldNormed K)) (P m : Fun K E S)
+    : Id (MapField K E E (fieldNormed K)) (fn (x : Vec E) => mapAfter K E S (fieldNormed K) (M (P x)) m) (movedField K E S M P m) :=
+  refl (movedField K E S M P m) ;
+abbrevTerm movedValue (E S : NormedSpace K) (M : MapField K S S (fieldNormed K)) (P m : Fun K E S) (u : Vec E)
+    : Fun K E (fieldNormed K) := atDirection K E (movedField K E S M P m) u ;
+Schema moved_value (E S : NormedSpace K) (M : MapField K S S (fieldNormed K)) (P m : Fun K E S) (u : Vec E)
+    : Id (Fun K E (fieldNormed K)) (mapAfter K E S (fieldNormed K) (along K S S (fieldNormed K) M (m u)) P) (movedValue K E S M P m u) :=
+  refl (movedValue K E S M P m u) ;
+Schema change_field_of (E : NormedSpace K)
+    (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (v w : Vec E)
+    : Id (MapField K E E (fieldNormed K)) (movedField K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E)) (changeField K E (changeOfForm K E M) v w) :=
+  refl (movedField K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E)) ;
+Schema field_moved (E : NormedSpace K)
+    (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (v w : Vec E)
+    : Id (MapField K E E (fieldNormed K)) (fieldAtPlace K E M v w) (movedField K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E)) :=
+  moved_field K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E) ;
+Schema field_at_place (E : NormedSpace K)
+    (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (v w : Vec E)
+    : Id (MapField K E E (fieldNormed K)) (fieldAtPlace K E M v w) (changeField K E (changeOfForm K E M) v w) :=
+  (eq_trans (MapField K E E (fieldNormed K)) (fieldAtPlace K E M v w)
+    (movedField K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E))
+    (changeField K E (changeOfForm K E M) v w)
+    (field_moved K E M v w)
+    (change_field_of K E M v w)) ;
+abbrevTerm valueAtPlace (E : NormedSpace K)
+    (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (u v w : Vec E) : Fun K E (fieldNormed K) :=
+  (mapAfter K E
+    (normedProduct K (normedProduct K E E) E)
+    (fieldNormed K)
+    (along K
+      (normedProduct K (normedProduct K E E) E)
+      (normedProduct K (normedProduct K E E) E)
+      (fieldNormed K)
+      M
+      ((placeMoves K E) u))
+    (formPlace K E v w)) ;
+Schema value_moved (E : NormedSpace K)
+    (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (u v w : Vec E)
+    : Id (Fun K E (fieldNormed K)) (valueAtPlace K E M u v w) (movedValue K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E) u) :=
+  moved_value K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E) u ;
+Schema change_value_of (E : NormedSpace K)
+    (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (u v w : Vec E)
+    : Id (Fun K E (fieldNormed K)) (movedValue K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E) u) (changeValue K E (changeOfForm K E M) u v w) :=
+  (eq_map (MapField K E E (fieldNormed K)) (Fun K E (fieldNormed K)) (D. atDirection K E D u)
+    (movedField K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E))
+    (changeField K E (changeOfForm K E M) v w)
+    (change_field_of K E M v w)) ;
+Schema value_at_place (E : NormedSpace K)
+    (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (u v w : Vec E)
+    : Id (Fun K E (fieldNormed K)) (valueAtPlace K E M u v w) (changeValue K E (changeOfForm K E M) u v w) :=
+  (eq_trans (Fun K E (fieldNormed K)) (valueAtPlace K E M u v w)
+    (movedValue K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E) u)
+    (changeValue K E (changeOfForm K E M) u v w)
+    (value_moved K E M u v w)
+    (change_value_of K E M u v w)) ;
+Schema same_field_of (E : NormedSpace K) (V : Sets (Vec E)) (f f' : Fun K E (fieldNormed K))
+    (e : Id (Fun K E (fieldNormed K)) f f') (D D' : MapField K E E (fieldNormed K))
+    (e' : Id (MapField K E E (fieldNormed K)) D D') (d : IsDerivativeField K E (fieldNormed K) V f D)
+    : IsDerivativeField K E (fieldNormed K) V f' D' :=
+  (transport (MapField K E E (fieldNormed K))
+    (z. IsDerivativeField K E (fieldNormed K) V f' z)
+    D
+    D'
+    e'
+    (transport (Fun K E (fieldNormed K)) (z. IsDerivativeField K E (fieldNormed K) V z D) f f' e d)) ;
+Schema change_is_derivative (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
+    (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (d : IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) M)
+    : FormFields K E V g (changeOfForm K E M) :=
+  (fn (v w : Vec E) =>
+    (same_field_of K E V
+      (mapAfter K E
+        (normedProduct K (normedProduct K E E) E)
+        (fieldNormed K)
+        (totalForm K E g)
+        (formPlace K E v w))
+      (formValue K E g v w)
+      (total_at_place K E g v w)
+      (fieldAtPlace K E M v w)
+      (changeField K E (changeOfForm K E M) v w)
+      (field_at_place K E M v w)
+      (place_derivative K E V (totalForm K E g) M d v w))) ;
+Schema change_is_smooth (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E) (o : IsNormOpen K E V)
+    (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g)
+    (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (d : IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) M)
+    : FormFieldsSmooth K E V (changeOfForm K E M) :=
+  (fn (u v w : Vec E) (k : Nat) =>
+    (class_of_same_map K E (fieldNormed K) V k (valueAtPlace K E M u v w)
+      (changeValue K E (changeOfForm K E M) u v w)
+      (value_at_place K E M u v w)
+      ((field_value_smooth K E V hE o (totalForm K E g) (total_form_smooth K E V hE o g m) M d v w
+         ((placeMoves K E) u))
+        k))) ;
+abbrevFm FormHasDerivative (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar)) :=
+  (Exists (dg : (Pi (x u v w : Vec E) -> Scalar)) * IsFormDerivative K E V g dg) ;
+Schema form_derivative_is (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
+    (dg : (Pi (x u v w : Vec E) -> Scalar)) (a : FormFields K E V g dg) (b : FormFieldsSmooth K E V dg)
+    : FormHasDerivative K E V g :=
+  (exists_intro (dg. IsFormDerivative K E V g dg) dg
+    (both (FormFields K E V g dg) (FormFieldsSmooth K E V dg) a b)) ;
+Schema has_derivative_from (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E) (o : IsNormOpen K E V)
+    (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g)
+    (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
+    (d : IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) M)
+    : FormHasDerivative K E V g :=
+  (form_derivative_is K E V g (changeOfForm K E M) (change_is_derivative K E V g M d)
+    (change_is_smooth K E V hE o g m M d)) ;
+Schema total_has_derivative (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E) (o : IsNormOpen K E V)
+    (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g)
+    : (Exists (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K)) * IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) M) :=
+  (exists_elim
+    (M. d. (exists_intro
+        (M. (IsDerivativeField K
+            (normedProduct K (normedProduct K E E) E)
+            (fieldNormed K)
+            (cylinder K (normedProduct K E E) E (cylinder K E E V))
+            (totalForm K E g)
+            M))
+        M
+        (fst d)))
+    (class_field K
+      (normedProduct K (normedProduct K E E) E)
+      (fieldNormed K)
+      (cylinder K (normedProduct K E E) E (cylinder K E E V))
+      (totalForm K E g)
+      ((total_form_smooth K E V hE o g m) one))) ;
+Schema form_has_derivative (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E) (o : IsNormOpen K E V)
+    (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g) : FormHasDerivative K E V g :=
+  exists_elim (M. d. has_derivative_from K E V hE o g m M d) (total_has_derivative K E V hE o g m) ;
+
+# ---- laws of the derivative ----
+
+Schema change_at (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
+    (dg : (Pi (x u v w : Vec E) -> Scalar)) (d : IsFormDerivative K E V g dg) (x : Vec E) (i : V x) (v w : Vec E)
+    : IsDerivative K E (fieldNormed K) (formValue K E g v w) x ((changeField K E dg v w) x) :=
+  fst (((((fst d) v) w) x) i) ;
+Schema form_change_linear (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
+    (dg : (Pi (x u v w : Vec E) -> Scalar)) (d : IsFormDerivative K E V g dg) (x : Vec E) (i : V x) (v w : Vec E)
+    : IsLinear K E (fieldNormed K) (fn (u : Vec E) => (((dg x) u) v) w) :=
+  fst (change_at K E V g dg d x i v w) ;
+Schema same_changes (E : NormedSpace K) (V : Sets (Vec E)) (o : IsNormOpen K E V) (f h : Fun K E (fieldNormed K))
+    (s : SameOn K E (fieldNormed K) V f h) (x : Vec E) (i : V x) (L L' : Fun K E (fieldNormed K))
+    (d : IsDerivative K E (fieldNormed K) f x L) (d' : IsDerivative K E (fieldNormed K) h x L') (u : Vec E)
+    : L u = L' u :=
+  (map_derivative_unique K E (fieldNormed K) h x L L'
+    (derivative_same K E (fieldNormed K) V o f h s x i L d)
+    d'
+    u) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V)) (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E V g)) (dg : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (d : (IsFormDerivative K E V g dg)) ;
+open normed_signs K ;
+
+Schema change_symmetric (x : Vec E) (i : V x) (u v w : Vec E) : (((dg x) u) v) w = (((dg x) u) w) v :=
+  (same_changes K E V o (formValue K E g v w) (formValue K E g w v)
+    (fn (y : Vec E) (j : V y) => metric_symmetric K E V g m y j v w)
+    x
+    i
+    ((changeField K E dg v w) x)
+    ((changeField K E dg w v) x)
+    (change_at K E V g dg d x i v w)
+    (change_at K E V g dg d x i w v)
+    u) ;
+Schema change_adds (x : Vec E) (i : V x) (u v a b : Vec E)
+    : (((dg x) u) v) (a +_E b) = (((dg x) u) v) a + (((dg x) u) v) b :=
+  (same_changes K E V o (formValue K E g v (a +_E b))
+    (mapSum K E (fieldNormed K) (formValue K E g v a) (formValue K E g v b))
+    (fn (y : Vec E) (j : V y) => ((fst (metric_linear_right K E V g m y j v)) a) b)
+    x
+    i
+    ((changeField K E dg v (a +_E b)) x)
+    (mapSum K E (fieldNormed K) ((changeField K E dg v a) x) ((changeField K E dg v b) x))
+    (change_at K E V g dg d x i v (a +_E b))
+    (map_derivative_sum K E (fieldNormed K) (formValue K E g v a) (formValue K E g v b) x
+      ((changeField K E dg v a) x)
+      ((changeField K E dg v b) x)
+      (change_at K E V g dg d x i v a)
+      (change_at K E V g dg d x i v b))
+    u) ;
+Schema change_scales (x : Vec E) (i : V x) (u v : Vec E) (c : Scalar) (a : Vec E)
+    : (((dg x) u) v) (c a) = c * (((dg x) u) v) a :=
+  (same_changes K E V o (formValue K E g v (c a))
+    (mapAfter K E (fieldNormed K) (fieldNormed K) (multiplyBy K (fieldNormed K) c) (formValue K E g v a))
+    (fn (y : Vec E) (j : V y) => ((snd (metric_linear_right K E V g m y j v)) c) a)
+    x
+    i
+    ((changeField K E dg v (c a)) x)
+    (mapAfter K E (fieldNormed K) (fieldNormed K) (multiplyBy K (fieldNormed K) c)
+      ((changeField K E dg v a) x))
+    (change_at K E V g dg d x i v (c a))
+    (fst
+      (((linear_after_field K E (fieldNormed K) (fieldNormed K) V (multiplyBy K (fieldNormed K) c)
+          (multiply_bounded_linear K (fieldNormed K) c)
+          (formValue K E g v a)
+          (changeField K E dg v a)
+          (((fst d) v) a))
+         x)
+        i))
+    u) ;
+Schema change_adds_first (x : Vec E) (i : V x) (u v a b : Vec E)
+    : (((dg x) u) (a +_E b)) v = (((dg x) u) a) v + (((dg x) u) b) v :=
+  calc (((dg x) u) (a +_E b)) v
+    = (((dg x) u) v) (a +_E b)             by change_symmetric K E V o g m dg d x i u (a +_E b) v
+    = (((dg x) u) v) a + (((dg x) u) v) b  by change_adds K E V o g m dg d x i u v a b
+    = (((dg x) u) a) v + (((dg x) u) b) v
+        by (eq_map2 Scalar Scalar Scalar (p. q. p + q) ((((dg x) u) v) a) ((((dg x) u) a) v) ((((dg x) u) v) b)
+          ((((dg x) u) b) v)
+          (change_symmetric K E V o g m dg d x i u v a)
+          (change_symmetric K E V o g m dg d x i u v b)) ;
+Schema change_scales_first (x : Vec E) (i : V x) (u v : Vec E) (c : Scalar) (a : Vec E)
+    : (((dg x) u) (c a)) v = c * (((dg x) u) a) v :=
+  calc (((dg x) u) (c a)) v
+    = (((dg x) u) v) (c a)  by change_symmetric K E V o g m dg d x i u (c a) v
+    = c * (((dg x) u) v) a      by change_scales K E V o g m dg d x i u v c a
+    = c * (((dg x) u) a) v
+        by (eq_map (el Group) (el Group) (z. c * z) ((((dg x) u) v) a) ((((dg x) u) a) v)
+          (change_symmetric K E V o g m dg d x i u v a)) at c * (((dg x) u) v) a ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the lowered symbols ----
+
+abbrevTerm half3 (a b c : Scalar) : Scalar := half * (a + b + (0 - c)) ;
+Schema same_half3 (a b c a' b' c' : Scalar) (p : a = a') (q : b = b') (r : c = c')
+    : half3 K a b c = half3 K a' b' c' :=
+  calc half3 K a b c
+    = half3 K a' b c    by p
+    = half3 K a' b' c   by q
+    = half3 K a' b' c'  by r ;
+Schema halves_add (h a b c a' b' c' : Scalar)
+    : h * (a + a' + (b + b') + (0 - (c + c'))) = h * (a + b + (0 - c)) + h * (a' + b' + (0 - c')) :=
+  calc h * (a + a' + (b + b') + (0 + (-(c + c'))))
+    = a * h + (a' * h + (b * h + (b' * h + (-(c * h) + (-(c' * h))))))
+        by (calc h * (a + a' + (b + b') + (0 + (-(c + c'))))
+          = h * (a + (a' + (b + (b' + (-c + (-c'))))))
+              by (calc a + a' + (b + b') + (0 + (-(c + c')))
+                = a + (a' + (b + b')) + (-c + (-c'))
+                    by (calc a + a' + (b + b') + (0 + (-(c + c')))
+                      = a + (a' + (b + b')) + (0 + (-(c + c')))  by gassoc Group a a' (b + b')
+                      = a + (a' + (b + b')) + (-c + (-c'))
+                          by (calc 0 + (-(c + c'))
+                            = 0 + (-c + (-c'))  by group_neg_add Group c c'
+                            = -c + (-c')        by gzero_left Group (-c + (-c'))))
+                = a + (a' + (b + b') + (-c + (-c')))    by gassoc Group a (a' + (b + b')) (-c + (-c'))
+                = a + (a' + (b + (b' + (-c + (-c')))))
+                    by (calc a' + (b + b') + (-c + (-c'))
+                      = a' + (b + b' + (-c + (-c')))    by gassoc Group a' (b + b') (-c + (-c'))
+                      = a' + (b + (b' + (-c + (-c'))))  by gassoc Group b b' (-c + (-c'))))
+          = h * a + h * (a' + (b + (b' + (-c + (-c')))))
+              by rdistrib Ring h a (a' + (b + (b' + (-c + (-c')))))
+          = a * h + h * (a' + (b + (b' + (-c + (-c')))))                    by rmul_comm Ring h a
+          = a * h + (a' * h + (b * h + (b' * h + (-(c * h) + (-(c' * h))))))
+              by (calc h * (a' + (b + (b' + (-c + (-c')))))
+                = h * a' + h * (b + (b' + (-c + (-c'))))
+                    by rdistrib Ring h a' (b + (b' + (-c + (-c'))))
+                = a' * h + h * (b + (b' + (-c + (-c'))))                  by rmul_comm Ring h a'
+                = a' * h + (b * h + (b' * h + (-(c * h) + (-(c' * h)))))
+                    by (calc h * (b + (b' + (-c + (-c'))))
+                      = h * b + h * (b' + (-c + (-c')))              by rdistrib Ring h b (b' + (-c + (-c')))
+                      = b * h + h * (b' + (-c + (-c')))              by rmul_comm Ring h b
+                      = b * h + (b' * h + (-(c * h) + (-(c' * h))))
+                          by (calc h * (b' + (-c + (-c')))
+                            = h * b' + h * (-c + (-c'))          by rdistrib Ring h b' (-c + (-c'))
+                            = b' * h + h * (-c + (-c'))          by rmul_comm Ring h b'
+                            = b' * h + (-(c * h) + (-(c' * h)))
+                                by (calc h * (-c + (-c'))
+                                  = h * (-c) + h * (-c')    by rdistrib Ring h (-c) (-c')
+                                  = -(c * h) + h * (-c')
+                                      by (calc h * (-c)
+                                        = -(h * c)  by ring_mul_neg Ring h c
+                                        = -(c * h)  by rmul_comm Ring h c)
+                                  = -(c * h) + (-(c' * h))
+                                      by (calc h * (-c')
+                                        = -(h * c')  by ring_mul_neg Ring h c'
+                                        = -(c' * h)  by rmul_comm Ring h c'))))))
+    = h * (a + b + (0 + (-c))) + h * (a' + b' + (0 + (-c')))
+        by sym (calc h * (a + b + (0 + (-c))) + h * (a' + b' + (0 + (-c')))
+          = a * h + (b * h + (-(c * h))) + (a' * h + (b' * h + (-(c' * h))))
+              by (calc h * (a + b + (0 + (-c))) + h * (a' + b' + (0 + (-c')))
+                = a * h + (b * h + (-(c * h))) + h * (a' + b' + (0 + (-c')))
+                    by (calc h * (a + b + (0 + (-c)))
+                      = h * (a + (b + (-c)))
+                          by (calc a + b + (0 + (-c))
+                            = a + b + (-c)    by gzero_left Group (-c)
+                            = a + (b + (-c))  by gassoc Group a b (-c))
+                      = h * a + h * (b + (-c))        by rdistrib Ring h a (b + (-c))
+                      = a * h + h * (b + (-c))        by rmul_comm Ring h a
+                      = a * h + (b * h + (-(c * h)))
+                          by (calc h * (b + (-c))
+                            = h * b + h * (-c)    by rdistrib Ring h b (-c)
+                            = b * h + h * (-c)    by rmul_comm Ring h b
+                            = b * h + (-(c * h))
+                                by (calc h * (-c)
+                                  = -(h * c)  by ring_mul_neg Ring h c
+                                  = -(c * h)  by rmul_comm Ring h c)))
+                = a * h + (b * h + (-(c * h))) + (a' * h + (b' * h + (-(c' * h))))
+                    by (calc h * (a' + b' + (0 + (-c')))
+                      = h * (a' + (b' + (-c')))
+                          by (calc a' + b' + (0 + (-c'))
+                            = a' + b' + (-c')    by gzero_left Group (-c')
+                            = a' + (b' + (-c'))  by gassoc Group a' b' (-c'))
+                      = h * a' + h * (b' + (-c'))        by rdistrib Ring h a' (b' + (-c'))
+                      = a' * h + h * (b' + (-c'))        by rmul_comm Ring h a'
+                      = a' * h + (b' * h + (-(c' * h)))
+                          by (calc h * (b' + (-c'))
+                            = h * b' + h * (-c')    by rdistrib Ring h b' (-c')
+                            = b' * h + h * (-c')    by rmul_comm Ring h b'
+                            = b' * h + (-(c' * h))
+                                by (calc h * (-c')
+                                  = -(h * c')  by ring_mul_neg Ring h c'
+                                  = -(c' * h)  by rmul_comm Ring h c'))))
+          = a * h + (b * h + (-(c * h)) + (a' * h + (b' * h + (-(c' * h)))))
+              by gassoc Group (a * h) (b * h + (-(c * h))) (a' * h + (b' * h + (-(c' * h))))
+          = a * h + (a' * h + (b * h + (b' * h + (-(c * h) + (-(c' * h))))))
+              by (calc b * h + (-(c * h)) + (a' * h + (b' * h + (-(c' * h))))
+                = b * h + (-(c * h) + (a' * h + (b' * h + (-(c' * h)))))
+                    by gassoc Group (b * h) (-(c * h)) (a' * h + (b' * h + (-(c' * h))))
+                = b * h + (a' * h + (b' * h + (-(c * h) + (-(c' * h)))))
+                    by (calc -(c * h) + (a' * h + (b' * h + (-(c' * h))))
+                      = a' * h + (-(c * h) + (b' * h + (-(c' * h))))
+                          by group_left_comm Group (-(c * h)) (a' * h) (b' * h + (-(c' * h)))
+                      = a' * h + (b' * h + (-(c * h) + (-(c' * h))))
+                          by group_left_comm Group (-(c * h)) (b' * h) (-(c' * h)))
+                = a' * h + (b * h + (b' * h + (-(c * h) + (-(c' * h)))))
+                    by group_left_comm Group (b * h) (a' * h) (b' * h + (-(c * h) + (-(c' * h)))))) ;
+Schema half3_adds (a b c a' b' c' : Scalar)
+    : half3 K (a + a') (b + b') (c + c') = half3 K a b c + half3 K a' b' c' :=
+  halves_add K half a b c a' b' c' ;
+Schema halves_scale (h t a b c : Scalar) : h * (t * a + t * b + (0 - t * c)) = t * (h * (a + b + (0 - c))) :=
+  calc h * (t * a + t * b + (0 + (-(t * c))))
+    = a * (h * t) + (b * (h * t) + (-(c * (h * t))))
+        by (calc h * (t * a + t * b + (0 + (-(t * c))))
+          = h * (a * t + (b * t + (-(c * t))))
+              by (calc t * a + t * b + (0 + (-(t * c)))
+                = a * t + b * t + (-(c * t))
+                    by (calc t * a + t * b + (0 + (-(t * c)))
+                      = a * t + b * t + (0 + (-(t * c)))
+                          by (calc t * a + t * b
+                            = a * t + t * b  by rmul_comm Ring t a
+                            = a * t + b * t  by rmul_comm Ring t b)
+                      = a * t + b * t + (-(c * t))
+                          by (calc 0 + (-(t * c))
+                            = 0 + (-(c * t))
+                                by eq_map Scalar Scalar (z. -z) (t * c) (c * t) (rmul_comm Ring t c) at -(t * c)
+                            = -(c * t)        by gzero_left Group (-(c * t))))
+                = a * t + (b * t + (-(c * t)))  by gassoc Group (a * t) (b * t) (-(c * t)))
+          = h * (a * t) + h * (b * t + (-(c * t)))          by rdistrib Ring h (a * t) (b * t + (-(c * t)))
+          = a * (h * t) + h * (b * t + (-(c * t)))          by ring_mul_left_comm Ring h a t
+          = a * (h * t) + (b * (h * t) + (-(c * (h * t))))
+              by (calc h * (b * t + (-(c * t)))
+                = h * (b * t) + h * (-(c * t))    by rdistrib Ring h (b * t) (-(c * t))
+                = b * (h * t) + h * (-(c * t))    by ring_mul_left_comm Ring h b t
+                = b * (h * t) + (-(c * (h * t)))
+                    by (calc h * (-(c * t))
+                      = -(h * (c * t))  by ring_mul_neg Ring h (c * t)
+                      = -(c * (h * t))  by ring_mul_left_comm Ring h c t)))
+    = t * (h * (a + b + (0 + (-c))))
+        by sym (calc t * (h * (a + b + (0 + (-c))))
+          = t * (a * h + (b * h + (-(c * h))))
+              by (calc h * (a + b + (0 + (-c)))
+                = h * (a + (b + (-c)))
+                    by (calc a + b + (0 + (-c))
+                      = a + b + (-c)    by gzero_left Group (-c)
+                      = a + (b + (-c))  by gassoc Group a b (-c))
+                = h * a + h * (b + (-c))        by rdistrib Ring h a (b + (-c))
+                = a * h + h * (b + (-c))        by rmul_comm Ring h a
+                = a * h + (b * h + (-(c * h)))
+                    by (calc h * (b + (-c))
+                      = h * b + h * (-c)    by rdistrib Ring h b (-c)
+                      = b * h + h * (-c)    by rmul_comm Ring h b
+                      = b * h + (-(c * h))
+                          by (calc h * (-c)
+                            = -(h * c)  by ring_mul_neg Ring h c
+                            = -(c * h)  by rmul_comm Ring h c)))
+          = t * (a * h) + t * (b * h + (-(c * h)))          by rdistrib Ring t (a * h) (b * h + (-(c * h)))
+          = a * (h * t) + t * (b * h + (-(c * h)))
+              by (calc t * (a * h)
+                = a * (t * h)  by ring_mul_left_comm Ring t a h
+                = a * (h * t)  by rmul_comm Ring t h)
+          = a * (h * t) + (b * (h * t) + (-(c * (h * t))))
+              by (calc t * (b * h + (-(c * h)))
+                = t * (b * h) + t * (-(c * h))    by rdistrib Ring t (b * h) (-(c * h))
+                = b * (h * t) + t * (-(c * h))
+                    by (calc t * (b * h)
+                      = b * (t * h)  by ring_mul_left_comm Ring t b h
+                      = b * (h * t)  by rmul_comm Ring t h)
+                = b * (h * t) + (-(c * (h * t)))
+                    by (calc t * (-(c * h))
+                      = -(t * (c * h))  by ring_mul_neg Ring t (c * h)
+                      = -(c * (h * t))
+                          by (calc t * (c * h)
+                            = c * (t * h)  by ring_mul_left_comm Ring t c h
+                            = c * (h * t)  by rmul_comm Ring t h)))) ;
+Schema half3_scales (t a b c : Scalar) : half3 K (t * a) (t * b) (t * c) = t * half3 K a b c :=
+  halves_scale K half t a b c ;
+Schema halves_swap (h a b c : Scalar) : h * (a + b + (0 - c)) = h * (b + a + (0 - c)) :=
+  calc h * (a + b + (0 + (-c)))
+    = a * h + (b * h + (-(c * h)))
+        by (calc h * (a + b + (0 + (-c)))
+          = h * (a + (b + (-c)))
+              by (calc a + b + (0 + (-c))
+                = a + b + (-c)    by gzero_left Group (-c)
+                = a + (b + (-c))  by gassoc Group a b (-c))
+          = h * a + h * (b + (-c))        by rdistrib Ring h a (b + (-c))
+          = a * h + h * (b + (-c))        by rmul_comm Ring h a
+          = a * h + (b * h + (-(c * h)))
+              by (calc h * (b + (-c))
+                = h * b + h * (-c)    by rdistrib Ring h b (-c)
+                = b * h + h * (-c)    by rmul_comm Ring h b
+                = b * h + (-(c * h))
+                    by (calc h * (-c)
+                      = -(h * c)  by ring_mul_neg Ring h c
+                      = -(c * h)  by rmul_comm Ring h c)))
+    = h * (b + a + (0 + (-c)))
+        by sym (calc h * (b + a + (0 + (-c)))
+          = h * (a + (b + (-c)))
+              by (calc b + a + (0 + (-c))
+                = a + b + (-c)
+                    by (calc b + a + (0 + (-c))
+                      = a + b + (0 + (-c))  by gcomm Group b a
+                      = a + b + (-c)        by gzero_left Group (-c))
+                = a + (b + (-c))  by gassoc Group a b (-c))
+          = h * a + h * (b + (-c))        by rdistrib Ring h a (b + (-c))
+          = a * h + h * (b + (-c))        by rmul_comm Ring h a
+          = a * h + (b * h + (-(c * h)))
+              by (calc h * (b + (-c))
+                = h * b + h * (-c)    by rdistrib Ring h b (-c)
+                = b * h + h * (-c)    by rmul_comm Ring h b
+                = b * h + (-(c * h))
+                    by (calc h * (-c)
+                      = -(h * c)  by ring_mul_neg Ring h c
+                      = -(c * h)  by rmul_comm Ring h c))) ;
+Schema half3_swaps (a b c : Scalar) : half3 K a b c = half3 K b a c := halves_swap K half a b c ;
+Schema halves_together (h a b c : Scalar) : h * (a + b + (0 - c)) + h * (a + c + (0 - b)) = h * (a + a) :=
+  calc h * (a + b + (0 + (-c))) + h * (a + c + (0 + (-b)))
+    = a * h + a * h
+        by (calc h * (a + b + (0 + (-c))) + h * (a + c + (0 + (-b)))
+          = a * h + (b * h + (-(c * h))) + (a * h + (-(b * h) + c * h))
+              by (calc h * (a + b + (0 + (-c))) + h * (a + c + (0 + (-b)))
+                = a * h + (b * h + (-(c * h))) + h * (a + c + (0 + (-b)))
+                    by (calc h * (a + b + (0 + (-c)))
+                      = h * (a + (b + (-c)))
+                          by (calc a + b + (0 + (-c))
+                            = a + b + (-c)    by gzero_left Group (-c)
+                            = a + (b + (-c))  by gassoc Group a b (-c))
+                      = h * a + h * (b + (-c))        by rdistrib Ring h a (b + (-c))
+                      = a * h + h * (b + (-c))        by rmul_comm Ring h a
+                      = a * h + (b * h + (-(c * h)))
+                          by (calc h * (b + (-c))
+                            = h * b + h * (-c)    by rdistrib Ring h b (-c)
+                            = b * h + h * (-c)    by rmul_comm Ring h b
+                            = b * h + (-(c * h))
+                                by (calc h * (-c)
+                                  = -(h * c)  by ring_mul_neg Ring h c
+                                  = -(c * h)  by rmul_comm Ring h c)))
+                = a * h + (b * h + (-(c * h))) + (a * h + (-(b * h) + c * h))
+                    by (calc h * (a + c + (0 + (-b)))
+                      = h * (a + (-b + c))
+                          by (calc a + c + (0 + (-b))
+                            = a + c + (-b)    by gzero_left Group (-b)
+                            = a + (c + (-b))  by gassoc Group a c (-b)
+                            = a + (-b + c)    by gcomm Group c (-b))
+                      = h * a + h * (-b + c)        by rdistrib Ring h a (-b + c)
+                      = a * h + h * (-b + c)        by rmul_comm Ring h a
+                      = a * h + (-(b * h) + c * h)
+                          by (calc h * (-b + c)
+                            = h * (-b) + h * c  by rdistrib Ring h (-b) c
+                            = -(b * h) + h * c
+                                by (calc h * (-b)
+                                  = -(h * b)  by ring_mul_neg Ring h b
+                                  = -(b * h)  by rmul_comm Ring h b)
+                            = -(b * h) + c * h  by rmul_comm Ring h c)))
+          = a * h + (b * h + (-(c * h)) + (a * h + (-(b * h) + c * h)))
+              by gassoc Group (a * h) (b * h + (-(c * h))) (a * h + (-(b * h) + c * h))
+          = a * h + a * h
+              by (calc b * h + (-(c * h)) + (a * h + (-(b * h) + c * h))
+                = b * h + (-(c * h) + (a * h + (-(b * h) + c * h)))
+                    by gassoc Group (b * h) (-(c * h)) (a * h + (-(b * h) + c * h))
+                = b * h + (a * h + (-(b * h)))
+                    by (calc -(c * h) + (a * h + (-(b * h) + c * h))
+                      = a * h + (-(c * h) + (-(b * h) + c * h))
+                          by group_left_comm Group (-(c * h)) (a * h) (-(b * h) + c * h)
+                      = a * h + (-(b * h))
+                          by (calc -(c * h) + (-(b * h) + c * h)
+                            = -(b * h) + 0
+                                by (calc -(c * h) + (-(b * h) + c * h)
+                                  = -(b * h) + (-(c * h) + c * h)
+                                      by group_left_comm Group (-(c * h)) (-(b * h)) (c * h)
+                                  = -(b * h) + 0                   by gneg_left Group (c * h))
+                            = -(b * h)      by group_zero_right Group (-(b * h))))
+                = a * h + 0
+                    by (calc b * h + (a * h + (-(b * h)))
+                      = a * h + (b * h + (-(b * h)))  by group_left_comm Group (b * h) (a * h) (-(b * h))
+                      = a * h + 0                     by group_neg_right Group (b * h))
+                = a * h                                              by group_zero_right Group (a * h)))
+    = h * (a + a)
+        by sym (calc h * (a + a)
+          = h * a + h * a  by rdistrib Ring h a a
+          = a * h + h * a  by rmul_comm Ring h a
+          = a * h + a * h  by rmul_comm Ring h a) ;
+Schema half3_together (a b c : Scalar) : half3 K a b c + half3 K a c b = a :=
+  calc half3 K a b c + half3 K a c b
+    = half * (a + a)  by halves_together K half a b c
+    = a               by fhalf_double K a ;
+abbrevTerm lowered (E : NormedSpace K) (dg : (Pi (x u v w : Vec E) -> Scalar)) (x u v : Vec E)
+    : Fun K E (fieldNormed K) :=
+  (fn (w : Vec E) => half3 K ((((dg x) u) v) w) ((((dg x) v) u) w) ((((dg x) w) u) v)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V)) (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E V g)) (dg : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (d : (IsFormDerivative K E V g dg)) ;
+open normed_signs K ;
+
+Schema lowered_adds (x : Vec E) (i : V x) (u v a b : Vec E)
+    : (lowered K E dg x u v) (a +_E b) = (lowered K E dg x u v) a + (lowered K E dg x u v) b :=
+  calc (lowered K E dg x u v) (a +_E b)
+    = half3 K ((((dg x) u) v) a + (((dg x) u) v) b) ((((dg x) v) u) a + (((dg x) v) u) b) (gadd (vecs (fieldNormed K)) ((fn (u' : Vec E) => (((dg x) u') u) v) a) ((fn (u' : Vec E) => (((dg x) u') u) v) b))
+        by (same_half3 K ((((dg x) u) v) (a +_E b)) ((((dg x) v) u) (a +_E b)) ((((dg x) (a +_E b)) u) v)
+          ((((dg x) u) v) a + (((dg x) u) v) b)
+          ((((dg x) v) u) a + (((dg x) v) u) b)
+          (gadd (vecs (fieldNormed K))
+            ((fn (u' : Vec E) => (((dg x) u') u) v) a)
+            ((fn (u' : Vec E) => (((dg x) u') u) v) b))
+          (change_adds K E V o g m dg d x i u v a b)
+          (change_adds K E V o g m dg d x i v u a b)
+          (((fst (form_change_linear K E V g dg d x i u v)) a) b))
+    = (lowered K E dg x u v) a + (lowered K E dg x u v) b
+        by (half3_adds K ((((dg x) u) v) a) ((((dg x) v) u) a) ((((dg x) a) u) v) ((((dg x) u) v) b)
+          ((((dg x) v) u) b)
+          ((((dg x) b) u) v)) ;
+Schema lowered_scales (x : Vec E) (i : V x) (u v : Vec E) (c : Scalar) (a : Vec E)
+    : (lowered K E dg x u v) (c a) = c * (lowered K E dg x u v) a :=
+  calc (lowered K E dg x u v) (c a)
+    = half3 K (c * (((dg x) u) v) a) (c * (((dg x) v) u) a) (scaled (fieldNormed K) c ((fn (u' : Vec E) => (((dg x) u') u) v) a))
+        by (same_half3 K ((((dg x) u) v) (c a)) ((((dg x) v) u) (c a)) ((((dg x) (c a)) u) v)
+          (c * (((dg x) u) v) a)
+          (c * (((dg x) v) u) a)
+          (scaled (fieldNormed K) c ((fn (u' : Vec E) => (((dg x) u') u) v) a))
+          (change_scales K E V o g m dg d x i u v c a)
+          (change_scales K E V o g m dg d x i v u c a)
+          (((snd (form_change_linear K E V g dg d x i u v)) c) a))
+    = c * (lowered K E dg x u v) a
+        by half3_scales K c ((((dg x) u) v) a) ((((dg x) v) u) a) ((((dg x) a) u) v) ;
+Schema lowered_linear (x : Vec E) (i : V x) (u v : Vec E) : IsLinear K E (fieldNormed K) (lowered K E dg x u v) :=
+  (both
+    (Forall (x' y : Vec E) ->
+      (Id (Vec (fieldNormed K)) ((lowered K E dg x u v) (x' +_E y))
+        (gadd (vecs (fieldNormed K)) ((lowered K E dg x u v) x') ((lowered K E dg x u v) y))))
+    (Forall (c : Scalar) (x' : Vec E) ->
+      (Id (Vec (fieldNormed K)) ((lowered K E dg x u v) (c x'))
+        (scaled (fieldNormed K) c ((lowered K E dg x u v) x'))))
+    (fn (a b : Vec E) => lowered_adds K E V o g m dg d x i u v a b)
+    (fn (c : Scalar) (a : Vec E) => lowered_scales K E V o g m dg d x i u v c a)) ;
+Schema lowered_symmetric (x : Vec E) (i : V x) (u v w : Vec E)
+    : (lowered K E dg x u v) w = (lowered K E dg x v u) w :=
+  calc (lowered K E dg x u v) w
+    = half3 K ((((dg x) v) u) w) ((((dg x) u) v) w) ((((dg x) w) u) v)
+        by half3_swaps K ((((dg x) u) v) w) ((((dg x) v) u) w) ((((dg x) w) u) v)
+    = (lowered K E dg x v u) w
+        by (eq_map Scalar Scalar
+          (z. half3 K ((((dg x) v) u) w) ((((dg x) u) v) w) z)
+          ((((dg x) w) u) v)
+          ((((dg x) w) v) u)
+          (change_symmetric K E V o g m dg d x i w u v)) ;
+Schema lowered_adds_first (x : Vec E) (i : V x) (v w a b : Vec E)
+    : (lowered K E dg x (a +_E b) v) w = (lowered K E dg x a v) w + (lowered K E dg x b v) w :=
+  calc (lowered K E dg x (a +_E b) v) w
+    = half3 K (gadd (vecs (fieldNormed K)) ((fn (u : Vec E) => (((dg x) u) v) w) a) ((fn (u : Vec E) => (((dg x) u) v) w) b)) ((((dg x) v) a) w + (((dg x) v) b) w) ((((dg x) w) a) v + (((dg x) w) b) v)
+        by (same_half3 K ((((dg x) (a +_E b)) v) w) ((((dg x) v) (a +_E b)) w) ((((dg x) w) (a +_E b)) v)
+          (gadd (vecs (fieldNormed K))
+            ((fn (u : Vec E) => (((dg x) u) v) w) a)
+            ((fn (u : Vec E) => (((dg x) u) v) w) b))
+          ((((dg x) v) a) w + (((dg x) v) b) w)
+          ((((dg x) w) a) v + (((dg x) w) b) v)
+          (((fst (form_change_linear K E V g dg d x i v w)) a) b)
+          (change_adds_first K E V o g m dg d x i v w a b)
+          (change_adds_first K E V o g m dg d x i w v a b))
+    = (lowered K E dg x a v) w + (lowered K E dg x b v) w
+        by (half3_adds K ((((dg x) a) v) w) ((((dg x) v) a) w) ((((dg x) w) a) v) ((((dg x) b) v) w)
+          ((((dg x) v) b) w)
+          ((((dg x) w) b) v)) ;
+Schema lowered_scales_first (x : Vec E) (i : V x) (v w : Vec E) (c : Scalar) (a : Vec E)
+    : (lowered K E dg x (c a) v) w = c * (lowered K E dg x a v) w :=
+  calc (lowered K E dg x (c a) v) w
+    = half3 K (scaled (fieldNormed K) c ((fn (u : Vec E) => (((dg x) u) v) w) a)) (c * (((dg x) v) a) w) (c * (((dg x) w) a) v)
+        by (same_half3 K ((((dg x) (c a)) v) w) ((((dg x) v) (c a)) w) ((((dg x) w) (c a)) v)
+          (scaled (fieldNormed K) c ((fn (u : Vec E) => (((dg x) u) v) w) a))
+          (c * (((dg x) v) a) w)
+          (c * (((dg x) w) a) v)
+          (((snd (form_change_linear K E V g dg d x i v w)) c) a)
+          (change_scales_first K E V o g m dg d x i v w c a)
+          (change_scales_first K E V o g m dg d x i w v c a))
+    = c * (lowered K E dg x a v) w
+        by half3_scales K c ((((dg x) a) v) w) ((((dg x) v) a) w) ((((dg x) w) a) v) ;
+Schema lowered_metric (x : Vec E) (i : V x) (u v w : Vec E)
+    : (lowered K E dg x u v) w + (lowered K E dg x u w) v = (((dg x) u) v) w :=
+  calc (lowered K E dg x u v) w + (lowered K E dg x u w) v
+    = (lowered K E dg x u v) w + half3 K ((((dg x) u) v) w) ((((dg x) w) u) v) ((((dg x) v) u) w)
+        by (eq_map Scalar Scalar (z. (lowered K E dg x u v) w + z) ((lowered K E dg x u w) v)
+          (half3 K ((((dg x) u) v) w) ((((dg x) w) u) v) ((((dg x) v) u) w))
+          (same_half3 K ((((dg x) u) w) v) ((((dg x) w) u) v) ((((dg x) v) u) w) ((((dg x) u) v) w)
+            ((((dg x) w) u) v)
+            ((((dg x) v) u) w)
+            (change_symmetric K E V o g m dg d x i u w v)
+            (refl ((((dg x) w) u) v))
+            (refl ((((dg x) v) u) w)))) at (lowered K E dg x u v) w + (lowered K E dg x u w) v
+    = (((dg x) u) v) w
+        by half3_together K ((((dg x) u) v) w) ((((dg x) v) u) w) ((((dg x) w) u) v) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+abbrevTerm combinedMap (E F : NormedSpace K) (h : Scalar) (a b c : Fun K E F) : Fun K E F :=
+  (mapAfter K E F F (multiplyBy K F h)
+    (mapSum K E F (mapSum K E F a b) (mapAfter K E F F (negativeMap K F) c))) ;
+abbrevTerm combinedValue (E F : NormedSpace K) (h : Scalar) (a b c : Fun K E F) : Fun K E F :=
+  (fn (x : Vec E) => h \Scaling_F (a x +_F b x +_F (0_F -_F c x))) ;
+Schema combined_value (E F : NormedSpace K) (h : Scalar) (a b c : Fun K E F)
+    : Id (Fun K E F) (combinedMap K E F h a b c) (combinedValue K E F h a b c) :=
+  refl (combinedValue K E F h a b c) ;
+abbrevTerm half3Map (E : NormedSpace K) (a b c : Fun K E (fieldNormed K)) : Fun K E (fieldNormed K) :=
+  (fn (x : Vec E) => half3 K (a x) (b x) (c x)) ;
+Schema combined_is_half3 (E : NormedSpace K) (a b c : Fun K E (fieldNormed K))
+    : Id (Fun K E (fieldNormed K)) (combinedValue K E (fieldNormed K) half a b c) (half3Map K E a b c) :=
+  refl (half3Map K E a b c) ;
+Schema combined_class (E : NormedSpace K) (V : Sets (Vec E)) (k : Nat) (a b c : Fun K E (fieldNormed K))
+    (ha : IsC K E (fieldNormed K) V k a) (hb : IsC K E (fieldNormed K) V k b) (hc : IsC K E (fieldNormed K) V k c)
+    : IsC K E (fieldNormed K) V k (combinedMap K E (fieldNormed K) half a b c) :=
+  (class_linear_after K E (fieldNormed K) (fieldNormed K) V k (multiplyBy K (fieldNormed K) half)
+    (multiply_bounded_linear K (fieldNormed K) half)
+    (mapSum K E (fieldNormed K) (mapSum K E (fieldNormed K) a b)
+      (mapAfter K E (fieldNormed K) (fieldNormed K) (negativeMap K (fieldNormed K)) c))
+    (class_sum K E (fieldNormed K) V k (mapSum K E (fieldNormed K) a b)
+      (mapAfter K E (fieldNormed K) (fieldNormed K) (negativeMap K (fieldNormed K)) c)
+      (class_sum K E (fieldNormed K) V k a b ha hb)
+      (class_linear_after K E (fieldNormed K) (fieldNormed K) V k (negativeMap K (fieldNormed K))
+        (negative_bounded_linear K (fieldNormed K))
+        c
+        hc))) ;
+Schema half3_class (E : NormedSpace K) (V : Sets (Vec E)) (k : Nat) (a b c : Fun K E (fieldNormed K))
+    (ha : IsC K E (fieldNormed K) V k a) (hb : IsC K E (fieldNormed K) V k b) (hc : IsC K E (fieldNormed K) V k c)
+    : IsC K E (fieldNormed K) V k (half3Map K E a b c) :=
+  (class_of_same_map K E (fieldNormed K) V k
+    (combinedMap K E (fieldNormed K) half a b c)
+    (half3Map K E a b c)
+    (eq_trans (Fun K E (fieldNormed K))
+      (combinedMap K E (fieldNormed K) half a b c)
+      (combinedValue K E (fieldNormed K) half a b c)
+      (half3Map K E a b c)
+      (combined_value K E (fieldNormed K) half a b c)
+      (combined_is_half3 K E a b c))
+    (combined_class K E V k a b c ha hb hc)) ;
+Schema lowered_smooth (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
+    (dg : (Pi (x u v w : Vec E) -> Scalar)) (d : IsFormDerivative K E V g dg) (u v w : Vec E)
+    : IsSmooth K E (fieldNormed K) V (fn (x : Vec E) => (lowered K E dg x u v) w) :=
+  (fn (k : Nat) =>
+    (half3_class K E V k (changeValue K E dg u v w) (changeValue K E dg v u w) (changeValue K E dg w u v)
+      (((((snd d) u) v) w) k)
+      (((((snd d) v) u) w) k)
+      (((((snd d) w) u) v) k))) ;
+
+# ---- the symbols ----
+
+abbrevTerm symbols (E : NormedSpace K) (dg : (Pi (x u v w : Vec E) -> Scalar))
+    (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) : ConnectionMap K E :=
+  (fn (x u v : Vec E) => (T x) (lowered K E dg x u v)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V)) (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E V g)) (dg : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (d : (IsFormDerivative K E V g dg)) ;
+open normed_signs K ;
+
+Schema symbol_value (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T) (x : Vec E)
+    (i : V x) (u v w : Vec E) : ((g x) ((((symbols K E dg T) x) u) v)) w = (lowered K E dg x u v) w :=
+  (((((fst t) x) i) (lowered K E dg x u v)) (lowered_linear K E V o g m dg d x i u v)) w ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema form_adds (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g)
+    (x : Vec E) (i : V x) (a b w : Vec E) : ((g x) (a +_E b)) w = ((g x) a) w + ((g x) b) w :=
+  ((fst (metric_linear_left K E V g m x i w)) a) b ;
+Schema form_scales (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
+    (m : IsMetric K E V g) (x : Vec E) (i : V x) (c : Scalar) (a w : Vec E)
+    : ((g x) (c a)) w = c * ((g x) a) w := ((snd (metric_linear_left K E V g m x i w)) c) a ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V)) (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E V g)) (dg : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (d : (IsFormDerivative K E V g dg)) ;
+open normed_signs K ;
+
+Schema symbols_adds (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T) (x : Vec E)
+    (i : V x) (v a b : Vec E)
+    : (((symbols K E dg T) x) (a +_E b)) v =_E (((symbols K E dg T) x) a) v +_E (((symbols K E dg T) x) b) v :=
+  (metric_separates K E V g m x i ((((symbols K E dg T) x) (a +_E b)) v)
+    ((((symbols K E dg T) x) a) v +_E (((symbols K E dg T) x) b) v)
+    (fn (w : Vec E) =>
+      (calc ((g x) ((((symbols K E dg T) x) (a +_E b)) v)) w
+        = (lowered K E dg x (a +_E b) v) w
+            by symbol_value K E V o g m dg d T t x i (a +_E b) v w
+        = (lowered K E dg x a v) w + (lowered K E dg x b v) w
+            by lowered_adds_first K E V o g m dg d x i v w a b
+        = ((g x) ((((symbols K E dg T) x) a) v +_E (((symbols K E dg T) x) b) v)) w
+            by sym (calc ((g x) ((((symbols K E dg T) x) a) v +_E (((symbols K E dg T) x) b) v)) w
+              = ((g x) ((((symbols K E dg T) x) a) v)) w + ((g x) ((((symbols K E dg T) x) b) v)) w
+                  by form_adds K E V g m x i ((((symbols K E dg T) x) a) v) ((((symbols K E dg T) x) b) v) w
+              = (lowered K E dg x a v) w + (lowered K E dg x b v) w
+                  by (eq_map2 Scalar Scalar Scalar (p. q. p + q)
+                    (((g x) ((((symbols K E dg T) x) a) v)) w)
+                    ((lowered K E dg x a v) w)
+                    (((g x) ((((symbols K E dg T) x) b) v)) w)
+                    ((lowered K E dg x b v) w)
+                    (symbol_value K E V o g m dg d T t x i a v w)
+                    (symbol_value K E V o g m dg d T t x i b v w)))))) ;
+Schema symbols_scale (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T)
+    (x : Vec E) (i : V x) (v : Vec E) (c : Scalar) (a : Vec E)
+    : (((symbols K E dg T) x) (c a)) v =_E c \Scaling_E (((symbols K E dg T) x) a) v :=
+  (metric_separates K E V g m x i ((((symbols K E dg T) x) (c a)) v)
+    (c \Scaling_E (((symbols K E dg T) x) a) v)
+    (fn (w : Vec E) =>
+      (calc ((g x) ((((symbols K E dg T) x) (c a)) v)) w
+        = (lowered K E dg x (c a) v) w                by symbol_value K E V o g m dg d T t x i (c a) v w
+        = c * (lowered K E dg x a v) w                    by lowered_scales_first K E V o g m dg d x i v w c a
+        = ((g x) (c \Scaling_E (((symbols K E dg T) x) a) v)) w
+            by sym (calc ((g x) (c \Scaling_E (((symbols K E dg T) x) a) v)) w
+              = c * ((g x) ((((symbols K E dg T) x) a) v)) w
+                  by form_scales K E V g m x i c ((((symbols K E dg T) x) a) v) w
+              = c * (lowered K E dg x a v) w
+                  by (eq_map (el Group) (el Group) (z. c * z)
+                    (((g x) ((((symbols K E dg T) x) a) v)) w)
+                    ((lowered K E dg x a v) w)
+                    (symbol_value K E V o g m dg d T t x i a v w))
+                  at c * ((g x) ((((symbols K E dg T) x) a) v)) w)))) ;
+Schema symbols_torsion_free (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T)
+    : IsTorsionFree K E V (symbols K E dg T) :=
+  (fn (x : Vec E) (i : V x) (u v : Vec E) =>
+    (metric_separates K E V g m x i ((((symbols K E dg T) x) u) v) ((((symbols K E dg T) x) v) u)
+      (fn (w : Vec E) =>
+        (calc ((g x) ((((symbols K E dg T) x) u) v)) w
+          = (lowered K E dg x u v) w                  by symbol_value K E V o g m dg d T t x i u v w
+          = (lowered K E dg x v u) w                  by lowered_symmetric K E V o g m dg d x i u v w
+          = ((g x) ((((symbols K E dg T) x) v) u)) w  by sym symbol_value K E V o g m dg d T t x i v u w)))) ;
+Schema symbols_linear_first (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T)
+    (x : Vec E) (i : V x) (v : Vec E) : IsLinear K E E (fn (u : Vec E) => (((symbols K E dg T) x) u) v) :=
+  (both
+    (Forall (x' y : Vec E) ->
+      (fn (u : Vec E) => (((symbols K E dg T) x) u) v) (x' +_E y) =_E (fn (u : Vec E) => (((symbols K E dg T) x) u) v) x' +_E (fn (u : Vec E) => (((symbols K E dg T) x) u) v) y)
+    (Forall (c : Scalar) (x' : Vec E) ->
+      (fn (u : Vec E) => (((symbols K E dg T) x) u) v) (c x') =_E c \Scaling_E (fn (u : Vec E) => (((symbols K E dg T) x) u) v) x')
+    (fn (p q : Vec E) => symbols_adds K E V o g m dg d T t x i v p q)
+    (fn (c : Scalar) (p : Vec E) => symbols_scale K E V o g m dg d T t x i v c p)) ;
+Schema symbols_linear_second (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T)
+    (x : Vec E) (i : V x) (u : Vec E) : IsLinear K E E (((symbols K E dg T) x) u) :=
+  (both
+    (Forall (x' y : Vec E) ->
+      (((symbols K E dg T) x) u) (x' +_E y) =_E (((symbols K E dg T) x) u) x' +_E (((symbols K E dg T) x) u) y)
+    (Forall (c : Scalar) (x' : Vec E) ->
+      (((symbols K E dg T) x) u) (c x') =_E c \Scaling_E (((symbols K E dg T) x) u) x')
+    (fn (p q : Vec E) =>
+      (calc (((symbols K E dg T) x) u) (p +_E q)
+        =_E (((symbols K E dg T) x) (p +_E q)) u
+            by ((((symbols_torsion_free K E V o g m dg d T t) x) i) u) (p +_E q)
+        =_E (((symbols K E dg T) x) p) u +_E (((symbols K E dg T) x) q) u
+            by symbols_adds K E V o g m dg d T t x i u p q
+        =_E (((symbols K E dg T) x) u) p +_E (((symbols K E dg T) x) u) q
+            by (eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E b) ((((symbols K E dg T) x) p) u)
+              ((((symbols K E dg T) x) u) p)
+              ((((symbols K E dg T) x) q) u)
+              ((((symbols K E dg T) x) u) q)
+              (((((symbols_torsion_free K E V o g m dg d T t) x) i) p) u)
+              (((((symbols_torsion_free K E V o g m dg d T t) x) i) q) u))))
+    (fn (c : Scalar) (p : Vec E) =>
+      (calc (((symbols K E dg T) x) u) (c p)
+        =_E (((symbols K E dg T) x) (c p)) u
+            by ((((symbols_torsion_free K E V o g m dg d T t) x) i) u) (c p)
+        =_E c \Scaling_E (((symbols K E dg T) x) p) u    by symbols_scale K E V o g m dg d T t x i u c p
+        =_E c \Scaling_E (((symbols K E dg T) x) u) p    by ((((symbols_torsion_free K E V o g m dg d T t) x) i) p) u))) ;
+Schema symbols_smooth (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T)
+    (u v : Vec E) : IsSmooth K E E V (fn (x : Vec E) => (((symbols K E dg T) x) u) v) :=
+  ((snd t) (fn (x : Vec E) => lowered K E dg x u v)) (fn (w : Vec E) => lowered_smooth K E V g dg d u v w) ;
+Schema symbols_connection (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T)
+    : IsConnectionMap K E V (symbols K E dg T) :=
+  (both
+    (Both
+      (Forall (v : Vec E) -> AllLinear K E E E V (withDirection K E (symbols K E dg T) v))
+      (Forall (w : Vec E) -> AllLinear K E E E V (ofDirection K E (symbols K E dg T) w)))
+    (Forall (v w : Vec E) -> IsSmooth K E E V (along K E E E (withDirection K E (symbols K E dg T) v) w))
+    (both
+      (Forall (v : Vec E) -> AllLinear K E E E V (withDirection K E (symbols K E dg T) v))
+      (Forall (w : Vec E) -> AllLinear K E E E V (ofDirection K E (symbols K E dg T) w))
+      (fn (v x : Vec E) (i : V x) => symbols_linear_second K E V o g m dg d T t x i v)
+      (fn (w x : Vec E) (i : V x) => symbols_linear_first K E V o g m dg d T t x i w))
+    (fn (v w : Vec E) => symbols_smooth K E V o g m dg d T t v w)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema same_linear_map (E : NormedSpace K) (L L' : Fun K E (fieldNormed K)) (e : (Forall (u : Vec E) -> L u = L' u))
+    (l : IsLinear K E (fieldNormed K) L) : IsLinear K E (fieldNormed K) L' :=
+  (both
+    (Forall (x y : Vec E) ->
+      Id (Vec (fieldNormed K)) (L' (x +_E y)) (gadd (vecs (fieldNormed K)) (L' x) (L' y)))
+    (Forall (c : Scalar) (x : Vec E) ->
+      Id (Vec (fieldNormed K)) (L' (c x)) (scaled (fieldNormed K) c (L' x)))
+    (fn (a b : Vec E) =>
+      (eq_trans (Vec (fieldNormed K)) (L' (a +_E b)) (L (a +_E b))
+        (gadd (vecs (fieldNormed K)) (L' a) (L' b))
+        (eq_sym (Vec (fieldNormed K)) (L (a +_E b)) (L' (a +_E b)) (e (a +_E b)))
+        (eq_trans (Vec (fieldNormed K)) (L (a +_E b))
+          (gadd (vecs (fieldNormed K)) (L a) (L b))
+          (gadd (vecs (fieldNormed K)) (L' a) (L' b))
+          (((fst l) a) b)
+          (eq_map2 Scalar Scalar Scalar (p. q. p + q) (L a) (L' a) (L b) (L' b) (e a) (e b)))))
+    (fn (c : Scalar) (a : Vec E) =>
+      (eq_trans (Vec (fieldNormed K)) (L' (c a)) (L (c a)) (scaled (fieldNormed K) c (L' a))
+        (eq_sym (Vec (fieldNormed K)) (L (c a)) (L' (c a)) (e (c a)))
+        (eq_trans (Vec (fieldNormed K)) (L (c a)) (scaled (fieldNormed K) c (L a))
+          (scaled (fieldNormed K) c (L' a))
+          (((snd l) c) a)
+          (eq_map (el Group) (el Group) (z. c * z) (L a) (L' a) (e a)))))) ;
+Schema same_remainder (E : NormedSpace K) (f : Fun K E (fieldNormed K)) (x : Vec E) (L L' : Fun K E (fieldNormed K))
+    (e : (Forall (u : Vec E) -> L u = L' u)) (y : Vec E) (r : Scalar)
+    (c : norm (fieldNormed K) (remainder K E (fieldNormed K) f x L y) <= r)
+    : norm (fieldNormed K) (remainder K E (fieldNormed K) f x L' y) <= r :=
+  (transport Scalar
+    (z. norm (fieldNormed K) (nsub K (fieldNormed K) (nsub K (fieldNormed K) (f y) (f x)) z) <= r)
+    (L (y -_E x))
+    (L' (y -_E x))
+    (e (y -_E x))
+    c) ;
+Schema derivative_other_map (E : NormedSpace K) (f : Fun K E (fieldNormed K)) (x : Vec E)
+    (L L' : Fun K E (fieldNormed K)) (e : (Forall (u : Vec E) -> L u = L' u))
+    (d : IsDerivative K E (fieldNormed K) f x L) : IsDerivative K E (fieldNormed K) f x L' :=
+  (both (IsLinear K E (fieldNormed K) L')
+    (SmallRemainder K E (fieldNormed K) f x L')
+    (same_linear_map K E L L' e (fst d))
+    (fn (r : Scalar) (r0 : 0 < r) =>
+      (exists_elim
+        (s. h. (exists_intro
+            (d. Both (0 < d) (RemainderWithin K E (fieldNormed K) f x L' r d))
+            s
+            (both (0 < s)
+              (RemainderWithin K E (fieldNormed K) f x L' r s)
+              (fst h)
+              (fn (y : Vec E) (n : |y -_E x|_E < s) =>
+                same_remainder K E f x L L' e y (r * |y -_E x|_E) (((snd h) y) n)))))
+        (((snd d) r) r0)))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V)) (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E V g)) (dg : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (d : (IsFormDerivative K E V g dg)) ;
+open normed_signs K ;
+
+Schema symbols_metric_value (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T)
+    (x : Vec E) (i : V x) (v w u : Vec E) : (((dg x) u) v) w = (metricChangeOf K E g (symbols K E dg T) x v w) u :=
+  (eq_sym Scalar
+    ((metricChangeOf K E g (symbols K E dg T) x v w) u)
+    ((((dg x) u) v) w)
+    (calc (metricChangeOf K E g (symbols K E dg T) x v w) u
+      = (lowered K E dg x u v) w + (lowered K E dg x u w) v
+          by (eq_map2 Scalar Scalar Scalar (p. q. p + q)
+            (((g x) ((((symbols K E dg T) x) u) v)) w)
+            ((lowered K E dg x u v) w)
+            (((g x) v) ((((symbols K E dg T) x) u) w))
+            ((lowered K E dg x u w) v)
+            (symbol_value K E V o g m dg d T t x i u v w)
+            (calc ((g x) v) ((((symbols K E dg T) x) u) w)
+              = ((g x) ((((symbols K E dg T) x) u) w)) v
+                  by metric_symmetric K E V g m x i v ((((symbols K E dg T) x) u) w)
+              = (lowered K E dg x u w) v                  by symbol_value K E V o g m dg d T t x i u w v))
+      = (((dg x) u) v) w                                     by lowered_metric K E V o g m dg d x i u v w)) ;
+Schema symbols_metric (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T)
+    : IsMetricConnection K E V g (symbols K E dg T) :=
+  (fn (x : Vec E) (i : V x) (v w : Vec E) =>
+    (derivative_other_map K E (formValue K E g v w) x ((changeField K E dg v w) x)
+      (metricChangeOf K E g (symbols K E dg T) x v w)
+      (fn (u : Vec E) => symbols_metric_value K E V o g m dg d T t x i v w u)
+      (change_at K E V g dg d x i v w))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+abbrevFm HasSmoothSymbols (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar)) :=
+  (Exists (G : ConnectionMap K E) * Both (IsConnectionMap K E V G) (LeviCivitaIn K E V g G)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V)) (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E V g)) (dg : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (d : (IsFormDerivative K E V g dg)) ;
+open normed_signs K ;
+
+Schema symbols_exist (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T)
+    : HasSmoothSymbols K E V g :=
+  (exists_intro
+    (G. Both (IsConnectionMap K E V G) (LeviCivitaIn K E V g G))
+    (symbols K E dg T)
+    (both
+      (IsConnectionMap K E V (symbols K E dg T))
+      (LeviCivitaIn K E V g (symbols K E dg T))
+      (symbols_connection K E V o g m dg d T t)
+      (both (IsMetric K E V g)
+        (Both (IsTorsionFree K E V (symbols K E dg T)) (IsMetricConnection K E V g (symbols K E dg T)))
+        m
+        (both
+          (IsTorsionFree K E V (symbols K E dg T))
+          (IsMetricConnection K E V g (symbols K E dg T))
+          (symbols_torsion_free K E V o g m dg d T t)
+          (symbols_metric K E V o g m dg d T t))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema christoffel_exists_in (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E) (o : IsNormOpen K E V)
+    (uc : UniqueChoice (PairOf K E E) (Vec E)) (dual : HasDual K E E V) (r : FormReaches K E E)
+    (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g) : HasSmoothSymbols K E V g :=
+  (exists_elim
+    (dg. d. (exists_elim
+        (T. t. symbols_exist K E V o g m dg d T t)
+        (metric_has_inverse em K E V hE o uc dual r g m)))
+    (form_has_derivative K E V hE o g m)) ;
+# on an open set of K^n
+Schema christoffel_exists (n : Nat)
+    (uc : UniqueChoice (PairOf K (normedPower K n) (normedPower K n)) (Coordinates K n))
+    (V : Sets (Coordinates K n)) (o : IsNormOpen K (normedPower K n) V)
+    (g : (Pi (x u w : Coordinates K n) -> Scalar)) (m : IsMetric K (normedPower K n) V g)
+    : HasSmoothSymbols K (normedPower K n) V g :=
+  (christoffel_exists_in em K (normedPower K n) V (finite_like_power K n) o uc
+    (dual_power K (normedPower K n) V n)
+    (reaches_power em K (normedPower K n) n)
+    g
+    m) ;
+
+End ;

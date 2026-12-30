@@ -5,193 +5,297 @@
 #   f(y) - f(a) = q(y) (y - a) for all y                                          (Caratheodory)
 # [WHY] This form has no quotient, so sums, products and the chain rule are identities between continuous functions.
 # derivative_limit and derivative_from_limit say that it is the usual definition: c is the limit of (f(y) - f(a)) / (y - a) as
-# y tends to a, y /= a. From it the derivative is unique.
+# y tends to a, y ≠ a. From it the derivative is unique.
 use "limit_in_field.obt";
 
 # ---- the definition ----
 
+# The type of all functions from the ordered field K to K.
+# Example: x -> x^2.
 abbrevTerm FieldMap (K : OrderedField) : (LargeType 0) := (SpaceMap (orderSpace K) (orderSpace K)) ;
-abbrevFm IsSlope (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (q : (FieldMap K)) :=
-  (Forall (y : (rel (ring K))) -> (Id (rel (ring K)) (rsub (ring K) (f y) (f a)) (rmul (ring K) (q y) (rsub (ring K) y a)))) ;
-abbrevFm HasDerivative (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) :=
-  (Exists (q : (FieldMap K)) * (Both (IsSlope K f a q) (Both (ContinuousAt (orderSpace K) (orderSpace K) q a) (Id (rel (ring K)) (q a) c)))) ;
 
-Schema has_derivative (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (q : (FieldMap K)) (s : (IsSlope K f a q)) (c : (ContinuousAt (orderSpace K) (orderSpace K) q a))
-    (d : (rel (ring K))) (e : (Id (rel (ring K)) (q a) d)) : (HasDerivative K f a d) :=
-  (exists_intro (q. (Both (IsSlope K f a q) (Both (ContinuousAt (orderSpace K) (orderSpace K) q a) (Id (rel (ring K)) (q a) d)))) q
-    (both (IsSlope K f a q) (Both (ContinuousAt (orderSpace K) (orderSpace K) q a) (Id (rel (ring K)) (q a) d)) s (both (ContinuousAt (orderSpace K) (orderSpace K) q a) (Id (rel (ring K)) (q a) d) c e))) ;
+Section (K : OrderedField) ;
+open field_signs K ;
+let x - y := (rsub R x y) ;
+
+# f(y) - f(a) = q(y) (y - a) for all y: q(y) is the slope of the line through the points of f at a and y.
+# Example: f(y) = y^2, a = 1 and q(y) = y + 1.
+# Counterexample: f(y) = y^2, a = 1 and q(y) = 2, for y = 2: 3 is not 2.
+abbrevFm IsSlope (f : FieldMap K) (a : F) (q : FieldMap K) := (Forall (y : F) -> f y - f a = q y * (y - a)) ;
+
+# The function f on K has the derivative c at a: some slope function q of f at a is continuous at a and has q(a) = c. This is the same as the limit of
+# the difference quotient.
+# Example: f(y) = y^2, a = 1 and c = 2, with q(y) = y + 1.
+# Counterexample: f(y) = |y| and a = 0, for each c: the slope is 1 for y > 0 and -1 for y < 0.
+abbrevFm HasDerivative (f : FieldMap K) (a c : F) :=
+  (Exists (q : FieldMap K) *
+    Both (IsSlope K f a q) (Both (ContinuousAt (orderSpace K) (orderSpace K) q a) (q a = c))) ;
+
+Schema has_derivative (f : FieldMap K) (a : F) (q : FieldMap K) (s : IsSlope K f a q)
+    (c : ContinuousAt (orderSpace K) (orderSpace K) q a) (d : F) (e : q a = d) : HasDerivative K f a d :=
+  (exists_intro
+    (q. Both (IsSlope K f a q) (Both (ContinuousAt (orderSpace K) (orderSpace K) q a) (q a = d)))
+    q
+    (both (IsSlope K f a q)
+      (Both (ContinuousAt (orderSpace K) (orderSpace K) q a) (q a = d))
+      s
+      (both (ContinuousAt (orderSpace K) (orderSpace K) q a) (q a = d) c e))) ;
 
 # ---- the limit of the difference quotient ----
 
-# (f(y) - f(a)) / (y - a). For y = a it is 0, as (f(a) - f(a)) times anything is 0.
-abbrevTerm differenceQuotient (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) : (FieldMap K) :=
-  (fn (y : (rel (ring K))) => (rmul (ring K) (rsub (ring K) (f y) (f a)) (finv K (rsub (ring K) y a)))) ;
+# (f(y) - f(a)) / (y - a) as a function of y. For y = a it is 0, as (f(a) - f(a)) times anything is 0.
+# Example: f(y) = y^2 and a = 1: y + 1 for y ≠ 1, and 0 for y = 1.
+abbrevTerm differenceQuotient (f : FieldMap K) (a : F) : FieldMap K :=
+  (fn (y : F) => (f y - f a) * inv (y - a)) ;
 
-Schema fsub_ne_zero (K : OrderedField) (y : (rel (ring K))) (a : (rel (ring K))) (n : (Not (Id (rel (ring K)) y a))) : (Not (Id (rel (ring K)) (rsub (ring K) y a) (rzero (ring K)))) :=
-  (fn (e : (Id (rel (ring K)) (rsub (ring K) y a) (rzero (ring K)))) => (n (group_sub_zero (additive (ring K)) y a e))) ;
+Schema fsub_ne_zero (y a : F) (n : y ≠ a) : y - a ≠ 0 := (fn (e : y - a = 0) => n (group_sub_zero G y a e)) ;
 
-# r = q u and u /= 0 give q = r / u, and conversely
-Schema fquotient_of_product (K : OrderedField) (r : (rel (ring K))) (q : (rel (ring K))) (u : (rel (ring K))) (n : (Not (Id (rel (ring K)) u (rzero (ring K))))) (e : (Id (rel (ring K)) r (rmul (ring K) q u))) : (Id (rel (ring K)) q (rmul (ring K) r (finv K u))) :=
-  (eq_trans (rel (ring K)) q (rmul (ring K) q (rone (ring K))) (rmul (ring K) r (finv K u))
-      (eq_sym (rel (ring K)) (rmul (ring K) q (rone (ring K))) q (ring_one_right (ring K) q))
-      (eq_trans (rel (ring K)) (rmul (ring K) q (rone (ring K))) (rmul (ring K) q (rmul (ring K) u (finv K u))) (rmul (ring K) r (finv K u))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) q t)) (rone (ring K)) (rmul (ring K) u (finv K u)) (eq_sym (rel (ring K)) (rmul (ring K) u (finv K u)) (rone (ring K)) (finv_right K u n)))
-      (eq_trans (rel (ring K)) (rmul (ring K) q (rmul (ring K) u (finv K u))) (rmul (ring K) (rmul (ring K) q u) (finv K u)) (rmul (ring K) r (finv K u))
-      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) q u) (finv K u)) (rmul (ring K) q (rmul (ring K) u (finv K u))) (rmul_assoc (ring K) q u (finv K u)))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t (finv K u))) (rmul (ring K) q u) r (eq_sym (rel (ring K)) r (rmul (ring K) q u) e))))) ;
+# r = q u and u ≠ 0 give q = r / u, and conversely
+Schema fquotient_of_product (r q u : F) (n : u ≠ 0) (e : r = q * u) : q = r * inv u :=
+  calc q
+    = q * 1            by sym ring_one_right R q
+    = q * (u * inv u)  by sym finv_right K u n
+    = q * u * inv u    by sym rmul_assoc R q u (inv u)
+    = r * inv u        by eq_map F F (t. t * inv u) (q * u) r (eq_sym F r (q * u) e) at q * u * inv u ;
 
-Schema fproduct_of_quotient (K : OrderedField) (r : (rel (ring K))) (u : (rel (ring K))) (n : (Not (Id (rel (ring K)) u (rzero (ring K))))) : (Id (rel (ring K)) r (rmul (ring K) (rmul (ring K) r (finv K u)) u)) :=
-  (eq_trans (rel (ring K)) r (rmul (ring K) r (rone (ring K))) (rmul (ring K) (rmul (ring K) r (finv K u)) u)
-      (eq_sym (rel (ring K)) (rmul (ring K) r (rone (ring K))) r (ring_one_right (ring K) r))
-      (eq_trans (rel (ring K)) (rmul (ring K) r (rone (ring K))) (rmul (ring K) r (rmul (ring K) (finv K u) u)) (rmul (ring K) (rmul (ring K) r (finv K u)) u)
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) r t)) (rone (ring K)) (rmul (ring K) (finv K u) u) (eq_sym (rel (ring K)) (rmul (ring K) (finv K u) u) (rone (ring K)) (finv_left K u n)))
-      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) r (finv K u)) u) (rmul (ring K) r (rmul (ring K) (finv K u) u)) (rmul_assoc (ring K) r (finv K u) u)))) ;
+Schema fproduct_of_quotient (r u : F) (n : u ≠ 0) : r = r * inv u * u :=
+  calc r
+    = r * 1            by sym ring_one_right R r
+    = r * (inv u * u)  by sym finv_left K u n
+    = r * inv u * u    by sym rmul_assoc R r (inv u) u ;
 
-Schema derivative_limit (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (h : (HasDerivative K f a c)) : (LimitAt (orderSpace K) (orderSpace K) (differenceQuotient K f a) a c) :=
-  (exists_elim (q. i.
-    (limit_same (orderSpace K) (orderSpace K) (away (rel (ring K)) a) q (differenceQuotient K f a) a c
-      (y. n. (fquotient_of_product K (rsub (ring K) (f y) (f a)) (q y) (rsub (ring K) y a) (fsub_ne_zero K y a n) ((fst i) y)))
-      (transport (rel (ring K)) (l. (LimitAt (orderSpace K) (orderSpace K) q a l)) (q a) c (snd (snd i)) (continuous_at_limit (orderSpace K) (orderSpace K) q a (fst (snd i)))))) h) ;
+Schema derivative_limit (f : FieldMap K) (a c : F) (h : HasDerivative K f a c)
+    : LimitAt (orderSpace K) (orderSpace K) (differenceQuotient K f a) a c :=
+  (exists_elim
+    (q. i. (limit_same (orderSpace K) (orderSpace K) (away F a) q (differenceQuotient K f a) a c
+        (y. n. fquotient_of_product K (f y - f a) (q y) (y - a) (fsub_ne_zero K y a n) ((fst i) y))
+        (transport F
+          (l. LimitAt (orderSpace K) (orderSpace K) q a l)
+          (q a)
+          c
+          (snd (snd i))
+          (continuous_at_limit (orderSpace K) (orderSpace K) q a (fst (snd i))))))
+    h) ;
 
-# Conversely: the difference quotient, with the value c put in at y = a. The term added is c for y = a and 0 for y /= a, so no
-# function has to be defined by cases.
-abbrevTerm onlyAt (K : OrderedField) (a : (rel (ring K))) (c : (rel (ring K))) (y : (rel (ring K))) : (rel (ring K)) := (rmul (ring K) c (rsub (ring K) (rone (ring K)) (rmul (ring K) (rsub (ring K) y a) (finv K (rsub (ring K) y a))))) ;
-abbrevTerm slopeWith (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) : (FieldMap K) :=
-  (fn (y : (rel (ring K))) => (radd (ring K) ((differenceQuotient K f a) y) (onlyAt K a c y))) ;
+# c for y = a and 0 for y ≠ a. It is added to the difference quotient to give it the value c at a; so no function has to be defined by cases.
+# Example: a = 1 and c = 2: 2 for y = 1, and 0 for y = 5, as 1 - 4 * 1/4 = 0.
+abbrevTerm onlyAt (a c y : F) : F := c * (1 - (y - a) * inv (y - a)) ;
+
+# The difference quotient of f at a with the value c put in at y = a. If c is the derivative, this function is continuous at a.
+# Example: f(y) = y^2, a = 1 and c = 2: y + 1 for all y.
+abbrevTerm slopeWith (f : FieldMap K) (a c : F) : FieldMap K :=
+  (fn (y : F) => (differenceQuotient K f a) y + onlyAt K a c y) ;
 
 # (x - x) r = 0
-Schema fsub_self_mul (K : OrderedField) (x : (rel (ring K))) (r : (rel (ring K))) : (Id (rel (ring K)) (rmul (ring K) (rsub (ring K) x x) r) (rzero (ring K))) :=
-  (ring_zero_factor (ring K) (rsub (ring K) x x) r (group_neg_right (additive (ring K)) x)) ;
+Schema fsub_self_mul (x r : F) : (x - x) * r = 0 := ring_zero_factor R (x - x) r (group_neg_right G x) ;
 
-Schema only_at_point (K : OrderedField) (a : (rel (ring K))) (c : (rel (ring K))) : (Id (rel (ring K)) (onlyAt K a c a) c) :=
-  (eq_trans (rel (ring K)) (onlyAt K a c a) (rmul (ring K) c (rsub (ring K) (rone (ring K)) (rzero (ring K)))) c
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) c (rsub (ring K) (rone (ring K)) t))) (rmul (ring K) (rsub (ring K) a a) (finv K (rsub (ring K) a a))) (rzero (ring K)) (fsub_self_mul K a (finv K (rsub (ring K) a a))))
-      (eq_trans (rel (ring K)) (rmul (ring K) c (rsub (ring K) (rone (ring K)) (rzero (ring K)))) (rmul (ring K) c (radd (ring K) (rone (ring K)) (rzero (ring K)))) c
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) c (radd (ring K) (rone (ring K)) t))) (rneg (ring K) (rzero (ring K))) (rzero (ring K)) (ring_neg_zero (ring K)))
-      (eq_trans (rel (ring K)) (rmul (ring K) c (radd (ring K) (rone (ring K)) (rzero (ring K)))) (rmul (ring K) c (rone (ring K))) c
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) c t)) (radd (ring K) (rone (ring K)) (rzero (ring K))) (rone (ring K)) (group_zero_right (additive (ring K)) (rone (ring K))))
-      (ring_one_right (ring K) c)))) ;
+Schema only_at_point (a c : F) : onlyAt K a c a = c :=
+  calc onlyAt K a c a
+    = c * (1 - 0)  by eq_map F F (t. c * (1 - t)) ((a - a) * inv (a - a)) 0 (fsub_self_mul K a (inv (a - a)))
+    = c * (1 + 0)  by eq_map F F (t. c * (1 + t)) (-0) 0 (ring_neg_zero R) at c * (1 - 0)
+    = c * 1        by group_zero_right G 1
+    = c            by ring_one_right R c ;
 
-Schema only_at_elsewhere (K : OrderedField) (a : (rel (ring K))) (c : (rel (ring K))) (y : (rel (ring K))) (n : (Not (Id (rel (ring K)) y a))) : (Id (rel (ring K)) (onlyAt K a c y) (rzero (ring K))) :=
-  (eq_trans (rel (ring K)) (onlyAt K a c y) (rmul (ring K) c (rsub (ring K) (rone (ring K)) (rone (ring K)))) (rzero (ring K))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) c (rsub (ring K) (rone (ring K)) t))) (rmul (ring K) (rsub (ring K) y a) (finv K (rsub (ring K) y a))) (rone (ring K)) (finv_right K (rsub (ring K) y a) (fsub_ne_zero K y a n)))
-      (eq_trans (rel (ring K)) (rmul (ring K) c (rsub (ring K) (rone (ring K)) (rone (ring K)))) (rmul (ring K) c (rzero (ring K))) (rzero (ring K))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) c t)) (rsub (ring K) (rone (ring K)) (rone (ring K))) (rzero (ring K)) (group_neg_right (additive (ring K)) (rone (ring K))))
-      (ring_mul_zero (ring K) c))) ;
+Schema only_at_elsewhere (a c y : F) (n : y ≠ a) : onlyAt K a c y = 0 :=
+  calc onlyAt K a c y
+    = c * (1 - 1)
+        by eq_map F F (t. c * (1 - t)) ((y - a) * inv (y - a)) 1 (finv_right K (y - a) (fsub_ne_zero K y a n))
+    = c * 0        by group_neg_right G 1
+    = 0            by ring_mul_zero R c ;
 
-Schema slope_with_point (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) : (Id (rel (ring K)) ((slopeWith K f a c) a) c) :=
-  (eq_trans (rel (ring K)) ((slopeWith K f a c) a) (radd (ring K) (rzero (ring K)) c) c
-      (group_add_eq (additive (ring K)) ((differenceQuotient K f a) a) (rzero (ring K)) (onlyAt K a c a) c (fsub_self_mul K (f a) (finv K (rsub (ring K) a a))) (only_at_point K a c))
-      (gzero_left (additive (ring K)) c)) ;
+Schema slope_with_point (f : FieldMap K) (a c : F) : (slopeWith K f a c) a = c :=
+  calc (slopeWith K f a c) a
+    = 0 + c
+        by (group_add_eq G ((differenceQuotient K f a) a) 0 (onlyAt K a c a) c
+          (fsub_self_mul K (f a) (inv (a - a)))
+          (only_at_point K a c))
+    = c      by gzero_left G c ;
 
-Schema slope_with_elsewhere (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (y : (rel (ring K))) (n : (Not (Id (rel (ring K)) y a)))
-    : (Id (rel (ring K)) ((differenceQuotient K f a) y) ((slopeWith K f a c) y)) :=
-  (eq_sym (rel (ring K)) ((slopeWith K f a c) y) ((differenceQuotient K f a) y)
-    (eq_trans (rel (ring K)) ((slopeWith K f a c) y) (radd (ring K) ((differenceQuotient K f a) y) (rzero (ring K))) ((differenceQuotient K f a) y)
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (radd (ring K) ((differenceQuotient K f a) y) t)) (onlyAt K a c y) (rzero (ring K)) (only_at_elsewhere K a c y n))
-      (group_zero_right (additive (ring K)) ((differenceQuotient K f a) y)))) ;
+Schema slope_with_elsewhere (f : FieldMap K) (a c y : F) (n : y ≠ a)
+    : (differenceQuotient K f a) y = (slopeWith K f a c) y :=
+  (eq_sym F ((slopeWith K f a c) y) ((differenceQuotient K f a) y)
+    (calc (slopeWith K f a c) y
+      = (differenceQuotient K f a) y + 0
+          by eq_map F F (t. (differenceQuotient K f a) y + t) (onlyAt K a c y) 0 (only_at_elsewhere K a c y n)
+      = (differenceQuotient K f a) y      by group_zero_right G ((differenceQuotient K f a) y))) ;
 
-Schema slope_with_is_slope (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) : (IsSlope K f a (slopeWith K f a c)) :=
-  (fn (y : (rel (ring K))) => (or_elim (Id (rel (ring K)) y a) (Not (Id (rel (ring K)) y a)) (Id (rel (ring K)) (rsub (ring K) (f y) (f a)) (rmul (ring K) ((slopeWith K f a c) y) (rsub (ring K) y a)))
-    (e. (transport (rel (ring K)) (z. (Id (rel (ring K)) (rsub (ring K) (f z) (f a)) (rmul (ring K) ((slopeWith K f a c) z) (rsub (ring K) z a)))) a y (eq_sym (rel (ring K)) y a e)
-      (eq_trans (rel (ring K)) (rsub (ring K) (f a) (f a)) (rzero (ring K)) (rmul (ring K) ((slopeWith K f a c) a) (rsub (ring K) a a))
-      (group_neg_right (additive (ring K)) (f a))
-      (eq_trans (rel (ring K)) (rzero (ring K)) (rmul (ring K) ((slopeWith K f a c) a) (rzero (ring K))) (rmul (ring K) ((slopeWith K f a c) a) (rsub (ring K) a a))
-      (eq_sym (rel (ring K)) (rmul (ring K) ((slopeWith K f a c) a) (rzero (ring K))) (rzero (ring K)) (ring_mul_zero (ring K) ((slopeWith K f a c) a)))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) ((slopeWith K f a c) a) t)) (rzero (ring K)) (rsub (ring K) a a) (eq_sym (rel (ring K)) (rsub (ring K) a a) (rzero (ring K)) (group_neg_right (additive (ring K)) a)))))))
-    (n. (eq_trans (rel (ring K)) (rsub (ring K) (f y) (f a)) (rmul (ring K) ((differenceQuotient K f a) y) (rsub (ring K) y a)) (rmul (ring K) ((slopeWith K f a c) y) (rsub (ring K) y a))
-      (fproduct_of_quotient K (rsub (ring K) (f y) (f a)) (rsub (ring K) y a) (fsub_ne_zero K y a n))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t (rsub (ring K) y a))) ((differenceQuotient K f a) y) ((slopeWith K f a c) y) (slope_with_elsewhere K f a c y n))))
-    (feq_or_ne K y a))) ;
+Schema slope_with_is_slope (f : FieldMap K) (a c : F) : IsSlope K f a (slopeWith K f a c) :=
+  (fn (y : F) =>
+    (or_elim (y = a) (y ≠ a)
+      (f y - f a = (slopeWith K f a c) y * (y - a))
+      (e. (transport F
+          (z. f z - f a = (slopeWith K f a c) z * (z - a))
+          a
+          y
+          (eq_sym F y a e)
+          (calc f a - f a
+            = 0                                by group_neg_right G (f a)
+            = (slopeWith K f a c) a * 0        by sym ring_mul_zero R ((slopeWith K f a c) a)
+            = (slopeWith K f a c) a * (a - a)  by sym group_neg_right G a)))
+      (n. (calc f y - f a
+          = (differenceQuotient K f a) y * (y - a)
+              by fproduct_of_quotient K (f y - f a) (y - a) (fsub_ne_zero K y a n)
+          = (slopeWith K f a c) y * (y - a)         by slope_with_elsewhere K f a c y n))
+      (feq_or_ne K y a))) ;
 
-Schema derivative_from_limit (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (h : (LimitAt (orderSpace K) (orderSpace K) (differenceQuotient K f a) a c)) : (HasDerivative K f a c) :=
+Schema derivative_from_limit (f : FieldMap K) (a c : F)
+    (h : LimitAt (orderSpace K) (orderSpace K) (differenceQuotient K f a) a c) : HasDerivative K f a c :=
   (has_derivative K f a (slopeWith K f a c) (slope_with_is_slope K f a c)
     (field_continuous_at K (slopeWith K f a c) a
-      (transport (rel (ring K)) (l. (LimitAt (orderSpace K) (orderSpace K) (slopeWith K f a c) a l)) c ((slopeWith K f a c) a) (eq_sym (rel (ring K)) ((slopeWith K f a c) a) c (slope_with_point K f a c))
-        (limit_same (orderSpace K) (orderSpace K) (away (rel (ring K)) a) (differenceQuotient K f a) (slopeWith K f a c) a c (y. n. (slope_with_elsewhere K f a c y n)) h)))
-    c (slope_with_point K f a c)) ;
+      (transport F
+        (l. LimitAt (orderSpace K) (orderSpace K) (slopeWith K f a c) a l)
+        c
+        ((slopeWith K f a c) a)
+        (eq_sym F ((slopeWith K f a c) a) c (slope_with_point K f a c))
+        (limit_same (orderSpace K) (orderSpace K) (away F a) (differenceQuotient K f a) (slopeWith K f a c)
+          a
+          c
+          (y. n. slope_with_elsewhere K f a c y n)
+          h)))
+    c
+    (slope_with_point K f a c)) ;
 
-Schema derivative_unique (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (d : (rel (ring K))) (h : (HasDerivative K f a c)) (k : (HasDerivative K f a d)) : (Id (rel (ring K)) c d) :=
-  (field_limit_unique K (differenceQuotient K f a) a c d (derivative_limit K f a c h) (derivative_limit K f a d k)) ;
+Schema derivative_unique (f : FieldMap K) (a c d : F) (h : HasDerivative K f a c) (k : HasDerivative K f a d)
+    : c = d :=
+  (field_limit_unique K (differenceQuotient K f a) a c d (derivative_limit K f a c h)
+    (derivative_limit K f a d k)) ;
 
 # ---- differentiable functions are continuous ----
 
-Schema continuous_at_constant (K : OrderedField) (a : (rel (ring K))) (c : (rel (ring K))) : (ContinuousAt (orderSpace K) (orderSpace K) (fn (y : (rel (ring K))) => c) a) := (limit_constant (orderSpace K) (orderSpace K) (wholeSet (rel (ring K))) a c) ;
+Schema continuous_at_constant (a c : F) : ContinuousAt (orderSpace K) (orderSpace K) (fn (y : F) => c) a :=
+  limit_constant (orderSpace K) (orderSpace K) (wholeSet F) a c ;
 
 # f(y) = f(a) + q(y) (y - a)
-Schema derivative_continuous (K : OrderedField) (f : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (h : (HasDerivative K f a c)) : (ContinuousAt (orderSpace K) (orderSpace K) f a) :=
-  (exists_elim (q. i.
-    (field_continuous_at K f a
-      (limit_same (orderSpace K) (orderSpace K) (away (rel (ring K)) a) (fn (y : (rel (ring K))) => (radd (ring K) (f a) (rmul (ring K) (q y) (rsub (ring K) y a)))) f a (f a)
-        (y. n. (eq_trans (rel (ring K)) (radd (ring K) (f a) (rmul (ring K) (q y) (rsub (ring K) y a))) (radd (ring K) (f a) (rsub (ring K) (f y) (f a))) (f y)
-          (eq_map (rel (ring K)) (rel (ring K)) (t. (radd (ring K) (f a) t)) (rmul (ring K) (q y) (rsub (ring K) y a)) (rsub (ring K) (f y) (f a)) (eq_sym (rel (ring K)) (rsub (ring K) (f y) (f a)) (rmul (ring K) (q y) (rsub (ring K) y a)) ((fst i) y)))
-          (group_add_sub (additive (ring K)) (f a) (f y))))
-        (transport (rel (ring K)) (l. (LimitAt (orderSpace K) (orderSpace K) (fn (y : (rel (ring K))) => (radd (ring K) (f a) (rmul (ring K) (q y) (rsub (ring K) y a)))) a l)) (radd (ring K) (f a) (rmul (ring K) (q a) (rsub (ring K) a a))) (f a)
-          (eq_trans (rel (ring K)) (radd (ring K) (f a) (rmul (ring K) (q a) (rsub (ring K) a a))) (radd (ring K) (f a) (rmul (ring K) (q a) (rzero (ring K)))) (f a)
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (radd (ring K) (f a) (rmul (ring K) (q a) t))) (rsub (ring K) a a) (rzero (ring K)) (group_neg_right (additive (ring K)) a))
-      (eq_trans (rel (ring K)) (radd (ring K) (f a) (rmul (ring K) (q a) (rzero (ring K)))) (radd (ring K) (f a) (rzero (ring K))) (f a)
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (radd (ring K) (f a) t)) (rmul (ring K) (q a) (rzero (ring K))) (rzero (ring K)) (ring_mul_zero (ring K) (q a)))
-      (group_zero_right (additive (ring K)) (f a))))
-          (limit_sum (orderSpace K) K (away (rel (ring K)) a) (fn (y : (rel (ring K))) => (f a)) (fn (y : (rel (ring K))) => (rmul (ring K) (q y) (rsub (ring K) y a))) a (f a) (rmul (ring K) (q a) (rsub (ring K) a a))
-            (limit_constant (orderSpace K) (orderSpace K) (away (rel (ring K)) a) a (f a))
-            (limit_product (orderSpace K) K (away (rel (ring K)) a) q (fn (y : (rel (ring K))) => (rsub (ring K) y a)) a (q a) (rsub (ring K) a a) (continuous_at_limit (orderSpace K) (orderSpace K) q a (fst (snd i)))
-              (limit_sum (orderSpace K) K (away (rel (ring K)) a) (identity (orderSpace K)) (fn (y : (rel (ring K))) => (rneg (ring K) a)) a a (rneg (ring K) a) (limit_identity (orderSpace K) (away (rel (ring K)) a) a)
-                (limit_constant (orderSpace K) (orderSpace K) (away (rel (ring K)) a) a (rneg (ring K) a))))))))) h) ;
+Schema derivative_continuous (f : FieldMap K) (a c : F) (h : HasDerivative K f a c)
+    : ContinuousAt (orderSpace K) (orderSpace K) f a :=
+  (exists_elim
+    (q. i. (field_continuous_at K f a
+        (limit_same (orderSpace K) (orderSpace K) (away F a) (fn (y : F) => f a + q y * (y - a)) f a (f a)
+          (y. n. (calc f a + q y * (y - a)
+              = f a + (f y - f a)  by sym (fst i) y
+              = f y                by group_add_sub G (f a) (f y)))
+          (transport F
+            (l. LimitAt (orderSpace K) (orderSpace K) (fn (y : F) => f a + q y * (y - a)) a l)
+            (f a + q a * (a - a))
+            (f a)
+            (calc f a + q a * (a - a)
+              = f a + q a * 0  by group_neg_right G a
+              = f a + 0        by ring_mul_zero R (q a)
+              = f a            by group_zero_right G (f a))
+            (limit_sum (orderSpace K) K (away F a) (fn (y : F) => f a) (fn (y : F) => q y * (y - a)) a (f a)
+              (q a * (a - a))
+              (limit_constant (orderSpace K) (orderSpace K) (away F a) a (f a))
+              (limit_product (orderSpace K) K (away F a) q (fn (y : F) => y - a) a (q a) (a - a)
+                (continuous_at_limit (orderSpace K) (orderSpace K) q a (fst (snd i)))
+                (limit_sum (orderSpace K) K (away F a) (identity (orderSpace K)) (fn (y : F) => -a) a a (-a)
+                  (limit_identity (orderSpace K) (away F a) a)
+                  (limit_constant (orderSpace K) (orderSpace K) (away F a) a (-a)))))))))
+    h) ;
 
 # ---- the rules ----
 
-Schema derivative_constant (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) : (HasDerivative K (fn (y : (rel (ring K))) => b) a (rzero (ring K))) :=
-  (has_derivative K (fn (y : (rel (ring K))) => b) a (fn (y : (rel (ring K))) => (rzero (ring K)))
-    (fn (y : (rel (ring K))) => (eq_trans (rel (ring K)) (rsub (ring K) b b) (rzero (ring K)) (rmul (ring K) (rzero (ring K)) (rsub (ring K) y a)) (group_neg_right (additive (ring K)) b) (eq_sym (rel (ring K)) (rmul (ring K) (rzero (ring K)) (rsub (ring K) y a)) (rzero (ring K)) (ring_zero_mul (ring K) (rsub (ring K) y a)))))
-    (continuous_at_constant K a (rzero (ring K))) (rzero (ring K)) (refl (rzero (ring K)))) ;
+Schema derivative_constant (a b : F) : HasDerivative K (fn (y : F) => b) a 0 :=
+  (has_derivative K (fn (y : F) => b) a (fn (y : F) => 0)
+    (fn (y : F) =>
+      (calc b - b
+        = 0            by group_neg_right G b
+        = 0 * (y - a)  by sym ring_zero_mul R (y - a)))
+    (continuous_at_constant K a 0)
+    0
+    (refl 0)) ;
 
-Schema derivative_identity (K : OrderedField) (a : (rel (ring K))) : (HasDerivative K (identity (orderSpace K)) a (rone (ring K))) :=
-  (has_derivative K (identity (orderSpace K)) a (fn (y : (rel (ring K))) => (rone (ring K)))
-    (fn (y : (rel (ring K))) => (eq_sym (rel (ring K)) (rmul (ring K) (rone (ring K)) (rsub (ring K) y a)) (rsub (ring K) y a) (rone_left (ring K) (rsub (ring K) y a)))) (continuous_at_constant K a (rone (ring K))) (rone (ring K)) (refl (rone (ring K)))) ;
+Schema derivative_identity (a : F) : HasDerivative K (identity (orderSpace K)) a 1 :=
+  (has_derivative K (identity (orderSpace K)) a (fn (y : F) => 1)
+    (fn (y : F) => eq_sym F (1 * (y - a)) (y - a) (rone_left R (y - a)))
+    (continuous_at_constant K a 1)
+    1
+    (refl 1)) ;
 
-Schema derivative_sum (K : OrderedField) (f : (FieldMap K)) (g : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (d : (rel (ring K)))
-    (h : (HasDerivative K f a c)) (k : (HasDerivative K g a d)) : (HasDerivative K (sumOf (orderSpace K) K f g) a (radd (ring K) c d)) :=
-  (exists_elim (q. i. (exists_elim (r. j.
-    (has_derivative K (sumOf (orderSpace K) K f g) a (sumOf (orderSpace K) K q r)
-      (fn (y : (rel (ring K))) => (eq_trans (rel (ring K)) (rsub (ring K) (radd (ring K) (f y) (g y)) (radd (ring K) (f a) (g a))) (radd (ring K) (rsub (ring K) (f y) (f a)) (rsub (ring K) (g y) (g a))) (rmul (ring K) (radd (ring K) (q y) (r y)) (rsub (ring K) y a))
-      (ring_sub_sum (ring K) (f y) (g y) (f a) (g a))
-      (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) (f y) (f a)) (rsub (ring K) (g y) (g a))) (radd (ring K) (rmul (ring K) (q y) (rsub (ring K) y a)) (rmul (ring K) (r y) (rsub (ring K) y a))) (rmul (ring K) (radd (ring K) (q y) (r y)) (rsub (ring K) y a))
-      (group_add_eq (additive (ring K)) (rsub (ring K) (f y) (f a)) (rmul (ring K) (q y) (rsub (ring K) y a)) (rsub (ring K) (g y) (g a)) (rmul (ring K) (r y) (rsub (ring K) y a)) ((fst i) y) ((fst j) y))
-      (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) (q y) (r y)) (rsub (ring K) y a)) (radd (ring K) (rmul (ring K) (q y) (rsub (ring K) y a)) (rmul (ring K) (r y) (rsub (ring K) y a))) (ring_distrib_right (ring K) (q y) (r y) (rsub (ring K) y a))))))
-      (limit_sum (orderSpace K) K (wholeSet (rel (ring K))) q r a (q a) (r a) (fst (snd i)) (fst (snd j))) (radd (ring K) c d)
-      (group_add_eq (additive (ring K)) (q a) c (r a) d (snd (snd i)) (snd (snd j))))) k)) h) ;
+Schema derivative_sum (f g : FieldMap K) (a c d : F) (h : HasDerivative K f a c) (k : HasDerivative K g a d)
+    : HasDerivative K (sumOf (orderSpace K) K f g) a (c + d) :=
+  (exists_elim
+    (q. i. (exists_elim
+        (r. j. (has_derivative K (sumOf (orderSpace K) K f g) a (sumOf (orderSpace K) K q r)
+            (fn (y : F) =>
+              (calc f y + g y - (f a + g a)
+                = f y - f a + (g y - g a)        by ring_sub_sum R (f y) (g y) (f a) (g a)
+                = q y * (y - a) + r y * (y - a)
+                    by (group_add_eq G (f y - f a) (q y * (y - a)) (g y - g a) (r y * (y - a)) ((fst i) y)
+                      ((fst j) y))
+                = (q y + r y) * (y - a)          by sym ring_distrib_right R (q y) (r y) (y - a)))
+            (limit_sum (orderSpace K) K (wholeSet F) q r a (q a) (r a) (fst (snd i)) (fst (snd j)))
+            (c + d)
+            (group_add_eq G (q a) c (r a) d (snd (snd i)) (snd (snd j)))))
+        k))
+    h) ;
 
 # x = q u gives p x = (p q) u
-Schema slope_times (K : OrderedField) (p : (rel (ring K))) (x : (rel (ring K))) (q : (rel (ring K))) (u : (rel (ring K))) (e : (Id (rel (ring K)) x (rmul (ring K) q u))) : (Id (rel (ring K)) (rmul (ring K) p x) (rmul (ring K) (rmul (ring K) p q) u)) :=
-  (eq_trans (rel (ring K)) (rmul (ring K) p x) (rmul (ring K) p (rmul (ring K) q u)) (rmul (ring K) (rmul (ring K) p q) u) (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) p t)) x (rmul (ring K) q u) e)
-    (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) p q) u) (rmul (ring K) p (rmul (ring K) q u)) (rmul_assoc (ring K) p q u))) ;
+Schema slope_times (p x q u : F) (e : x = q * u) : p * x = p * q * u :=
+  calc p * x
+    = p * (q * u)  by e
+    = p * q * u    by sym rmul_assoc R p q u ;
 
 # f(y) g(y) - f(a) g(a) = f(y) (g(y) - g(a)) + g(a) (f(y) - f(a)); so (f g)' = f g' + g f'
-Schema derivative_product (K : OrderedField) (f : (FieldMap K)) (g : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (d : (rel (ring K)))
-    (h : (HasDerivative K f a c)) (k : (HasDerivative K g a d)) : (HasDerivative K (productOf (orderSpace K) K f g) a (radd (ring K) (rmul (ring K) (f a) d) (rmul (ring K) (g a) c))) :=
-  (exists_elim (q. i. (exists_elim (r. j.
-    (has_derivative K (productOf (orderSpace K) K f g) a (sumOf (orderSpace K) K (productOf (orderSpace K) K f r) (productOf (orderSpace K) K (fn (y : (rel (ring K))) => (g a)) q))
-      (fn (y : (rel (ring K))) => (eq_trans (rel (ring K)) (rsub (ring K) (rmul (ring K) (f y) (g y)) (rmul (ring K) (f a) (g a))) (radd (ring K) (rmul (ring K) (f y) (rsub (ring K) (g y) (g a))) (rmul (ring K) (g a) (rsub (ring K) (f y) (f a)))) (rmul (ring K) (radd (ring K) (rmul (ring K) (f y) (r y)) (rmul (ring K) (g a) (q y))) (rsub (ring K) y a))
-      (product_difference K (f a) (g a) (f y) (g y))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (f y) (rsub (ring K) (g y) (g a))) (rmul (ring K) (g a) (rsub (ring K) (f y) (f a)))) (radd (ring K) (rmul (ring K) (rmul (ring K) (f y) (r y)) (rsub (ring K) y a)) (rmul (ring K) (rmul (ring K) (g a) (q y)) (rsub (ring K) y a))) (rmul (ring K) (radd (ring K) (rmul (ring K) (f y) (r y)) (rmul (ring K) (g a) (q y))) (rsub (ring K) y a))
-      (group_add_eq (additive (ring K)) (rmul (ring K) (f y) (rsub (ring K) (g y) (g a))) (rmul (ring K) (rmul (ring K) (f y) (r y)) (rsub (ring K) y a)) (rmul (ring K) (g a) (rsub (ring K) (f y) (f a))) (rmul (ring K) (rmul (ring K) (g a) (q y)) (rsub (ring K) y a))
-            (slope_times K (f y) (rsub (ring K) (g y) (g a)) (r y) (rsub (ring K) y a) ((fst j) y)) (slope_times K (g a) (rsub (ring K) (f y) (f a)) (q y) (rsub (ring K) y a) ((fst i) y)))
-      (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) (rmul (ring K) (f y) (r y)) (rmul (ring K) (g a) (q y))) (rsub (ring K) y a)) (radd (ring K) (rmul (ring K) (rmul (ring K) (f y) (r y)) (rsub (ring K) y a)) (rmul (ring K) (rmul (ring K) (g a) (q y)) (rsub (ring K) y a)))
-            (ring_distrib_right (ring K) (rmul (ring K) (f y) (r y)) (rmul (ring K) (g a) (q y)) (rsub (ring K) y a))))))
-      (limit_sum (orderSpace K) K (wholeSet (rel (ring K))) (productOf (orderSpace K) K f r) (productOf (orderSpace K) K (fn (y : (rel (ring K))) => (g a)) q) a (rmul (ring K) (f a) (r a)) (rmul (ring K) (g a) (q a))
-        (limit_product (orderSpace K) K (wholeSet (rel (ring K))) f r a (f a) (r a) (derivative_continuous K f a c h) (fst (snd j)))
-        (limit_product (orderSpace K) K (wholeSet (rel (ring K))) (fn (y : (rel (ring K))) => (g a)) q a (g a) (q a) (continuous_at_constant K a (g a)) (fst (snd i))))
-      (radd (ring K) (rmul (ring K) (f a) d) (rmul (ring K) (g a) c))
-      (group_add_eq (additive (ring K)) (rmul (ring K) (f a) (r a)) (rmul (ring K) (f a) d) (rmul (ring K) (g a) (q a)) (rmul (ring K) (g a) c)
-        (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) (f a) t)) (r a) d (snd (snd j))) (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) (g a) t)) (q a) c (snd (snd i)))))) k)) h) ;
+Schema derivative_product (f g : FieldMap K) (a c d : F) (h : HasDerivative K f a c) (k : HasDerivative K g a d)
+    : HasDerivative K (productOf (orderSpace K) K f g) a (f a * d + g a * c) :=
+  (exists_elim
+    (q. i. (exists_elim
+        (r. j. (has_derivative K (productOf (orderSpace K) K f g) a
+            (sumOf (orderSpace K) K (productOf (orderSpace K) K f r)
+              (productOf (orderSpace K) K (fn (y : F) => g a) q))
+            (fn (y : F) =>
+              (calc f y * g y - f a * g a
+                = f y * (g y - g a) + g a * (f y - f a)      by product_difference K (f a) (g a) (f y) (g y)
+                = f y * r y * (y - a) + g a * q y * (y - a)
+                    by (group_add_eq G (f y * (g y - g a)) (f y * r y * (y - a)) (g a * (f y - f a))
+                      (g a * q y * (y - a))
+                      (slope_times K (f y) (g y - g a) (r y) (y - a) ((fst j) y))
+                      (slope_times K (g a) (f y - f a) (q y) (y - a) ((fst i) y)))
+                = (f y * r y + g a * q y) * (y - a)
+                    by sym ring_distrib_right R (f y * r y) (g a * q y) (y - a)))
+            (limit_sum (orderSpace K) K (wholeSet F) (productOf (orderSpace K) K f r)
+              (productOf (orderSpace K) K (fn (y : F) => g a) q)
+              a
+              (f a * r a)
+              (g a * q a)
+              (limit_product (orderSpace K) K (wholeSet F) f r a (f a) (r a)
+                (derivative_continuous K f a c h)
+                (fst (snd j)))
+              (limit_product (orderSpace K) K (wholeSet F) (fn (y : F) => g a) q a (g a) (q a)
+                (continuous_at_constant K a (g a))
+                (fst (snd i))))
+            (f a * d + g a * c)
+            (group_add_eq G (f a * r a) (f a * d) (g a * q a) (g a * c)
+              (eq_map F F (t. f a * t) (r a) d (snd (snd j)))
+              (eq_map F F (t. g a * t) (q a) c (snd (snd i))))))
+        k))
+    h) ;
 
 # The chain rule: g(f(y)) - g(f(a)) = r(f(y)) (f(y) - f(a)) = r(f(y)) q(y) (y - a); so (g f)'(a) = g'(f(a)) f'(a).
-Schema derivative_chain (K : OrderedField) (g : (FieldMap K)) (f : (FieldMap K)) (a : (rel (ring K))) (d : (rel (ring K))) (c : (rel (ring K)))
-    (k : (HasDerivative K g (f a) d)) (h : (HasDerivative K f a c)) : (HasDerivative K (compose (orderSpace K) (orderSpace K) (orderSpace K) g f) a (rmul (ring K) d c)) :=
-  (exists_elim (q. i. (exists_elim (r. j.
-    (has_derivative K (compose (orderSpace K) (orderSpace K) (orderSpace K) g f) a (productOf (orderSpace K) K (compose (orderSpace K) (orderSpace K) (orderSpace K) r f) q)
-      (fn (y : (rel (ring K))) => (eq_trans (rel (ring K)) (rsub (ring K) (g (f y)) (g (f a))) (rmul (ring K) (r (f y)) (rsub (ring K) (f y) (f a))) (rmul (ring K) (rmul (ring K) (r (f y)) (q y)) (rsub (ring K) y a))
-        ((fst j) (f y)) (slope_times K (r (f y)) (rsub (ring K) (f y) (f a)) (q y) (rsub (ring K) y a) ((fst i) y))))
-      (limit_product (orderSpace K) K (wholeSet (rel (ring K))) (compose (orderSpace K) (orderSpace K) (orderSpace K) r f) q a (r (f a)) (q a)
-        (continuous_at_compose (orderSpace K) (orderSpace K) (orderSpace K) r f a (fst (snd j)) (derivative_continuous K f a c h)) (fst (snd i)))
-      (rmul (ring K) d c) (ring_mul_eq (ring K) (r (f a)) d (q a) c (snd (snd j)) (snd (snd i))))) k)) h) ;
+Schema derivative_chain (g f : FieldMap K) (a d c : F) (k : HasDerivative K g (f a) d) (h : HasDerivative K f a c)
+    : HasDerivative K (compose (orderSpace K) (orderSpace K) (orderSpace K) g f) a (d * c) :=
+  (exists_elim
+    (q. i. (exists_elim
+        (r. j. (has_derivative K
+            (compose (orderSpace K) (orderSpace K) (orderSpace K) g f)
+            a
+            (productOf (orderSpace K) K (compose (orderSpace K) (orderSpace K) (orderSpace K) r f) q)
+            (fn (y : F) =>
+              (calc g (f y) - g (f a)
+                = r (f y) * (f y - f a)    by (fst j) (f y)
+                = r (f y) * q y * (y - a)  by slope_times K (r (f y)) (f y - f a) (q y) (y - a) ((fst i) y)))
+            (limit_product (orderSpace K) K (wholeSet F)
+              (compose (orderSpace K) (orderSpace K) (orderSpace K) r f)
+              q
+              a
+              (r (f a))
+              (q a)
+              (continuous_at_compose (orderSpace K) (orderSpace K) (orderSpace K) r f a (fst (snd j))
+                (derivative_continuous K f a c h))
+              (fst (snd i)))
+            (d * c)
+            (ring_mul_eq R (r (f a)) d (q a) c (snd (snd j)) (snd (snd i)))))
+        k))
+    h) ;
+
+End ;

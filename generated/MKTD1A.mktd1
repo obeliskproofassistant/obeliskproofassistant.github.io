@@ -345,7 +345,7 @@ proof
 qed;
 
 # ---- mktd1/theories/kuratowski_injectivity.mktd1 ----
-# The Kuratowski pair opairK(a,b) = {{a,a},{a,b}} of two sets determines its components.
+# KuratowskiPair of mktd1/library/ordered_pairs.ML: the definition, and that the pair of two sets determines them.
 section "Kuratowski pairs";
 
 definition def_kuratowski_pair (a b) : opairK(a, b) = {{a, a}, {a, b}};
@@ -388,6 +388,312 @@ proof
     show b = d by orE dao da db;
   qed;
   show a = c /\ b = d by andI ac (orE bo bc (id {b = d}));
+qed;
+
+# ---- mktd1/theories/dunaev_pair_parts.mktd1 ----
+# Tags and the parts of a Dunaev pair, for TaggedElement and DunaevPair of mktd1/library/ordered_pairs.ML.
+# A pair is mark(A, set1) u+ mark(B, set2) (lem_dunaev_pair_marks), and the projection to a tag gives back what has the tag.
+section "Tags and the parts of a pair";
+
+lemma lem_tagged_projection_of_mark : forall A n. n set --> pr(n)(mark(A, n)) = A
+proof
+  take A n; assume sn : n set;
+  have s0 : set0 set by rewrite [eqSym (unfold def_set0 [])] (use (HeredityAx [EmptySet, n]) (andI (thm_empty_set_is_subclass [n]) sn));
+  have ss : forall t. t set --> t in {t} proof
+    take t; assume st : t set;
+    show t in {t} by bwd (elem def_singleton [t] [t]) (andI st (refl [t]));
+  qed;
+  have one : forall s t. s in {t} --> s = t proof
+    take s t; assume m : s in {t};
+    show s = t by andE2 (fwd (elem def_singleton [t] [s]) m);
+  qed;
+  have tripled : forall x. x set --> {{{x}}} set proof
+    take x; assume h : x set;
+    show {{{x}}} set by use (thm_singleton_is_set [{{x}}]) (use (thm_singleton_is_set [{x}]) (use (thm_singleton_is_set [x]) h));
+  qed;
+  # the payload {{{x}}} determines x
+  have payload : forall x a. x set --> {{{x}}} = {{{a}}} --> x = a proof
+    take x a; assume h : x set; assume e : {{{x}}} = {{{a}}};
+    note s1 = use (thm_singleton_is_set [x]) h;
+    note s2 = use (thm_singleton_is_set [{x}]) s1;
+    have m2 : {{x}} in {{{a}}} by rewrite [e] (use (inst ss [{{x}}]) s2);
+    have m1 : {x} in {{a}} by rewrite [use (inst one [{{x}}, {{a}}]) m2] (use (inst ss [{x}]) s1);
+    have m0 : x in {a} by rewrite [use (inst one [{x}, {a}]) m1] (use (inst ss [x]) h);
+    show x = a by use (inst one [x, a]) m0;
+  qed;
+  # {{{x}}} has a member, so it is not set0
+  have filled : forall x. x set --> {{{x}}} = set0 --> Bot proof
+    take x; assume h : x set; assume e : {{{x}}} = set0;
+    note s2 = use (thm_singleton_is_set [{x}]) (use (thm_singleton_is_set [x]) h);
+    have m : {{x}} in EmptySet by rewrite [eqTrans e (unfold def_set0 [])] (use (inst ss [{{x}}]) s2);
+    show Bot by negE (thm_not_in_emptyset [{{x}}]) m;
+  qed;
+  # an equation TaggedElement(b, n) = {p, n} puts {{{b}}} into {p, n}
+  have inside : forall b p. b set --> TaggedElement(b, n) = {p, n} --> {{{b}}} = p \/ {{{b}}} = n proof
+    take b p; assume h : b set; assume e : TaggedElement(b, n) = {p, n};
+    have m : {{{b}}} in {p, n} by rewrite [eqTrans (eqSym (unfold def_tagged_element [b, n])) e] (use (lem_upair_member_left [{{{b}}}, n]) (use (inst tripled [b]) h));
+    show {{{b}}} = p \/ {{{b}}} = n by use (lem_upair_member_cases [p, n, {{{b}}}]) m;
+  qed;
+  have header : forall b. b set --> TaggedElement(b, n) in {{set0, n}} --> b in A proof
+    take b; assume h : b set; assume m : TaggedElement(b, n) in {{set0, n}};
+    note e = use (inst one [TaggedElement(b, n), {set0, n}]) m;
+    have k : {{{b}}} = n --> Bot proof
+      assume i : {{{b}}} = n;
+      have z : set0 in {{{{b}}}, n} by rewrite [eqTrans (eqSym e) (unfold def_tagged_element [b, n])] (use (lem_upair_member_left [set0, n]) s0);
+      have c : set0 = n --> set0 = {{{b}}} proof assume j : set0 = n; show set0 = {{{b}}} by eqTrans j (eqSym i); qed;
+      show Bot by use (use (inst filled [b]) h) (eqSym (orE (use (lem_upair_member_cases [{{{b}}}, n, set0]) z) (id {set0 = {{{b}}}}) c));
+    qed;
+    show b in A by botE (orE (use (use (inst inside [b, set0]) h) e) (use (inst filled [b]) h) k);
+  qed;
+  have body : forall b a. b set --> a in A --> TaggedElement(b, n) = TaggedElement(a, n) --> b in A proof
+    take b a; assume h : b set; assume ma : a in A; assume e : TaggedElement(b, n) = TaggedElement(a, n);
+    note sa = in_set ma;
+    have k : {{{b}}} = n --> {{{b}}} = {{{a}}} proof
+      assume i : {{{b}}} = n;
+      have s : {{{a}}} = {{{b}}} --> {{{b}}} = {{{a}}} proof assume j : {{{a}}} = {{{b}}}; show {{{b}}} = {{{a}}} by eqSym j; qed;
+      have c : {{{a}}} = n --> {{{b}}} = {{{a}}} proof assume j : {{{a}}} = n; show {{{b}}} = {{{a}}} by eqTrans i (eqSym j); qed;
+      show {{{b}}} = {{{a}}} by orE (use (use (inst inside [a, {{{b}}}]) sa) (eqTrans (eqSym e) (unfold def_tagged_element [b, n]))) s c;
+    qed;
+    note q = orE (use (use (inst inside [b, {{{a}}}]) h) (eqTrans e (unfold def_tagged_element [a, n]))) (id {{{{b}}} = {{{a}}}}) k;
+    show b in A by rewrite [eqSym (use (use (inst payload [b, a]) h) q)] ma;
+  qed;
+  have f : forall b. b in pr(n)(mark(A, n)) --> b in A proof
+    take b; assume mb : b in pr(n)(mark(A, n));
+    note p = fwd (elem def_tagged_projection [n, mark(A, n)] [b]) mb;
+    have t : TaggedElement(b, n) in {{set0, n}} u+ {x | exists a. a in A /\ x = TaggedElement(a, n)} by rewrite [unfold def_mark [A, n]] (andE2 p);
+    note c = andE2 (fwd (elem def_binary_union [{{set0, n}}, {x | exists a. a in A /\ x = TaggedElement(a, n)}] [TaggedElement(b, n)]) t);
+    have g : TaggedElement(b, n) in {x | exists a. a in A /\ x = TaggedElement(a, n)} --> b in A proof
+      assume m : TaggedElement(b, n) in {x | exists a. a in A /\ x = TaggedElement(a, n)};
+      obtain a where w : a in A /\ TaggedElement(b, n) = TaggedElement(a, n) by andE2 (fwd (compr [{x | exists a. a in A /\ x = TaggedElement(a, n)}] [TaggedElement(b, n)]) m);
+      show b in A by use (use (use (inst body [b, a]) (andE1 p)) (andE1 w)) (andE2 w);
+    qed;
+    show b in A by orE c (use (inst header [b]) (andE1 p)) g;
+  qed;
+  have g : forall b. b in A --> b in pr(n)(mark(A, n)) proof
+    take b; assume mb : b in A;
+    note h = in_set mb;
+    have u : TaggedElement(b, n) set by rewrite [eqSym (unfold def_tagged_element [b, n])] (andE1 (use (thm_unordered_set_pair [{{{b}}}, n]) (andI (use (inst tripled [b]) h) sn)));
+    have m : TaggedElement(b, n) in {x | exists a. a in A /\ x = TaggedElement(a, n)} by bwd (compr [{x | exists a. a in A /\ x = TaggedElement(a, n)}] [TaggedElement(b, n)]) (andI u (exI {exists a. a in A /\ TaggedElement(b, n) = TaggedElement(a, n)} [b] (andI mb (refl [TaggedElement(b, n)]))));
+    have t : TaggedElement(b, n) in mark(A, n) by rewrite [eqSym (unfold def_mark [A, n])] (bwd (elem def_binary_union [{{set0, n}}, {x | exists a. a in A /\ x = TaggedElement(a, n)}] [TaggedElement(b, n)]) (andI u (orI2 {TaggedElement(b, n) in {{set0, n}}} m)));
+    show b in pr(n)(mark(A, n)) by bwd (elem def_tagged_projection [n, mark(A, n)] [b]) (andI h t);
+  qed;
+  show pr(n)(mark(A, n)) = A by eqI (subI f) (subI g);
+qed;
+
+lemma lem_tag_members : (set0 set /\ set1 set) /\ (set2 set /\ (set0 in set1 /\ (set0 in set2 /\ set1 in set2)))
+proof
+  have ss : forall t. t set --> t in {t} proof
+    take t; assume st : t set;
+    show t in {t} by bwd (elem def_singleton [t] [t]) (andI st (refl [t]));
+  qed;
+  have s0 : set0 set by rewrite [eqSym (unfold def_set0 [])] (in_set (andE1 (fwd (unfold def_inductive_class [omega]) thm_omega_inductive)));
+  have s1 : set1 set by rewrite [eqSym thm_set1_singleton] (use (thm_singleton_is_set [set0]) s0);
+  have s2 : set2 set by rewrite [eqSym thm_set2_pair] (andE1 (use (thm_unordered_set_pair [set0, set1]) (andI s0 s1)));
+  have m1 : set0 in set1 by rewrite [eqSym thm_set1_singleton] (use (inst ss [set0]) s0);
+  have m2 : set0 in set2 by rewrite [eqSym thm_set2_pair] (use (lem_upair_member_left [set0, set1]) s0);
+  have m3 : set1 in set2 by rewrite [eqSym thm_set2_pair] (use (lem_upair_member_right [set0, set1]) s1);
+  show (set0 set /\ set1 set) /\ (set2 set /\ (set0 in set1 /\ (set0 in set2 /\ set1 in set2))) by andI (andI s0 s1) (andI s2 (andI m1 (andI m2 m3)));
+qed;
+
+lemma thm_numeral_tags_distinct : ~(set0 = set1) /\ (~(set0 = set2) /\ ~(set1 = set2))
+proof
+  have d : forall x y. x in y --> ~(x = y) proof
+    take x y; assume m : x in y;
+    have k : x = y --> Bot proof
+      assume e : x = y;
+      have n : y in y by rewrite [e] m;
+      show Bot by negE (thm_not_in_self [y]) n;
+    qed;
+    show ~(x = y) by negI k;
+  qed;
+  note m = andE2 (andE2 lem_tag_members);
+  show ~(set0 = set1) /\ (~(set0 = set2) /\ ~(set1 = set2)) by andI (use (inst d [set0, set1]) (andE1 m)) (andI (use (inst d [set0, set2]) (andE1 (andE2 m))) (use (inst d [set1, set2]) (andE2 (andE2 m))));
+qed;
+
+# An element with the tag n is in no mark with another tag, when n has the member set0, as set1 and set2 have.
+lemma lem_tagged_element_outside_mark : forall A m n b. n set /\ set0 in n --> ~(n = m) --> ~(TaggedElement(b, n) in mark(A, m))
+proof
+  take A m n b; assume h : n set /\ set0 in n; assume d : ~(n = m);
+  have k : TaggedElement(b, n) in mark(A, m) --> Bot proof
+    assume t : TaggedElement(b, n) in mark(A, m);
+    have i : n in TaggedElement(b, n) by rewrite [eqSym (unfold def_tagged_element [b, n])] (use (lem_upair_member_right [{{{b}}}, n]) (andE1 h));
+    have p : forall q. TaggedElement(b, n) = {q, m} --> n = q proof
+      take q; assume e : TaggedElement(b, n) = {q, m};
+      have u : n in {q, m} by rewrite [e] i;
+      have r : n = m --> n = q proof assume j : n = m; show n = q by botE (negE d j); qed;
+      show n = q by orE (use (lem_upair_member_cases [q, m, n]) u) (id {n = q}) r;
+    qed;
+    have l : TaggedElement(b, n) in {{set0, m}} --> Bot proof
+      assume j : TaggedElement(b, n) in {{set0, m}};
+      note e = andE2 (fwd (elem def_singleton [{set0, m}] [TaggedElement(b, n)]) j);
+      have z : set0 in set0 by rewrite [use (inst p [set0]) e] (andE2 h);
+      show Bot by negE (thm_not_in_self [set0]) z;
+    qed;
+    have r : TaggedElement(b, n) in {x | exists a. a in A /\ x = TaggedElement(a, m)} --> Bot proof
+      assume j : TaggedElement(b, n) in {x | exists a. a in A /\ x = TaggedElement(a, m)};
+      obtain a where w : a in A /\ TaggedElement(b, n) = TaggedElement(a, m) by andE2 (fwd (compr [{x | exists a. a in A /\ x = TaggedElement(a, m)}] [TaggedElement(b, n)]) j);
+      have v : set0 in {{{a}}} by rewrite [use (inst p [{{{a}}}]) (eqTrans (andE2 w) (unfold def_tagged_element [a, m]))] (andE2 h);
+      note e = andE2 (fwd (elem def_singleton [{{a}}] [set0]) v);
+      have y : {a} in EmptySet by rewrite [eqTrans (eqSym e) (unfold def_set0 [])] (bwd (elem def_singleton [{a}] [{a}]) (andI (use (thm_singleton_is_set [a]) (in_set (andE1 w))) (refl [{a}])));
+      show Bot by negE (thm_not_in_emptyset [{a}]) y;
+    qed;
+    have t2 : TaggedElement(b, n) in {{set0, m}} u+ {x | exists a. a in A /\ x = TaggedElement(a, m)} by rewrite [unfold def_mark [A, m]] t;
+    show Bot by orE (andE2 (fwd (elem def_binary_union [{{set0, m}}, {x | exists a. a in A /\ x = TaggedElement(a, m)}] [TaggedElement(b, n)]) t2)) l r;
+  qed;
+  show ~(TaggedElement(b, n) in mark(A, m)) by negI k;
+qed;
+
+# The projection to n takes no notice of a part N in which nothing has the tag n.
+lemma lem_tagged_projection_of_part : forall n K M N. M c= K --> (forall t. t in K --> t in M \/ t in N) --> (forall b. ~(TaggedElement(b, n) in N)) --> pr(n)(K) = pr(n)(M)
+proof
+  take n K M N; assume s : M c= K; assume c : forall t. t in K --> t in M \/ t in N; assume o : forall b. ~(TaggedElement(b, n) in N);
+  have f : forall b. b in pr(n)(K) --> b in pr(n)(M) proof
+    take b; assume h : b in pr(n)(K);
+    note p = fwd (elem def_tagged_projection [n, K] [b]) h;
+    have r : TaggedElement(b, n) in N --> TaggedElement(b, n) in M proof
+      assume j : TaggedElement(b, n) in N; show TaggedElement(b, n) in M by botE (negE (inst o [b]) j);
+    qed;
+    note q = orE (use (inst c [TaggedElement(b, n)]) (andE2 p)) (id {TaggedElement(b, n) in M}) r;
+    show b in pr(n)(M) by bwd (elem def_tagged_projection [n, M] [b]) (andI (andE1 p) q);
+  qed;
+  have g : forall b. b in pr(n)(M) --> b in pr(n)(K) proof
+    take b; assume h : b in pr(n)(M);
+    note p = fwd (elem def_tagged_projection [n, M] [b]) h;
+    show b in pr(n)(K) by bwd (elem def_tagged_projection [n, K] [b]) (andI (andE1 p) (subE s (andE2 p)));
+  qed;
+  show pr(n)(K) = pr(n)(M) by eqI (subI f) (subI g);
+qed;
+
+lemma lem_dunaev_pair_members : forall A B t. t in (A, B) <--> t set /\ (t in mark(A, set1) \/ t in mark(B, set2))
+proof
+  take A B t;
+  show t in (A, B) <--> t set /\ (t in mark(A, set1) \/ t in mark(B, set2)) by rewrite [eqSym (lem_dunaev_pair_marks [A, B])] (elem def_binary_union [mark(A, set1), mark(B, set2)] [t]);
+qed;
+
+lemma thm_dunaev_first_projection : forall A B. pr1((A, B)) = A
+proof
+  take A B;
+  note g = lem_tag_members;
+  have s : forall t. t in mark(A, set1) --> t in (A, B) proof
+    take t; assume h : t in mark(A, set1);
+    show t in (A, B) by bwd (lem_dunaev_pair_members [A, B, t]) (andI (in_set h) (orI1 {t in mark(B, set2)} h));
+  qed;
+  have c : forall t. t in (A, B) --> t in mark(A, set1) \/ t in mark(B, set2) proof
+    take t; assume h : t in (A, B);
+    show t in mark(A, set1) \/ t in mark(B, set2) by andE2 (fwd (lem_dunaev_pair_members [A, B, t]) h);
+  qed;
+  note d = andE2 (andE2 thm_numeral_tags_distinct);
+  have o : forall b. ~(TaggedElement(b, set1) in mark(B, set2)) proof
+    take b; show ~(TaggedElement(b, set1) in mark(B, set2)) by use (use (lem_tagged_element_outside_mark [B, set2, set1, b]) (andI (andE2 (andE1 g)) (andE1 (andE2 (andE2 g))))) d;
+  qed;
+  note e = use (use (use (lem_tagged_projection_of_part [set1, (A, B), mark(A, set1), mark(B, set2)]) (subI s)) c) o;
+  show pr1((A, B)) = A by eqTrans (unfold def_first_projection [(A, B)]) (eqTrans e (use (lem_tagged_projection_of_mark [A, set1]) (andE2 (andE1 g))));
+qed;
+
+lemma thm_dunaev_second_projection : forall A B. pr2((A, B)) = B
+proof
+  take A B;
+  note g = lem_tag_members;
+  have s : forall t. t in mark(B, set2) --> t in (A, B) proof
+    take t; assume h : t in mark(B, set2);
+    show t in (A, B) by bwd (lem_dunaev_pair_members [A, B, t]) (andI (in_set h) (orI2 {t in mark(A, set1)} h));
+  qed;
+  have c : forall t. t in (A, B) --> t in mark(B, set2) \/ t in mark(A, set1) proof
+    take t; assume h : t in (A, B);
+    have l : t in mark(A, set1) --> t in mark(B, set2) \/ t in mark(A, set1) proof assume j : t in mark(A, set1); show t in mark(B, set2) \/ t in mark(A, set1) by orI2 {t in mark(B, set2)} j; qed;
+    have r : t in mark(B, set2) --> t in mark(B, set2) \/ t in mark(A, set1) proof assume j : t in mark(B, set2); show t in mark(B, set2) \/ t in mark(A, set1) by orI1 {t in mark(A, set1)} j; qed;
+    show t in mark(B, set2) \/ t in mark(A, set1) by orE (andE2 (fwd (lem_dunaev_pair_members [A, B, t]) h)) l r;
+  qed;
+  have k : set2 = set1 --> Bot proof assume e : set2 = set1; show Bot by negE (andE2 (andE2 thm_numeral_tags_distinct)) (eqSym e); qed;
+  have d : ~(set2 = set1) by negI k;
+  have o : forall b. ~(TaggedElement(b, set2) in mark(A, set1)) proof
+    take b; show ~(TaggedElement(b, set2) in mark(A, set1)) by use (use (lem_tagged_element_outside_mark [A, set1, set2, b]) (andI (andE1 (andE2 g)) (andE1 (andE2 (andE2 (andE2 g)))))) d;
+  qed;
+  note e = use (use (use (lem_tagged_projection_of_part [set2, (A, B), mark(B, set2), mark(A, set1)]) (subI s)) c) o;
+  show pr2((A, B)) = B by eqTrans (unfold def_second_projection [(A, B)]) (eqTrans e (use (lem_tagged_projection_of_mark [B, set2]) (andE1 (andE2 g))));
+qed;
+
+lemma thm_dunaev_opair_injective : forall A B C D. (A, B) = (C, D) --> A = C /\ B = D
+proof
+  take A B C D; assume e : (A, B) = (C, D);
+  have p : pr1((A, B)) = C by rewrite [eqSym e] (thm_dunaev_first_projection [C, D]);
+  have q : pr2((A, B)) = D by rewrite [eqSym e] (thm_dunaev_second_projection [C, D]);
+  show A = C /\ B = D by andI (eqTrans (eqSym (thm_dunaev_first_projection [A, B])) p) (eqTrans (eqSym (thm_dunaev_second_projection [A, B])) q);
+qed;
+
+# ---- mktd1/theories/projection_sets.mktd1 ----
+# Sethood of tagged projections and of both kinds of pairs; relational value at a proper class.
+section "Sethood of projections";
+
+lemma lem_tagged_projection_set : forall s L. L set --> pr(s)(L) set
+proof
+  have um : forall C B z. C in B --> z in C --> z in Union(B) proof
+    take C B z; assume cb : C in B; assume zc : z in C;
+    show z in Union(B) by bwd (elem def_unary_union [B] [z]) (andI (in_set zc) (exI {exists y. y in B /\ z in y} [C] (andI cb zc)));
+  qed;
+  have ss : forall t. t set --> t in {t} proof
+    take t; assume st : t set;
+    show t in {t} by bwd (elem def_singleton [t] [t]) (andI st (refl [t]));
+  qed;
+  take s L; assume h : L set;
+  have sub : forall x. x in pr(s)(L) --> x in Union(Union(Union(Union(L)))) proof
+    take x; assume mx : x in pr(s)(L);
+    note p = fwd (elem def_tagged_projection [s, L] [x]) mx;
+    note sx = andE1 p;
+    note s1 = use (thm_singleton_is_set [x]) sx;
+    note s2 = use (thm_singleton_is_set [{x}]) s1;
+    note s3 = use (thm_singleton_is_set [{{x}}]) s2;
+    have tIn : {{{{x}}}, s} in L by rewrite [unfold def_tagged_element [x, s]] (andE2 p);
+    have m3 : {{{x}}} in {{{{x}}}, s} by use (lem_upair_member_left [{{{x}}}, s]) s3;
+    have u1 : {{{x}}} in Union(L) by use (use (inst um [{{{{x}}}, s}, L, {{{x}}}]) tIn) m3;
+    have u2 : {{x}} in Union(Union(L)) by use (use (inst um [{{{x}}}, Union(L), {{x}}]) u1) (use (inst ss [{{x}}]) s2);
+    have u3 : {x} in Union(Union(Union(L))) by use (use (inst um [{{x}}, Union(Union(L)), {x}]) u2) (use (inst ss [{x}]) s1);
+    show x in Union(Union(Union(Union(L)))) by use (use (inst um [{x}, Union(Union(Union(L))), x]) u3) (use (inst ss [x]) sx);
+  qed;
+  note b1 = use (lem_union_set_from_tarski [L]) h;
+  note b2 = use (lem_union_set_from_tarski [Union(L)]) b1;
+  note b3 = use (lem_union_set_from_tarski [Union(Union(L))]) b2;
+  note b4 = use (lem_union_set_from_tarski [Union(Union(Union(L)))]) b3;
+  show pr(s)(L) set by use (HeredityAx [pr(s)(L), Union(Union(Union(Union(L))))]) (andI (subI sub) b4);
+qed;
+
+lemma lem_dunaev_pair_set_iff : forall A B. (A, B) set <--> A set /\ B set
+proof
+  take A B;
+  have f : (A, B) set --> A set /\ B set proof
+    assume h : (A, B) set;
+    have p1 : pr1((A, B)) set by rewrite [eqSym (unfold def_first_projection [(A, B)])] (use (lem_tagged_projection_set [set1, (A, B)]) h);
+    have p2 : pr2((A, B)) set by rewrite [eqSym (unfold def_second_projection [(A, B)])] (use (lem_tagged_projection_set [set2, (A, B)]) h);
+    have a : A set by rewrite [thm_dunaev_first_projection [A, B]] p1;
+    have b : B set by rewrite [thm_dunaev_second_projection [A, B]] p2;
+    show A set /\ B set by andI a b;
+  qed;
+  show (A, B) set <--> A set /\ B set by iff f (lem_dunaev_pair_set [A, B]);
+qed;
+
+lemma lem_value_at_proper_class : forall F a. a proper --> F(a) = V
+proof
+  take F a; assume h : a proper;
+  note ns = fwd (unfold def_is_proper_class [a]) h;
+  have np : (exists s. (a, s) in F) --> Bot proof
+    assume ex : exists s. (a, s) in F;
+    obtain i where m : (a, i) in F by ex;
+    show Bot by negE ns (andE1 (fwd (lem_dunaev_pair_set_iff [a, i]) (in_set m)));
+  qed;
+  show F(a) = V by eqTrans (unfold def_value_at_arg [F, a]) (use (if_false {exists s. (a, s) in F} [Union({s | (a, s) in F}), V]) (negI np));
+qed;
+
+lemma lem_von_neumann_stage_at_on : (VStageGraph)(ON) = V
+proof
+  show (VStageGraph)(ON) = V by use (lem_value_at_proper_class [VStageGraph, ON]) thm_burali_forti_on_proper;
+qed;
+
+lemma lem_kuratowski_pair_set : forall a b. a set /\ b set --> opairK(a, b) set
+proof
+  take a b; assume h : a set /\ b set;
+  note l = andE1 (use (thm_unordered_set_pair [a, a]) (andI (andE1 h) (andE1 h)));
+  note r = andE1 (use (thm_unordered_set_pair [a, b]) h);
+  show opairK(a, b) set by rewrite [eqSym (unfold def_kuratowski_pair [a, b])] (andE1 (use (thm_unordered_set_pair [{a, a}, {a, b}]) (andI l r)));
 qed;
 
 # ---- mktd1/theories/regularity.mktd1 ----
@@ -461,73 +767,6 @@ qed;
 lemma thm_regularity : RegAx
 proof
   show RegAx by fwd thm_epsilon_induction_iff_regularity EpsIndAx;
-qed;
-
-# ---- mktd1/theories/projection_sets.mktd1 ----
-# Sethood of tagged projections and Dunaev pairs; relational value at a proper class.
-section "Sethood of projections";
-
-lemma lem_tagged_projection_set : forall s L. L set --> pr(s)(L) set
-proof
-  have um : forall C B z. C in B --> z in C --> z in Union(B) proof
-    take C B z; assume cb : C in B; assume zc : z in C;
-    show z in Union(B) by bwd (elem def_unary_union [B] [z]) (andI (in_set zc) (exI {exists y. y in B /\ z in y} [C] (andI cb zc)));
-  qed;
-  have ss : forall t. t set --> t in {t} proof
-    take t; assume st : t set;
-    show t in {t} by bwd (elem def_singleton [t] [t]) (andI st (refl [t]));
-  qed;
-  take s L; assume h : L set;
-  have sub : forall x. x in pr(s)(L) --> x in Union(Union(Union(Union(L)))) proof
-    take x; assume mx : x in pr(s)(L);
-    note p = fwd (elem def_tagged_projection [s, L] [x]) mx;
-    note sx = andE1 p;
-    note s1 = use (thm_singleton_is_set [x]) sx;
-    note s2 = use (thm_singleton_is_set [{x}]) s1;
-    note s3 = use (thm_singleton_is_set [{{x}}]) s2;
-    have tIn : {{{{x}}}, s} in L by rewrite [unfold def_tagged_element [x, s]] (andE2 p);
-    have m3 : {{{x}}} in {{{{x}}}, s} by use (lem_upair_member_left [{{{x}}}, s]) s3;
-    have u1 : {{{x}}} in Union(L) by use (use (inst um [{{{{x}}}, s}, L, {{{x}}}]) tIn) m3;
-    have u2 : {{x}} in Union(Union(L)) by use (use (inst um [{{{x}}}, Union(L), {{x}}]) u1) (use (inst ss [{{x}}]) s2);
-    have u3 : {x} in Union(Union(Union(L))) by use (use (inst um [{{x}}, Union(Union(L)), {x}]) u2) (use (inst ss [{x}]) s1);
-    show x in Union(Union(Union(Union(L)))) by use (use (inst um [{x}, Union(Union(Union(L))), x]) u3) (use (inst ss [x]) sx);
-  qed;
-  note b1 = use (lem_union_set_from_tarski [L]) h;
-  note b2 = use (lem_union_set_from_tarski [Union(L)]) b1;
-  note b3 = use (lem_union_set_from_tarski [Union(Union(L))]) b2;
-  note b4 = use (lem_union_set_from_tarski [Union(Union(Union(L)))]) b3;
-  show pr(s)(L) set by use (HeredityAx [pr(s)(L), Union(Union(Union(Union(L))))]) (andI (subI sub) b4);
-qed;
-
-lemma lem_dunaev_pair_set_iff : forall A B. (A, B) set <--> A set /\ B set
-proof
-  take A B;
-  have f : (A, B) set --> A set /\ B set proof
-    assume h : (A, B) set;
-    have p1 : pr1((A, B)) set by rewrite [eqSym (unfold def_first_projection [(A, B)])] (use (lem_tagged_projection_set [set1, (A, B)]) h);
-    have p2 : pr2((A, B)) set by rewrite [eqSym (unfold def_second_projection [(A, B)])] (use (lem_tagged_projection_set [set2, (A, B)]) h);
-    have a : A set by rewrite [thm_dunaev_first_projection [A, B]] p1;
-    have b : B set by rewrite [thm_dunaev_second_projection [A, B]] p2;
-    show A set /\ B set by andI a b;
-  qed;
-  show (A, B) set <--> A set /\ B set by iff f (lem_dunaev_pair_set [A, B]);
-qed;
-
-lemma lem_value_at_proper_class : forall F a. a proper --> F(a) = V
-proof
-  take F a; assume h : a proper;
-  note ns = fwd (unfold def_is_proper_class [a]) h;
-  have np : (exists s. (a, s) in F) --> Bot proof
-    assume ex : exists s. (a, s) in F;
-    obtain i where m : (a, i) in F by ex;
-    show Bot by negE ns (andE1 (fwd (lem_dunaev_pair_set_iff [a, i]) (in_set m)));
-  qed;
-  show F(a) = V by eqTrans (unfold def_value_at_arg [F, a]) (use (if_false {exists s. (a, s) in F} [Union({s | (a, s) in F}), V]) (negI np));
-qed;
-
-lemma lem_von_neumann_stage_at_on : (VStageGraph)(ON) = V
-proof
-  show (VStageGraph)(ON) = V by use (lem_value_at_proper_class [VStageGraph, ON]) thm_burali_forti_on_proper;
 qed;
 
 # ---- mktd1/theories/family_models.mktd1 ----
@@ -766,6 +1005,681 @@ proof
     show 0(B) = G(X) by botE (use (inst nd [B]) (andE1 h));
   qed;
   show ApproxOn(G, 0, 0) by bwd (unfold def_approximation_on [G, 0, 0]) (andI (bwd (unfold def_transfinite_approximation [G, 0]) (andI fn0 (andI dOn law))) de);
+qed;
+
+# ---- mktd1/theories/cardinal_successor.mktd1 ----
+# The successor cardinal of a class X (Hartogs): the ordinals that inject into X. For a set X it is the least cardinal
+# larger than X; for a proper class it is ON.
+section "Successor cardinals";
+
+definition def_successor_cardinal (X) : SuccCard(X) = {a | a in ON /\ a <= X};
+
+# The cardinality of an ordinal is contained in the ordinal.
+lemma lem_ordinal_cardinality_sub : forall a. a in ON --> |a| c= a
+proof
+  take a; assume o : a in ON;
+  have s : forall z. z in |a| --> z in a proof
+    take z; assume h : z in |a|;
+    have m : z in (ON n+ Inter({b | b in ON /\ a <= b})) by rewrite [unfold def_cardinality [a]] h;
+    note i = fwd (elem def_unary_intersection [{b | b in ON /\ a <= b}] [z]) (andE2 (fwd (lem_member_of_intersection [ON, Inter({b | b in ON /\ a <= b}), z]) m));
+    show z in a by use (inst (andE2 i) [a]) (bwd (compr [{b | b in ON /\ a <= b}] [a]) (andI (in_set o) (andI o (use (thm_subclass_implies_card_less_eq [a, a]) (eqSub1 (refl [a]))))));
+  qed;
+  show |a| c= a by subI s;
+qed;
+
+lemma lem_successor_cardinal_member : forall X a. a in SuccCard(X) <--> a in ON /\ a <= X
+proof
+  take X a;
+  have f : a in SuccCard(X) --> a in ON /\ a <= X proof
+    assume m : a in SuccCard(X);
+    show a in ON /\ a <= X by andE2 (fwd (elem def_successor_cardinal [X] [a]) m);
+  qed;
+  have b : a in ON /\ a <= X --> a in SuccCard(X) proof
+    assume m : a in ON /\ a <= X;
+    show a in SuccCard(X) by bwd (elem def_successor_cardinal [X] [a]) (andI (in_set (andE1 m)) m);
+  qed;
+  show a in SuccCard(X) <--> a in ON /\ a <= X by iff f b;
+qed;
+
+lemma lem_successor_cardinal_sub_ordinals : forall X. SuccCard(X) c= ON
+proof
+  take X;
+  have s : forall z. z in SuccCard(X) --> z in ON proof
+    take z; assume m : z in SuccCard(X);
+    show z in ON by andE1 (fwd (lem_successor_cardinal_member [X, z]) m);
+  qed;
+  show SuccCard(X) c= ON by subI s;
+qed;
+
+# SuccCard(X) is an ordinal class.
+lemma thm_successor_cardinal_ordinal : forall X. isOrdClass(SuccCard(X))
+proof
+  take X;
+  have t : forall B. B in SuccCard(X) --> B c= SuccCard(X) proof
+    take B; assume m : B in SuccCard(X);
+    note i = fwd (lem_successor_cardinal_member [X, B]) m;
+    have s : forall z. z in B --> z in SuccCard(X) proof
+      take z; assume h : z in B;
+      note l = use (thm_subclass_implies_card_less_eq [z, B]) (use (use (lem_ordinal_member_is_subclass [B, z]) (andE1 i)) h);
+      show z in SuccCard(X) by bwd (lem_successor_cardinal_member [X, z]) (andI (subE (use (thm_on_member_subclass [B]) (andE1 i)) h) (use (use (thm_card_less_eq_transitive [z, B, X]) l) (andE2 i)));
+    qed;
+    show B c= SuccCard(X) by subI s;
+  qed;
+  have e : forall B. B in SuccCard(X) --> isTransClass(B) proof
+    take B; assume m : B in SuccCard(X);
+    show isTransClass(B) by andE1 (fwd (unfold def_ordinal_class [B]) (use (thm_in_on_to_ordinal [B]) (subE (lem_successor_cardinal_sub_ordinals [X]) m)));
+  qed;
+  show isOrdClass(SuccCard(X)) by bwd (unfold def_ordinal_class [SuccCard(X)]) (andI (bwd (unfold def_transitive_class [SuccCard(X)]) t) e);
+qed;
+
+# An ordinal z that injects into X is a member of |Y|: otherwise Y <= |Y| <= z <= X.
+lemma lem_successor_cardinal_sub_larger_set : forall X Y. Y set --> X < Y --> SuccCard(X) c= |Y|
+proof
+  take X Y; assume y : Y set; assume l : X < Y;
+  note c = use (lem_set_injects_into_ordinal_cardinal [Y]) y;
+  have s : forall z. z in SuccCard(X) --> z in |Y| proof
+    take z; assume m : z in SuccCard(X);
+    note i = fwd (lem_successor_cardinal_member [X, z]) m;
+    have above : |Y| c= z --> z in |Y| proof
+      assume h : |Y| c= z;
+      note t = use (use (thm_card_less_eq_transitive [Y, |Y|, z]) (andE2 c)) (use (thm_subclass_implies_card_less_eq [|Y|, z]) h);
+      show z in |Y| by botE (negE (fwd (unfold def_card_less [X, Y]) l) (use (use (thm_card_less_eq_transitive [Y, z, X]) t) (andE2 i)));
+    qed;
+    show z in |Y| by orE (use (use (thm_ordinal_member_or_includes [z, |Y|]) (andE1 i)) (andE1 c)) (id {z in |Y|}) above;
+  qed;
+  show SuccCard(X) c= |Y| by subI s;
+qed;
+
+lemma thm_successor_cardinal_set : forall X. X set --> SuccCard(X) set
+proof
+  take X; assume x : X set;
+  note p = use (lem_power_set_from_tarski [X]) x;
+  note s = use (use (lem_successor_cardinal_sub_larger_set [X, Power(X)]) p) (bwd (thm_cantor [X]) x);
+  show SuccCard(X) set by use (use (thm_set_from_injection_into_set [SuccCard(X), |Power(X)|]) (use (thm_subclass_implies_card_less_eq [SuccCard(X), |Power(X)|]) s)) (in_set (use (thm_set_cardinality_in_on [Power(X)]) p));
+qed;
+
+lemma thm_successor_cardinal_in_on : forall X. X set --> SuccCard(X) in ON
+proof
+  take X; assume x : X set;
+  show SuccCard(X) in ON by use (thm_set_ord_to_in_on [SuccCard(X)]) (andI (use (thm_successor_cardinal_set [X]) x) (thm_successor_cardinal_ordinal [X]));
+qed;
+
+# For a proper class the successor cardinal is ON.
+lemma thm_successor_cardinal_of_proper_class : forall X. X proper --> SuccCard(X) = ON
+proof
+  take X; assume p : X proper;
+  have s : forall z. z in ON --> z in SuccCard(X) proof
+    take z; assume m : z in ON;
+    have i : z c= |X| by rewrite [fwd (thm_proper_class_iff_cardinality_ordinals [X]) p] (use (thm_on_member_subclass [z]) m);
+    show z in SuccCard(X) by bwd (lem_successor_cardinal_member [X, z]) (andI m (use (use (thm_card_less_eq_transitive [z, |X|, X]) (use (thm_subclass_implies_card_less_eq [z, |X|]) i)) (thm_cardinality_injects [X])));
+  qed;
+  show SuccCard(X) = ON by eqI (lem_successor_cardinal_sub_ordinals [X]) (subI s);
+qed;
+
+lemma thm_set_less_than_successor_cardinal : forall X. X set --> X < SuccCard(X)
+proof
+  take X; assume x : X set;
+  have n : SuccCard(X) <= X --> Bot proof
+    assume h : SuccCard(X) <= X;
+    show Bot by negE (thm_not_in_self [SuccCard(X)]) (bwd (lem_successor_cardinal_member [X, SuccCard(X)]) (andI (use (thm_successor_cardinal_in_on [X]) x) h));
+  qed;
+  show X < SuccCard(X) by bwd (unfold def_card_less [X, SuccCard(X)]) (negI n);
+qed;
+
+# It is the least class larger than X.
+lemma thm_successor_cardinal_least : forall X Y. X < Y --> SuccCard(X) <= Y
+proof
+  take X Y; assume l : X < Y;
+  have a : Y set --> SuccCard(X) c= |Y| proof
+    assume y : Y set;
+    show SuccCard(X) c= |Y| by use (use (lem_successor_cardinal_sub_larger_set [X, Y]) y) l;
+  qed;
+  have b : ~(Y set) --> SuccCard(X) c= |Y| proof
+    assume y : ~(Y set);
+    show SuccCard(X) c= |Y| by rewrite [fwd (thm_proper_class_iff_cardinality_ordinals [Y]) (bwd (unfold def_is_proper_class [Y]) y)] (lem_successor_cardinal_sub_ordinals [X]);
+  qed;
+  have s : SuccCard(X) c= |Y| by cases a b;
+  show SuccCard(X) <= Y by use (use (thm_card_less_eq_transitive [SuccCard(X), |Y|, Y]) (use (thm_subclass_implies_card_less_eq [SuccCard(X), |Y|]) s)) (thm_cardinality_injects [Y]);
+qed;
+
+lemma thm_less_iff_successor_cardinal_le : forall X Y. X set --> (X < Y <--> SuccCard(X) <= Y)
+proof
+  take X Y; assume x : X set;
+  have b : SuccCard(X) <= Y --> X < Y proof
+    assume h : SuccCard(X) <= Y;
+    have n : Y <= X --> Bot proof
+      assume i : Y <= X;
+      show Bot by negE (fwd (unfold def_card_less [X, SuccCard(X)]) (use (thm_set_less_than_successor_cardinal [X]) x)) (use (use (thm_card_less_eq_transitive [SuccCard(X), Y, X]) h) i);
+    qed;
+    show X < Y by bwd (unfold def_card_less [X, Y]) (negI n);
+  qed;
+  show X < Y <--> SuccCard(X) <= Y by iff (thm_successor_cardinal_least [X, Y]) b;
+qed;
+
+# There is nothing between X and SuccCard(X).
+lemma thm_less_successor_cardinal_iff : forall X Y. X set --> (Y < SuccCard(X) <--> Y <= X)
+proof
+  take X Y; assume x : X set;
+  note d = unfold def_card_less [Y, SuccCard(X)];
+  have f : Y < SuccCard(X) --> Y <= X proof
+    assume l : Y < SuccCard(X);
+    have n : ~(Y <= X) --> Y <= X proof
+      assume i : ~(Y <= X);
+      show Y <= X by botE (negE (fwd d l) (use (thm_successor_cardinal_least [X, Y]) (bwd (unfold def_card_less [X, Y]) i)));
+    qed;
+    show Y <= X by classical n;
+  qed;
+  have b : Y <= X --> Y < SuccCard(X) proof
+    assume h : Y <= X;
+    have n : SuccCard(X) <= Y --> Bot proof
+      assume i : SuccCard(X) <= Y;
+      show Bot by negE (fwd (unfold def_card_less [X, SuccCard(X)]) (use (thm_set_less_than_successor_cardinal [X]) x)) (use (use (thm_card_less_eq_transitive [SuccCard(X), Y, X]) i) h);
+    qed;
+    show Y < SuccCard(X) by bwd d (negI n);
+  qed;
+  show Y < SuccCard(X) <--> Y <= X by iff f b;
+qed;
+
+lemma thm_successor_cardinal_is_cardinal : forall X. isCard(SuccCard(X))
+proof
+  take X;
+  have a : X set --> |SuccCard(X)| = SuccCard(X) proof
+    assume x : X set;
+    note o = use (thm_successor_cardinal_in_on [X]) x;
+    note s = use (use (lem_successor_cardinal_sub_larger_set [X, SuccCard(X)]) (in_set o)) (use (thm_set_less_than_successor_cardinal [X]) x);
+    show |SuccCard(X)| = SuccCard(X) by eqI (use (lem_ordinal_cardinality_sub [SuccCard(X)]) o) s;
+  qed;
+  have b : ~(X set) --> |SuccCard(X)| = SuccCard(X) proof
+    assume x : ~(X set);
+    show |SuccCard(X)| = SuccCard(X) by rewrite [use (thm_successor_cardinal_of_proper_class [X]) (bwd (unfold def_is_proper_class [X]) x)] (fwd (thm_proper_class_iff_cardinality_ordinals [ON]) thm_burali_forti_on_proper);
+  qed;
+  show isCard(SuccCard(X)) by bwd (thm_cardinal_iff_own_cardinality [SuccCard(X)]) (cases a b);
+qed;
+
+# ---- mktd1/theories/function_restrictions.mktd1 ----
+# The restriction of a class function to a set in its domain is a function on that set. With the identity on V and the other
+# class functions of the library it gives members of Functions(a, B) for later files.
+section "Functions by restriction";
+
+lemma lem_restriction_is_function : forall F D. F class-function --> D set --> Restrict(F, D) function
+proof
+  take F D; assume c : F class-function; assume s : D set;
+  note r = lem_restriction_is_subclass [F, D];
+  have p : forall z. z in Restrict(F, D) --> (exists a. exists b. a set /\ (b set /\ z = (a, b))) proof
+    take z; assume m : z in Restrict(F, D);
+    show exists a. exists b. a set /\ (b set /\ z = (a, b)) by use (inst (fwd (unfold def_pure_graph [F]) (andE2 (andE2 (fwd (unfold def_family [F]) (andE1 (fwd (unfold def_class_function [F]) c)))))) [z]) (subE r m);
+  qed;
+  have u : forall x y z. (x, y) in Restrict(F, D) /\ (x, z) in Restrict(F, D) --> y = z proof
+    take x y z; assume m : (x, y) in Restrict(F, D) /\ (x, z) in Restrict(F, D);
+    show y = z by eqTrans (use (use (thm_class_function_pair_value [F, x, y]) c) (subE r (andE1 m))) (eqSym (use (use (thm_class_function_pair_value [F, x, z]) c) (subE r (andE2 m))));
+  qed;
+  show Restrict(F, D) function by bwd (unfold def_function [Restrict(F, D)]) (andI (use (use (lem_class_function_from_graph [Restrict(F, D)]) (bwd (unfold def_pure_graph [Restrict(F, D)]) p)) (bwd (unfold def_single_valued [Restrict(F, D)]) u)) (use (use (thm_set_restriction [F, D]) c) s));
+qed;
+
+lemma lem_restriction_in_functions : forall F a B. F class-function --> a set --> a c= Dom(F) --> (forall x. x in a --> F(x) in B) --> Restrict(F, a) in Functions(a, B)
+proof
+  take F a B; assume c : F class-function; assume s : a set; assume d : a c= Dom(F); assume h : forall x. x in a --> F(x) in B;
+  have v : forall x. x in a --> Restrict(F, a)(x) in B proof
+    take x; assume m : x in a;
+    show Restrict(F, a)(x) in B by rewrite [use (lem_restriction_value [F, a, x]) (andI c (andI m (subE d m)))] (use (inst h [x]) m);
+  qed;
+  note f = use (use (lem_restriction_is_function [F, a]) c) s;
+  show Restrict(F, a) in Functions(a, B) by bwd (elem def_functions_class [a, B] [Restrict(F, a)]) (andI (use (use (thm_set_restriction [F, a]) c) s) (andI f (andI (use (lem_restriction_domain [F, a]) (andI c d)) (bwd (unfold def_maps_into [Restrict(F, a), a, B]) v))));
+qed;
+
+# ---- mktd1/theories/relation_injections.mktd1 ----
+# An injection of one class into another from a relation between them.
+section "Injections from relations";
+abbrevTerm C (x) := eps t. (t in B /\ (x, t) in R);
+abbrevTerm G := {p | exists s. s in A /\ p = (s, C(s))};
+
+# Global choice gives an injection from a relation that joins every x in A to a member of B, and no two of them to the same one.
+lemma lem_card_less_eq_by_relation : forall R A B. (forall x. x in A --> (exists y. y in B /\ (x, y) in R)) --> (forall x. forall y. forall z. (x, z) in R --> (y, z) in R --> x = y) --> A <= B
+proof
+  take R A B; assume e : forall x. x in A --> (exists y. y in B /\ (x, y) in R); assume i : forall x y z. (x, z) in R --> (y, z) in R --> x = y;
+  have c : forall x. x in A --> C(x) in B /\ (x, C(x)) in R proof
+    take x; assume m : x in A;
+    obtain y where h : y in B /\ (x, y) in R by use (inst e [x]) m;
+    show C(x) in B /\ (x, C(x)) in R by andE2 (fwd (compr [{t | t in B /\ (x, t) in R}] [C(x)]) (use (choice [{t | t in B /\ (x, t) in R}]) (exI {exists t. t set /\ (t in B /\ (x, t) in R)} [y] (andI (in_set (andE1 h)) h))));
+  qed;
+  have q : forall x y. (x, y) in G --> x in A /\ y = C(x) proof
+    take x y; assume m : (x, y) in G;
+    obtain a where h : a in A /\ (x, y) = (a, C(a)) by andE2 (fwd (compr [G] [(x, y)]) m);
+    note s = use (thm_dunaev_opair_injective [x, y, a, C(a)]) (andE2 h);
+    have k : x in {s | C(s) = C(a)} by rewrite [andE1 s] (bwd (compr [{s | C(s) = C(a)}] [a]) (andI (in_set (andE1 h)) (refl [C(a)])));
+    have t : x in A by rewrite [andE1 s] (andE1 h);
+    show x in A /\ y = C(x) by andI t (eqTrans (andE2 s) (eqSym (andE2 (fwd (compr [{s | C(s) = C(a)}] [x]) k))));
+  qed;
+  have p : forall z. z in G --> (exists a. exists b. a set /\ (b set /\ z = (a, b))) proof
+    take z; assume m : z in G;
+    obtain a where h : a in A /\ z = (a, C(a)) by andE2 (fwd (compr [G] [z]) m);
+    show exists a. exists b. a set /\ (b set /\ z = (a, b)) by exI {exists a. exists b. a set /\ (b set /\ z = (a, b))} [a] (exI {exists b. a set /\ (b set /\ z = (a, b))} [C(a)] (andI (in_set (andE1 h)) (andI (in_set (andE1 (use (inst c [a]) (andE1 h)))) (andE2 h))));
+  qed;
+  have u : forall x y z. (x, y) in G /\ (x, z) in G --> y = z proof
+    take x y z; assume m : (x, y) in G /\ (x, z) in G;
+    show y = z by eqTrans (andE2 (use (inst q [x, y]) (andE1 m))) (eqSym (andE2 (use (inst q [x, z]) (andE2 m))));
+  qed;
+  note single = bwd (unfold def_single_valued [G]) u;
+  have pair : forall x. x in A --> (x, C(x)) in G proof
+    take x; assume m : x in A;
+    show (x, C(x)) in G by bwd (compr [G] [(x, C(x))]) (andI (use (lem_dunaev_pair_set [x, C(x)]) (andI (in_set m) (in_set (andE1 (use (inst c [x]) m))))) (exI {exists s. s in A /\ (x, C(x)) = (s, C(s))} [x] (andI m (refl [(x, C(x))]))));
+  qed;
+  have v : forall x. x in A --> (G)(x) = C(x) proof
+    take x; assume m : x in A;
+    show (G)(x) = C(x) by use (use (lem_single_valued_graph_value [G, x, C(x)]) single) (use (inst pair [x]) m);
+  qed;
+  have d1 : forall x. x in Dom(G) --> x in A proof
+    take x; assume m : x in Dom(G);
+    obtain y where h : (x, y) in G by andE2 (fwd (elem def_big_domain [G] [x]) m);
+    show x in A by andE1 (use (inst q [x, y]) h);
+  qed;
+  have d2 : forall x. x in A --> x in Dom(G) proof
+    take x; assume m : x in A;
+    show x in Dom(G) by bwd (elem def_big_domain [G] [x]) (andI (in_set m) (exI {exists b. (x, b) in G} [C(x)] (use (inst pair [x]) m)));
+  qed;
+  have r : forall y. y in (G)[A] --> y in B proof
+    take y; assume m : y in (G)[A];
+    obtain a where h : a in A /\ (G)(a) = y by andE2 (fwd (elem def_relational_image [G, A] [y]) m);
+    show y in B by rewrite [eqTrans (eqSym (andE2 h)) (use (inst v [a]) (andE1 h))] (andE1 (use (inst c [a]) (andE1 h)));
+  qed;
+  have one : forall x y. (x in Dom(G) /\ y in Dom(G)) /\ (G)(x) = (G)(y) --> x = y proof
+    take x y; assume m : (x in Dom(G) /\ y in Dom(G)) /\ (G)(x) = (G)(y);
+    note a = use (inst d1 [x]) (andE1 (andE1 m));
+    note b = use (inst d1 [y]) (andE2 (andE1 m));
+    have s : C(x) = C(y) by eqTrans (eqSym (use (inst v [x]) a)) (eqTrans (andE2 m) (use (inst v [y]) b));
+    have t : (x, C(y)) in R by rewrite [eqSym s] (andE2 (use (inst c [x]) a));
+    show x = y by use (use (inst i [x, y, C(y)]) t) (andE2 (use (inst c [y]) b));
+  qed;
+  note f = use (use (lem_class_function_from_graph [G]) (bwd (unfold def_pure_graph [G]) p)) single;
+  show A <= B by use (use (use (use (lem_card_less_eq_from_injection [G, A, B]) f) (eqI (subI d1) (subI d2))) (subI r)) (use (lem_injective_from_values [G]) one);
+qed;
+
+# A set that injects into X does so by a member of Functions(a, X).
+lemma lem_set_injection : forall a X. a set --> a <= X --> (exists h. h set /\ (h in Functions(a, X) /\ (forall u. forall v. u in a --> v in a --> h(u) = h(v) --> u = v)))
+proof
+  take a X; assume s : a set; assume l : a <= X;
+  obtain g where w : g:a -> X /\ g injective by fwd (unfold def_card_less_eq [a, X]) l;
+  note k = fwd (thm_class_map_by_image [g, a, X]) (andE1 w);
+  note cf = andE1 (andE1 k);
+  note dom = eqSub2 (andE2 (andE1 k));
+  have val : forall u. u in a --> g(u) in X proof
+    take u; assume h : u in a;
+    show g(u) in X by subE (andE2 k) (use (use (lem_value_in_image [g, a, u]) h) (use (use (thm_class_function_value_is_set [g, u]) cf) (subE dom h)));
+  qed;
+  have one : forall u v. u in a --> v in a --> Restrict(g, a)(u) = Restrict(g, a)(v) --> u = v proof
+    take u v; assume hu : u in a; assume hv : v in a; assume h : Restrict(g, a)(u) = Restrict(g, a)(v);
+    note c = use (lem_restriction_value [g, a, u]) (andI cf (andI hu (subE dom hu)));
+    note b = use (lem_restriction_value [g, a, v]) (andI cf (andI hv (subE dom hv)));
+    show u = v by use (inst (use (lem_injective_values [g]) (andE2 w)) [u, v]) (andI (andI (subE dom hu) (subE dom hv)) (eqTrans (eqSym c) (eqTrans h b)));
+  qed;
+  note f = use (use (use (use (lem_restriction_in_functions [g, a, X]) cf) s) dom) val;
+  show exists h. h set /\ (h in Functions(a, X) /\ (forall u. forall v. u in a --> v in a --> h(u) = h(v) --> u = v)) by exI {exists h. h set /\ (h in Functions(a, X) /\ (forall u. forall v. u in a --> v in a --> h(u) = h(v) --> u = v))} [Restrict(g, a)] (andI (in_set f) (andI f one));
+qed;
+
+# ---- mktd1/theories/cardinal_regular.mktd1 ----
+# Unions of few small sets are small, and the successor of an infinite cardinal is regular.
+section "Unions of few small sets";
+# H(x) is an injective function from x to X, and u in x with x in I goes to the pair of x and H(x)(u). So the union injects into I x X.
+abbrevFm Good (h x) := h in Functions(x, X) /\ (forall u. forall v. u in x --> v in x --> h(u) = h(v) --> u = v);
+abbrevTerm H (x) := eps h. (Good(h, x));
+abbrevTerm W (u x) := (x, (H(x))(u));
+abbrevTerm R := {p | exists r. exists s. (s in I /\ r in s) /\ p = (r, W(r, s))};
+lemma thm_infinite_union_bound : forall X I. omega <= X --> I <= X --> (forall x. x in I --> x <= X) --> Union(I) <= X
+proof
+  take X I; assume inf : omega <= X; assume few : I <= X; assume small : forall x. x in I --> x <= X;
+  have good : forall a. a in I --> Good(H(a), a) proof
+    take a; assume m : a in I;
+    note g = use (use (lem_set_injection [a, X]) (in_set m)) (use (inst small [a]) m);
+    show Good(H(a), a) by andE2 (fwd (compr [{h | Good(h, a)}] [H(a)]) (use (choice [{h | Good(h, a)}]) g));
+  qed;
+  have e : forall u. u in Union(I) --> (exists y. y in ClassProduct(I, X) /\ (u, y) in R) proof
+    take u; assume m : u in Union(I);
+    obtain x where h : x in I /\ u in x by andE2 (fwd (elem def_unary_union [I] [u]) m);
+    note j = andE2 (andE2 (andE2 (fwd (elem def_functions_class [x, X] [H(x)]) (andE1 (use (inst good [x]) (andE1 h))))));
+    have b : W(u, x) in ClassProduct(I, X) by bwd (thm_pair_in_class_product [I, X, x, (H(x))(u)]) (andI (andE1 h) (use (inst (fwd (unfold def_maps_into [H(x), x, X]) j) [u]) (andE2 h)));
+    have p : (u, W(u, x)) in R by bwd (compr [R] [(u, W(u, x))]) (andI (use (lem_dunaev_pair_set [u, W(u, x)]) (andI (in_set m) (in_set b))) (exI {exists r. exists s. (s in I /\ r in s) /\ (u, W(u, x)) = (r, W(r, s))} [u] (exI {exists s. (s in I /\ u in s) /\ (u, W(u, x)) = (u, W(u, s))} [x] (andI h (refl [(u, W(u, x))])))));
+    show exists y. y in ClassProduct(I, X) /\ (u, y) in R by exI {exists y. y in ClassProduct(I, X) /\ (u, y) in R} [W(u, x)] (andI b p);
+  qed;
+  have q : forall u z. (u, z) in R --> (exists x. (x in I /\ u in x) /\ z = W(u, x)) proof
+    take u z; assume m : (u, z) in R;
+    obtain v x where h : (x in I /\ v in x) /\ (u, z) = (v, W(v, x)) by andE2 (fwd (compr [R] [(u, z)]) m);
+    note s = use (thm_dunaev_opair_injective [u, z, v, W(v, x)]) (andE2 h);
+    show exists x. (x in I /\ u in x) /\ z = W(u, x) by rewrite [andE1 s] (exI {exists x. (x in I /\ v in x) /\ z = W(v, x)} [x] (andI (andE1 h) (andE2 s)));
+  qed;
+  have i : forall u v z. (u, z) in R --> (v, z) in R --> u = v proof
+    take u v z; assume mu : (u, z) in R; assume mv : (v, z) in R;
+    obtain x where a : (x in I /\ u in x) /\ z = W(u, x) by use (inst q [u, z]) mu;
+    obtain y where b : (y in I /\ v in y) /\ z = W(v, y) by use (inst q [v, z]) mv;
+    note s = use (thm_dunaev_opair_injective [x, (H(x))(u), y, (H(y))(v)]) (eqTrans (eqSym (andE2 a)) (andE2 b));
+    have w : v in x by rewrite [andE1 s] (andE2 (andE1 b));
+    have k : x in {s | (H(y))(v) = (H(s))(v)} by rewrite [andE1 s] (bwd (compr [{s | (H(y))(v) = (H(s))(v)}] [y]) (andI (in_set (andE1 (andE1 b))) (refl [(H(y))(v)])));
+    note t = eqTrans (andE2 s) (andE2 (fwd (compr [{s | (H(y))(v) = (H(s))(v)}] [x]) k));
+    show u = v by use (use (use (inst (andE2 (use (inst good [x]) (andE1 (andE1 a)))) [u, v]) (andE2 (andE1 a))) w) t;
+  qed;
+  note le = use (use (lem_card_less_eq_by_relation [R, Union(I), ClassProduct(I, X)]) e) i;
+  note mono = use (use (thm_class_product_monotone [I, X, X, X]) few) (use (thm_subclass_implies_card_less_eq [X, X]) (eqSub1 (refl [X])));
+  note square = andE1 (fwd (thm_cardinality_eq_iff [ClassProduct(X, X), X]) (use (thm_infinite_class_square [X]) inf));
+  show Union(I) <= X by use (use (thm_card_less_eq_transitive [Union(I), ClassProduct(I, X), X]) le) (use (use (thm_card_less_eq_transitive [ClassProduct(I, X), ClassProduct(X, X), X]) mono) square);
+qed;
+
+lemma thm_countable_union : forall I. I <= omega --> (forall x. x in I --> x <= omega) --> Union(I) <= omega
+proof
+  take I;
+  show I <= omega --> (forall x. x in I --> x <= omega) --> Union(I) <= omega by use (thm_infinite_union_bound [omega, I]) (use (thm_subclass_implies_card_less_eq [omega, omega]) (eqSub1 (refl [omega])));
+qed;
+
+# Every subclass of SuccCard(X) that is smaller than SuccCard(X) is bounded in it. X may be proper; then SuccCard(X) = ON.
+lemma thm_successor_cardinal_regular : forall X B. omega <= X --> B c= SuccCard(X) --> B < SuccCard(X) --> Union(B) in SuccCard(X)
+proof
+  take X B; assume inf : omega <= X; assume sub : B c= SuccCard(X); assume less : B < SuccCard(X);
+  have parts : forall z. z in B --> z in ON /\ z <= X proof
+    take z; assume m : z in B;
+    show z in ON /\ z <= X by fwd (lem_successor_cardinal_member [X, z]) (subE sub m);
+  qed;
+  have small : forall z. z in B --> z <= X proof take z; assume m : z in B; show z <= X by andE2 (use (inst parts [z]) m); qed;
+  have on : B c= ON proof
+    have o : forall z. z in B --> z in ON proof take z; assume m : z in B; show z in ON by andE1 (use (inst parts [z]) m); qed;
+    show B c= ON by subI o;
+  qed;
+  have a : X set --> B <= X proof
+    assume s : X set;
+    show B <= X by fwd (use (thm_less_successor_cardinal_iff [X, B]) s) less;
+  qed;
+  have b : ~(X set) --> B <= X proof
+    assume s : ~(X set);
+    note same = use (use (thm_proper_classes_same_cardinality [ON, X]) thm_burali_forti_on_proper) (bwd (unfold def_is_proper_class [X]) s);
+    show B <= X by use (use (thm_card_less_eq_transitive [B, ON, X]) (use (thm_subclass_implies_card_less_eq [B, ON]) on)) (andE1 (fwd (thm_cardinality_eq_iff [ON, X]) same));
+  qed;
+  note union = use (lem_union_of_ordinal_set_in_on [B]) (andI (use (thm_smaller_class_is_set [B, SuccCard(X)]) less) on);
+  show Union(B) in SuccCard(X) by bwd (lem_successor_cardinal_member [X, Union(B)]) (andI union (use (use (use (thm_infinite_union_bound [X, B]) inf) (cases a b)) small));
+qed;
+
+# ---- mktd1/theories/cardinal_cofinality.mktd1 ----
+# The cofinality of an ordinal a: the least ordinal b with a function g from b to a whose values are cofinal in a.
+# [WHY] x c= g(y), not x in g(y), so that a successor ordinal has its usual cofinality 1 (#8603).
+section "Cofinality";
+
+abbrevFm Cofinal (b a) := exists g. g in Functions(b, a) /\ (forall x. x in a --> (exists y. y in b /\ x c= g(y)));
+abbrevTerm Candidates (a) := {b | b in ON /\ Cofinal(b, a)};
+abbrevTerm Id := IdentityClassFunction;
+abbrevTerm I (a) := Restrict(Id, a);
+definition def_cofinality (a) : Cofinality(a) = Inter(Candidates(a));
+
+# The least such b exists, since the identity of a is cofinal in a.
+lemma thm_cofinality : forall a. a in ON --> (Cofinality(a) in ON /\ Cofinality(a) c= a) /\ Cofinal(Cofinality(a), a)
+proof
+  take a; assume o : a in ON;
+  note i = thm_identity_class_function;
+  have w : forall x. x in a --> x in Dom(Id) proof
+    take x; assume m : x in a;
+    show x in Dom(Id) by rewrite [andE2 i] (use (thm_set_in_universal_class [x]) (in_set m));
+  qed;
+  have v : forall x. x in a --> (Id)(x) = x proof
+    take x; assume m : x in a;
+    show (Id)(x) = x by use (inst (andE3 i) [x]) (use (thm_set_in_universal_class [x]) (in_set m));
+  qed;
+  have r : forall x. x in a --> (Id)(x) in a proof
+    take x; assume m : x in a;
+    show (Id)(x) in a by rewrite [use (inst v [x]) m] m;
+  qed;
+  have c : forall x. x in a --> (exists y. y in a /\ x c= (I(a))(y)) proof
+    take x; assume m : x in a;
+    note e = eqTrans (use (lem_restriction_value [Id, a, x]) (andI (andE1 i) (andI m (use (inst w [x]) m)))) (use (inst v [x]) m);
+    show exists y. y in a /\ x c= (I(a))(y) by exI {exists y. y in a /\ x c= (I(a))(y)} [x] (andI m (eqSub2 e));
+  qed;
+  note g = use (use (use (use (lem_restriction_in_functions [Id, a, a]) (andE1 i)) (in_set o)) (subI w)) r;
+  have k : a in Candidates(a) by bwd (compr [Candidates(a)] [a]) (andI (in_set o) (andI o (exI {Cofinal(a, a)} [I(a)] (andI g c))));
+  have s : forall z. z in Candidates(a) --> z in ON proof
+    take z; assume m : z in Candidates(a);
+    show z in ON by andE1 (andE2 (fwd (compr [Candidates(a)] [z]) m));
+  qed;
+  have l : Inter(Candidates(a)) in Candidates(a) by use (use (lem_nonempty_ordinal_subclass_contains_intersection [Candidates(a)]) (subI s)) (exI {exists z. z in Candidates(a)} [a] k);
+  have b : forall z. z in Inter(Candidates(a)) --> z in a proof
+    take z; assume m : z in Inter(Candidates(a));
+    show z in a by use (inst (andE2 (fwd (elem def_unary_intersection [Candidates(a)] [z]) m)) [a]) k;
+  qed;
+  note f = andE2 (fwd (compr [Candidates(a)] [Inter(Candidates(a))]) l);
+  show (Cofinality(a) in ON /\ Cofinality(a) c= a) /\ Cofinal(Cofinality(a), a) by rewrite [unfold def_cofinality [a]] (andI (andI (andE1 f) (subI b)) (andE2 f));
+qed;
+
+# ---- mktd1/theories/cardinal_induction_cases.mktd1 ----
+# Induction on cardinals by the three cases zero, successor and limit.
+section "Limit cardinals";
+
+definition def_limit_cardinal (X) : isLimitCard(X) <--> isCard(X) /\ (~(X = EmptySet) /\ ~(exists m. m in ON /\ (isCard(m) /\ X = SuccCard(m))));
+
+# An ordinal is a member of its successor cardinal.
+lemma thm_in_own_successor_cardinal : forall X. X in ON --> X in SuccCard(X)
+proof
+  take X; assume h : X in ON;
+  show X in SuccCard(X) by bwd (elem def_successor_cardinal [X] [X]) (andI (in_set h) (andI h (use (thm_subclass_implies_card_less_eq [X, X]) (eqSub1 (refl [X])))));
+qed;
+
+# If {} is in P, if SuccCard(k) is in P for every cardinal k in P, and if every limit cardinal k is in P as soon as all smaller
+# cardinals are in P, then every cardinal that is a set is in P.
+lemma thm_cardinal_induction_by_cases : forall P. EmptySet in P --> (forall k. k in ON --> isCard(k) --> k in P --> SuccCard(k) in P) --> (forall k. k in ON --> isLimitCard(k) --> (forall m. m in k --> isCard(m) --> m in P) --> k in P) --> (forall k. k in ON --> isCard(k) --> k in P)
+proof
+  take P; assume z : EmptySet in P; assume s : forall k. k in ON --> isCard(k) --> k in P --> SuccCard(k) in P; assume l : forall k. k in ON --> isLimitCard(k) --> (forall m. m in k --> isCard(m) --> m in P) --> k in P;
+  have step : forall k. k in ON --> isCard(k) --> (forall m. m in k --> isCard(m) --> m in P) --> k in P proof
+    take k; assume o : k in ON; assume c : isCard(k); assume e : forall m. m in k --> isCard(m) --> m in P;
+    have zero : k = EmptySet --> k in P proof
+      assume i : k = EmptySet;
+      show k in P by rewrite [i] z;
+    qed;
+    have other : ~(k = EmptySet) --> k in P proof
+      assume n : ~(k = EmptySet);
+      have succ : (exists m. m in ON /\ (isCard(m) /\ k = SuccCard(m))) --> k in P proof
+        assume x : exists m. m in ON /\ (isCard(m) /\ k = SuccCard(m));
+        obtain b where w : b in ON /\ (isCard(b) /\ k = SuccCard(b)) by x;
+        have m : b in k by rewrite [andE2 (andE2 w)] (use (thm_in_own_successor_cardinal [b]) (andE1 w));
+        note cb = andE1 (andE2 w);
+        show k in P by rewrite [andE2 (andE2 w)] (use (use (use (inst s [b]) (andE1 w)) cb) (use (use (inst e [b]) m) cb));
+      qed;
+      have limit : ~(exists m. m in ON /\ (isCard(m) /\ k = SuccCard(m))) --> k in P proof
+        assume x : ~(exists m. m in ON /\ (isCard(m) /\ k = SuccCard(m)));
+        show k in P by use (use (use (inst l [k]) o) (bwd (unfold def_limit_cardinal [k]) (andI c (andI n x)))) e;
+      qed;
+      show k in P by cases succ limit;
+    qed;
+    show k in P by cases zero other;
+  qed;
+  show forall k. k in ON --> isCard(k) --> k in P by use (thm_cardinal_induction [P]) step;
+qed;
+
+lemma thm_limit_cardinal_closed : forall k. k in ON --> isLimitCard(k) --> (forall m. m in k /\ isCard(m) --> SuccCard(m) in k)
+proof
+  take k; assume o : k in ON; assume l : isLimitCard(k);
+  note lim = fwd (unfold def_limit_cardinal [k]) l;
+  note own = fwd (thm_cardinal_iff_own_cardinality [k]) (andE1 lim);
+  have closed : forall m. m in k /\ isCard(m) --> SuccCard(m) in k proof
+    take m; assume h : m in k /\ isCard(m);
+    have i : |m| in |k| by rewrite [own, fwd (thm_cardinal_iff_own_cardinality [m]) (andE2 h)] (andE1 h);
+    note up = use (thm_successor_cardinal_least [m, k]) (bwd (thm_class_less_iff_cardinality_member [m, k]) i);
+    have sub : SuccCard(m) c= k by rewrite [own, fwd (thm_cardinal_iff_own_cardinality [SuccCard(m)]) (thm_successor_cardinal_is_cardinal [m])] (fwd (thm_class_le_iff_cardinality_sub [SuccCard(m), k]) up);
+    note t = use (thm_successor_cardinal_in_on [m]) (in_set (andE1 h));
+    have same : SuccCard(m) = k --> SuccCard(m) in k proof
+      assume e : SuccCard(m) = k;
+      note w = andI (subE (use (thm_on_member_subclass [k]) o) (andE1 h)) (andI (andE2 h) (eqSym e));
+      show SuccCard(m) in k by botE (negE (andE2 (andE2 lim)) (exI {exists m. m in ON /\ (isCard(m) /\ k = SuccCard(m))} [m] w));
+    qed;
+    have more : k in SuccCard(m) --> SuccCard(m) in k proof
+      assume e : k in SuccCard(m);
+      show SuccCard(m) in k by botE (negE (thm_not_in_self [k]) (subE sub e));
+    qed;
+    have rest : SuccCard(m) = k \/ k in SuccCard(m) --> SuccCard(m) in k proof
+      assume r : SuccCard(m) = k \/ k in SuccCard(m);
+      show SuccCard(m) in k by orE r same more;
+    qed;
+    show SuccCard(m) in k by orE (use (inst (use (lem_ordinal_trichotomy [SuccCard(m)]) t) [k]) o) (id {SuccCard(m) in k}) rest;
+  qed;
+  show forall m. m in k /\ isCard(m) --> SuccCard(m) in k by closed;
+qed;
+
+# ---- mktd1/theories/cardinal_aleph_powers.mktd1 ----
+# The powers of the cardinals omega, SuccCard(omega), SuccCard(SuccCard(omega)), ...
+# F is any class with these values; a symbol for the aleph function is not needed.
+section "Powers of the first alephs";
+abbrevTerm P := Pow(Y);
+abbrevTerm Fits := {n | n in omega /\ EmptySet in F(n) /\ omega <= F(n) /\ F(n) set /\ |Functions(Y, F(n))| = |ClassProduct(P, F(n))|};
+
+# Induction on n. At 0 both sides are |P|. At the successor of n, with X = F(n) and K = SuccCard(X):
+#   Functions(Y, K) ~ Functions(Y, X) x K (thm_hausdorff_formula) ~ (P x X) x K ~ P x (X x K) ~ P x K.
+lemma thm_aleph_power : forall F Y. F(EmptySet) = omega /\ (forall x. x in omega --> F(x u+ {x}) = SuccCard(F(x))) --> omega <= Y /\ Y set --> (forall x. x in omega --> |Functions(Y, F(x))| = |ClassProduct(P, F(x))|)
+proof
+  take F Y; assume v : F(EmptySet) = omega /\ (forall x. x in omega --> F(x u+ {x}) = SuccCard(F(x))); assume h : omega <= Y /\ Y set;
+  note ind = fwd (unfold def_inductive_class [omega]) thm_omega_inductive;
+  note z = andE1 ind;
+  note one = use (inst (andE2 ind) [EmptySet]) z;
+  have start : EmptySet in Fits proof
+    note i = use (use (thm_card_less_eq_transitive [omega, Y, P]) (andE1 h)) (thm_class_injects_into_power_class [Y]);
+    have d : EmptySet = EmptySet u+ {EmptySet} --> Bot proof
+      assume e : EmptySet = EmptySet u+ {EmptySet};
+      have m : EmptySet in EmptySet by rewrite [e] (use (thm_in_own_successor [EmptySet]) (in_set z));
+      show Bot by negE (thm_not_in_emptyset [EmptySet]) m;
+    qed;
+    note f = use (use (use (thm_infinite_functions_cardinality [Y, omega, EmptySet, EmptySet u+ {EmptySet}]) h) (andI (andI z one) (negI d))) i;
+    note g = use (use (use (thm_infinite_class_product [P, omega]) i) i) (exI {exists y. y in omega} [EmptySet] z);
+    have m : EmptySet in F(EmptySet) by rewrite [andE1 v] z;
+    have l : omega <= F(EmptySet) by rewrite [andE1 v] (use (thm_subclass_implies_card_less_eq [omega, omega]) (eqSub1 (refl [omega])));
+    have s : F(EmptySet) set by rewrite [andE1 v] (in_set thm_omega_in_ordinals);
+    have c : |Functions(Y, F(EmptySet))| = |ClassProduct(P, F(EmptySet))| by rewrite [andE1 v] (eqTrans f (eqSym g));
+    show EmptySet in Fits by bwd (compr [Fits] [EmptySet]) (andI (in_set z) (andI z m l s c));
+  qed;
+  have next : forall a. a in Fits --> a u+ {a} in Fits proof
+    take a; assume q0 : a in Fits;
+    note q = andE2 (fwd (compr [Fits] [a]) q0);
+    note e = use (inst (andE2 v) [a]) (andE1 q);
+    have back : SuccCard(F(a)) <= F(a) --> F(a) <= SuccCard(F(a)) proof
+      assume r : SuccCard(F(a)) <= F(a);
+      show F(a) <= SuccCard(F(a)) by botE (negE (fwd (unfold def_card_less [F(a), SuccCard(F(a))]) (use (thm_set_less_than_successor_cardinal [F(a)]) (andE4 q))) r);
+    qed;
+    note up = orE (thm_class_size_comparable [F(a), SuccCard(F(a))]) (id {F(a) <= SuccCard(F(a))}) back;
+    note i = use (use (thm_card_less_eq_transitive [omega, F(a), SuccCard(F(a))]) (andE3 q)) up;
+    note f1 = use (use (thm_hausdorff_formula [F(a), Y]) (andI (andE3 q) (andE4 q))) h;
+    note f2 = use (use (thm_class_product_cardinality_cong [Functions(Y, F(a)), SuccCard(F(a)), ClassProduct(P, F(a)), SuccCard(F(a))]) (andE5 q)) (refl [|SuccCard(F(a))|]);
+    note f3 = thm_class_product_associative [P, F(a), SuccCard(F(a))];
+    note g = use (use (use (thm_infinite_class_product [SuccCard(F(a)), F(a)]) i) up) (exI {exists y. y in F(a)} [EmptySet] (andE2 q));
+    note f4 = use (use (thm_class_product_cardinality_cong [P, ClassProduct(F(a), SuccCard(F(a))), P, SuccCard(F(a))]) (refl [|P|])) (eqTrans (thm_class_product_commutative [F(a), SuccCard(F(a))]) g);
+    note o = use (thm_subclass_implies_card_less_eq [EmptySet, F(a)]) (thm_empty_set_is_subclass [F(a)]);
+    note z1 = bwd (elem def_successor_cardinal [F(a)] [EmptySet]) (andI (in_set z) (andI (subE (use (thm_on_member_subclass [omega]) thm_omega_in_ordinals) z) o));
+    have m : EmptySet in F(a u+ {a}) by rewrite [e] z1;
+    have l : omega <= F(a u+ {a}) by rewrite [e] i;
+    have s : F(a u+ {a}) set by rewrite [e] (use (thm_successor_cardinal_set [F(a)]) (andE4 q));
+    have c : |Functions(Y, F(a u+ {a}))| = |ClassProduct(P, F(a u+ {a}))| by rewrite [e] (eqTrans f1 (eqTrans f2 (eqTrans f3 f4)));
+    note k = use (inst (andE2 ind) [a]) (andE1 q);
+    show a u+ {a} in Fits by bwd (compr [Fits] [a u+ {a}]) (andI (in_set k) (andI k m l s c));
+  qed;
+  note closed = bwd (unfold def_inductive_class [Fits]) (andI start next);
+  have all : forall x. x in omega --> |Functions(Y, F(x))| = |ClassProduct(P, F(x))| proof
+    take x; assume m : x in omega;
+    show |Functions(Y, F(x))| = |ClassProduct(P, F(x))| by andE5 (andE2 (fwd (compr [Fits] [x]) (use (inst (fwd (unfold def_omega [x]) m) [Fits]) closed)));
+  qed;
+  show forall x. x in omega --> |Functions(Y, F(x))| = |ClassProduct(P, F(x))| by all;
+qed;
+
+# ---- mktd1/theories/universe_height.mktd1 ----
+# The height U n+ ON of a universe U is an inaccessible cardinal: |U| = U n+ ON is a strong limit, and regular (a subclass
+# smaller than |U| is bounded in it). U may be proper: then |U| = ON.
+section "The height of a universe";
+
+# k = U n+ ON is an ordinal and U <= k c= U, so |U| = |k|. If |k| were a member of k, then k would inject into a member of U,
+# so k would be a member of U and hence of itself.
+lemma thm_class_universe_cardinality : forall U. U class-universe --> |U| = U n+ ON
+proof
+  take U; assume h : U class-universe;
+  note c = andE2 (fwd (thm_class_universe_iff_grothendieck [U]) h);
+  have parts : forall x. x in U n+ ON --> x in U /\ x in ON proof
+    take x; assume m : x in U n+ ON;
+    show x in U /\ x in ON by andE2 (fwd (elem def_binary_intersection [U, ON] [x]) m);
+  qed;
+  have below : forall x. x in U n+ ON --> x in U proof
+    take x; assume m : x in U n+ ON;
+    show x in U by andE1 (use (inst parts [x]) m);
+  qed;
+  note sub = subI below;
+  have same : |U| = |U n+ ON| by bwd (thm_cardinality_eq_iff [U, U n+ ON]) (andI (use (lem_closed_class_injects_into_its_ordinals [U]) c) (use (thm_subclass_implies_card_less_eq [U n+ ON, U]) sub));
+  have isSet : U n+ ON in ON --> |U n+ ON| = U n+ ON proof
+    assume k : U n+ ON in ON;
+    have less : |U n+ ON| in U n+ ON --> |U n+ ON| = U n+ ON proof
+      assume m : |U n+ ON| in U n+ ON;
+      note back = andE2 (fwd (thm_cardinality_eq_iff [|U n+ ON|, U n+ ON]) (thm_cardinality_idempotent [U n+ ON]));
+      note kU = use (use (use (use (lem_closed_class_contains_small_subclasses [U, |U n+ ON|, U n+ ON]) c) (andE1 (use (inst parts [|U n+ ON|]) m))) sub) back;
+      show |U n+ ON| = U n+ ON by botE (negE (thm_not_in_self [U n+ ON]) (bwd (elem def_binary_intersection [U, ON] [U n+ ON]) (andI (in_set k) (andI kU k))));
+    qed;
+    have more : U n+ ON in |U n+ ON| --> |U n+ ON| = U n+ ON proof
+      assume m : U n+ ON in |U n+ ON|;
+      show |U n+ ON| = U n+ ON by botE (negE (thm_not_in_self [U n+ ON]) (subE (use (lem_ordinal_cardinality_sub [U n+ ON]) k) m));
+    qed;
+    have rest : |U n+ ON| = U n+ ON \/ U n+ ON in |U n+ ON| --> |U n+ ON| = U n+ ON proof
+      assume r : |U n+ ON| = U n+ ON \/ U n+ ON in |U n+ ON|;
+      show |U n+ ON| = U n+ ON by orE r (id {|U n+ ON| = U n+ ON}) more;
+    qed;
+    show |U n+ ON| = U n+ ON by orE (use (inst (use (lem_ordinal_trichotomy [|U n+ ON|]) (use (thm_set_cardinality_in_on [U n+ ON]) (in_set k))) [U n+ ON]) k) less rest;
+  qed;
+  have isOn : U n+ ON = ON --> |U n+ ON| = U n+ ON proof
+    assume e : U n+ ON = ON;
+    show |U n+ ON| = U n+ ON by rewrite [e] (fwd (thm_proper_class_iff_cardinality_ordinals [ON]) thm_burali_forti_on_proper);
+  qed;
+  show |U| = U n+ ON by eqTrans same (orE (use (lem_ordinal_class_cases [U n+ ON]) (use (thm_universe_inter_on_is_ordinal [U]) h)) isSet isOn);
+qed;
+
+# The power class of x is a member of U, and U is tight, so it is smaller than U.
+lemma thm_class_universe_strong_limit : forall U. U class-universe --> (forall x. x in U --> |Pow(x)| in |U|)
+proof
+  take U; assume h : U class-universe;
+  note c = andE2 (fwd (thm_class_universe_iff_grothendieck [U]) h);
+  note tight = fwd (unfold def_tight_class [U]) (use (thm_closed_class_is_tight [U]) c);
+  have small : forall x. x in U --> |Pow(x)| in |U| proof
+    take x; assume m : x in U;
+    note p = use (inst (fwd (unfold def_powerful_class [U]) (andE1 (andE2 (andE2 c)))) [x]) m;
+    note s = use (inst (fwd (unfold def_transitive_class [U]) (andE1 c)) [Pow(x)]) p;
+    show |Pow(x)| in |U| by fwd (thm_class_less_iff_cardinality_member [Pow(x), U]) (bwd (use (inst tight [Pow(x)]) s) p);
+  qed;
+  show forall x. x in U --> |Pow(x)| in |U| by small;
+qed;
+
+# B is smaller than U, so B is a member of U, and so is its union, which is an ordinal.
+lemma thm_class_universe_regular : forall U. U class-universe --> (forall B. B c= |U| --> B < |U| --> Union(B) in |U|)
+proof
+  take U; assume h : U class-universe;
+  note c = andE2 (fwd (thm_class_universe_iff_grothendieck [U]) h);
+  note tight = fwd (unfold def_tight_class [U]) (use (thm_closed_class_is_tight [U]) c);
+  note height = use (thm_class_universe_cardinality [U]) h;
+  have bounded : forall B. B c= |U| --> B < |U| --> Union(B) in |U| proof
+    take B; assume s : B c= |U|; assume l : B < |U|;
+    have parts : forall z. z in B --> z in U /\ z in ON proof
+      take z; assume m : z in B;
+      have k : z in U n+ ON by rewrite [height] (subE s m);
+      show z in U /\ z in ON by andE2 (fwd (elem def_binary_intersection [U, ON] [z]) k);
+    qed;
+    have inU : forall z. z in B --> z in U proof
+      take z; assume m : z in B;
+      show z in U by andE1 (use (inst parts [z]) m);
+    qed;
+    have inOn : forall z. z in B --> z in ON proof
+      take z; assume m : z in B;
+      show z in ON by andE2 (use (inst parts [z]) m);
+    qed;
+    have large : U <= B --> Bot proof
+      assume i : U <= B;
+      show Bot by negE (fwd (unfold def_card_less [B, |U|]) l) (use (use (thm_card_less_eq_transitive [|U|, U, B]) (thm_cardinality_injects [U])) i);
+    qed;
+    note b = fwd (use (inst tight [B]) (subI inU)) (bwd (unfold def_card_less [B, U]) (negI large));
+    note u = use (inst (use (thm_universe_union_closed_from_indexed_union [U]) (andI (andE1 c) (andE2 (andE2 (andE2 c))))) [B]) b;
+    note o = use (lem_union_of_ordinal_set_in_on [B]) (andI (in_set b) (subI inOn));
+    show Union(B) in |U| by rewrite [height] (bwd (elem def_binary_intersection [U, ON] [Union(B)]) (andI (in_set u) (andI u o)));
+  qed;
+  show forall B. B c= |U| --> B < |U| --> Union(B) in |U| by bounded;
+qed;
+
+# Tarski's axiom puts an ordinal a into a set u that is a universe; then a is in u n+ ON = |u|.
+lemma thm_inaccessible_above_ordinal : forall a. a in ON --> (exists U. U universe /\ a in |U|)
+proof
+  take a; assume h : a in ON;
+  obtain u where w : u universe /\ a in u by use (TarskiAx [a]) (in_set h);
+  note height = use (thm_class_universe_cardinality [u]) (andE1 (fwd (unfold def_universe [u]) (andE1 w)));
+  have m : a in |u| by rewrite [height] (bwd (elem def_binary_intersection [u, ON] [a]) (andI (in_set h) (andI (andE2 w) h)));
+  show exists U. U universe /\ a in |U| by exI {exists U. U universe /\ a in |U|} [u] (andI (andE1 w) m);
 qed;
 
 # ---- mktd1/theories/tree_branches.mktd1 ----
@@ -6815,4 +7729,1134 @@ proof
   note k = use (thm_free_kan_complex [Chain, ChainAction]) thm_chain_cubical_set;
   note c = use (use (thm_free_contraction [Chain, ChainAction, Base, ChainContraction]) thm_chain_cubical_set) thm_chain_contracts;
   show exists z. PathOfCubes(Fr, Ac, n, x, y, z) /\ HasWalls(Ac, n, NoWall, b, z) by use (use (use (thm_parallel_cubes [Fr, Ac, Base, FreeContraction(Chain, ChainAction, Base, ChainContraction), n, b, x, y]) k) c) (bwd (unfold def_two_fillers [Fr, Ac, n, NoWall, b, x, y]) (andI (use (thm_free_cubical_set [Chain, ChainAction]) thm_chain_cubical_set) hn hb (andE1 hf) (andE2 hf)));
+qed;
+
+# ---- mktd1/theories/program_expressions.mktd1 ----
+# Expressions with variables, conditions and assignments (decision mktd1/program-expressions). Expressions and conditions are
+# trees of a W-type; their values in a state are functions given by recursion. A condition gives the set of the states in
+# which it is true, and an assignment gives a relation on states, so both are parts of the programs of program_semantics.mktd1.
+section "Trees with given labels";
+
+definition def_branch_signature (L) : BranchSignature(L) = {p | exists q. q in L /\ p = (q, LabelBranches(q))};
+definition def_labelled_trees (L) : LabelledTrees(L) = WType(BranchSignature(L));
+definition def_tree_recursion (L X a) : TreeRecursion(L, X, a) = {z | forall H. H class-function /\ (Dom(H) = LabelledTrees(L) /\ WAlgHom(BranchSignature(L), X, a, H)) --> z in H};
+
+lemma lem_branch_signature_value : forall L l. l in L --> l in Dom(BranchSignature(L)) /\ (BranchSignature(L))(l) = LabelBranches(l)
+proof
+  take L l; assume h : l in L;
+  have s : (l, LabelBranches(l)) set by use (lem_dunaev_pair_set [l, LabelBranches(l)]) (andI (in_set h) (lem_label_branches_set [l]));
+  have m : (l, LabelBranches(l)) in BranchSignature(L) by bwd (elem def_branch_signature [L] [(l, LabelBranches(l))]) (andI s (exI {exists q. q in L /\ (l, LabelBranches(l)) = (q, LabelBranches(q))} [l] (andI h (refl [(l, LabelBranches(l))]))));
+  have u : forall x y z. (x, y) in BranchSignature(L) /\ (x, z) in BranchSignature(L) --> y = z proof
+    take x y z; assume k : (x, y) in BranchSignature(L) /\ (x, z) in BranchSignature(L);
+    obtain p where a : p in L /\ (x, y) = (p, LabelBranches(p)) by andE2 (fwd (elem def_branch_signature [L] [(x, y)]) (andE1 k));
+    obtain q where b : q in L /\ (x, z) = (q, LabelBranches(q)) by andE2 (fwd (elem def_branch_signature [L] [(x, z)]) (andE2 k));
+    note i = use (thm_dunaev_opair_injective [x, y, p, LabelBranches(p)]) (andE2 a);
+    note j = use (thm_dunaev_opair_injective [x, z, q, LabelBranches(q)]) (andE2 b);
+    have w : z = LabelBranches(p) by rewrite [eqTrans (eqSym (andE1 j)) (andE1 i)] (andE2 j);
+    show y = z by eqTrans (andE2 i) (eqSym w);
+  qed;
+  have d : l in Dom(BranchSignature(L)) by bwd (elem def_big_domain [BranchSignature(L)] [l]) (andI (in_set h) (exI {exists b. (l, b) in BranchSignature(L)} [LabelBranches(l)] m));
+  show l in Dom(BranchSignature(L)) /\ (BranchSignature(L))(l) = LabelBranches(l) by andI d (use (use (lem_single_valued_graph_value [BranchSignature(L), l, LabelBranches(l)]) (bwd (unfold def_single_valued [BranchSignature(L)]) u)) m);
+qed;
+
+lemma lem_branch_signature_label : forall L l. l in Dom(BranchSignature(L)) --> l in L
+proof
+  take L l; assume h : l in Dom(BranchSignature(L));
+  obtain y where m : (l, y) in BranchSignature(L) by andE2 (fwd (elem def_big_domain [BranchSignature(L)] [l]) h);
+  obtain q where a : q in L /\ (l, y) = (q, LabelBranches(q)) by andE2 (fwd (elem def_branch_signature [L] [(l, y)]) m);
+  show l in L by rewrite [eqSym (andE1 (use (thm_dunaev_opair_injective [l, y, q, LabelBranches(q)]) (andE2 a)))] (andE1 a);
+qed;
+
+lemma lem_labelled_tree : forall L l f. l in L --> f in Arrow(LabelBranches(l), LabelledTrees(L)) --> (l, f) in LabelledTrees(L)
+proof
+  take L l f; assume h : l in L; assume k : f in Arrow(LabelBranches(l), LabelledTrees(L));
+  note v = use (lem_branch_signature_value [L, l]) h;
+  have k2 : f in Arrow((BranchSignature(L))(l), WType(BranchSignature(L))) by rewrite [eqSym (andE2 v), unfold def_labelled_trees [L]] k;
+  show (l, f) in LabelledTrees(L) by rewrite [eqSym (unfold def_labelled_trees [L])] (use (lem_w_intro [BranchSignature(L), l, f]) (andI (andE1 v) k2));
+qed;
+
+lemma lem_labelled_leaf : forall L l. l in L --> LabelBranches(l) = set0 --> (l, EmptySet) in LabelledTrees(L)
+proof
+  take L l; assume h : l in L; assume e : LabelBranches(l) = set0;
+  have f : EmptySet in Arrow(LabelBranches(l), LabelledTrees(L)) by rewrite [eqSym e] (lem_no_branches [LabelledTrees(L)]);
+  show (l, EmptySet) in LabelledTrees(L) by use (use (lem_labelled_tree [L, l, EmptySet]) h) f;
+qed;
+
+# a sends a label and the values at its branches to a value.
+abbrevFm IsStep (L X a) := forall l. forall k. l in L --> k in Arrow(LabelBranches(l), X) --> (a)((l, k)) in X;
+abbrevFm IsRecursion (L X a H) := H class-function /\ (Dom(H) = LabelledTrees(L) /\ WAlgHom(BranchSignature(L), X, a, H));
+
+lemma lem_tree_recursion_unique : forall L X a H G. IsRecursion(L, X, a, H) --> IsRecursion(L, X, a, G) --> H = G
+proof
+  take L X a H G; assume h : IsRecursion(L, X, a, H); assume g : IsRecursion(L, X, a, G);
+  note e = fwd (unfold def_family_equality_over [H, G, WType(BranchSignature(L))]) (use (thm_w_type_recursion_unique [BranchSignature(L), X, a, H, G]) (andI (andE2 (andE2 h)) (andE2 (andE2 g))));
+  have v : forall x. x in (Dom(H) n+ Dom(G)) --> H(x) = G(x) proof
+    take x; assume m : x in (Dom(H) n+ Dom(G));
+    have w : x in WType(BranchSignature(L)) by rewrite [eqTrans (andE1 (andE2 h)) (unfold def_labelled_trees [L])] (andE1 (andE2 (fwd (elem def_binary_intersection [Dom(H), Dom(G)] [x]) m)));
+    show H(x) = G(x) by use (inst e [x]) w;
+  qed;
+  note f = bwd (unfold def_family_equality [H, G]) (andI (eqTrans (andE1 (andE2 h)) (eqSym (andE1 (andE2 g)))) (bwd (unfold def_family_equality_over [H, G, (Dom(H) n+ Dom(G))]) v));
+  show H = G by use (use (use (lem_family_ext [H, G]) (andE1 (fwd (unfold def_class_function [H]) (andE1 h)))) (andE1 (fwd (unfold def_class_function [G]) (andE1 g)))) f;
+qed;
+
+lemma lem_tree_recursion : forall L X a. IsStep(L, X, a) --> IsRecursion(L, X, a, TreeRecursion(L, X, a))
+proof
+  take L X a; assume h : IsStep(L, X, a);
+  have st : forall x k. x in Dom(BranchSignature(L)) /\ k in Arrow((BranchSignature(L))(x), X) --> a((x, k)) in X proof
+    take x k; assume m : x in Dom(BranchSignature(L)) /\ k in Arrow((BranchSignature(L))(x), X);
+    note l = use (lem_branch_signature_label [L, x]) (andE1 m);
+    have k2 : k in Arrow(LabelBranches(x), X) by rewrite [andE2 (use (lem_branch_signature_value [L, x]) l)] (andE2 m);
+    show a((x, k)) in X by use (use (inst h [x, k]) l) k2;
+  qed;
+  obtain M where m : (M class-function /\ Dom(M) = WType(BranchSignature(L))) /\ WAlgHom(BranchSignature(L), X, a, M) by use (thm_w_type_recursion [BranchSignature(L), X, a]) st;
+  have g : IsRecursion(L, X, a, M) by andI (andE1 (andE1 m)) (andI (eqTrans (andE2 (andE1 m)) (eqSym (unfold def_labelled_trees [L]))) (andE2 m));
+  have p : forall z. z in TreeRecursion(L, X, a) --> z in M proof
+    take z; assume k : z in TreeRecursion(L, X, a);
+    show z in M by use (inst (andE2 (fwd (elem def_tree_recursion [L, X, a] [z]) k)) [M]) g;
+  qed;
+  have b : forall z. z in M --> z in TreeRecursion(L, X, a) proof
+    take z; assume k : z in M;
+    have all : forall H. IsRecursion(L, X, a, H) --> z in H proof
+      take H; assume q : IsRecursion(L, X, a, H);
+      show z in H by rewrite [use (use (lem_tree_recursion_unique [L, X, a, M, H]) g) q] k;
+    qed;
+    show z in TreeRecursion(L, X, a) by bwd (elem def_tree_recursion [L, X, a] [z]) (andI (in_set k) all);
+  qed;
+  have e : M = TreeRecursion(L, X, a) by eqI (subI b) (subI p);
+  show IsRecursion(L, X, a, TreeRecursion(L, X, a)) by rewrite [e] g;
+qed;
+
+lemma lem_tree_recursion_value : forall L X a c. IsStep(L, X, a) --> c in LabelledTrees(L) --> (TreeRecursion(L, X, a))(c) in X
+proof
+  take L X a c; assume h : IsStep(L, X, a); assume m : c in LabelledTrees(L);
+  have m2 : c in WType(BranchSignature(L)) by rewrite [unfold def_labelled_trees [L]] m;
+  show (TreeRecursion(L, X, a))(c) in X by use (use (lem_w_hom_value [BranchSignature(L), X, a, TreeRecursion(L, X, a), c]) (andE2 (andE2 (use (lem_tree_recursion [L, X, a]) h)))) m2;
+qed;
+
+lemma lem_tree_recursion_hom : forall L X a. IsStep(L, X, a) --> WAlgHom(BranchSignature(L), X, a, TreeRecursion(L, X, a))
+proof
+  take L X a; assume h : IsStep(L, X, a);
+  show WAlgHom(BranchSignature(L), X, a, TreeRecursion(L, X, a)) by andE2 (andE2 (use (lem_tree_recursion [L, X, a]) h));
+qed;
+
+lemma lem_tree_recursion_leaf : forall L X a H l. WAlgHom(BranchSignature(L), X, a, H) --> l in L --> LabelBranches(l) = set0 --> H((l, EmptySet)) = a((l, EmptySet))
+proof
+  take L X a H l; assume h : WAlgHom(BranchSignature(L), X, a, H); assume i : l in L; assume e : LabelBranches(l) = set0;
+  note v = use (lem_branch_signature_value [L, l]) i;
+  show H((l, EmptySet)) = a((l, EmptySet)) by use (use (use (thm_w_recursion_no_branches [BranchSignature(L), X, a, H, l]) h) (andE1 v)) (eqTrans (andE2 v) e);
+qed;
+
+lemma lem_tree_recursion_one_branch : forall L X a H l c. WAlgHom(BranchSignature(L), X, a, H) --> l in L --> LabelBranches(l) = set1 --> c in LabelledTrees(L) --> H((l, OneBranch(c))) = a((l, OneBranch(H(c))))
+proof
+  take L X a H l c; assume h : WAlgHom(BranchSignature(L), X, a, H); assume i : l in L; assume e : LabelBranches(l) = set1; assume m : c in LabelledTrees(L);
+  note v = use (lem_branch_signature_value [L, l]) i;
+  have m2 : c in WType(BranchSignature(L)) by rewrite [unfold def_labelled_trees [L]] m;
+  show H((l, OneBranch(c))) = a((l, OneBranch(H(c)))) by use (use (use (use (thm_w_recursion_one_branch [BranchSignature(L), X, a, H, l, c]) h) (andE1 v)) (eqTrans (andE2 v) e)) m2;
+qed;
+
+lemma lem_tree_recursion_two_branches : forall L X a H l c d. WAlgHom(BranchSignature(L), X, a, H) --> l in L --> LabelBranches(l) = set2 --> c in LabelledTrees(L) --> d in LabelledTrees(L) --> H((l, TwoBranches(c, d))) = a((l, TwoBranches(H(c), H(d))))
+proof
+  take L X a H l c d; assume h : WAlgHom(BranchSignature(L), X, a, H); assume i : l in L; assume e : LabelBranches(l) = set2; assume m : c in LabelledTrees(L); assume n : d in LabelledTrees(L);
+  note v = use (lem_branch_signature_value [L, l]) i;
+  have m2 : c in WType(BranchSignature(L)) by rewrite [unfold def_labelled_trees [L]] m;
+  have n2 : d in WType(BranchSignature(L)) by rewrite [unfold def_labelled_trees [L]] n;
+  show H((l, TwoBranches(c, d))) = a((l, TwoBranches(H(c), H(d)))) by use (use (use (use (use (thm_w_recursion_two_branches [BranchSignature(L), X, a, H, l, c, d]) h) (andE1 v)) (eqTrans (andE2 v) e)) m2) n2;
+qed;
+
+lemma lem_branch_members : set0 in set2 /\ set1 in set2 /\ set0 in set1
+proof
+  note n = lem_numerals_in_omega;
+  have a : set0 in set2 by rewrite [eqSym thm_set2_pair] (use (lem_upair_member_left [set0, set1]) (in_set (andE1 n)));
+  have b : set1 in set2 by rewrite [eqSym thm_set2_pair] (use (lem_upair_member_right [set0, set1]) (in_set (andE2 n)));
+  have c : set0 in set1 by rewrite [eqSym thm_set1_singleton] (bwd (elem def_singleton [set0] [set0]) (andI (in_set (andE1 n)) (refl [set0])));
+  show set0 in set2 /\ set1 in set2 /\ set0 in set1 by andI a b c;
+qed;
+
+section "Expressions";
+
+definition def_states (N) : States(N) = Arrow(N, omega);
+definition def_expression_labels (N) : ExpressionLabels(N) = {l | (exists v. v in N /\ l = (set0, (set0, v))) \/ ((exists m. m in omega /\ l = (set0, (set1, m))) \/ l = (set1, set0))};
+definition def_expressions (N) : Expressions(N) = LabelledTrees(ExpressionLabels(N));
+definition def_variable_expression (x) : VariableExpression(x) = ((set0, (set0, x)), EmptySet);
+definition def_numeral_expression (n) : NumeralExpression(n) = ((set0, (set1, n)), EmptySet);
+definition def_sum_expression (e f) : SumExpression(e, f) = ((set1, set0), TwoBranches(e, f));
+
+lemma lem_variable_label : forall N x. x in N --> (set0, (set0, x)) in ExpressionLabels(N)
+proof
+  take N x; assume h : x in N;
+  note z = in_set (andE1 lem_numerals_in_omega);
+  have s : (set0, (set0, x)) set by use (lem_dunaev_pair_set [set0, (set0, x)]) (andI z (use (lem_dunaev_pair_set [set0, x]) (andI z (in_set h))));
+  show (set0, (set0, x)) in ExpressionLabels(N) by bwd (elem def_expression_labels [N] [(set0, (set0, x))]) (andI s (orI1 {(exists m. m in omega /\ (set0, (set0, x)) = (set0, (set1, m))) \/ (set0, (set0, x)) = (set1, set0)} (exI {exists v. v in N /\ (set0, (set0, x)) = (set0, (set0, v))} [x] (andI h (refl [(set0, (set0, x))])))));
+qed;
+
+lemma lem_numeral_label : forall N n. n in omega --> (set0, (set1, n)) in ExpressionLabels(N)
+proof
+  take N n; assume h : n in omega;
+  note m = lem_numerals_in_omega;
+  have s : (set0, (set1, n)) set by use (lem_dunaev_pair_set [set0, (set1, n)]) (andI (in_set (andE1 m)) (use (lem_dunaev_pair_set [set1, n]) (andI (in_set (andE2 m)) (in_set h))));
+  show (set0, (set1, n)) in ExpressionLabels(N) by bwd (elem def_expression_labels [N] [(set0, (set1, n))]) (andI s (orI2 {exists v. v in N /\ (set0, (set1, n)) = (set0, (set0, v))} (orI1 {(set0, (set1, n)) = (set1, set0)} (exI {exists m. m in omega /\ (set0, (set1, n)) = (set0, (set1, m))} [n] (andI h (refl [(set0, (set1, n))]))))));
+qed;
+
+lemma lem_sum_label : forall N. (set1, set0) in ExpressionLabels(N)
+proof
+  take N;
+  note n = lem_numerals_in_omega;
+  have s : (set1, set0) set by use (lem_dunaev_pair_set [set1, set0]) (andI (in_set (andE2 n)) (in_set (andE1 n)));
+  show (set1, set0) in ExpressionLabels(N) by bwd (elem def_expression_labels [N] [(set1, set0)]) (andI s (orI2 {exists v. v in N /\ (set1, set0) = (set0, (set0, v))} (orI2 {exists m. m in omega /\ (set1, set0) = (set0, (set1, m))} (refl [(set1, set0)]))));
+qed;
+
+lemma thm_variable_expression : forall N x. x in N --> VariableExpression(x) in Expressions(N)
+proof
+  take N x; assume h : x in N;
+  show VariableExpression(x) in Expressions(N) by rewrite [eqSym (unfold def_variable_expression [x]), eqSym (unfold def_expressions [N])] (use (use (lem_labelled_leaf [ExpressionLabels(N), (set0, (set0, x))]) (use (lem_variable_label [N, x]) h)) (andE1 (lem_label_branches_values [(set0, x)])));
+qed;
+
+lemma thm_numeral_expression : forall N n. n in omega --> NumeralExpression(n) in Expressions(N)
+proof
+  take N n; assume h : n in omega;
+  show NumeralExpression(n) in Expressions(N) by rewrite [eqSym (unfold def_numeral_expression [n]), eqSym (unfold def_expressions [N])] (use (use (lem_labelled_leaf [ExpressionLabels(N), (set0, (set1, n))]) (use (lem_numeral_label [N, n]) h)) (andE1 (lem_label_branches_values [(set1, n)])));
+qed;
+
+lemma thm_sum_expression : forall N e f. e in Expressions(N) --> f in Expressions(N) --> SumExpression(e, f) in Expressions(N)
+proof
+  take N e f; assume h : e in Expressions(N); assume k : f in Expressions(N);
+  have h2 : e in LabelledTrees(ExpressionLabels(N)) by rewrite [unfold def_expressions [N]] h;
+  have k2 : f in LabelledTrees(ExpressionLabels(N)) by rewrite [unfold def_expressions [N]] k;
+  have b : TwoBranches(e, f) in Arrow(LabelBranches((set1, set0)), LabelledTrees(ExpressionLabels(N))) by rewrite [eqSym (andE2 (lem_label_branches_values [set0]))] (andE1 (use (use (lem_two_branches [LabelledTrees(ExpressionLabels(N)), e, f]) h2) k2));
+  show SumExpression(e, f) in Expressions(N) by rewrite [eqSym (unfold def_sum_expression [e, f]), eqSym (unfold def_expressions [N])] (use (use (lem_labelled_tree [ExpressionLabels(N), (set1, set0), TwoBranches(e, f)]) (lem_sum_label [N])) b);
+qed;
+
+section "The value of an expression in a state";
+
+abbrevTerm LeafValue (s l) := (CIF pr1(pr2(l)) = set0 THEN s(pr2(pr2(l))) ELSE pr2(pr2(l)) FI);
+
+# The value at a tree with label l in the state s, from the values k at its branches.
+definition def_expression_step (s l k) : ExpressionStep(s, l, k) = (CIF pr1(l) = set0 THEN LeafValue(s, l) ELSE OrdSum(k(set0), k(set1)) FI);
+definition def_expression_algebra (s) : ExpressionAlgebra(s) = {p | exists a b. p = ((a, b), ExpressionStep(s, a, b))};
+definition def_expression_value (N s) : ExpressionValue(N, s) = TreeRecursion(ExpressionLabels(N), omega, ExpressionAlgebra(s));
+
+lemma lem_expression_step_leaf : forall s q k. ExpressionStep(s, (set0, q), k) = (CIF pr1(q) = set0 THEN s(pr2(q)) ELSE pr2(q) FI)
+proof
+  take s q k;
+  note e = eqTrans (unfold def_expression_step [s, (set0, q), k]) (use (if_true {pr1((set0, q)) = set0} [LeafValue(s, (set0, q)), OrdSum(k(set0), k(set1))]) (thm_dunaev_first_projection [set0, q]));
+  show ExpressionStep(s, (set0, q), k) = (CIF pr1(q) = set0 THEN s(pr2(q)) ELSE pr2(q) FI) by rewrite [thm_dunaev_second_projection [set0, q]] e;
+qed;
+
+lemma lem_expression_step_variable : forall s x k. ExpressionStep(s, (set0, (set0, x)), k) = s(x)
+proof
+  take s x k;
+  note e = eqTrans (lem_expression_step_leaf [s, (set0, x), k]) (use (if_true {pr1((set0, x)) = set0} [s(pr2((set0, x))), pr2((set0, x))]) (thm_dunaev_first_projection [set0, x]));
+  show ExpressionStep(s, (set0, (set0, x)), k) = s(x) by rewrite [thm_dunaev_second_projection [set0, x]] e;
+qed;
+
+lemma lem_one_not_zero : ~(set1 = set0)
+proof
+  have a : set1 = set0 --> Bot proof
+    assume e : set1 = set0;
+    show Bot by negE (andE1 thm_numeral_tags_distinct) (eqSym e);
+  qed;
+  show ~(set1 = set0) by negI a;
+qed;
+
+lemma lem_expression_step_numeral : forall s n k. ExpressionStep(s, (set0, (set1, n)), k) = n
+proof
+  take s n k;
+  show ExpressionStep(s, (set0, (set1, n)), k) = n by eqTrans (eqTrans (lem_expression_step_leaf [s, (set1, n), k]) (use (if_false {pr1((set1, n)) = set0} [s(pr2((set1, n))), pr2((set1, n))]) (use (lem_tag_distinct [set1, set0, n]) (andE1 thm_numeral_tags_distinct)))) (thm_dunaev_second_projection [set1, n]);
+qed;
+
+lemma lem_expression_step_sum : forall s k. ExpressionStep(s, (set1, set0), k) = OrdSum(k(set0), k(set1))
+proof
+  take s k;
+  show ExpressionStep(s, (set1, set0), k) = OrdSum(k(set0), k(set1)) by eqTrans (unfold def_expression_step [s, (set1, set0), k]) (use (if_false {pr1((set1, set0)) = set0} [LeafValue(s, (set1, set0)), OrdSum(k(set0), k(set1))]) (use (lem_tag_distinct [set1, set0, set0]) (andE1 thm_numeral_tags_distinct)));
+qed;
+
+lemma lem_expression_algebra_value : forall s l k. l set --> k set --> ExpressionStep(s, l, k) set --> (ExpressionAlgebra(s))((l, k)) = ExpressionStep(s, l, k)
+proof
+  take s l k; assume h : l set; assume i : k set; assume j : ExpressionStep(s, l, k) set;
+  have q : ((l, k), ExpressionStep(s, l, k)) set by use (lem_dunaev_pair_set [(l, k), ExpressionStep(s, l, k)]) (andI (use (lem_dunaev_pair_set [l, k]) (andI h i)) j);
+  have m : ((l, k), ExpressionStep(s, l, k)) in ExpressionAlgebra(s) by bwd (elem def_expression_algebra [s] [((l, k), ExpressionStep(s, l, k))]) (andI q (exI {exists a b. ((l, k), ExpressionStep(s, l, k)) = ((a, b), ExpressionStep(s, a, b))} [l] (exI {exists b. ((l, k), ExpressionStep(s, l, k)) = ((l, b), ExpressionStep(s, l, b))} [k] (refl [((l, k), ExpressionStep(s, l, k))]))));
+  have u : forall x y z. (x, y) in ExpressionAlgebra(s) /\ (x, z) in ExpressionAlgebra(s) --> y = z proof
+    take x y z; assume a : (x, y) in ExpressionAlgebra(s) /\ (x, z) in ExpressionAlgebra(s);
+    obtain c d where b : (x, y) = ((c, d), ExpressionStep(s, c, d)) by andE2 (fwd (elem def_expression_algebra [s] [(x, y)]) (andE1 a));
+    obtain f g where e : (x, z) = ((f, g), ExpressionStep(s, f, g)) by andE2 (fwd (elem def_expression_algebra [s] [(x, z)]) (andE2 a));
+    note b1 = use (thm_dunaev_opair_injective [x, y, (c, d), ExpressionStep(s, c, d)]) b;
+    note e1 = use (thm_dunaev_opair_injective [x, z, (f, g), ExpressionStep(s, f, g)]) e;
+    note v = use (thm_dunaev_opair_injective [f, g, c, d]) (eqTrans (eqSym (andE1 e1)) (andE1 b1));
+    have r : z = ExpressionStep(s, c, d) by rewrite [andE1 v, andE2 v] (andE2 e1);
+    show y = z by eqTrans (andE2 b1) (eqSym r);
+  qed;
+  show (ExpressionAlgebra(s))((l, k)) = ExpressionStep(s, l, k) by use (use (lem_single_valued_graph_value [ExpressionAlgebra(s), (l, k), ExpressionStep(s, l, k)]) (bwd (unfold def_single_valued [ExpressionAlgebra(s)]) u)) m;
+qed;
+
+# In a state the step gives natural numbers.
+lemma lem_expression_step_in_omega : forall N s l k. s in States(N) --> l in ExpressionLabels(N) --> k in Arrow(LabelBranches(l), omega) --> ExpressionStep(s, l, k) in omega
+proof
+  take N s l k; assume h : s in States(N); assume i : l in ExpressionLabels(N); assume j : k in Arrow(LabelBranches(l), omega);
+  have h2 : s in Arrow(N, omega) by rewrite [unfold def_states [N]] h;
+  have a : (exists v. v in N /\ l = (set0, (set0, v))) --> ExpressionStep(s, l, k) in omega proof
+    assume e : exists v. v in N /\ l = (set0, (set0, v));
+    obtain x where q : x in N /\ l = (set0, (set0, x)) by e;
+    have g : ExpressionStep(s, (set0, (set0, x)), k) in omega by rewrite [eqSym (lem_expression_step_variable [s, x, k])] (use (use (lem_function_space_value [N, omega, s, x]) h2) (andE1 q));
+    show ExpressionStep(s, l, k) in omega by rewrite [eqSym (andE2 q)] g;
+  qed;
+  have b : (exists m. m in omega /\ l = (set0, (set1, m))) --> ExpressionStep(s, l, k) in omega proof
+    assume e : exists m. m in omega /\ l = (set0, (set1, m));
+    obtain n where q : n in omega /\ l = (set0, (set1, n)) by e;
+    have g : ExpressionStep(s, (set0, (set1, n)), k) in omega by rewrite [eqSym (lem_expression_step_numeral [s, n, k])] (andE1 q);
+    show ExpressionStep(s, l, k) in omega by rewrite [eqSym (andE2 q)] g;
+  qed;
+  have c : l = (set1, set0) --> ExpressionStep(s, l, k) in omega proof
+    assume e : l = (set1, set0);
+    have w : LabelBranches(l) = set2 by rewrite [eqSym e] (andE2 (lem_label_branches_values [set0]));
+    have j2 : k in Arrow(set2, omega) by rewrite [w] j;
+    note v0 = use (use (lem_function_space_value [set2, omega, k, set0]) j2) (andE1 lem_branch_members);
+    note v1 = use (use (lem_function_space_value [set2, omega, k, set1]) j2) (andE2 lem_branch_members);
+    have g : ExpressionStep(s, (set1, set0), k) in omega by rewrite [eqSym (lem_expression_step_sum [s, k])] (use (thm_omega_closed_under_sum [k(set0), k(set1)]) (andI v0 v1));
+    show ExpressionStep(s, l, k) in omega by rewrite [eqSym e] g;
+  qed;
+  have bc : ((exists m. m in omega /\ l = (set0, (set1, m))) \/ l = (set1, set0)) --> ExpressionStep(s, l, k) in omega proof
+    assume e : (exists m. m in omega /\ l = (set0, (set1, m))) \/ l = (set1, set0);
+    show ExpressionStep(s, l, k) in omega by orE e b c;
+  qed;
+  show ExpressionStep(s, l, k) in omega by orE (andE2 (fwd (elem def_expression_labels [N] [l]) i)) a bc;
+qed;
+
+lemma lem_expression_algebra_at : forall N s l k. s in States(N) --> l in ExpressionLabels(N) --> k in Arrow(LabelBranches(l), omega) --> (ExpressionAlgebra(s))((l, k)) = ExpressionStep(s, l, k)
+proof
+  take N s l k; assume h : s in States(N); assume i : l in ExpressionLabels(N); assume j : k in Arrow(LabelBranches(l), omega);
+  show (ExpressionAlgebra(s))((l, k)) = ExpressionStep(s, l, k) by use (use (use (lem_expression_algebra_value [s, l, k]) (in_set i)) (in_set j)) (in_set (use (use (use (lem_expression_step_in_omega [N, s, l, k]) h) i) j));
+qed;
+
+lemma lem_expression_algebra_is_step : forall N s. s in States(N) --> IsStep(ExpressionLabels(N), omega, ExpressionAlgebra(s))
+proof
+  take N s; assume h : s in States(N);
+  have a : IsStep(ExpressionLabels(N), omega, ExpressionAlgebra(s)) proof
+    take l k; assume i : l in ExpressionLabels(N); assume j : k in Arrow(LabelBranches(l), omega);
+    show (ExpressionAlgebra(s))((l, k)) in omega by rewrite [eqSym (use (use (use (lem_expression_algebra_at [N, s, l, k]) h) i) j)] (use (use (use (lem_expression_step_in_omega [N, s, l, k]) h) i) j);
+  qed;
+  show IsStep(ExpressionLabels(N), omega, ExpressionAlgebra(s)) by a;
+qed;
+
+lemma thm_expression_value_in_omega : forall N s e. s in States(N) --> e in Expressions(N) --> (ExpressionValue(N, s))(e) in omega
+proof
+  take N s e; assume h : s in States(N); assume i : e in Expressions(N);
+  have i2 : e in LabelledTrees(ExpressionLabels(N)) by rewrite [unfold def_expressions [N]] i;
+  show (ExpressionValue(N, s))(e) in omega by rewrite [eqSym (unfold def_expression_value [N, s])] (use (use (lem_tree_recursion_value [ExpressionLabels(N), omega, ExpressionAlgebra(s), e]) (use (lem_expression_algebra_is_step [N, s]) h)) i2);
+qed;
+
+lemma lem_expression_value_leaf : forall N s q. s in States(N) --> (set0, q) in ExpressionLabels(N) --> (ExpressionValue(N, s))(((set0, q), EmptySet)) = ExpressionStep(s, (set0, q), EmptySet)
+proof
+  take N s q; assume h : s in States(N); assume i : (set0, q) in ExpressionLabels(N);
+  note b = andE1 (lem_label_branches_values [q]);
+  have j : EmptySet in Arrow(LabelBranches((set0, q)), omega) by rewrite [eqSym b] (lem_no_branches [omega]);
+  note r = use (use (use (lem_tree_recursion_leaf [ExpressionLabels(N), omega, ExpressionAlgebra(s), TreeRecursion(ExpressionLabels(N), omega, ExpressionAlgebra(s)), (set0, q)]) (use (lem_tree_recursion_hom [ExpressionLabels(N), omega, ExpressionAlgebra(s)]) (use (lem_expression_algebra_is_step [N, s]) h))) i) b;
+  show (ExpressionValue(N, s))(((set0, q), EmptySet)) = ExpressionStep(s, (set0, q), EmptySet) by rewrite [eqSym (unfold def_expression_value [N, s])] (eqTrans r (use (use (use (lem_expression_algebra_at [N, s, (set0, q), EmptySet]) h) i) j));
+qed;
+
+lemma thm_value_of_variable : forall N s x. s in States(N) --> x in N --> (ExpressionValue(N, s))(VariableExpression(x)) = s(x)
+proof
+  take N s x; assume h : s in States(N); assume i : x in N;
+  show (ExpressionValue(N, s))(VariableExpression(x)) = s(x) by rewrite [eqSym (unfold def_variable_expression [x])] (eqTrans (use (use (lem_expression_value_leaf [N, s, (set0, x)]) h) (use (lem_variable_label [N, x]) i)) (lem_expression_step_variable [s, x, EmptySet]));
+qed;
+
+lemma thm_value_of_numeral : forall N s n. s in States(N) --> n in omega --> (ExpressionValue(N, s))(NumeralExpression(n)) = n
+proof
+  take N s n; assume h : s in States(N); assume i : n in omega;
+  show (ExpressionValue(N, s))(NumeralExpression(n)) = n by rewrite [eqSym (unfold def_numeral_expression [n])] (eqTrans (use (use (lem_expression_value_leaf [N, s, (set1, n)]) h) (use (lem_numeral_label [N, n]) i)) (lem_expression_step_numeral [s, n, EmptySet]));
+qed;
+
+lemma thm_value_of_sum : forall N s e f. s in States(N) --> e in Expressions(N) --> f in Expressions(N) --> (ExpressionValue(N, s))(SumExpression(e, f)) = OrdSum((ExpressionValue(N, s))(e), (ExpressionValue(N, s))(f))
+proof
+  take N s e f; assume h : s in States(N); assume i : e in Expressions(N); assume j : f in Expressions(N);
+  note x = unfold def_expression_value [N, s];
+  have i2 : e in LabelledTrees(ExpressionLabels(N)) by rewrite [unfold def_expressions [N]] i;
+  have j2 : f in LabelledTrees(ExpressionLabels(N)) by rewrite [unfold def_expressions [N]] j;
+  note b = andE2 (lem_label_branches_values [set0]);
+  note t = use (use (lem_two_branches [omega, (ExpressionValue(N, s))(e), (ExpressionValue(N, s))(f)]) (use (use (thm_expression_value_in_omega [N, s, e]) h) i)) (use (use (thm_expression_value_in_omega [N, s, f]) h) j);
+  have k : TwoBranches((ExpressionValue(N, s))(e), (ExpressionValue(N, s))(f)) in Arrow(LabelBranches((set1, set0)), omega) by rewrite [eqSym b] (andE1 t);
+  have r : (ExpressionValue(N, s))(((set1, set0), TwoBranches(e, f))) = (ExpressionAlgebra(s))(((set1, set0), TwoBranches((ExpressionValue(N, s))(e), (ExpressionValue(N, s))(f)))) by rewrite [eqSym x] (use (use (use (use (use (lem_tree_recursion_two_branches [ExpressionLabels(N), omega, ExpressionAlgebra(s), TreeRecursion(ExpressionLabels(N), omega, ExpressionAlgebra(s)), (set1, set0), e, f]) (use (lem_tree_recursion_hom [ExpressionLabels(N), omega, ExpressionAlgebra(s)]) (use (lem_expression_algebra_is_step [N, s]) h))) (lem_sum_label [N])) b) i2) j2);
+  note a = use (use (use (lem_expression_algebra_at [N, s, (set1, set0), TwoBranches((ExpressionValue(N, s))(e), (ExpressionValue(N, s))(f))]) h) (lem_sum_label [N])) k;
+  have p : ExpressionStep(s, (set1, set0), TwoBranches((ExpressionValue(N, s))(e), (ExpressionValue(N, s))(f))) = OrdSum((ExpressionValue(N, s))(e), (ExpressionValue(N, s))(f)) by rewrite [andE2 t, andE3 t] (lem_expression_step_sum [s, TwoBranches((ExpressionValue(N, s))(e), (ExpressionValue(N, s))(f))]);
+  show (ExpressionValue(N, s))(SumExpression(e, f)) = OrdSum((ExpressionValue(N, s))(e), (ExpressionValue(N, s))(f)) by rewrite [eqSym (unfold def_sum_expression [e, f])] (eqTrans r (eqTrans a p));
+qed;
+
+section "Conditions";
+
+definition def_condition_labels (N) : ConditionLabels(N) = {l | (exists p. exists q. p in Expressions(N) /\ q in Expressions(N) /\ l = (set0, (p, q))) \/ l = (set3, set0)};
+definition def_conditions (N) : Conditions(N) = LabelledTrees(ConditionLabels(N));
+definition def_equality_condition (e f) : EqualityCondition(e, f) = ((set0, (e, f)), EmptySet);
+definition def_negated_condition (b) : NegatedCondition(b) = ((set3, set0), OneBranch(b));
+
+lemma lem_equality_label : forall N e f. e in Expressions(N) --> f in Expressions(N) --> (set0, (e, f)) in ConditionLabels(N)
+proof
+  take N e f; assume h : e in Expressions(N); assume k : f in Expressions(N);
+  have s : (set0, (e, f)) set by use (lem_dunaev_pair_set [set0, (e, f)]) (andI (in_set (andE1 lem_numerals_in_omega)) (use (lem_dunaev_pair_set [e, f]) (andI (in_set h) (in_set k))));
+  show (set0, (e, f)) in ConditionLabels(N) by bwd (elem def_condition_labels [N] [(set0, (e, f))]) (andI s (orI1 {(set0, (e, f)) = (set3, set0)} (exI {exists p q. p in Expressions(N) /\ q in Expressions(N) /\ (set0, (e, f)) = (set0, (p, q))} [e] (exI {exists q. e in Expressions(N) /\ q in Expressions(N) /\ (set0, (e, f)) = (set0, (e, q))} [f] (andI h k (refl [(set0, (e, f))]))))));
+qed;
+
+lemma lem_negation_label : forall N. (set3, set0) in ConditionLabels(N)
+proof
+  take N;
+  note n = lem_numerals_in_omega;
+  have s : (set3, set0) set by use (lem_dunaev_pair_set [set3, set0]) (andI (in_set (andE4 n)) (in_set (andE1 n)));
+  show (set3, set0) in ConditionLabels(N) by bwd (elem def_condition_labels [N] [(set3, set0)]) (andI s (orI2 {exists p q. p in Expressions(N) /\ q in Expressions(N) /\ (set3, set0) = (set0, (p, q))} (refl [(set3, set0)])));
+qed;
+
+lemma thm_equality_condition : forall N e f. e in Expressions(N) --> f in Expressions(N) --> EqualityCondition(e, f) in Conditions(N)
+proof
+  take N e f; assume h : e in Expressions(N); assume k : f in Expressions(N);
+  show EqualityCondition(e, f) in Conditions(N) by rewrite [eqSym (unfold def_equality_condition [e, f]), eqSym (unfold def_conditions [N])] (use (use (lem_labelled_leaf [ConditionLabels(N), (set0, (e, f))]) (use (use (lem_equality_label [N, e, f]) h) k)) (andE1 (lem_label_branches_values [(e, f)])));
+qed;
+
+lemma thm_negated_condition : forall N b. b in Conditions(N) --> NegatedCondition(b) in Conditions(N)
+proof
+  take N b; assume h : b in Conditions(N);
+  have h2 : b in LabelledTrees(ConditionLabels(N)) by rewrite [unfold def_conditions [N]] h;
+  have f : OneBranch(b) in Arrow(LabelBranches((set3, set0)), LabelledTrees(ConditionLabels(N))) by rewrite [eqSym (andE4 (lem_label_branches_values [set0]))] (andE1 (use (lem_one_branch [LabelledTrees(ConditionLabels(N)), b]) h2));
+  show NegatedCondition(b) in Conditions(N) by rewrite [eqSym (unfold def_negated_condition [b]), eqSym (unfold def_conditions [N])] (use (use (lem_labelled_tree [ConditionLabels(N), (set3, set0), OneBranch(b)]) (lem_negation_label [N])) f);
+qed;
+
+section "The truth value of a condition in a state";
+
+abbrevTerm EqualityValue (N s l) := (CIF (ExpressionValue(N, s))(pr1(pr2(l))) = (ExpressionValue(N, s))(pr2(pr2(l))) THEN set1 ELSE set0 FI);
+abbrevTerm OppositeValue (v) := (CIF v = set1 THEN set0 ELSE set1 FI);
+
+# The truth values are set1 for true and set0 for false.
+definition def_condition_step (N s l k) : ConditionStep(N, s, l, k) = (CIF pr1(l) = set0 THEN EqualityValue(N, s, l) ELSE OppositeValue(k(set0)) FI);
+definition def_condition_algebra (N s) : ConditionAlgebra(N, s) = {p | exists a b. p = ((a, b), ConditionStep(N, s, a, b))};
+definition def_condition_value (N s) : ConditionValue(N, s) = TreeRecursion(ConditionLabels(N), set2, ConditionAlgebra(N, s));
+
+lemma lem_equality_value : forall x y. (CIF x = y THEN set1 ELSE set0 FI) in set2 /\ ((CIF x = y THEN set1 ELSE set0 FI) = set1 <--> x = y)
+proof
+  take x y;
+  have a : x = y --> (CIF x = y THEN set1 ELSE set0 FI) in set2 proof
+    assume e : x = y;
+    show (CIF x = y THEN set1 ELSE set0 FI) in set2 by rewrite [eqSym (use (if_true {x = y} [set1, set0]) e)] (andE2 lem_branch_members);
+  qed;
+  have b : ~(x = y) --> (CIF x = y THEN set1 ELSE set0 FI) in set2 proof
+    assume e : ~(x = y);
+    show (CIF x = y THEN set1 ELSE set0 FI) in set2 by rewrite [eqSym (use (if_false {x = y} [set1, set0]) e)] (andE1 lem_branch_members);
+  qed;
+  have c : (CIF x = y THEN set1 ELSE set0 FI) = set1 --> x = y proof
+    assume e : (CIF x = y THEN set1 ELSE set0 FI) = set1;
+    have n : ~(x = y) --> x = y proof
+      assume d : ~(x = y);
+      show x = y by botE (negE (andE1 thm_numeral_tags_distinct) (eqTrans (eqSym (use (if_false {x = y} [set1, set0]) d)) e));
+    qed;
+    show x = y by classical n;
+  qed;
+  show (CIF x = y THEN set1 ELSE set0 FI) in set2 /\ ((CIF x = y THEN set1 ELSE set0 FI) = set1 <--> x = y) by andI (cases a b) (iff c (if_true {x = y} [set1, set0]));
+qed;
+
+lemma lem_opposite_value : forall v. OppositeValue(v) in set2 /\ (OppositeValue(v) = set1 <--> ~(v = set1))
+proof
+  take v;
+  have a : v = set1 --> OppositeValue(v) in set2 proof
+    assume e : v = set1;
+    show OppositeValue(v) in set2 by rewrite [eqSym (use (if_true {v = set1} [set0, set1]) e)] (andE1 lem_branch_members);
+  qed;
+  have b : ~(v = set1) --> OppositeValue(v) in set2 proof
+    assume e : ~(v = set1);
+    show OppositeValue(v) in set2 by rewrite [eqSym (use (if_false {v = set1} [set0, set1]) e)] (andE2 lem_branch_members);
+  qed;
+  have c : OppositeValue(v) = set1 --> ~(v = set1) proof
+    assume e : OppositeValue(v) = set1;
+    have n : v = set1 --> Bot proof
+      assume d : v = set1;
+      show Bot by negE (andE1 thm_numeral_tags_distinct) (eqTrans (eqSym (use (if_true {v = set1} [set0, set1]) d)) e);
+    qed;
+    show ~(v = set1) by negI n;
+  qed;
+  show OppositeValue(v) in set2 /\ (OppositeValue(v) = set1 <--> ~(v = set1)) by andI (cases a b) (iff c (if_false {v = set1} [set0, set1]));
+qed;
+
+lemma lem_condition_step_equality : forall N s e f k. ConditionStep(N, s, (set0, (e, f)), k) = (CIF (ExpressionValue(N, s))(e) = (ExpressionValue(N, s))(f) THEN set1 ELSE set0 FI)
+proof
+  take N s e f k;
+  note c = eqTrans (unfold def_condition_step [N, s, (set0, (e, f)), k]) (use (if_true {pr1((set0, (e, f))) = set0} [EqualityValue(N, s, (set0, (e, f))), OppositeValue(k(set0))]) (thm_dunaev_first_projection [set0, (e, f)]));
+  have d : ConditionStep(N, s, (set0, (e, f)), k) = (CIF (ExpressionValue(N, s))(pr1((e, f))) = (ExpressionValue(N, s))(pr2((e, f))) THEN set1 ELSE set0 FI) by rewrite [thm_dunaev_second_projection [set0, (e, f)]] c;
+  show ConditionStep(N, s, (set0, (e, f)), k) = (CIF (ExpressionValue(N, s))(e) = (ExpressionValue(N, s))(f) THEN set1 ELSE set0 FI) by rewrite [thm_dunaev_first_projection [e, f], thm_dunaev_second_projection [e, f]] d;
+qed;
+
+lemma lem_condition_step_negation : forall N s k. ConditionStep(N, s, (set3, set0), k) = OppositeValue(k(set0))
+proof
+  take N s k;
+  have n : set0 = set3 --> Bot proof
+    assume e : set0 = set3;
+    show Bot by negE (andE1 lem_set3_distinct) (eqSym e);
+  qed;
+  show ConditionStep(N, s, (set3, set0), k) = OppositeValue(k(set0)) by eqTrans (unfold def_condition_step [N, s, (set3, set0), k]) (use (if_false {pr1((set3, set0)) = set0} [EqualityValue(N, s, (set3, set0)), OppositeValue(k(set0))]) (use (lem_tag_distinct [set3, set0, set0]) (negI n)));
+qed;
+
+lemma lem_condition_algebra_value : forall N s l k. l set --> k set --> ConditionStep(N, s, l, k) set --> (ConditionAlgebra(N, s))((l, k)) = ConditionStep(N, s, l, k)
+proof
+  take N s l k; assume h : l set; assume i : k set; assume j : ConditionStep(N, s, l, k) set;
+  have q : ((l, k), ConditionStep(N, s, l, k)) set by use (lem_dunaev_pair_set [(l, k), ConditionStep(N, s, l, k)]) (andI (use (lem_dunaev_pair_set [l, k]) (andI h i)) j);
+  have m : ((l, k), ConditionStep(N, s, l, k)) in ConditionAlgebra(N, s) by bwd (elem def_condition_algebra [N, s] [((l, k), ConditionStep(N, s, l, k))]) (andI q (exI {exists a b. ((l, k), ConditionStep(N, s, l, k)) = ((a, b), ConditionStep(N, s, a, b))} [l] (exI {exists b. ((l, k), ConditionStep(N, s, l, k)) = ((l, b), ConditionStep(N, s, l, b))} [k] (refl [((l, k), ConditionStep(N, s, l, k))]))));
+  have u : forall x y z. (x, y) in ConditionAlgebra(N, s) /\ (x, z) in ConditionAlgebra(N, s) --> y = z proof
+    take x y z; assume a : (x, y) in ConditionAlgebra(N, s) /\ (x, z) in ConditionAlgebra(N, s);
+    obtain c d where b : (x, y) = ((c, d), ConditionStep(N, s, c, d)) by andE2 (fwd (elem def_condition_algebra [N, s] [(x, y)]) (andE1 a));
+    obtain f g where e : (x, z) = ((f, g), ConditionStep(N, s, f, g)) by andE2 (fwd (elem def_condition_algebra [N, s] [(x, z)]) (andE2 a));
+    note b1 = use (thm_dunaev_opair_injective [x, y, (c, d), ConditionStep(N, s, c, d)]) b;
+    note e1 = use (thm_dunaev_opair_injective [x, z, (f, g), ConditionStep(N, s, f, g)]) e;
+    note v = use (thm_dunaev_opair_injective [f, g, c, d]) (eqTrans (eqSym (andE1 e1)) (andE1 b1));
+    have r : z = ConditionStep(N, s, c, d) by rewrite [andE1 v, andE2 v] (andE2 e1);
+    show y = z by eqTrans (andE2 b1) (eqSym r);
+  qed;
+  show (ConditionAlgebra(N, s))((l, k)) = ConditionStep(N, s, l, k) by use (use (lem_single_valued_graph_value [ConditionAlgebra(N, s), (l, k), ConditionStep(N, s, l, k)]) (bwd (unfold def_single_valued [ConditionAlgebra(N, s)]) u)) m;
+qed;
+
+lemma lem_condition_step_value : forall N s l k. l in ConditionLabels(N) --> ConditionStep(N, s, l, k) in set2
+proof
+  take N s l k; assume i : l in ConditionLabels(N);
+  have a : (exists p. exists q. p in Expressions(N) /\ q in Expressions(N) /\ l = (set0, (p, q))) --> ConditionStep(N, s, l, k) in set2 proof
+    assume e : exists p q. p in Expressions(N) /\ q in Expressions(N) /\ l = (set0, (p, q));
+    obtain p q where r : p in Expressions(N) /\ q in Expressions(N) /\ l = (set0, (p, q)) by e;
+    have g : ConditionStep(N, s, (set0, (p, q)), k) in set2 by rewrite [eqSym (lem_condition_step_equality [N, s, p, q, k])] (andE1 (lem_equality_value [(ExpressionValue(N, s))(p), (ExpressionValue(N, s))(q)]));
+    show ConditionStep(N, s, l, k) in set2 by rewrite [eqSym (andE3 r)] g;
+  qed;
+  have b : l = (set3, set0) --> ConditionStep(N, s, l, k) in set2 proof
+    assume e : l = (set3, set0);
+    have g : ConditionStep(N, s, (set3, set0), k) in set2 by rewrite [eqSym (lem_condition_step_negation [N, s, k])] (andE1 (lem_opposite_value [k(set0)]));
+    show ConditionStep(N, s, l, k) in set2 by rewrite [eqSym e] g;
+  qed;
+  show ConditionStep(N, s, l, k) in set2 by orE (andE2 (fwd (elem def_condition_labels [N] [l]) i)) a b;
+qed;
+
+lemma lem_condition_algebra_at : forall N s l k. l in ConditionLabels(N) --> k set --> (ConditionAlgebra(N, s))((l, k)) = ConditionStep(N, s, l, k)
+proof
+  take N s l k; assume i : l in ConditionLabels(N); assume j : k set;
+  show (ConditionAlgebra(N, s))((l, k)) = ConditionStep(N, s, l, k) by use (use (use (lem_condition_algebra_value [N, s, l, k]) (in_set i)) j) (in_set (use (lem_condition_step_value [N, s, l, k]) i));
+qed;
+
+lemma lem_condition_algebra_in_truth_values : forall N s l k. l in ConditionLabels(N) --> k in Arrow(LabelBranches(l), set2) --> (ConditionAlgebra(N, s))((l, k)) in set2
+proof
+  take N s l k; assume i : l in ConditionLabels(N); assume j : k in Arrow(LabelBranches(l), set2);
+  show (ConditionAlgebra(N, s))((l, k)) in set2 by rewrite [eqSym (use (use (lem_condition_algebra_at [N, s, l, k]) i) (in_set j))] (use (lem_condition_step_value [N, s, l, k]) i);
+qed;
+
+# A condition is true or false in every state.
+lemma thm_condition_value_is_truth_value : forall N s b. b in Conditions(N) --> (ConditionValue(N, s))(b) in set2
+proof
+  take N s b; assume i : b in Conditions(N);
+  have st : IsStep(ConditionLabels(N), set2, ConditionAlgebra(N, s)) proof
+    take l k; assume u : l in ConditionLabels(N); assume w : k in Arrow(LabelBranches(l), set2);
+    show (ConditionAlgebra(N, s))((l, k)) in set2 by use (use (lem_condition_algebra_in_truth_values [N, s, l, k]) u) w;
+  qed;
+  have i2 : b in LabelledTrees(ConditionLabels(N)) by rewrite [unfold def_conditions [N]] i;
+  show (ConditionValue(N, s))(b) in set2 by rewrite [eqSym (unfold def_condition_value [N, s])] (use (use (lem_tree_recursion_value [ConditionLabels(N), set2, ConditionAlgebra(N, s), b]) st) i2);
+qed;
+
+lemma thm_value_of_equality : forall N s e f. e in Expressions(N) --> f in Expressions(N) --> ((ConditionValue(N, s))(EqualityCondition(e, f)) = set1 <--> (ExpressionValue(N, s))(e) = (ExpressionValue(N, s))(f))
+proof
+  take N s e f; assume h : e in Expressions(N); assume k : f in Expressions(N);
+  have st : IsStep(ConditionLabels(N), set2, ConditionAlgebra(N, s)) proof
+    take l k; assume u : l in ConditionLabels(N); assume w : k in Arrow(LabelBranches(l), set2);
+    show (ConditionAlgebra(N, s))((l, k)) in set2 by use (use (lem_condition_algebra_in_truth_values [N, s, l, k]) u) w;
+  qed;
+  note i = use (use (lem_equality_label [N, e, f]) h) k;
+  note r = use (use (use (lem_tree_recursion_leaf [ConditionLabels(N), set2, ConditionAlgebra(N, s), TreeRecursion(ConditionLabels(N), set2, ConditionAlgebra(N, s)), (set0, (e, f))]) (use (lem_tree_recursion_hom [ConditionLabels(N), set2, ConditionAlgebra(N, s)]) st)) i) (andE1 (lem_label_branches_values [(e, f)]));
+  note a = use (use (lem_condition_algebra_at [N, s, (set0, (e, f)), EmptySet]) i) (in_set (lem_no_branches [V]));
+  have v : (ConditionValue(N, s))(EqualityCondition(e, f)) = (CIF (ExpressionValue(N, s))(e) = (ExpressionValue(N, s))(f) THEN set1 ELSE set0 FI) by rewrite [eqSym (unfold def_equality_condition [e, f]), eqSym (unfold def_condition_value [N, s])] (eqTrans r (eqTrans a (lem_condition_step_equality [N, s, e, f, EmptySet])));
+  show (ConditionValue(N, s))(EqualityCondition(e, f)) = set1 <--> (ExpressionValue(N, s))(e) = (ExpressionValue(N, s))(f) by rewrite [eqSym v] (andE2 (lem_equality_value [(ExpressionValue(N, s))(e), (ExpressionValue(N, s))(f)]));
+qed;
+
+lemma thm_value_of_negation : forall N s b. b in Conditions(N) --> ((ConditionValue(N, s))(NegatedCondition(b)) = set1 <--> ~((ConditionValue(N, s))(b) = set1))
+proof
+  take N s b; assume h : b in Conditions(N);
+  have st : IsStep(ConditionLabels(N), set2, ConditionAlgebra(N, s)) proof
+    take l k; assume u : l in ConditionLabels(N); assume w : k in Arrow(LabelBranches(l), set2);
+    show (ConditionAlgebra(N, s))((l, k)) in set2 by use (use (lem_condition_algebra_in_truth_values [N, s, l, k]) u) w;
+  qed;
+  have h2 : b in LabelledTrees(ConditionLabels(N)) by rewrite [unfold def_conditions [N]] h;
+  note x = eqSym (unfold def_condition_value [N, s]);
+  note t = use (lem_one_branch [set2, (ConditionValue(N, s))(b)]) (use (thm_condition_value_is_truth_value [N, s, b]) h);
+  have r : (ConditionValue(N, s))(((set3, set0), OneBranch(b))) = (ConditionAlgebra(N, s))(((set3, set0), OneBranch((ConditionValue(N, s))(b)))) by rewrite [x] (use (use (use (use (lem_tree_recursion_one_branch [ConditionLabels(N), set2, ConditionAlgebra(N, s), TreeRecursion(ConditionLabels(N), set2, ConditionAlgebra(N, s)), (set3, set0), b]) (use (lem_tree_recursion_hom [ConditionLabels(N), set2, ConditionAlgebra(N, s)]) st)) (lem_negation_label [N])) (andE4 (lem_label_branches_values [set0]))) h2);
+  note a = use (use (lem_condition_algebra_at [N, s, (set3, set0), OneBranch((ConditionValue(N, s))(b))]) (lem_negation_label [N])) (in_set (andE1 t));
+  have p : ConditionStep(N, s, (set3, set0), OneBranch((ConditionValue(N, s))(b))) = OppositeValue((ConditionValue(N, s))(b)) by rewrite [andE2 t] (lem_condition_step_negation [N, s, OneBranch((ConditionValue(N, s))(b))]);
+  have v : (ConditionValue(N, s))(NegatedCondition(b)) = OppositeValue((ConditionValue(N, s))(b)) by rewrite [eqSym (unfold def_negated_condition [b])] (eqTrans r (eqTrans a p));
+  show (ConditionValue(N, s))(NegatedCondition(b)) = set1 <--> ~((ConditionValue(N, s))(b) = set1) by rewrite [eqSym v] (andE2 (lem_opposite_value [(ConditionValue(N, s))(b)]));
+qed;
+
+# ---- mktd1/theories/program_assignments.mktd1 ----
+# Assignments x := e and conditions as parts of programs (decision mktd1/program-expressions). The states are the functions from
+# a set N of names of variables to the natural numbers. AssignmentProgram(N, x, e) is the atomic step that changes the value of x
+# to the value of e, and TrueStates(N, b) is the set of states given to IfProgram and WhileProgram for the condition b.
+section "States";
+
+lemma lem_states_arrow : forall N s. s in States(N) --> s in Arrow(N, omega)
+proof
+  take N s; assume h : s in States(N);
+  show s in Arrow(N, omega) by rewrite [unfold def_states [N]] h;
+qed;
+
+lemma thm_states_set : forall N. N set --> States(N) set
+proof
+  take N; assume h : N set;
+  have c : ClassProduct(N, omega) set by use (use (thm_class_product_set [N, omega]) h) (in_set thm_omega_in_ordinals);
+  have p : Power(ClassProduct(N, omega)) set by use (lem_power_set_from_tarski [ClassProduct(N, omega)]) c;
+  have m : forall s. s in States(N) --> s in Power(ClassProduct(N, omega)) proof
+    take s; assume k : s in States(N);
+    note f = fwd (elem def_function_space [N, omega] [s]) (use (lem_states_arrow [N, s]) k);
+    have i : forall z. z in s --> z in ClassProduct(N, omega) proof
+      take z; assume j : z in s;
+      obtain u v where r : z = (u, v) /\ (u in N /\ v in omega) by use (inst (andE1 (andE2 f)) [z]) j;
+      show z in ClassProduct(N, omega) by rewrite [eqSym (andE1 r)] (bwd (thm_pair_in_class_product [N, omega, u, v]) (andE2 r));
+    qed;
+    show s in Power(ClassProduct(N, omega)) by bwd (elem def_power_class [ClassProduct(N, omega)] [s]) (andI (in_set k) (subI i));
+  qed;
+  show States(N) set by use (HeredityAx [States(N), Power(ClassProduct(N, omega))]) (andI (subI m) p);
+qed;
+
+definition def_updated (s x n) : Updated(s, x, n) = {p | exists a b. p = (a, b) /\ ((a = x /\ b = n) \/ (~(a = x) /\ (a, b) in s))};
+
+lemma lem_updated_cases : forall s x n u v. (u, v) in Updated(s, x, n) --> (u = x /\ v = n) \/ (~(u = x) /\ (u, v) in s)
+proof
+  take s x n u v; assume h : (u, v) in Updated(s, x, n);
+  obtain y z where k : (u, v) = (y, z) /\ ((y = x /\ z = n) \/ (~(y = x) /\ (y, z) in s)) by andE2 (fwd (elem def_updated [s, x, n] [(u, v)]) h);
+  note e = use (thm_dunaev_opair_injective [u, v, y, z]) (andE1 k);
+  show (u = x /\ v = n) \/ (~(u = x) /\ (u, v) in s) by rewrite [eqSym (andE1 e), eqSym (andE2 e)] (andE2 k);
+qed;
+
+lemma lem_updated_from_cases : forall s x n u v. (u, v) set --> (u = x /\ v = n) \/ (~(u = x) /\ (u, v) in s) --> (u, v) in Updated(s, x, n)
+proof
+  take s x n u v; assume h : (u, v) set; assume k : (u = x /\ v = n) \/ (~(u = x) /\ (u, v) in s);
+  show (u, v) in Updated(s, x, n) by bwd (elem def_updated [s, x, n] [(u, v)]) (andI h (exI {exists a b. (u, v) = (a, b) /\ ((a = x /\ b = n) \/ (~(a = x) /\ (a, b) in s))} [u] (exI {exists b. (u, v) = (u, b) /\ ((u = x /\ b = n) \/ (~(u = x) /\ (u, b) in s))} [v] (andI (refl [(u, v)]) k))));
+qed;
+
+lemma lem_updated_at_variable : forall s x n. x set --> n set --> (x, n) in Updated(s, x, n)
+proof
+  take s x n; assume h : x set; assume k : n set;
+  show (x, n) in Updated(s, x, n) by use (use (lem_updated_from_cases [s, x, n, x, n]) (use (lem_dunaev_pair_set [x, n]) (andI h k))) (orI1 {~(x = x) /\ (x, n) in s} (andI (refl [x]) (refl [n])));
+qed;
+
+lemma lem_updated_elsewhere : forall N s x n y. s in States(N) --> y in N --> ~(y = x) --> (y, s(y)) in Updated(s, x, n)
+proof
+  take N s x n y; assume h : s in States(N); assume i : y in N; assume d : ~(y = x);
+  note m = use (use (lem_arrow_value_pair [N, omega, s, y]) (use (lem_states_arrow [N, s]) h)) i;
+  show (y, s(y)) in Updated(s, x, n) by use (use (lem_updated_from_cases [s, x, n, y, s(y)]) (in_set m)) (orI2 {y = x /\ s(y) = n} (andI d m));
+qed;
+
+# [WHY] The variable is c: the definitions unfolded below bind x.
+lemma lem_updated_state : forall N s c n. N set --> s in States(N) --> c in N --> n in omega --> Updated(s, c, n) in States(N)
+proof
+  take N s c n; assume g : N set; assume h : s in States(N); assume i : c in N; assume j : n in omega;
+  note a = use (lem_states_arrow [N, s]) h;
+  have p : forall z. z in Updated(s, c, n) --> exists u v. z = (u, v) /\ (u in N /\ v in omega) proof
+    take z; assume m : z in Updated(s, c, n);
+    obtain y w where k : z = (y, w) /\ ((y = c /\ w = n) \/ (~(y = c) /\ (y, w) in s)) by andE2 (fwd (elem def_updated [s, c, n] [z]) m);
+    have l : y = c /\ w = n --> y in N /\ w in omega proof
+      assume e : y = c /\ w = n;
+      have e1 : y in N by rewrite [eqSym (andE1 e)] i;
+      have e2 : w in omega by rewrite [eqSym (andE2 e)] j;
+      show y in N /\ w in omega by andI e1 e2;
+    qed;
+    have r : ~(y = c) /\ (y, w) in s --> y in N /\ w in omega proof
+      assume e : ~(y = c) /\ (y, w) in s;
+      note q = use (use (lem_arrow_pair [N, omega, s, y, w]) a) (andE2 e);
+      show y in N /\ w in omega by andI (andE1 q) (andE2 q);
+    qed;
+    show exists u v. z = (u, v) /\ (u in N /\ v in omega) by exI {exists u v. z = (u, v) /\ (u in N /\ v in omega)} [y] (exI {exists v. z = (y, v) /\ (y in N /\ v in omega)} [w] (andI (andE1 k) (orE (andE2 k) l r)));
+  qed;
+  have t : forall x. x in N --> exists y. (x, y) in Updated(s, c, n) proof
+    take x; assume m : x in N;
+    have l : x = c --> exists y. (x, y) in Updated(s, c, n) proof
+      assume e : x = c;
+      have k : (x, n) in Updated(s, c, n) by rewrite [eqSym e] (use (use (lem_updated_at_variable [s, c, n]) (in_set i)) (in_set j));
+      show exists y. (x, y) in Updated(s, c, n) by exI {exists y. (x, y) in Updated(s, c, n)} [n] k;
+    qed;
+    have r : ~(x = c) --> exists y. (x, y) in Updated(s, c, n) proof
+      assume e : ~(x = c);
+      show exists y. (x, y) in Updated(s, c, n) by exI {exists y. (x, y) in Updated(s, c, n)} [s(x)] (use (use (use (lem_updated_elsewhere [N, s, c, n, x]) h) m) e);
+    qed;
+    show exists y. (x, y) in Updated(s, c, n) by cases l r;
+  qed;
+  have v : forall x y z. (x, y) in Updated(s, c, n) /\ (x, z) in Updated(s, c, n) --> y = z proof
+    take x y z; assume m : (x, y) in Updated(s, c, n) /\ (x, z) in Updated(s, c, n);
+    note q1 = use (lem_updated_cases [s, c, n, x, y]) (andE1 m);
+    note d = use (lem_updated_cases [s, c, n, x, z]) (andE2 m);
+    have l : x = c /\ y = n --> y = z proof
+      assume e : x = c /\ y = n;
+      have l1 : x = c /\ z = n --> y = z proof
+        assume f : x = c /\ z = n;
+        show y = z by eqTrans (andE2 e) (eqSym (andE2 f));
+      qed;
+      have l2 : ~(x = c) /\ (x, z) in s --> y = z proof
+        assume f : ~(x = c) /\ (x, z) in s;
+        show y = z by botE (negE (andE1 f) (andE1 e));
+      qed;
+      show y = z by orE d l1 l2;
+    qed;
+    have r : ~(x = c) /\ (x, y) in s --> y = z proof
+      assume e : ~(x = c) /\ (x, y) in s;
+      have r1 : x = c /\ z = n --> y = z proof
+        assume f : x = c /\ z = n;
+        show y = z by botE (negE (andE1 e) (andE1 f));
+      qed;
+      have r2 : ~(x = c) /\ (x, z) in s --> y = z proof
+        assume f : ~(x = c) /\ (x, z) in s;
+        show y = z by eqTrans (eqSym (andE3 (use (use (lem_arrow_pair [N, omega, s, x, y]) a) (andE2 e)))) (andE3 (use (use (lem_arrow_pair [N, omega, s, x, z]) a) (andE2 f)));
+      qed;
+      show y = z by orE d r1 r2;
+    qed;
+    show y = z by orE q1 l r;
+  qed;
+  note w = use (use (use (use (lem_arrow_from_pairs [N, omega, Updated(s, c, n)]) g) p) t) (bwd (unfold def_single_valued [Updated(s, c, n)]) v);
+  show Updated(s, c, n) in States(N) by rewrite [eqSym (unfold def_states [N])] w;
+qed;
+
+lemma thm_updated_state : forall N s x n. N set --> s in States(N) --> x in N --> n in omega --> Updated(s, x, n) in States(N)
+proof
+  take N s x n; assume g : N set; assume h : s in States(N); assume i : x in N; assume j : n in omega;
+  show Updated(s, x, n) in States(N) by use (use (use (use (lem_updated_state [N, s, x, n]) g) h) i) j;
+qed;
+
+lemma lem_state_value_from_pair : forall N t y v. t in States(N) --> (y, v) in t --> t(y) = v
+proof
+  take N t y v; assume h : t in States(N); assume k : (y, v) in t;
+  show t(y) = v by andE3 (use (use (lem_arrow_pair [N, omega, t, y, v]) (use (lem_states_arrow [N, t]) h)) k);
+qed;
+
+# The changed variable has the new value.
+lemma thm_updated_variable : forall N s x n. N set --> s in States(N) --> x in N --> n in omega --> (Updated(s, x, n))(x) = n
+proof
+  take N s x n; assume g : N set; assume h : s in States(N); assume i : x in N; assume j : n in omega;
+  note u = use (use (use (use (thm_updated_state [N, s, x, n]) g) h) i) j;
+  show (Updated(s, x, n))(x) = n by use (use (lem_state_value_from_pair [N, Updated(s, x, n), x, n]) u) (use (use (lem_updated_at_variable [s, x, n]) (in_set i)) (in_set j));
+qed;
+
+# The other variables keep their values.
+lemma thm_other_variables_kept : forall N s x n y. N set --> s in States(N) --> x in N --> n in omega --> y in N --> ~(y = x) --> (Updated(s, x, n))(y) = s(y)
+proof
+  take N s x n y; assume g : N set; assume h : s in States(N); assume i : x in N; assume j : n in omega; assume m : y in N; assume d : ~(y = x);
+  note u = use (use (use (use (thm_updated_state [N, s, x, n]) g) h) i) j;
+  show (Updated(s, x, n))(y) = s(y) by use (use (lem_state_value_from_pair [N, Updated(s, x, n), y, s(y)]) u) (use (use (use (lem_updated_elsewhere [N, s, x, n, y]) h) m) d);
+qed;
+
+section "Assignments";
+
+definition def_assignment_relation (N x e) : AssignmentRelation(N, x, e) = {p | exists u. u in States(N) /\ p = (u, Updated(u, x, (ExpressionValue(N, u))(e)))};
+definition def_assignment_program (N x e) : AssignmentProgram(N, x, e) = StepProgram(AssignmentRelation(N, x, e));
+
+abbrevTerm EndState (N s x e) := Updated(s, x, (ExpressionValue(N, s))(e));
+
+lemma lem_assignment_end_state : forall N x e s. N set --> x in N --> e in Expressions(N) --> s in States(N) --> EndState(N, s, x, e) in States(N)
+proof
+  take N x e s; assume g : N set; assume i : x in N; assume j : e in Expressions(N); assume h : s in States(N);
+  show EndState(N, s, x, e) in States(N) by use (use (use (use (thm_updated_state [N, s, x, (ExpressionValue(N, s))(e)]) g) h) i) (use (use (thm_expression_value_in_omega [N, s, e]) h) j);
+qed;
+
+lemma lem_assignment_pair : forall N x e s t. N set --> x in N --> e in Expressions(N) --> ((s, t) in AssignmentRelation(N, x, e) <--> s in States(N) /\ t = EndState(N, s, x, e))
+proof
+  take N x e s t; assume g : N set; assume i : x in N; assume j : e in Expressions(N);
+  have a : (s, t) in AssignmentRelation(N, x, e) --> s in States(N) /\ t = EndState(N, s, x, e) proof
+    assume h : (s, t) in AssignmentRelation(N, x, e);
+    obtain u where k : u in States(N) /\ (s, t) = (u, EndState(N, u, x, e)) by andE2 (fwd (elem def_assignment_relation [N, x, e] [(s, t)]) h);
+    note c = use (thm_dunaev_opair_injective [s, t, u, EndState(N, u, x, e)]) (andE2 k);
+    show s in States(N) /\ t = EndState(N, s, x, e) by rewrite [eqSym (andE1 c)] (andI (andE1 k) (andE2 c));
+  qed;
+  have b : s in States(N) /\ t = EndState(N, s, x, e) --> (s, t) in AssignmentRelation(N, x, e) proof
+    assume h : s in States(N) /\ t = EndState(N, s, x, e);
+    note w = use (use (use (use (lem_assignment_end_state [N, x, e, s]) g) i) j) (andE1 h);
+    have p : (s, EndState(N, s, x, e)) set by use (lem_dunaev_pair_set [s, EndState(N, s, x, e)]) (andI (in_set (andE1 h)) (in_set w));
+    have m : (s, EndState(N, s, x, e)) in AssignmentRelation(N, x, e) by bwd (elem def_assignment_relation [N, x, e] [(s, EndState(N, s, x, e))]) (andI p (exI {exists u. u in States(N) /\ (s, EndState(N, s, x, e)) = (u, EndState(N, u, x, e))} [s] (andI (andE1 h) (refl [(s, EndState(N, s, x, e))]))));
+    show (s, t) in AssignmentRelation(N, x, e) by rewrite [eqSym (andE2 h)] m;
+  qed;
+  show (s, t) in AssignmentRelation(N, x, e) <--> s in States(N) /\ t = EndState(N, s, x, e) by iff a b;
+qed;
+
+lemma lem_assignment_relation : forall N x e. N set --> x in N --> e in Expressions(N) --> AssignmentRelation(N, x, e) in StateRelations(States(N))
+proof
+  take N x e; assume g : N set; assume i : x in N; assume j : e in Expressions(N);
+  have p : forall z. z in AssignmentRelation(N, x, e) --> exists s t. z = (s, t) /\ (s in States(N) /\ t in States(N)) proof
+    take z; assume h : z in AssignmentRelation(N, x, e);
+    obtain u where k : u in States(N) /\ z = (u, EndState(N, u, x, e)) by andE2 (fwd (elem def_assignment_relation [N, x, e] [z]) h);
+    note w = use (use (use (use (lem_assignment_end_state [N, x, e, u]) g) i) j) (andE1 k);
+    show exists s t. z = (s, t) /\ (s in States(N) /\ t in States(N)) by exI {exists s t. z = (s, t) /\ (s in States(N) /\ t in States(N))} [u] (exI {exists t. z = (u, t) /\ (u in States(N) /\ t in States(N))} [EndState(N, u, x, e)] (andI (andE2 k) (andI (andE1 k) w)));
+  qed;
+  show AssignmentRelation(N, x, e) in StateRelations(States(N)) by use (use (lem_state_relation_by_pairs [States(N), AssignmentRelation(N, x, e)]) (use (thm_states_set [N]) g)) p;
+qed;
+
+lemma thm_assignment_program : forall N x e. N set --> x in N --> e in Expressions(N) --> AssignmentProgram(N, x, e) in Programs(States(N))
+proof
+  take N x e; assume g : N set; assume i : x in N; assume j : e in Expressions(N);
+  show AssignmentProgram(N, x, e) in Programs(States(N)) by rewrite [eqSym (unfold def_assignment_program [N, x, e])] (use (thm_step_program [States(N), AssignmentRelation(N, x, e)]) (use (use (use (lem_assignment_relation [N, x, e]) g) i) j));
+qed;
+
+lemma thm_meaning_of_assignment : forall N x e s t. N set --> x in N --> e in Expressions(N) --> ((s, t) in (Sem(States(N)))(AssignmentProgram(N, x, e)) <--> s in States(N) /\ t = Updated(s, x, (ExpressionValue(N, s))(e)))
+proof
+  take N x e s t; assume g : N set; assume i : x in N; assume j : e in Expressions(N);
+  have m : (Sem(States(N)))(AssignmentProgram(N, x, e)) = AssignmentRelation(N, x, e) by rewrite [eqSym (unfold def_assignment_program [N, x, e])] (use (use (thm_meaning_of_step [States(N), AssignmentRelation(N, x, e)]) (use (thm_states_set [N]) g)) (use (use (use (lem_assignment_relation [N, x, e]) g) i) j));
+  show (s, t) in (Sem(States(N)))(AssignmentProgram(N, x, e)) <--> s in States(N) /\ t = Updated(s, x, (ExpressionValue(N, s))(e)) by rewrite [eqSym m] (use (use (use (lem_assignment_pair [N, x, e, s, t]) g) i) j);
+qed;
+
+lemma thm_assignment_result : forall N x e s t. N set --> x in N --> e in Expressions(N) --> (s, t) in (Sem(States(N)))(AssignmentProgram(N, x, e)) --> t(x) = (ExpressionValue(N, s))(e) /\ (forall y. y in N --> ~(y = x) --> t(y) = s(y))
+proof
+  take N x e s t; assume g : N set; assume i : x in N; assume j : e in Expressions(N); assume h : (s, t) in (Sem(States(N)))(AssignmentProgram(N, x, e));
+  note k = fwd (use (use (use (thm_meaning_of_assignment [N, x, e, s, t]) g) i) j) h;
+  note v = use (use (thm_expression_value_in_omega [N, s, e]) (andE1 k)) j;
+  have a : t(x) = (ExpressionValue(N, s))(e) by rewrite [eqSym (andE2 k)] (use (use (use (use (thm_updated_variable [N, s, x, (ExpressionValue(N, s))(e)]) g) (andE1 k)) i) v);
+  have b : forall y. y in N --> ~(y = x) --> t(y) = s(y) proof
+    take y; assume m : y in N; assume d : ~(y = x);
+    show t(y) = s(y) by rewrite [eqSym (andE2 k)] (use (use (use (use (use (use (thm_other_variables_kept [N, s, x, (ExpressionValue(N, s))(e), y]) g) (andE1 k)) i) v) m) d);
+  qed;
+  show t(x) = (ExpressionValue(N, s))(e) /\ (forall y. y in N --> ~(y = x) --> t(y) = s(y)) by andI a b;
+qed;
+
+section "The states in which a condition is true";
+
+definition def_true_states (N b) : TrueStates(N, b) = {s | s in States(N) /\ (ConditionValue(N, s))(b) = set1};
+
+lemma lem_true_states_pair : forall N b s. s in TrueStates(N, b) <--> s in States(N) /\ (ConditionValue(N, s))(b) = set1
+proof
+  take N b s;
+  have a : s in TrueStates(N, b) --> s in States(N) /\ (ConditionValue(N, s))(b) = set1 proof
+    assume h : s in TrueStates(N, b);
+    show s in States(N) /\ (ConditionValue(N, s))(b) = set1 by andE2 (fwd (elem def_true_states [N, b] [s]) h);
+  qed;
+  have c : s in States(N) /\ (ConditionValue(N, s))(b) = set1 --> s in TrueStates(N, b) proof
+    assume h : s in States(N) /\ (ConditionValue(N, s))(b) = set1;
+    show s in TrueStates(N, b) by bwd (elem def_true_states [N, b] [s]) (andI (in_set (andE1 h)) h);
+  qed;
+  show s in TrueStates(N, b) <--> s in States(N) /\ (ConditionValue(N, s))(b) = set1 by iff a c;
+qed;
+
+lemma thm_true_states_power : forall N b. N set --> TrueStates(N, b) in Power(States(N))
+proof
+  take N b; assume g : N set;
+  have m : forall s. s in TrueStates(N, b) --> s in States(N) proof
+    take s; assume h : s in TrueStates(N, b);
+    show s in States(N) by andE1 (fwd (lem_true_states_pair [N, b, s]) h);
+  qed;
+  have t : TrueStates(N, b) set by use (HeredityAx [TrueStates(N, b), States(N)]) (andI (subI m) (use (thm_states_set [N]) g));
+  show TrueStates(N, b) in Power(States(N)) by bwd (elem def_power_class [States(N)] [TrueStates(N, b)]) (andI t (subI m));
+qed;
+
+lemma thm_true_states_of_equality : forall N e f s. e in Expressions(N) --> f in Expressions(N) --> (s in TrueStates(N, EqualityCondition(e, f)) <--> s in States(N) /\ (ExpressionValue(N, s))(e) = (ExpressionValue(N, s))(f))
+proof
+  take N e f s; assume h : e in Expressions(N); assume k : f in Expressions(N);
+  note v = use (use (thm_value_of_equality [N, s, e, f]) h) k;
+  note p = lem_true_states_pair [N, EqualityCondition(e, f), s];
+  have a : s in TrueStates(N, EqualityCondition(e, f)) --> s in States(N) /\ (ExpressionValue(N, s))(e) = (ExpressionValue(N, s))(f) proof
+    assume m : s in TrueStates(N, EqualityCondition(e, f));
+    show s in States(N) /\ (ExpressionValue(N, s))(e) = (ExpressionValue(N, s))(f) by andI (andE1 (fwd p m)) (fwd v (andE2 (fwd p m)));
+  qed;
+  have b : s in States(N) /\ (ExpressionValue(N, s))(e) = (ExpressionValue(N, s))(f) --> s in TrueStates(N, EqualityCondition(e, f)) proof
+    assume m : s in States(N) /\ (ExpressionValue(N, s))(e) = (ExpressionValue(N, s))(f);
+    show s in TrueStates(N, EqualityCondition(e, f)) by bwd p (andI (andE1 m) (bwd v (andE2 m)));
+  qed;
+  show s in TrueStates(N, EqualityCondition(e, f)) <--> s in States(N) /\ (ExpressionValue(N, s))(e) = (ExpressionValue(N, s))(f) by iff a b;
+qed;
+
+lemma thm_true_states_of_negation : forall N b s. b in Conditions(N) --> (s in TrueStates(N, NegatedCondition(b)) <--> s in States(N) /\ ~(s in TrueStates(N, b)))
+proof
+  take N b s; assume h : b in Conditions(N);
+  note v = use (thm_value_of_negation [N, s, b]) h;
+  note p = lem_true_states_pair [N, NegatedCondition(b), s];
+  note q = lem_true_states_pair [N, b, s];
+  have a : s in TrueStates(N, NegatedCondition(b)) --> s in States(N) /\ ~(s in TrueStates(N, b)) proof
+    assume m : s in TrueStates(N, NegatedCondition(b));
+    have n : s in TrueStates(N, b) --> Bot proof
+      assume k : s in TrueStates(N, b);
+      show Bot by negE (fwd v (andE2 (fwd p m))) (andE2 (fwd q k));
+    qed;
+    show s in States(N) /\ ~(s in TrueStates(N, b)) by andI (andE1 (fwd p m)) (negI n);
+  qed;
+  have c : s in States(N) /\ ~(s in TrueStates(N, b)) --> s in TrueStates(N, NegatedCondition(b)) proof
+    assume m : s in States(N) /\ ~(s in TrueStates(N, b));
+    have n : (ConditionValue(N, s))(b) = set1 --> Bot proof
+      assume k : (ConditionValue(N, s))(b) = set1;
+      show Bot by negE (andE2 m) (bwd q (andI (andE1 m) k));
+    qed;
+    show s in TrueStates(N, NegatedCondition(b)) by bwd p (andI (andE1 m) (bwd v (negI n)));
+  qed;
+  show s in TrueStates(N, NegatedCondition(b)) <--> s in States(N) /\ ~(s in TrueStates(N, b)) by iff a c;
+qed;
+
+section "Example: if x = 0 then y := 1 else y := 2";
+
+definition def_if_zero_program (N x y) : IfZeroProgram(N, x, y) = IfProgram(TrueStates(N, EqualityCondition(VariableExpression(x), NumeralExpression(set0))), AssignmentProgram(N, y, NumeralExpression(set1)), AssignmentProgram(N, y, NumeralExpression(set2)));
+
+lemma lem_numeral_assignment : forall N y n s t. N set --> y in N --> n in omega --> s in States(N) --> ((s, t) in (Sem(States(N)))(AssignmentProgram(N, y, NumeralExpression(n))) <--> t = Updated(s, y, n))
+proof
+  take N y n s t; assume g : N set; assume i : y in N; assume j : n in omega; assume h : s in States(N);
+  note m = use (use (use (thm_meaning_of_assignment [N, y, NumeralExpression(n), s, t]) g) i) (use (thm_numeral_expression [N, n]) j);
+  note v = use (use (thm_value_of_numeral [N, s, n]) h) j;
+  have a : (s, t) in (Sem(States(N)))(AssignmentProgram(N, y, NumeralExpression(n))) --> t = Updated(s, y, n) proof
+    assume k : (s, t) in (Sem(States(N)))(AssignmentProgram(N, y, NumeralExpression(n)));
+    show t = Updated(s, y, n) by rewrite [v] (andE2 (fwd m k));
+  qed;
+  have b : t = Updated(s, y, n) --> (s, t) in (Sem(States(N)))(AssignmentProgram(N, y, NumeralExpression(n))) proof
+    assume k : t = Updated(s, y, n);
+    have k2 : t = Updated(s, y, (ExpressionValue(N, s))(NumeralExpression(n))) by rewrite [eqSym v] k;
+    show (s, t) in (Sem(States(N)))(AssignmentProgram(N, y, NumeralExpression(n))) by bwd m (andI h k2);
+  qed;
+  show (s, t) in (Sem(States(N)))(AssignmentProgram(N, y, NumeralExpression(n))) <--> t = Updated(s, y, n) by iff a b;
+qed;
+
+abbrevTerm IsZero (N x) := TrueStates(N, EqualityCondition(VariableExpression(x), NumeralExpression(set0)));
+abbrevTerm SetTo (N y n) := AssignmentProgram(N, y, NumeralExpression(n));
+abbrevTerm NewValue (s x) := (CIF s(x) = set0 THEN set1 ELSE set2 FI);
+
+lemma lem_is_zero : forall N x s. x in N --> s in States(N) --> (s in IsZero(N, x) <--> s(x) = set0)
+proof
+  take N x s; assume i : x in N; assume h : s in States(N);
+  note z = andE1 lem_numerals_in_omega;
+  note p = use (use (thm_true_states_of_equality [N, VariableExpression(x), NumeralExpression(set0), s]) (use (thm_variable_expression [N, x]) i)) (use (thm_numeral_expression [N, set0]) z);
+  note v = use (use (thm_value_of_variable [N, s, x]) h) i;
+  note w = use (use (thm_value_of_numeral [N, s, set0]) h) z;
+  have a : s in IsZero(N, x) --> s(x) = set0 proof
+    assume m : s in IsZero(N, x);
+    show s(x) = set0 by eqTrans (eqSym v) (eqTrans (andE2 (fwd p m)) w);
+  qed;
+  have b : s(x) = set0 --> s in IsZero(N, x) proof
+    assume m : s(x) = set0;
+    show s in IsZero(N, x) by bwd p (andI h (eqTrans v (eqTrans m (eqSym w))));
+  qed;
+  show s in IsZero(N, x) <--> s(x) = set0 by iff a b;
+qed;
+
+# From every start state s the program ends in exactly one state.
+lemma thm_if_zero_example : forall N x y s t. N set --> x in N --> y in N --> s in States(N) --> ((s, t) in (Sem(States(N)))(IfZeroProgram(N, x, y)) <--> t = Updated(s, y, NewValue(s, x)))
+proof
+  take N x y s t; assume g : N set; assume i : x in N; assume j : y in N; assume h : s in States(N);
+  note n = lem_numerals_in_omega;
+  note o = use (thm_states_set [N]) g;
+  note b = use (thm_true_states_power [N, EqualityCondition(VariableExpression(x), NumeralExpression(set0))]) g;
+  note c1 = use (use (use (thm_assignment_program [N, y, NumeralExpression(set1)]) g) j) (use (thm_numeral_expression [N, set1]) (andE2 n));
+  note c2 = use (use (use (thm_assignment_program [N, y, NumeralExpression(set2)]) g) j) (use (thm_numeral_expression [N, set2]) (andE3 n));
+  have m : (Sem(States(N)))(IfZeroProgram(N, x, y)) = RelationChoice(IsZero(N, x), (Sem(States(N)))(SetTo(N, y, set1)), (Sem(States(N)))(SetTo(N, y, set2))) by rewrite [eqSym (unfold def_if_zero_program [N, x, y])] (use (use (use (use (thm_meaning_of_if [States(N), IsZero(N, x), SetTo(N, y, set1), SetTo(N, y, set2)]) o) b) c1) c2);
+  note a1 = use (use (use (use (lem_numeral_assignment [N, y, set1, s, t]) g) j) (andE2 n)) h;
+  note a2 = use (use (use (use (lem_numeral_assignment [N, y, set2, s, t]) g) j) (andE3 n)) h;
+  note z = use (use (lem_is_zero [N, x, s]) i) h;
+  note r = lem_relation_choice_pair [IsZero(N, x), (Sem(States(N)))(SetTo(N, y, set1)), (Sem(States(N)))(SetTo(N, y, set2)), s, t];
+  have yes : s(x) = set0 --> ((s, t) in (Sem(States(N)))(IfZeroProgram(N, x, y)) <--> t = Updated(s, y, NewValue(s, x))) proof
+    assume e : s(x) = set0;
+    note q = use (if_true {s(x) = set0} [set1, set2]) e;
+    have k : (s, t) in RelationChoice(IsZero(N, x), (Sem(States(N)))(SetTo(N, y, set1)), (Sem(States(N)))(SetTo(N, y, set2))) --> t = Updated(s, y, set1) proof
+      assume u : (s, t) in RelationChoice(IsZero(N, x), (Sem(States(N)))(SetTo(N, y, set1)), (Sem(States(N)))(SetTo(N, y, set2)));
+      have k1 : s in IsZero(N, x) /\ (s, t) in (Sem(States(N)))(SetTo(N, y, set1)) --> t = Updated(s, y, set1) proof
+        assume v : s in IsZero(N, x) /\ (s, t) in (Sem(States(N)))(SetTo(N, y, set1));
+        show t = Updated(s, y, set1) by fwd a1 (andE2 v);
+      qed;
+      have k2 : ~(s in IsZero(N, x)) /\ (s, t) in (Sem(States(N)))(SetTo(N, y, set2)) --> t = Updated(s, y, set1) proof
+        assume v : ~(s in IsZero(N, x)) /\ (s, t) in (Sem(States(N)))(SetTo(N, y, set2));
+        show t = Updated(s, y, set1) by botE (negE (andE1 v) (bwd z e));
+      qed;
+      show t = Updated(s, y, set1) by orE (fwd r u) k1 k2;
+    qed;
+    have l : t = Updated(s, y, set1) --> (s, t) in RelationChoice(IsZero(N, x), (Sem(States(N)))(SetTo(N, y, set1)), (Sem(States(N)))(SetTo(N, y, set2))) proof
+      assume u : t = Updated(s, y, set1);
+      show (s, t) in RelationChoice(IsZero(N, x), (Sem(States(N)))(SetTo(N, y, set1)), (Sem(States(N)))(SetTo(N, y, set2))) by bwd r (orI1 {~(s in IsZero(N, x)) /\ (s, t) in (Sem(States(N)))(SetTo(N, y, set2))} (andI (bwd z e) (bwd a1 u)));
+    qed;
+    show (s, t) in (Sem(States(N)))(IfZeroProgram(N, x, y)) <--> t = Updated(s, y, NewValue(s, x)) by rewrite [eqSym m, eqSym q] (iff k l);
+  qed;
+  have no : ~(s(x) = set0) --> ((s, t) in (Sem(States(N)))(IfZeroProgram(N, x, y)) <--> t = Updated(s, y, NewValue(s, x))) proof
+    assume e : ~(s(x) = set0);
+    note q = use (if_false {s(x) = set0} [set1, set2]) e;
+    have f : s in IsZero(N, x) --> Bot proof
+      assume v : s in IsZero(N, x);
+      show Bot by negE e (fwd z v);
+    qed;
+    have k : (s, t) in RelationChoice(IsZero(N, x), (Sem(States(N)))(SetTo(N, y, set1)), (Sem(States(N)))(SetTo(N, y, set2))) --> t = Updated(s, y, set2) proof
+      assume u : (s, t) in RelationChoice(IsZero(N, x), (Sem(States(N)))(SetTo(N, y, set1)), (Sem(States(N)))(SetTo(N, y, set2)));
+      have k1 : s in IsZero(N, x) /\ (s, t) in (Sem(States(N)))(SetTo(N, y, set1)) --> t = Updated(s, y, set2) proof
+        assume v : s in IsZero(N, x) /\ (s, t) in (Sem(States(N)))(SetTo(N, y, set1));
+        show t = Updated(s, y, set2) by botE (use f (andE1 v));
+      qed;
+      have k2 : ~(s in IsZero(N, x)) /\ (s, t) in (Sem(States(N)))(SetTo(N, y, set2)) --> t = Updated(s, y, set2) proof
+        assume v : ~(s in IsZero(N, x)) /\ (s, t) in (Sem(States(N)))(SetTo(N, y, set2));
+        show t = Updated(s, y, set2) by fwd a2 (andE2 v);
+      qed;
+      show t = Updated(s, y, set2) by orE (fwd r u) k1 k2;
+    qed;
+    have l : t = Updated(s, y, set2) --> (s, t) in RelationChoice(IsZero(N, x), (Sem(States(N)))(SetTo(N, y, set1)), (Sem(States(N)))(SetTo(N, y, set2))) proof
+      assume u : t = Updated(s, y, set2);
+      show (s, t) in RelationChoice(IsZero(N, x), (Sem(States(N)))(SetTo(N, y, set1)), (Sem(States(N)))(SetTo(N, y, set2))) by bwd r (orI2 {s in IsZero(N, x) /\ (s, t) in (Sem(States(N)))(SetTo(N, y, set1))} (andI (negI f) (bwd a2 u)));
+    qed;
+    show (s, t) in (Sem(States(N)))(IfZeroProgram(N, x, y)) <--> t = Updated(s, y, NewValue(s, x)) by rewrite [eqSym m, eqSym q] (iff k l);
+  qed;
+  show (s, t) in (Sem(States(N)))(IfZeroProgram(N, x, y)) <--> t = Updated(s, y, NewValue(s, x)) by cases yes no;
+qed;
+
+lemma lem_new_value_in_omega : forall s x. NewValue(s, x) in omega
+proof
+  take s x;
+  note n = lem_numerals_in_omega;
+  have a : s(x) = set0 --> NewValue(s, x) in omega proof
+    assume e : s(x) = set0;
+    show NewValue(s, x) in omega by rewrite [eqSym (use (if_true {s(x) = set0} [set1, set2]) e)] (andE2 n);
+  qed;
+  have b : ~(s(x) = set0) --> NewValue(s, x) in omega proof
+    assume e : ~(s(x) = set0);
+    show NewValue(s, x) in omega by rewrite [eqSym (use (if_false {s(x) = set0} [set1, set2]) e)] (andE3 n);
+  qed;
+  show NewValue(s, x) in omega by cases a b;
+qed;
+
+lemma thm_if_zero_example_values : forall N x y s t. N set --> x in N --> y in N --> s in States(N) --> (s, t) in (Sem(States(N)))(IfZeroProgram(N, x, y)) --> t(y) = NewValue(s, x) /\ (forall z. z in N --> ~(z = y) --> t(z) = s(z))
+proof
+  take N x y s t; assume g : N set; assume i : x in N; assume j : y in N; assume h : s in States(N); assume m : (s, t) in (Sem(States(N)))(IfZeroProgram(N, x, y));
+  note e = fwd (use (use (use (use (thm_if_zero_example [N, x, y, s, t]) g) i) j) h) m;
+  note v = lem_new_value_in_omega [s, x];
+  have a : t(y) = NewValue(s, x) by rewrite [eqSym e] (use (use (use (use (thm_updated_variable [N, s, y, NewValue(s, x)]) g) h) j) v);
+  have b : forall z. z in N --> ~(z = y) --> t(z) = s(z) proof
+    take z; assume k : z in N; assume d : ~(z = y);
+    show t(z) = s(z) by rewrite [eqSym e] (use (use (use (use (use (use (thm_other_variables_kept [N, s, y, NewValue(s, x), z]) g) h) j) v) k) d);
+  qed;
+  show t(y) = NewValue(s, x) /\ (forall z. z in N --> ~(z = y) --> t(z) = s(z)) by andI a b;
+qed;
+
+# ---- mktd1/theories/hoare_triples.mktd1 ----
+# Hoare triples {P} c {Q} for partial correctness: every state in which c, started in P, can end is in Q (decision
+# mktd1/program-expressions). A program that never ends satisfies every triple. The rules are proved from the meaning Sem(S).
+section "Hoare triples";
+
+definition def_hoare_triple (S P c Q) : HoareTriple(S, P, c, Q) <--> forall s t. s in P --> (s, t) in (Sem(S))(c) --> t in Q;
+
+lemma lem_triple_intro : forall S P c Q. (forall s. forall t. s in P --> (s, t) in (Sem(S))(c) --> t in Q) --> HoareTriple(S, P, c, Q)
+proof
+  take S P c Q; assume h : forall s. forall t. s in P --> (s, t) in (Sem(S))(c) --> t in Q;
+  show HoareTriple(S, P, c, Q) by bwd (unfold def_hoare_triple [S, P, c, Q]) h;
+qed;
+
+lemma lem_triple_use : forall S P c Q s t. HoareTriple(S, P, c, Q) --> s in P --> (s, t) in (Sem(S))(c) --> t in Q
+proof
+  take S P c Q s t; assume h : HoareTriple(S, P, c, Q); assume i : s in P; assume j : (s, t) in (Sem(S))(c);
+  show t in Q by use (use (inst (fwd (unfold def_hoare_triple [S, P, c, Q]) h) [s, t]) i) j;
+qed;
+
+lemma thm_hoare_step : forall S r P Q. S set --> r in StateRelations(S) --> (forall s. forall t. s in P --> (s, t) in r --> t in Q) --> HoareTriple(S, P, StepProgram(r), Q)
+proof
+  take S r P Q; assume g : S set; assume i : r in StateRelations(S); assume h : forall s t. s in P --> (s, t) in r --> t in Q;
+  have a : forall s t. s in P --> (s, t) in (Sem(S))(StepProgram(r)) --> t in Q proof
+    take s t; assume m : s in P; assume n : (s, t) in (Sem(S))(StepProgram(r));
+    have n2 : (s, t) in r by rewrite [use (use (thm_meaning_of_step [S, r]) g) i] n;
+    show t in Q by use (use (inst h [s, t]) m) n2;
+  qed;
+  show HoareTriple(S, P, StepProgram(r), Q) by use (lem_triple_intro [S, P, StepProgram(r), Q]) a;
+qed;
+
+lemma thm_hoare_assignment : forall N x e Q. N set --> x in N --> e in Expressions(N) --> HoareTriple(States(N), {u | Updated(u, x, (ExpressionValue(N, u))(e)) in Q}, AssignmentProgram(N, x, e), Q)
+proof
+  take N x e Q; assume g : N set; assume i : x in N; assume j : e in Expressions(N);
+  have a : forall s t. s in {u | Updated(u, x, (ExpressionValue(N, u))(e)) in Q} --> (s, t) in (Sem(States(N)))(AssignmentProgram(N, x, e)) --> t in Q proof
+    take s t; assume m : s in {u | Updated(u, x, (ExpressionValue(N, u))(e)) in Q}; assume n : (s, t) in (Sem(States(N)))(AssignmentProgram(N, x, e));
+    note k = fwd (use (use (use (thm_meaning_of_assignment [N, x, e, s, t]) g) i) j) n;
+    show t in Q by rewrite [eqSym (andE2 k)] (andE2 (fwd (compr [{u | Updated(u, x, (ExpressionValue(N, u))(e)) in Q}] [s]) m));
+  qed;
+  show HoareTriple(States(N), {u | Updated(u, x, (ExpressionValue(N, u))(e)) in Q}, AssignmentProgram(N, x, e), Q) by use (lem_triple_intro [States(N), {u | Updated(u, x, (ExpressionValue(N, u))(e)) in Q}, AssignmentProgram(N, x, e), Q]) a;
+qed;
+
+lemma thm_hoare_sequence : forall S c d P Q R. S set --> c in Programs(S) --> d in Programs(S) --> HoareTriple(S, P, c, R) --> HoareTriple(S, R, d, Q) --> HoareTriple(S, P, SequenceProgram(c, d), Q)
+proof
+  take S c d P Q R; assume g : S set; assume i : c in Programs(S); assume j : d in Programs(S); assume h : HoareTriple(S, P, c, R); assume k : HoareTriple(S, R, d, Q);
+  have a : forall s t. s in P --> (s, t) in (Sem(S))(SequenceProgram(c, d)) --> t in Q proof
+    take s t; assume m : s in P; assume n : (s, t) in (Sem(S))(SequenceProgram(c, d));
+    have n2 : (s, t) in RelationComposition((Sem(S))(c), (Sem(S))(d)) by rewrite [use (use (use (thm_meaning_of_sequence [S, c, d]) g) i) j] n;
+    obtain u where v : (s, u) in (Sem(S))(c) /\ (u, t) in (Sem(S))(d) by fwd (lem_relation_composition_pair [(Sem(S))(c), (Sem(S))(d), s, t]) n2;
+    show t in Q by use (use (use (lem_triple_use [S, R, d, Q, u, t]) k) (use (use (use (lem_triple_use [S, P, c, R, s, u]) h) m) (andE1 v))) (andE2 v);
+  qed;
+  show HoareTriple(S, P, SequenceProgram(c, d), Q) by use (lem_triple_intro [S, P, SequenceProgram(c, d), Q]) a;
+qed;
+
+abbrevTerm Without (P b) := {u | u in P /\ ~(u in b)};
+
+lemma lem_without : forall P b s. s in P --> ~(s in b) --> s in Without(P, b)
+proof
+  take P b s; assume h : s in P; assume k : ~(s in b);
+  show s in Without(P, b) by bwd (compr [Without(P, b)] [s]) (andI (in_set h) (andI h k));
+qed;
+
+lemma lem_in_both : forall P b s. s in P --> s in b --> s in (P n+ b)
+proof
+  take P b s; assume h : s in P; assume k : s in b;
+  show s in (P n+ b) by bwd (elem def_binary_intersection [P, b] [s]) (andI (in_set h) (andI h k));
+qed;
+
+lemma thm_hoare_if : forall S b c d P Q. S set --> b in Power(S) --> c in Programs(S) --> d in Programs(S) --> HoareTriple(S, (P n+ b), c, Q) --> HoareTriple(S, Without(P, b), d, Q) --> HoareTriple(S, P, IfProgram(b, c, d), Q)
+proof
+  take S b c d P Q; assume g : S set; assume f : b in Power(S); assume i : c in Programs(S); assume j : d in Programs(S); assume h : HoareTriple(S, (P n+ b), c, Q); assume k : HoareTriple(S, Without(P, b), d, Q);
+  have a : forall s t. s in P --> (s, t) in (Sem(S))(IfProgram(b, c, d)) --> t in Q proof
+    take s t; assume m : s in P; assume n : (s, t) in (Sem(S))(IfProgram(b, c, d));
+    have n2 : (s, t) in RelationChoice(b, (Sem(S))(c), (Sem(S))(d)) by rewrite [use (use (use (use (thm_meaning_of_if [S, b, c, d]) g) f) i) j] n;
+    have l : s in b /\ (s, t) in (Sem(S))(c) --> t in Q proof
+      assume v : s in b /\ (s, t) in (Sem(S))(c);
+      show t in Q by use (use (use (lem_triple_use [S, (P n+ b), c, Q, s, t]) h) (use (use (lem_in_both [P, b, s]) m) (andE1 v))) (andE2 v);
+    qed;
+    have r : ~(s in b) /\ (s, t) in (Sem(S))(d) --> t in Q proof
+      assume v : ~(s in b) /\ (s, t) in (Sem(S))(d);
+      show t in Q by use (use (use (lem_triple_use [S, Without(P, b), d, Q, s, t]) k) (use (use (lem_without [P, b, s]) m) (andE1 v))) (andE2 v);
+    qed;
+    show t in Q by orE (fwd (lem_relation_choice_pair [b, (Sem(S))(c), (Sem(S))(d), s, t]) n2) l r;
+  qed;
+  show HoareTriple(S, P, IfProgram(b, c, d), Q) by use (lem_triple_intro [S, P, IfProgram(b, c, d), Q]) a;
+qed;
+
+# The pairs that keep P and end outside b: this class is closed under the steps of the loop, so it contains the loop relation.
+abbrevTerm Keeps (P b) := {z | exists p. exists q. z = (p, q) /\ (p in P --> q in P /\ ~(q in b))};
+
+lemma lem_keeps : forall P b s t. (s, t) set --> ((s, t) in Keeps(P, b) <--> (s in P --> t in P /\ ~(t in b)))
+proof
+  take P b s t; assume h : (s, t) set;
+  have a : (s, t) in Keeps(P, b) --> s in P --> t in P /\ ~(t in b) proof
+    assume m : (s, t) in Keeps(P, b); assume n : s in P;
+    obtain p q where k : (s, t) = (p, q) /\ (p in P --> q in P /\ ~(q in b)) by andE2 (fwd (compr [Keeps(P, b)] [(s, t)]) m);
+    note e = use (thm_dunaev_opair_injective [s, t, p, q]) (andE1 k);
+    have n2 : p in P by rewrite [andE1 e] n;
+    show t in P /\ ~(t in b) by rewrite [eqSym (andE2 e)] (use (andE2 k) n2);
+  qed;
+  have c : (s in P --> t in P /\ ~(t in b)) --> (s, t) in Keeps(P, b) proof
+    assume m : s in P --> t in P /\ ~(t in b);
+    show (s, t) in Keeps(P, b) by bwd (compr [Keeps(P, b)] [(s, t)]) (andI h (exI {exists p q. (s, t) = (p, q) /\ (p in P --> q in P /\ ~(q in b))} [s] (exI {exists q. (s, t) = (s, q) /\ (s in P --> q in P /\ ~(q in b))} [t] (andI (refl [(s, t)]) m))));
+  qed;
+  show (s, t) in Keeps(P, b) <--> (s in P --> t in P /\ ~(t in b)) by iff a c;
+qed;
+
+lemma lem_loop_keeps : forall S b c P. HoareTriple(S, (P n+ b), c, P) --> LoopRelation(S, b, (Sem(S))(c)) c= Keeps(P, b)
+proof
+  take S b c P; assume h : HoareTriple(S, (P n+ b), c, P);
+  have a : forall s. s in S --> ~(s in b) --> (s, s) in Keeps(P, b) proof
+    take s; assume m : s in S; assume n : ~(s in b);
+    have k : s in P --> s in P /\ ~(s in b) proof
+      assume q : s in P;
+      show s in P /\ ~(s in b) by andI q n;
+    qed;
+    show (s, s) in Keeps(P, b) by bwd (use (lem_keeps [P, b, s, s]) (use (lem_dunaev_pair_set [s, s]) (andI (in_set m) (in_set m)))) k;
+  qed;
+  have d : forall s t u. s in b /\ ((s, u) in (Sem(S))(c) /\ (u, t) in Keeps(P, b)) --> (s, t) in Keeps(P, b) proof
+    take s t u; assume m : s in b /\ ((s, u) in (Sem(S))(c) /\ (u, t) in Keeps(P, b));
+    note ut = in_set (andE2 (andE2 m));
+    have st : (s, t) set by use (lem_dunaev_pair_set [s, t]) (andI (in_set (andE1 m)) (andE2 (fwd (lem_dunaev_pair_set_iff [u, t]) ut)));
+    have k : s in P --> t in P /\ ~(t in b) proof
+      assume q : s in P;
+      note v = use (use (use (lem_triple_use [S, (P n+ b), c, P, s, u]) h) (use (use (lem_in_both [P, b, s]) q) (andE1 m))) (andE1 (andE2 m));
+      show t in P /\ ~(t in b) by use (fwd (use (lem_keeps [P, b, u, t]) ut) (andE2 (andE2 m))) v;
+    qed;
+    show (s, t) in Keeps(P, b) by bwd (use (lem_keeps [P, b, s, t]) st) k;
+  qed;
+  show LoopRelation(S, b, (Sem(S))(c)) c= Keeps(P, b) by use (lem_loop_relation_least [S, b, (Sem(S))(c), Keeps(P, b)]) (bwd (unfold def_loop_closed [S, b, (Sem(S))(c), Keeps(P, b)]) (andI a d));
+qed;
+
+# P is the invariant of the loop.
+lemma thm_hoare_while : forall S b c P. S set --> b in Power(S) --> c in Programs(S) --> HoareTriple(S, (P n+ b), c, P) --> HoareTriple(S, P, WhileProgram(b, c), Without(P, b))
+proof
+  take S b c P; assume g : S set; assume f : b in Power(S); assume i : c in Programs(S); assume h : HoareTriple(S, (P n+ b), c, P);
+  have a : forall s t. s in P --> (s, t) in (Sem(S))(WhileProgram(b, c)) --> t in Without(P, b) proof
+    take s t; assume m : s in P; assume n : (s, t) in (Sem(S))(WhileProgram(b, c));
+    have n2 : (s, t) in LoopRelation(S, b, (Sem(S))(c)) by rewrite [use (use (use (thm_meaning_of_while [S, b, c]) g) f) i] n;
+    note k = use (fwd (use (lem_keeps [P, b, s, t]) (in_set n)) (subE (use (lem_loop_keeps [S, b, c, P]) h) n2)) m;
+    show t in Without(P, b) by use (use (lem_without [P, b, t]) (andE1 k)) (andE2 k);
+  qed;
+  show HoareTriple(S, P, WhileProgram(b, c), Without(P, b)) by use (lem_triple_intro [S, P, WhileProgram(b, c), Without(P, b)]) a;
+qed;
+
+lemma thm_hoare_consequence : forall S c P Q A B. A c= P --> Q c= B --> HoareTriple(S, P, c, Q) --> HoareTriple(S, A, c, B)
+proof
+  take S c P Q A B; assume i : A c= P; assume j : Q c= B; assume h : HoareTriple(S, P, c, Q);
+  have a : forall s t. s in A --> (s, t) in (Sem(S))(c) --> t in B proof
+    take s t; assume m : s in A; assume n : (s, t) in (Sem(S))(c);
+    show t in B by subE j (use (use (use (lem_triple_use [S, P, c, Q, s, t]) h) (subE i m)) n);
+  qed;
+  show HoareTriple(S, A, c, B) by use (lem_triple_intro [S, A, c, B]) a;
 qed;

@@ -12,154 +12,794 @@
 # So C^k for the space E x E gives C^(k+1) for E. The radii depend on k.
 use "flow_field.obt";
 
-abbrevTerm scaledValues (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (c : (rel (ring K))) (f : (Fun K E F)) : (Fun K E F) := (fn (x : (el (vecs E))) => (scaled F c (f x))) ;
-abbrevTerm multiplyBy (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) : (Fun K E E) := (fn (x : (el (vecs E))) => (scaled E c x)) ;
-Schema multiply_swap (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) (d : (rel (ring K))) (x : (el (vecs E))) : (Id (el (vecs E)) (scaled E c (scaled E d x)) (scaled E d (scaled E c x))) := (eq_trans (el (vecs E)) (scaled E c (scaled E d x)) (scaled E (rmul (ring K) c d) x) (scaled E d (scaled E c x)) (eq_sym (el (vecs E)) (scaled E (rmul (ring K) c d) x) (scaled E c (scaled E d x)) (mul_scaled K E c d x)) (eq_sym (el (vecs E)) (scaled E d (scaled E c x)) (scaled E (rmul (ring K) c d) x)
-      (eq_trans (el (vecs E)) (scaled E d (scaled E c x)) (scaled E (rmul (ring K) d c) x) (scaled E (rmul (ring K) c d) x) (eq_sym (el (vecs E)) (scaled E (rmul (ring K) d c) x) (scaled E d (scaled E c x)) (mul_scaled K E d c x)) (eq_map (rel (ring K)) (el (vecs E)) (hole. (scaled E hole x)) (rmul (ring K) d c) (rmul (ring K) c d) (rmul_comm (ring K) d c))))) ;
-Schema multiply_bounded_linear (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) : (BoundedLinear K E E (multiplyBy K E c)) :=
-  (both (IsLinear K E E (multiplyBy K E c)) (Bounded K E E (multiplyBy K E c)) (both (Forall (x : (el (vecs E))) -> (Forall (y : (el (vecs E))) -> (Id (el (vecs E)) (scaled E c (gadd (vecs E) x y)) (gadd (vecs E) (scaled E c x) (scaled E c y))))) (Forall (d : (rel (ring K))) -> (Forall (x : (el (vecs E))) -> (Id (el (vecs E)) (scaled E c (scaled E d x)) (scaled E d (scaled E c x)))))
-      (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (scaled_add K E c x y))) (fn (d : (rel (ring K))) => (fn (x : (el (vecs E))) => (multiply_swap K E c d x))))
-    (bounded K E E (multiplyBy K E c) (fabs K c) (fn (x : (el (vecs E))) => (fle_of_eq K (norm E (scaled E c x)) (rmul (ring K) (fabs K c) (norm E x)) (norm_scaled K E c x))))) ;
-Schema multiple_class (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (c : (rel (ring K))) (f : (Fun K E F)) (h : (IsC K E F W k f)) : (IsC K E F W k (scaledValues K E F c f)) := (class_linear_after K E F F W k (multiplyBy K F c) (multiply_bounded_linear K F c) f h) ;
-Schema first_after_class (K : OrderedField) (E : (NormedSpace K)) (hE : (AlwaysApplies K E)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (F : (Fun K E E)) (k : Nat) (h : (IsC K E E W k F)) : (IsC K (normedProduct K E E) E (cylinder K E E W) k (mapAfter K (normedProduct K E E) E E F (firstMap K E E))) :=
-  (class_compose K (normedProduct K E E) E E (cylinder K E E W) W ((((hE (normedProduct K E E)) E) (cylinder K E E W)) (cylinder_open K E E W o)) k F (firstMap K E E) (fn (z : (PairOf K E E)) => (fn (w : ((cylinder K E E W) z)) => w)) h (class_linear K (normedProduct K E E) E (cylinder K E E W) k (firstMap K E E) (first_bounded_linear K E E))) ;
-Schema tangent_smooth (K : OrderedField) (E : (NormedSpace K)) (hE : (AlwaysApplies K E)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (F : (Fun K E E)) (h : (IsSmooth K E E W F)) (D : (MapField K E E E)) (d : (IsDerivativeField K E E W F D)) : (IsSmooth K (normedProduct K E E) (normedProduct K E E) (cylinder K E E W) (tangentMap K E E F D)) :=
-  (fn (k : Nat) => (class_pair K (normedProduct K E E) E E (cylinder K E E W) k (mapAfter K (normedProduct K E E) E E F (firstMap K E E)) (evaluated K E E E D) (first_after_class K E hE W o F k (h k))
-    (evaluated_class K E E E hE hE W o k D (fn (z : (el (vecs E))) => (fn (i : (W z)) => (fst (fst ((d z) i))))) (smooth_field K E E W o F h D d k)))) ;
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# The map x -> c f(x).
+# Example: c = 3 and f(x) = x^2: x -> 3 x^2.
+abbrevTerm scaledValues (F : NormedSpace K) (c : Scalar) (f : Fun K E F) : Fun K E F :=
+  (fn (x : Vec E) => c \Scaling_F f x) ;
+
+# The map x -> c x on E.
+# Example: c = 3 on R^2: (1, 2) -> (3, 6).
+abbrevTerm multiplyBy (c : Scalar) : Fun K E E := (fn (x : Vec E) => c x) ;
+Schema multiply_swap (c d : Scalar) (x : Vec E) : c (d x) =_E d (c x) :=
+  calc c (d x)
+    =_E (c * d) x      by sym mul_scaled K E c d x
+    =_E d (c x)
+        by sym (calc d (c x)
+          =_E (d * c) x  by sym mul_scaled K E d c x
+          =_E (c * d) x  by rmul_comm Ring d c in Scalar) ;
+Schema multiply_bounded_linear (c : Scalar) : BoundedLinear K E E (multiplyBy K E c) :=
+  (both (IsLinear K E E (multiplyBy K E c)) (Bounded K E E (multiplyBy K E c))
+    (both
+      (Forall (x y : Vec E) -> c (x +_E y) =_E c x +_E c y)
+      (Forall (d : Scalar) (x : Vec E) -> c (d x) =_E d (c x))
+      (fn (x y : Vec E) => scaled_add K E c x y)
+      (fn (d : Scalar) (x : Vec E) => multiply_swap K E c d x))
+    (bounded K E E (multiplyBy K E c) (|c|)
+      (fn (x : Vec E) => fle_of_eq K (|c x|_E) (|c| * |x|_E) (norm_scaled K E c x)))) ;
+Schema multiple_class (F : NormedSpace K) (W : Sets (Vec E)) (k : Nat) (c : Scalar) (f : Fun K E F)
+    (h : IsC K E F W k f) : IsC K E F W k (scaledValues K E F c f) :=
+  class_linear_after K E F F W k (multiplyBy K F c) (multiply_bounded_linear K F c) f h ;
+Schema first_after_class (hE : AlwaysApplies K E) (W : Sets (Vec E)) (o : IsNormOpen K E W) (F : Fun K E E)
+    (k : Nat) (h : IsC K E E W k F)
+    : IsC K (normedProduct K E E) E (cylinder K E E W) k (mapAfter K (normedProduct K E E) E E F (firstMap K E E)) :=
+  (class_compose K (normedProduct K E E) E E (cylinder K E E W) W
+    ((((hE (normedProduct K E E)) E) (cylinder K E E W)) (cylinder_open K E E W o))
+    k
+    F
+    (firstMap K E E)
+    (fn (z : PairOf K E E) (w : (cylinder K E E W) z) => w)
+    h
+    (class_linear K (normedProduct K E E) E (cylinder K E E W) k (firstMap K E E)
+      (first_bounded_linear K E E))) ;
+Schema tangent_smooth (hE : AlwaysApplies K E) (W : Sets (Vec E)) (o : IsNormOpen K E W) (F : Fun K E E)
+    (h : IsSmooth K E E W F) (D : MapField K E E E) (d : IsDerivativeField K E E W F D)
+    : IsSmooth K (normedProduct K E E) (normedProduct K E E) (cylinder K E E W) (tangentMap K E E F D) :=
+  (fn (k : Nat) =>
+    (class_pair K (normedProduct K E E) E E (cylinder K E E W) k
+      (mapAfter K (normedProduct K E E) E E F (firstMap K E E))
+      (evaluated K E E E D)
+      (first_after_class K E hE W o F k (h k))
+      (evaluated_class K E E E hE hE W o k D
+        (fn (z : Vec E) (i : W z) => fst (fst ((d z) i)))
+        (smooth_field K E E W o F h D d k)))) ;
 
 # ---- variations for all vectors ----
 
-abbrevTerm shrink (K : OrderedField) (E : (NormedSpace K)) (h : (rel (ring K))) (v : (el (vecs E))) : (el (vecs E)) := (scaled E (shareOf K (norm E v) h) v) ;
-abbrevTerm growBack (K : OrderedField) (E : (NormedSpace K)) (h : (rel (ring K))) (v : (el (vecs E))) : (rel (ring K)) := (partOf K h (radd (ring K) (norm E v) (rone (ring K)))) ;
-Schema shrink_small (K : OrderedField) (E : (NormedSpace K)) (h : (rel (ring K))) (p : (flt K (rzero (ring K)) h)) (v : (el (vecs E))) : (fle K (norm E (shrink K E h v)) h) :=
-  (fle_eq K (rmul (ring K) (shareOf K (norm E v) h) (norm E v)) (norm E (shrink K E h v)) h h (eq_sym (rel (ring K)) (norm E (shrink K E h v)) (rmul (ring K) (shareOf K (norm E v) h) (norm E v)) (norm_scaled_pos K E (shareOf K (norm E v) h) v (share_pos K (norm E v) h (norm_nonneg K E v) p))) (refl h) (share_times K (norm E v) h (norm_nonneg K E v) p)) ;
-Schema shrink_undone (K : OrderedField) (E : (NormedSpace K)) (h : (rel (ring K))) (p : (flt K (rzero (ring K)) h)) (v : (el (vecs E))) : (Id (el (vecs E)) v (scaled E (growBack K E h v) (shrink K E h v))) :=
-  (scaled_back K E v (growBack K E h v) (shareOf K (norm E v) h) (parts_undo K (radd (ring K) (norm E v) (rone (ring K))) (fsuccessor_pos K (norm E v) (norm_nonneg K E v)) h p)) ;
-Schema variation_value_multiple (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (d : (LinearBelow K E D S L)) (b : (rel (ring K))) (p : (el (vecs E))) (c : (rel (ring K))) (v : (el (vecs E))) (w : (el (vecs E))) (h : (VariationValue K E F D S b p v w)) : (VariationValue K E F D S b p (scaled E c v) (scaled E c w)) :=
-  (exists_elim (X. i. (exists_elim (C. j. (exists_elim (q. f. (variation_value K E F D S b p (scaled E c v) (scaled E c w) X C q (fst f) (variation_multiple K E D S L d X b (fst (snd (fst f))) c v w (snd f)))) j)) i)) h) ;
-Schema variation_exists (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (d : (LinearBelow K E D S L)) (b : (rel (ring K))) (p : (el (vecs E))) (h : (rel (ring K))) (h0 : (flt K (rzero (ring K)) h)) (e : (Forall (v : (el (vecs E))) -> (Forall (n : (fle K (norm E v) h)) -> (Exists (z' : (PairOf K E E)) * (TangentValue K E F D S b (vpair K E E p v) z'))))) (v : (el (vecs E))) : (Exists (w : (el (vecs E))) * (VariationValue K E F D S b p v w)) :=
-  (exists_elim (z'. t. (exists_intro (w. (VariationValue K E F D S b p v w)) (scaled E (growBack K E h v) (snd z')) (transport (el (vecs E)) (z. (VariationValue K E F D S b p z (scaled E (growBack K E h v) (snd z')))) (scaled E (growBack K E h v) (shrink K E h v)) v (eq_sym (el (vecs E)) v (scaled E (growBack K E h v) (shrink K E h v)) (shrink_undone K E h h0 v))
-    (variation_value_multiple K E F D S L d b p (growBack K E h v) (shrink K E h v) (snd z') (snd (tangent_flow_value K E F D S b (vpair K E E p (shrink K E h v)) z' t)))))) ((e (shrink K E h v)) (shrink_small K E h h0 v))) ;
+# The vector h v/(|v| + 1): a multiple of v with a norm of at most h, for h >= 0.
+# Example: h = 1 and v = 3 in R: 3/4.
+abbrevTerm shrink (h : Scalar) (v : Vec E) : Vec E := shareOf K (|v|_E) h \Scaling_E v ;
+
+# The number (|v| + 1)/h, which gives v back: growBack(h, v) shrink(h, v) = v for h > 0.
+# Example: h = 1 and v = 3 in R: 4, and 4 * 3/4 = 3.
+abbrevTerm growBack (h : Scalar) (v : Vec E) : Scalar := partOf K h (|v|_E + 1) ;
+Schema shrink_small (h : Scalar) (p : 0 < h) (v : Vec E) : |shrink K E h v|_E <= h :=
+  (fle_eq K (shareOf K (|v|_E) h * |v|_E) (|shrink K E h v|_E) h h
+    (eq_sym Scalar (|shrink K E h v|_E) (shareOf K (|v|_E) h * |v|_E)
+      (norm_scaled_pos K E (shareOf K (|v|_E) h) v (share_pos K (|v|_E) h (norm_nonneg K E v) p)))
+    (refl h)
+    (share_times K (|v|_E) h (norm_nonneg K E v) p)) ;
+Schema shrink_undone (h : Scalar) (p : 0 < h) (v : Vec E) : v =_E growBack K E h v \Scaling_E shrink K E h v :=
+  (scaled_back K E v (growBack K E h v) (shareOf K (|v|_E) h)
+    (parts_undo K (|v|_E + 1) (fsuccessor_pos K (|v|_E) (norm_nonneg K E v)) h p)) ;
+Schema variation_value_multiple (F : Fun K E E) (D : MapField K E E E) (S : Sets (Vec E)) (L : Scalar)
+    (d : LinearBelow K E D S L) (b : Scalar) (p : Vec E) (c : Scalar) (v w : Vec E)
+    (h : VariationValue K E F D S b p v w) : VariationValue K E F D S b p (c v) (c w) :=
+  (exists_elim
+    (X. i. (exists_elim
+        (C. j. (exists_elim
+            (q. f. (variation_value K E F D S b p (c v) (c w) X C q (fst f)
+                (variation_multiple K E D S L d X b (fst (snd (fst f))) c v w (snd f))))
+            j))
+        i))
+    h) ;
+Schema variation_exists (F : Fun K E E) (D : MapField K E E E) (S : Sets (Vec E)) (L : Scalar)
+    (d : LinearBelow K E D S L) (b : Scalar) (p : Vec E) (h : Scalar) (h0 : 0 < h)
+    (e : (Forall (v : Vec E) (n : |v|_E <= h) -> (Exists (z' : PairOf K E E) * TangentValue K E F D S b (vpair K E E p v) z')))
+    (v : Vec E) : (Exists (w : Vec E) * VariationValue K E F D S b p v w) :=
+  (exists_elim
+    (z'. t. (exists_intro (w. VariationValue K E F D S b p v w) (growBack K E h v \Scaling_E snd z')
+        (transport (Vec E)
+          (z. VariationValue K E F D S b p z (growBack K E h v \Scaling_E snd z'))
+          (growBack K E h v \Scaling_E shrink K E h v)
+          v
+          (eq_sym (Vec E) v (growBack K E h v \Scaling_E shrink K E h v) (shrink_undone K E h h0 v))
+          (variation_value_multiple K E F D S L d b p (growBack K E h v) (shrink K E h v) (snd z')
+            (snd (tangent_flow_value K E F D S b (vpair K E E p (shrink K E h v)) z' t))))))
+    ((e (shrink K E h v)) (shrink_small K E h h0 v))) ;
 
 # ---- the statement ----
 
-abbrevFm EachFlows (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (b : (rel (ring K))) (P : (Sets (el (vecs E)))) := (Forall (p : (el (vecs E))) -> (Forall (n : (P p)) -> (Exists (q : (el (vecs E))) * (FlowValue K E F S b p q)))) ;
-abbrevFm FlowMapsAre (K : OrderedField) (E : (NormedSpace K)) (k : Nat) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (b : (rel (ring K))) (N : (Sets (el (vecs E)))) := (Forall (P : (Sets (el (vecs E)))) -> (Forall (o : (IsNormOpen K E P)) -> (Forall (s : (Within (el (vecs E)) P N)) -> (Forall (g : (Fun K E E)) -> (Forall (h : (IsFlowMap K E F S b P g)) -> (IsC K E E P k g)))))) ;
-abbrevFm FlowsUntil (K : OrderedField) (E : (NormedSpace K)) (k : Nat) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (N : (Sets (el (vecs E)))) (t : (rel (ring K))) := (Forall (b : (rel (ring K))) -> (Forall (b0 : (fle K (rzero (ring K)) b)) -> (Forall (l : (fle K b t)) -> (Both (EachFlows K E F S b N) (FlowMapsAre K E k F S b N))))) ;
-abbrevFm FlowRadii (K : OrderedField) (E : (NormedSpace K)) (k : Nat) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (a : (el (vecs E))) (r : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) := (Both (Both (Both (flt K (rzero (ring K)) r) (Within (el (vecs E)) (closedBall K E a r) W)) (Both (flt K (rzero (ring K)) s) (flt K (rzero (ring K)) t))) (FlowsUntil K E k F (closedBall K E a r) (normBall K E a s) t)) ;
-abbrevFm HasSmoothFlow (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (a : (el (vecs E))) (k : Nat) := (Exists (r : (rel (ring K))) * (Exists (s : (rel (ring K))) * (Exists (t : (rel (ring K))) * (FlowRadii K E k W F a r s t)))) ;
-Schema has_smooth_flow (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (a : (el (vecs E))) (k : Nat) (r : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) (r0 : (flt K (rzero (ring K)) r)) (i : (Within (el (vecs E)) (closedBall K E a r) W)) (s0 : (flt K (rzero (ring K)) s)) (t0 : (flt K (rzero (ring K)) t)) (h : (FlowsUntil K E k F (closedBall K E a r) (normBall K E a s) t)) : (HasSmoothFlow K E W F a k) :=
-  (exists_intro (r. (Exists (s : (rel (ring K))) * (Exists (t : (rel (ring K))) * (FlowRadii K E k W F a r s t)))) r (exists_intro (s. (Exists (t : (rel (ring K))) * (FlowRadii K E k W F a r s t))) s (exists_intro (t. (FlowRadii K E k W F a r s t)) t
-    (both (Both (Both (flt K (rzero (ring K)) r) (Within (el (vecs E)) (closedBall K E a r) W)) (Both (flt K (rzero (ring K)) s) (flt K (rzero (ring K)) t))) (FlowsUntil K E k F (closedBall K E a r) (normBall K E a s) t) (both (Both (flt K (rzero (ring K)) r) (Within (el (vecs E)) (closedBall K E a r) W)) (Both (flt K (rzero (ring K)) s) (flt K (rzero (ring K)) t)) (both (flt K (rzero (ring K)) r) (Within (el (vecs E)) (closedBall K E a r) W) r0 i) (both (flt K (rzero (ring K)) s) (flt K (rzero (ring K)) t) s0 t0)) h)))) ;
-abbrevFm AllUniqueChoice (K : OrderedField) := (Forall (E : (NormedSpace K)) -> (Forall (F : (NormedSpace K)) -> (UniqueChoice (el (vecs E)) (el (vecs F))))) ;
-abbrevFm SmoothFlows (K : OrderedField) (k : Nat) := (Forall (E : (NormedSpace K)) -> (Forall (hE : (FiniteLike K E)) -> (Forall (B : (IsBanach K E)) -> (Forall (W : (Sets (el (vecs E)))) -> (Forall (o : (IsNormOpen K E W)) -> (Forall (F : (Fun K E E)) -> (Forall (h : (IsSmooth K E E W F)) -> (Forall (a : (el (vecs E))) -> (Forall (w : (W a)) -> (HasSmoothFlow K E W F a k)))))))))) ;
+# From each point p of P, a solution of X' = F(X) in S runs for the time b.
+# Example: F(x) = x^2 and S = R, b = 1/2, P the numbers 0 < p < 2: the solution p/(1 - p u) exists up to the time 1/p > 1/2.
+# Counterexample: the same with P = R, as for p = 2 the solution leaves R at the time 1/2.
+abbrevFm EachFlows (F : Fun K E E) (S : Sets (Vec E)) (b : Scalar) (P : Sets (Vec E)) :=
+  (Forall (p : Vec E) (n : P p) -> (Exists (q : Vec E) * FlowValue K E F S b p q)) ;
+
+# Each map g that gives the end points of the solutions of length b, on an open subset P of N, is of class C^k on P.
+# Example: F(x) = x^2, S = R, b = 1/2 and N the numbers 0 < p < 2: g(p) = p/(1 - p/2).
+abbrevFm FlowMapsAre (k : Nat) (F : Fun K E E) (S : Sets (Vec E)) (b : Scalar) (N : Sets (Vec E)) :=
+  (Forall (P : Sets (Vec E)) (o : IsNormOpen K E P) (s : Within (Vec E) P N) (g : Fun K E E) (h : IsFlowMap K E F S b P g) ->
+    IsC K E E P k g) ;
+
+# For each time 0 <= b <= t a solution of length b runs from each point of N, and the maps of the end points are of class C^k.
+# Example: F(x) = x^2, S = R, t = 1/4 and N the numbers 0 < p < 2.
+abbrevFm FlowsUntil (k : Nat) (F : Fun K E E) (S N : Sets (Vec E)) (t : Scalar) :=
+  (Forall (b : Scalar) (b0 : 0 <= b) (l : b <= t) ->
+    Both (EachFlows K E F S b N) (FlowMapsAre K E k F S b N)) ;
+
+# The radii r, s, t are positive, the closed ball of radius r around a is a subset of W, and for the times up to t the solutions from the points p with
+# |p - a| < s stay in this closed ball, with end points that depend on p by C^k maps.
+# Example: F(x) = 1 on W = R, a = 0, r = 2, s = 1 and t = 1: the solution is p + u.
+abbrevFm FlowRadii (k : Nat) (W : Sets (Vec E)) (F : Fun K E E) (a : Vec E) (r s t : Scalar) :=
+  (Both
+    (Both (Both (0 < r) (Within (Vec E) (closedBall K E a r) W)) (Both (0 < s) (0 < t)))
+    (FlowsUntil K E k F (closedBall K E a r) (normBall K E a s) t)) ;
+
+# There are radii with the property FlowRadii for the point a and the number k.
+# Example: F(x) = x^2 and W = R, for each a and k.
+# Counterexample: F(x) = 1 on the numbers 0 <= x <= 1 at a = 1: no closed ball around 1 is a subset of W.
+abbrevFm HasSmoothFlow (W : Sets (Vec E)) (F : Fun K E E) (a : Vec E) (k : Nat) :=
+  (Exists (r s t : Scalar) * FlowRadii K E k W F a r s t) ;
+Schema has_smooth_flow (W : Sets (Vec E)) (F : Fun K E E) (a : Vec E) (k : Nat) (r s t : Scalar) (r0 : 0 < r)
+    (i : Within (Vec E) (closedBall K E a r) W) (s0 : 0 < s) (t0 : 0 < t)
+    (h : FlowsUntil K E k F (closedBall K E a r) (normBall K E a s) t) : HasSmoothFlow K E W F a k :=
+  (exists_intro
+    (r. (Exists (s t : Scalar) * FlowRadii K E k W F a r s t))
+    r
+    (exists_intro
+      (s. (Exists (t : Scalar) * FlowRadii K E k W F a r s t))
+      s
+      (exists_intro (t. FlowRadii K E k W F a r s t) t
+        (both
+          (Both (Both (0 < r) (Within (Vec E) (closedBall K E a r) W)) (Both (0 < s) (0 < t)))
+          (FlowsUntil K E k F (closedBall K E a r) (normBall K E a s) t)
+          (both
+            (Both (0 < r) (Within (Vec E) (closedBall K E a r) W))
+            (Both (0 < s) (0 < t))
+            (both (0 < r) (Within (Vec E) (closedBall K E a r) W) r0 i)
+            (both (0 < s) (0 < t) s0 t0))
+          h)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# The principle of unique choice for the vectors of all normed spaces: if for each x there is exactly one y with R(x, y), then there is a function f
+# with R(x, f(x)) for all x.
+# Example: R(x, y) is (y + x = 0) on R: f(x) = -x.
+abbrevFm AllUniqueChoice := (Forall (E F : NormedSpace K) -> UniqueChoice (Vec E) (Vec F)) ;
+
+# For each complete space E like K^n, each smooth field F on an open set W and each point a of W, HasSmoothFlow holds with the number k. It is proved
+# for each k by induction.
+# Example: F(x) = x^2 on R.
+abbrevFm SmoothFlows (k : Nat) :=
+  (Forall (E : NormedSpace K) (hE : FiniteLike K E) (B : IsBanach K E) (W : Sets (Vec E)) (o : IsNormOpen K E W) (F : Fun K E E) (h : IsSmooth K E E W F) (a : Vec E) (w : W a) ->
+    HasSmoothFlow K E W F a k) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
 
 # ---- continuity ----
 
-Schema flow_map_continuous (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (lip : (LipschitzOn K E E F S L)) (P : (Sets (el (vecs E)))) (o : (IsNormOpen K E P)) (g : (Fun K E E)) (h : (IsFlowMap K E F S b P g)) : (ContinuousOn K E E P g) :=
-  (fn (p : (el (vecs E))) => (fn (n : (P p)) => (growth_continuous K E E g p (exists_intro (c. (Both (flt K (rzero (ring K)) c) (GrowthNear K E E g p c))) (radd (ring K) (rone (ring K)) (rone (ring K))) (both (flt K (rzero (ring K)) (radd (ring K) (rone (ring K)) (rone (ring K)))) (GrowthNear K E E g p (radd (ring K) (rone (ring K)) (rone (ring K)))) (fdouble_pos K (rone (ring K)) (fzero_lt_one K))
-    (exists_elim (d. j. (exists_intro (d. (Both (flt K (rzero (ring K)) d) (GrowthWithin K E E g p (radd (ring K) (rone (ring K)) (rone (ring K))) d))) d (both (flt K (rzero (ring K)) d) (GrowthWithin K E E g p (radd (ring K) (rone (ring K)) (rone (ring K))) d) (fst j) (fn (y : (el (vecs E))) => (fn (m : (flt K (norm E (nsub K E y p)) d)) =>
-      (fle_eq K (norm E (nsub K E (g y) (g p))) (norm E (nsub K E (g y) (g p))) (radd (ring K) (norm E (nsub K E y p)) (norm E (nsub K E y p))) (rmul (ring K) (radd (ring K) (rone (ring K)) (rone (ring K))) (norm E (nsub K E y p))) (refl (norm E (nsub K E (g y) (g p)))) (two_times K (norm E (nsub K E y p)))
-        (flow_values_near em K E complete F S L L0 b b0 l lip y (g y) ((h y) (((snd j) y) m)) p (g p) ((h p) n)))))))) ((o p) n))))))) ;
-Schema class_zero (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (f : (Fun K E F)) (h : (ContinuousOn K E F W f)) : (IsC K E F W 0 f) := h ;
-Schema open_inside (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (r : (rel (ring K))) (W : (Sets (el (vecs E)))) (i : (Within (el (vecs E)) (closedBall K E a r) W)) : (Within (el (vecs E)) (normBall K E a r) W) := (fn (x : (el (vecs E))) => (fn (n : ((normBall K E a r) x)) => ((i x) (fst n)))) ;
-Schema smaller_radius (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (s : (rel (ring K))) (s' : (rel (ring K))) (l : (fle K s s')) : (Within (el (vecs E)) (normBall K E a s) (normBall K E a s')) := (fn (x : (el (vecs E))) => (fn (n : ((normBall K E a s) x)) => (flt_le_trans K (norm E (nsub K E x a)) s s' n l))) ;
-Schema flows_near_center (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (uc : (UniqueChoice (rel (ring K)) (el (vecs E)))) (F : (Fun K E E)) (D : (MapField K E E E)) (a : (el (vecs E))) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (Q : (rel (ring K))) (g' : (RegularOn K E F D (closedBall K E a r) M L Q)) (b : (rel (ring K))) (t : (ShortTime K r M L b)) (s : (rel (ring K))) (l : (fle K s (rmul (ring K) (fhalf K) r))) : (EachFlows K E F (closedBall K E a r) b (normBall K E a s)) :=
-  (fn (p : (el (vecs E))) => (fn (n : ((normBall K E a s) p)) => (flow_value_exists em K E complete B uc F D a r M L Q g' b t p (((smaller_radius K E a s (rmul (ring K) (fhalf K) r) l) p) n)))) ;
-Schema regular_good (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (M : (rel (ring K))) (L : (rel (ring K))) (Q : (rel (ring K))) (g' : (RegularOn K E F D S M L Q)) : (GoodField K E F D S L) := (both (LipschitzOn K E E F S L) (LinearBelow K E D S L) (snd (fst (snd g'))) (fst (snd (snd g')))) ;
-Schema regular_quadratic (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (M : (rel (ring K))) (L : (rel (ring K))) (Q : (rel (ring K))) (g' : (RegularOn K E F D S M L Q)) : (QuadraticOn K E F D S Q) := (snd (snd (snd g'))) ;
-Schema flows_continuous (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (uc : (UniqueChoice (rel (ring K)) (el (vecs E)))) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (D : (MapField K E E E)) (a : (el (vecs E))) (r : (rel (ring K))) (r0 : (flt K (rzero (ring K)) r)) (i : (Within (el (vecs E)) (closedBall K E a r) W)) (M : (rel (ring K))) (L : (rel (ring K))) (Q : (rel (ring K))) (g' : (RegularOn K E F D (closedBall K E a r) M L Q)) (t : (rel (ring K))) (t' : (ShortTimes K r M L t)) : (HasSmoothFlow K E W F a 0) :=
-  (has_smooth_flow K E W F a 0 r (rmul (ring K) (fhalf K) r) t r0 i (fhalf_of_pos K r r0) (fst t') (fn (b : (rel (ring K))) => (fn (b0 : (fle K (rzero (ring K)) b)) => (fn (l : (fle K b t)) => (both (EachFlows K E F (closedBall K E a r) b (normBall K E a (rmul (ring K) (fhalf K) r))) (FlowMapsAre K E 0 F (closedBall K E a r) b (normBall K E a (rmul (ring K) (fhalf K) r)))
-    (flows_near_center em K E complete B uc F D a r M L Q g' b ((((snd t') b) b0) l) (rmul (ring K) (fhalf K) r) (fle_refl K (rmul (ring K) (fhalf K) r)))
-    (fn (P : (Sets (el (vecs E)))) => (fn (o : (IsNormOpen K E P)) => (fn (s : (Within (el (vecs E)) P (normBall K E a (rmul (ring K) (fhalf K) r)))) => (fn (g : (Fun K E E)) => (fn (h : (IsFlowMap K E F (closedBall K E a r) b P g)) =>
-      (class_zero K E E P g (flow_map_continuous em K E complete F (closedBall K E a r) L (fst (snd (fst g'))) b b0 (fst (snd ((((snd t') b) b0) l))) (fst (regular_good K E F D (closedBall K E a r) M L Q g')) P o g h)))))))))))) ;
-Schema flow_class_zero (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (uc : (AllUniqueChoice K)) : (SmoothFlows K 0) :=
-  (fn (E : (NormedSpace K)) => (fn (hE : (FiniteLike K E)) => (fn (B : (IsBanach K E)) => (fn (W : (Sets (el (vecs E)))) => (fn (o : (IsNormOpen K E W)) => (fn (F : (Fun K E E)) => (fn (h : (IsSmooth K E E W F)) => (fn (a : (el (vecs E))) => (fn (w : (W a)) =>
-    (exists_elim (D. d. (exists_elim (r. i1. (exists_elim (M. i2. (exists_elim (L. i3. (exists_elim (Q. g. (exists_elim (t. t'. (flows_continuous em K E complete B ((uc (fieldNormed K)) E) W F D a r (fst (fst g)) (snd (fst g)) M L Q (snd g) t t'))
-        (short_times K r (fst (fst g)) M (fst (fst (snd g))) L (fst (snd (fst (snd g))))))) i3)) i2)) i1))
-      (regular_near em K E complete hE W o F D (fst d) (smooth_field K E E W o F h D (fst d) 1) a w))) (class_field K E E W F (h 1)))))))))))) ;
+Schema flow_map_continuous (complete : SupremumLaw K) (F : Fun K E E) (S : Sets (Vec E)) (L : Scalar) (L0 : 0 <= L)
+    (b : Scalar) (b0 : 0 <= b) (l : L * b <= half) (lip : LipschitzOn K E E F S L) (P : Sets (Vec E))
+    (o : IsNormOpen K E P) (g : Fun K E E) (h : IsFlowMap K E F S b P g) : ContinuousOn K E E P g :=
+  (fn (p : Vec E) (n : P p) =>
+    (growth_continuous K E E g p
+      (exists_intro
+        (c. Both (0 < c) (GrowthNear K E E g p c))
+        (1 + 1)
+        (both (0 < 1 + 1) (GrowthNear K E E g p (1 + 1)) (fdouble_pos K 1 (fzero_lt_one K))
+          (exists_elim
+            (d. j. (exists_intro
+                (d. Both (0 < d) (GrowthWithin K E E g p (1 + 1) d))
+                d
+                (both (0 < d) (GrowthWithin K E E g p (1 + 1) d) (fst j)
+                  (fn (y : Vec E) (m : |y -_E p|_E < d) =>
+                    (fle_eq K (|g y -_E g p|_E) (|g y -_E g p|_E) (|y -_E p|_E + |y -_E p|_E)
+                      ((1 + 1) * |y -_E p|_E)
+                      (refl (|g y -_E g p|_E))
+                      (two_times K (|y -_E p|_E))
+                      (flow_values_near em K E complete F S L L0 b b0 l lip y (g y) ((h y) (((snd j) y) m))
+                        p
+                        (g p)
+                        ((h p) n)))))))
+            ((o p) n)))))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema class_zero (F : NormedSpace K) (W : Sets (Vec E)) (f : Fun K E F) (h : ContinuousOn K E F W f)
+    : IsC K E F W zero f := h ;
+Schema open_inside (a : Vec E) (r : Scalar) (W : Sets (Vec E)) (i : Within (Vec E) (closedBall K E a r) W)
+    : Within (Vec E) (normBall K E a r) W := (fn (x : Vec E) (n : (normBall K E a r) x) => (i x) (fst n)) ;
+Schema smaller_radius (a : Vec E) (s s' : Scalar) (l : s <= s')
+    : Within (Vec E) (normBall K E a s) (normBall K E a s') :=
+  (fn (x : Vec E) (n : (normBall K E a s) x) => flt_le_trans K (|x -_E a|_E) s s' n l) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema flows_near_center (complete : SupremumLaw K) (B : IsBanach K E) (uc : UniqueChoice Scalar (Vec E))
+    (F : Fun K E E) (D : MapField K E E E) (a : Vec E) (r M L Q : Scalar)
+    (g' : RegularOn K E F D (closedBall K E a r) M L Q) (b : Scalar) (t : ShortTime K r M L b) (s : Scalar)
+    (l : s <= half * r) : EachFlows K E F (closedBall K E a r) b (normBall K E a s) :=
+  (fn (p : Vec E) (n : (normBall K E a s) p) =>
+    (flow_value_exists em K E complete B uc F D a r M L Q g' b t p
+      (((smaller_radius K E a s (half * r) l) p) n))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema regular_good (F : Fun K E E) (D : MapField K E E E) (S : Sets (Vec E)) (M L Q : Scalar)
+    (g' : RegularOn K E F D S M L Q) : GoodField K E F D S L :=
+  both (LipschitzOn K E E F S L) (LinearBelow K E D S L) (snd (fst (snd g'))) (fst (snd (snd g'))) ;
+Schema regular_quadratic (F : Fun K E E) (D : MapField K E E E) (S : Sets (Vec E)) (M L Q : Scalar)
+    (g' : RegularOn K E F D S M L Q) : QuadraticOn K E F D S Q := snd (snd (snd g')) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema flows_continuous (complete : SupremumLaw K) (B : IsBanach K E) (uc : UniqueChoice Scalar (Vec E))
+    (W : Sets (Vec E)) (F : Fun K E E) (D : MapField K E E E) (a : Vec E) (r : Scalar) (r0 : 0 < r)
+    (i : Within (Vec E) (closedBall K E a r) W) (M L Q : Scalar) (g' : RegularOn K E F D (closedBall K E a r) M L Q)
+    (t : Scalar) (t' : ShortTimes K r M L t) : HasSmoothFlow K E W F a zero :=
+  (has_smooth_flow K E W F a zero r (half * r) t r0 i (fhalf_of_pos K r r0) (fst t')
+    (fn (b : Scalar) (b0 : 0 <= b) (l : b <= t) =>
+      (both
+        (EachFlows K E F (closedBall K E a r) b (normBall K E a (half * r)))
+        (FlowMapsAre K E zero F (closedBall K E a r) b (normBall K E a (half * r)))
+        (flows_near_center em K E complete B uc F D a r M L Q g' b ((((snd t') b) b0) l) (half * r)
+          (fle_refl K (half * r)))
+        (fn (P : Sets (Vec E)) (o : IsNormOpen K E P) (s : Within (Vec E) P (normBall K E a (half * r))) (g : Fun K E E) (h : IsFlowMap K E F (closedBall K E a r) b P g) =>
+          (class_zero K E E P g
+            (flow_map_continuous em K E complete F (closedBall K E a r) L (fst (snd (fst g'))) b b0
+              (fst (snd ((((snd t') b) b0) l)))
+              (fst (regular_good K E F D (closedBall K E a r) M L Q g'))
+              P
+              o
+              g
+              h)))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema flow_class_zero (complete : SupremumLaw K) (uc : AllUniqueChoice K) : SmoothFlows K zero :=
+  (fn (E : NormedSpace K) (hE : FiniteLike K E) (B : IsBanach K E) (W : Sets (Vec E)) (o : IsNormOpen K E W) (F : Fun K E E) (h : IsSmooth K E E W F) (a : Vec E) (w : W a) =>
+    (exists_elim
+      (D. d. (exists_elim
+          (r. i1. (exists_elim
+              (M. i2. (exists_elim
+                  (L. i3. (exists_elim
+                      (Q. g. (exists_elim
+                          (t. t'. (flows_continuous em K E complete B ((uc (fieldNormed K)) E) W F D a r
+                              (fst (fst g))
+                              (snd (fst g))
+                              M
+                              L
+                              Q
+                              (snd g)
+                              t
+                              t'))
+                          (short_times K r (fst (fst g)) M (fst (fst (snd g))) L (fst (snd (fst (snd g)))))))
+                      i3))
+                  i2))
+              i1))
+          (regular_near em K E complete hE W o F D (fst d) (smooth_field K E E W o F h D (fst d) one) a w)))
+      (class_field K E E W F (h one)))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
 # ---- the step from E x E to E ----
 
-Schema tangent_ends (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (D : (MapField K E E E)) (a : (el (vecs E))) (r1 : (rel (ring K))) (s1 : (rel (ring K))) (b : (rel (ring K))) (EF : (EachFlows K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))) (p : (el (vecs E))) (n : ((normBall K E a (rmul (ring K) (fhalf K) s1)) p)) (v : (el (vecs E))) (m : (fle K (norm E v) (rmul (ring K) (fhalf K) s1))) : (Exists (z' : (PairOf K E E)) * (FlowValue K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (vpair K E E p v) z')) := ((EF (vpair K E E p v)) (pair_in_ball K E a s1 p n v m)) ;
-Schema tangent_ends_wide (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (D : (MapField K E E E)) (a : (el (vecs E))) (r1 : (rel (ring K))) (s1 : (rel (ring K))) (b : (rel (ring K))) (S : (Sets (el (vecs E)))) (wi : (Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E S))) (EF : (EachFlows K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))) (p : (el (vecs E))) (n : ((normBall K E a (rmul (ring K) (fhalf K) s1)) p)) (v : (el (vecs E))) (m : (fle K (norm E v) (rmul (ring K) (fhalf K) s1))) : (Exists (z' : (PairOf K E E)) * (TangentValue K E F D S b (vpair K E E p v) z')) :=
-  (exists_elim (z'. t. (exists_intro (z'. (TangentValue K E F D S b (vpair K E E p v) z')) z' (flow_value_within K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E S) wi b (vpair K E E p v) z' t))) (tangent_ends K E F D a r1 s1 b EF p n v m)) ;
-abbrevFm ValuedVariation (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (b : (rel (ring K))) (P : (Sets (el (vecs E)))) (H : (Pi (z : (PairOf K E E)) -> (el (vecs E)))) := (Forall (z : (PairOf K E E)) -> (Forall (n : (P (fst z))) -> (VariationValue K E F D S b (fst z) (snd z) (H z)))) ;
-Schema variation_values_exist (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (uc : (UniqueChoice (PairOf K E E) (el (vecs E)))) (F : (Fun K E E)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (r : (GoodField K E F D S L)) (P : (Sets (el (vecs E)))) (e : (Forall (p : (el (vecs E))) -> (Forall (n : (P p)) -> (Forall (v : (el (vecs E))) -> (Exists (w : (el (vecs E))) * (VariationValue K E F D S b p v w)))))) : (Exists (H : (Pi (z : (PairOf K E E)) -> (el (vecs E)))) * (ValuedVariation K E F D S b P H)) :=
-  (choice_on_set em (PairOf K E E) (el (vecs E)) uc (z. (P (fst z))) (z. w. (VariationValue K E F D S b (fst z) (snd z) w)) (gzero (vecs E))
-    (z. n. (exists_elim (w. h. (one_related (PairOf K E E) (el (vecs E)) (z. w. (VariationValue K E F D S b (fst z) (snd z) w)) z w h (w'. k. (variation_values_same em K E complete F D S L L0 b b0 l (fst r) (snd r) (fst z) (snd z) w' k w h)))) (((e (fst z)) n) (snd z))))) ;
-Schema variation_map_from (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (b : (rel (ring K))) (P : (Sets (el (vecs E)))) (H : (Pi (z : (PairOf K E E)) -> (el (vecs E)))) (h : (ValuedVariation K E F D S b P H)) : (IsVariationMap K E F D S b P (fieldFrom K E E H)) := (fn (p : (el (vecs E))) => (fn (n : (P p)) => (fn (v : (el (vecs E))) => ((h (vpair K E E p v)) n)))) ;
-Schema variation_map_exists (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (uc : (UniqueChoice (PairOf K E E) (el (vecs E)))) (F : (Fun K E E)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (r : (GoodField K E F D S L)) (P : (Sets (el (vecs E)))) (e : (Forall (p : (el (vecs E))) -> (Forall (n : (P p)) -> (Forall (v : (el (vecs E))) -> (Exists (w : (el (vecs E))) * (VariationValue K E F D S b p v w)))))) : (Exists (I : (MapField K E E E)) * (IsVariationMap K E F D S b P I)) :=
-  (exists_elim (H. h. (exists_intro (I. (IsVariationMap K E F D S b P I)) (fieldFrom K E E H) (variation_map_from K E F D S b P H h))) (variation_values_exist em K E complete uc F D S L L0 b b0 l r P e)) ;
-abbrevTerm pairsOver (K : OrderedField) (E : (NormedSpace K)) (P : (Sets (el (vecs E)))) (N : (Sets (PairOf K E E))) : (Sets (PairOf K E E)) := (meet (PairOf K E E) (cylinder K E E P) N) ;
-Schema flow_value_end (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (b : (rel (ring K))) (p : (el (vecs E))) (q : (el (vecs E))) (q' : (el (vecs E))) (e : (Id (el (vecs E)) q' q)) (h : (FlowValue K E F S b p q)) : (FlowValue K E F S b p q') := (transport (el (vecs E)) (y. (FlowValue K E F S b p y)) q q' (eq_sym (el (vecs E)) q' q e) h) ;
-Schema tangent_end (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (F : (Fun K E E)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (r : (GoodField K E F D S L)) (P : (Sets (el (vecs E)))) (g : (Fun K E E)) (h : (IsFlowMap K E F S b P g)) (I : (MapField K E E E)) (i : (IsVariationMap K E F D S b P I)) (z : (PairOf K E E)) (n : (P (fst z))) (z' : (PairOf K E E)) (t : (TangentValue K E F D S b z z')) : (Id (PairOf K E E) ((tangentMap K E E g I) z) z') :=
-  (tangent_value em K E complete F D S L L0 b b0 l r g I z ((h (fst z)) n) (((i (fst z)) n) (snd z)) z' t) ;
-Schema tangent_flow_at (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (F : (Fun K E E)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (r : (GoodField K E F D S L)) (P : (Sets (el (vecs E)))) (g : (Fun K E E)) (h : (IsFlowMap K E F S b P g)) (I : (MapField K E E E)) (i : (IsVariationMap K E F D S b P I)) (S1 : (Sets (PairOf K E E))) (wi : (Within (PairOf K E E) S1 (cylinder K E E S))) (z : (PairOf K E E)) (n : (P (fst z))) (e : (Exists (z' : (PairOf K E E)) * (FlowValue K (normedProduct K E E) (tangentMap K E E F D) S1 b z z'))) : (FlowValue K (normedProduct K E E) (tangentMap K E E F D) S1 b z ((tangentMap K E E g I) z)) :=
-  (exists_elim (z'. t. (flow_value_end K (normedProduct K E E) (tangentMap K E E F D) S1 b z z' ((tangentMap K E E g I) z) (tangent_end em K E complete F D S L L0 b b0 l r P g h I i z n z' (flow_value_within K (normedProduct K E E) (tangentMap K E E F D) S1 (cylinder K E E S) wi b z z' t)) t)) e) ;
-Schema tangent_flow_map (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (F : (Fun K E E)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (r : (GoodField K E F D S L)) (P : (Sets (el (vecs E)))) (g : (Fun K E E)) (h : (IsFlowMap K E F S b P g)) (I : (MapField K E E E)) (i : (IsVariationMap K E F D S b P I)) (S1 : (Sets (PairOf K E E))) (wi : (Within (PairOf K E E) S1 (cylinder K E E S))) (N : (Sets (PairOf K E E))) (EF : (EachFlows K (normedProduct K E E) (tangentMap K E E F D) S1 b N)) : (IsFlowMap K (normedProduct K E E) (tangentMap K E E F D) S1 b (pairsOver K E P N) (tangentMap K E E g I)) :=
-  (fn (z : (PairOf K E E)) => (fn (n : ((pairsOver K E P N) z)) => (tangent_flow_at em K E complete F D S L L0 b b0 l r P g h I i S1 wi z (fst n) ((EF z) (snd n))))) ;
-Schema second_point_class (K : OrderedField) (E : (NormedSpace K)) (P : (Sets (el (vecs E)))) (k : Nat) (v : (el (vecs E))) : (IsC K E (normedProduct K E E) P k (withSecondPoint K E E v)) := (class_pair K E E E P k (identityMap K E) (constantMap K E E v) (class_linear K E E P k (identityMap K E) (identity_bounded_linear K E)) (class_constant K E E P k v)) ;
-Schema along_from_tangent (K : OrderedField) (E : (NormedSpace K)) (g : (Fun K E E)) (I : (MapField K E E E)) (v : (el (vecs E))) : (Id (Fun K E E) (secondPart K E E E (mapAfter K E (normedProduct K E E) (normedProduct K E E) (tangentMap K E E g I) (withSecondPoint K E E v))) (along K E E E I v)) := (refl (along K E E E I v)) ;
-Schema along_small_class (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (a : (el (vecs E))) (s1 : (rel (ring K))) (P : (Sets (el (vecs E)))) (o : (IsNormOpen K E P)) (s : (Within (el (vecs E)) P (normBall K E a (rmul (ring K) (fhalf K) s1)))) (k : Nat) (g : (Fun K E E)) (I : (MapField K E E E)) (c : (IsC K (normedProduct K E E) (normedProduct K E E) (pairsOver K E P (normBall K (normedProduct K E E) (pairPoint K E a) s1)) k (tangentMap K E E g I))) (v : (el (vecs E))) (m : (fle K (norm E v) (rmul (ring K) (fhalf K) s1))) : (IsC K E E P k (along K E E E I v)) :=
-  (transport (Fun K E E) (f. (IsC K E E P k f)) (secondPart K E E E (mapAfter K E (normedProduct K E E) (normedProduct K E E) (tangentMap K E E g I) (withSecondPoint K E E v))) (along K E E E I v) (along_from_tangent K E g I v)
-    (class_second K E E E P k (mapAfter K E (normedProduct K E E) (normedProduct K E E) (tangentMap K E E g I) (withSecondPoint K E E v)) (class_compose K E (normedProduct K E E) (normedProduct K E E) P (pairsOver K E P (normBall K (normedProduct K E E) (pairPoint K E a) s1)) (((((snd (snd (finite_like_product K E E hE hE))) E) (normedProduct K E E)) P) o) k (tangentMap K E E g I) (withSecondPoint K E E v)
-      (fn (p : (el (vecs E))) => (fn (n : (P p)) => (both ((cylinder K E E P) (vpair K E E p v)) ((normBall K (normedProduct K E E) (pairPoint K E a) s1) (vpair K E E p v)) n (pair_in_ball K E a s1 p ((s p) n) v m)))) c (second_point_class K E P k v)))) ;
-Schema variations_class (K : OrderedField) (E : (NormedSpace K)) (P : (Sets (el (vecs E)))) (o : (IsNormOpen K E P)) (k : Nat) (I : (MapField K E E E)) (l : (AllLinear K E E E P I)) (h : (rel (ring K))) (h0 : (flt K (rzero (ring K)) h)) (c : (Forall (v : (el (vecs E))) -> (Forall (m : (fle K (norm E v) h)) -> (IsC K E E P k (along K E E E I v))))) : (AlongAll K E E E (classC K E E P k) I) :=
-  (fn (v : (el (vecs E))) => (class_same K E E P o k (scaledValues K E E (growBack K E h v) (along K E E E I (shrink K E h v))) (along K E E E I v)
-    (fn (p : (el (vecs E))) => (fn (n : (P p)) => (eq_sym (el (vecs E)) ((I p) v) (scaled E (growBack K E h v) ((I p) (shrink K E h v))) (eq_trans (el (vecs E)) ((I p) v) ((I p) (scaled E (growBack K E h v) (shrink K E h v))) (scaled E (growBack K E h v) ((I p) (shrink K E h v)))
-      (eq_map (el (vecs E)) (el (vecs E)) (z. ((I p) z)) v (scaled E (growBack K E h v) (shrink K E h v)) (shrink_undone K E h h0 v))
-      (((snd ((l p) n)) (growBack K E h v)) (shrink K E h v))))))
-    (multiple_class K E E P k (growBack K E h v) (along K E E E I (shrink K E h v)) ((c (shrink K E h v)) (shrink_small K E h h0 v))))) ;
-Schema pairs_over_open (K : OrderedField) (E : (NormedSpace K)) (P : (Sets (el (vecs E)))) (o : (IsNormOpen K E P)) (a : (el (vecs E))) (s1 : (rel (ring K))) : (IsNormOpen K (normedProduct K E E) (pairsOver K E P (normBall K (normedProduct K E E) (pairPoint K E a) s1))) := (((((norm_meet K (normedProduct K E E)) (cylinder K E E P)) (normBall K (normedProduct K E E) (pairPoint K E a) s1)) (cylinder_open K E E P o)) (norm_ball_open K (normedProduct K E E) (pairPoint K E a) s1)) ;
-Schema tangent_map_class (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (F : (Fun K E E)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (r : (GoodField K E F D S L)) (P : (Sets (el (vecs E)))) (g : (Fun K E E)) (h : (IsFlowMap K E F S b P g)) (I : (MapField K E E E)) (i : (IsVariationMap K E F D S b P I)) (S1 : (Sets (PairOf K E E))) (wi : (Within (PairOf K E E) S1 (cylinder K E E S))) (N : (Sets (PairOf K E E))) (EF : (EachFlows K (normedProduct K E E) (tangentMap K E E F D) S1 b N)) (k : Nat) (FM : (FlowMapsAre K (normedProduct K E E) k (tangentMap K E E F D) S1 b N)) (o : (IsNormOpen K (normedProduct K E E) (pairsOver K E P N)))
-    : (IsC K (normedProduct K E E) (normedProduct K E E) (pairsOver K E P N) k (tangentMap K E E g I)) :=
-  (((((FM (pairsOver K E P N)) o) (fn (z : (PairOf K E E)) => (fn (n : ((pairsOver K E P N) z)) => (snd n)))) (tangentMap K E E g I)) (tangent_flow_map em K E complete F D S L L0 b b0 l r P g h I i S1 wi N EF)) ;
-Schema variation_map_near (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (uc : (UniqueChoice (PairOf K E E) (el (vecs E)))) (F : (Fun K E E)) (D : (MapField K E E E)) (a : (el (vecs E))) (r1 : (rel (ring K))) (s1 : (rel (ring K))) (b : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s1)) (S : (Sets (el (vecs E)))) (wi : (Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E S))) (EF : (EachFlows K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (r : (GoodField K E F D S L)) (P : (Sets (el (vecs E)))) (s : (Within (el (vecs E)) P (normBall K E a (rmul (ring K) (fhalf K) s1)))) : (Exists (I : (MapField K E E E)) * (IsVariationMap K E F D S b P I)) :=
-  (variation_map_exists em K E complete uc F D S L L0 b b0 l r P (fn (p : (el (vecs E))) => (fn (n : (P p)) => (fn (v : (el (vecs E))) => (variation_exists K E F D S L (snd r) b p (rmul (ring K) (fhalf K) s1) (fhalf_of_pos K s1 s0)
-      (fn (v : (el (vecs E))) => (fn (m : (fle K (norm E v) (rmul (ring K) (fhalf K) s1))) => (tangent_ends_wide K E F D a r1 s1 b S wi EF p ((s p) n) v m))) v))))) ;
-Schema flow_map_with_field (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (F : (Fun K E E)) (D : (MapField K E E E)) (a : (el (vecs E))) (r1 : (rel (ring K))) (s1 : (rel (ring K))) (b : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s1)) (k : Nat) (EF : (EachFlows K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))) (FM : (FlowMapsAre K (normedProduct K E E) k (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))) (S : (Sets (el (vecs E)))) (wi : (Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E S))) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (r : (GoodField K E F D S L)) (Q : (rel (ring K))) (Q0 : (fle K (rzero (ring K)) Q)) (qu : (QuadraticOn K E F D S Q))
-    (P : (Sets (el (vecs E)))) (o : (IsNormOpen K E P)) (s : (Within (el (vecs E)) P (normBall K E a (rmul (ring K) (fhalf K) s1)))) (g : (Fun K E E)) (h : (IsFlowMap K E F S b P g)) (I : (MapField K E E E)) (i : (IsVariationMap K E F D S b P I)) : (IsC K E E P (succ k) g) :=
-  (class_next K E E P k g I (flow_derivative_field em K E complete F D S L L0 b b0 l r Q Q0 qu P o g h I i)
-      (variations_class K E P o k I (fn (p : (el (vecs E))) => (fn (n : (P p)) => (variation_linear em K E complete F D S L L0 b b0 l r p (I p) ((i p) n)))) (rmul (ring K) (fhalf K) s1) (fhalf_of_pos K s1 s0)
-        (fn (v : (el (vecs E))) => (fn (m : (fle K (norm E v) (rmul (ring K) (fhalf K) s1))) => (along_small_class K E hE a s1 P o s k g I
-          (tangent_map_class em K E complete F D S L L0 b b0 l r P g h I i (closedBall K (normedProduct K E E) (pairPoint K E a) r1) wi (normBall K (normedProduct K E E) (pairPoint K E a) s1) EF k FM (pairs_over_open K E P o a s1)) v m))))) ;
-Schema flow_map_next (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (uc : (UniqueChoice (PairOf K E E) (el (vecs E)))) (F : (Fun K E E)) (D : (MapField K E E E)) (a : (el (vecs E))) (r1 : (rel (ring K))) (s1 : (rel (ring K))) (b : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s1)) (k : Nat) (EF : (EachFlows K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))) (FM : (FlowMapsAre K (normedProduct K E E) k (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))) (S : (Sets (el (vecs E)))) (wi : (Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E S))) (M : (rel (ring K))) (L : (rel (ring K))) (Q : (rel (ring K))) (g' : (RegularOn K E F D S M L Q)) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K)))
-    (P : (Sets (el (vecs E)))) (o : (IsNormOpen K E P)) (s : (Within (el (vecs E)) P (normBall K E a (rmul (ring K) (fhalf K) s1)))) (g : (Fun K E E)) (h : (IsFlowMap K E F S b P g)) : (IsC K E E P (succ k) g) :=
+Schema tangent_ends (F : Fun K E E) (D : MapField K E E E) (a : Vec E) (r1 s1 b : Scalar)
+    (EF : EachFlows K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))
+    (p : Vec E) (n : (normBall K E a (half * s1)) p) (v : Vec E) (m : |v|_E <= half * s1)
+    : (Exists (z' : PairOf K E E) * FlowValue K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (vpair K E E p v) z') :=
+  (EF (vpair K E E p v)) (pair_in_ball K E a s1 p n v m) ;
+Schema tangent_ends_wide (F : Fun K E E) (D : MapField K E E E) (a : Vec E) (r1 s1 b : Scalar) (S : Sets (Vec E))
+    (wi : Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E S))
+    (EF : EachFlows K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))
+    (p : Vec E) (n : (normBall K E a (half * s1)) p) (v : Vec E) (m : |v|_E <= half * s1)
+    : (Exists (z' : PairOf K E E) * TangentValue K E F D S b (vpair K E E p v) z') :=
+  (exists_elim
+    (z'. t. (exists_intro
+        (z'. TangentValue K E F D S b (vpair K E E p v) z')
+        z'
+        (flow_value_within K (normedProduct K E E) (tangentMap K E E F D)
+          (closedBall K (normedProduct K E E) (pairPoint K E a) r1)
+          (cylinder K E E S)
+          wi
+          b
+          (vpair K E E p v)
+          z'
+          t)))
+    (tangent_ends K E F D a r1 s1 b EF p n v m)) ;
 
-  (exists_elim (I. i. (flow_map_with_field em K E complete hE F D a r1 s1 b s0 k EF FM S wi L (fst (snd (fst g'))) b0 l (regular_good K E F D S M L Q g') Q (snd (snd (fst g'))) (regular_quadratic K E F D S M L Q g') P o s g h I i))
-    (variation_map_near em K E complete uc F D a r1 s1 b s0 S wi EF L (fst (snd (fst g'))) b0 l (regular_good K E F D S M L Q g') P s)) ;
+# For each p in P and each v, H(p, v) is the end of a variation that begins at v, along a solution of length b from p.
+# Example: F(x) = x with D(x)(v) = v, S = P = R and b = 1: H(p, v) = e v.
+abbrevFm ValuedVariation (F : Fun K E E) (D : MapField K E E E) (S : Sets (Vec E)) (b : Scalar) (P : Sets (Vec E))
+    (H : (Pi (z : PairOf K E E) -> Vec E)) :=
+  (Forall (z : PairOf K E E) (n : P (fst z)) -> VariationValue K E F D S b (fst z) (snd z) (H z)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema variation_values_exist (complete : SupremumLaw K) (uc : UniqueChoice (PairOf K E E) (Vec E)) (F : Fun K E E)
+    (D : MapField K E E E) (S : Sets (Vec E)) (L : Scalar) (L0 : 0 <= L) (b : Scalar) (b0 : 0 <= b)
+    (l : L * b <= half) (r : GoodField K E F D S L) (P : Sets (Vec E))
+    (e : (Forall (p : Vec E) (n : P p) (v : Vec E) -> (Exists (w : Vec E) * VariationValue K E F D S b p v w)))
+    : (Exists (H : (Pi (z : PairOf K E E) -> Vec E)) * ValuedVariation K E F D S b P H) :=
+  (choice_on_set em (PairOf K E E) (Vec E) uc (z. P (fst z))
+    (z. w. VariationValue K E F D S b (fst z) (snd z) w)
+    0_E
+    (z. n. (exists_elim
+        (w. h. (one_related (PairOf K E E) (Vec E)
+            (z. w. VariationValue K E F D S b (fst z) (snd z) w)
+            z
+            w
+            h
+            (w'. k. (variation_values_same em K E complete F D S L L0 b b0 l (fst r) (snd r) (fst z) (snd z) w' k
+                w
+                h))))
+        (((e (fst z)) n) (snd z))))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema variation_map_from (F : Fun K E E) (D : MapField K E E E) (S : Sets (Vec E)) (b : Scalar) (P : Sets (Vec E))
+    (H : (Pi (z : PairOf K E E) -> Vec E)) (h : ValuedVariation K E F D S b P H)
+    : IsVariationMap K E F D S b P (fieldFrom K E E H) :=
+  (fn (p : Vec E) (n : P p) (v : Vec E) => (h (vpair K E E p v)) n) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema variation_map_exists (complete : SupremumLaw K) (uc : UniqueChoice (PairOf K E E) (Vec E)) (F : Fun K E E)
+    (D : MapField K E E E) (S : Sets (Vec E)) (L : Scalar) (L0 : 0 <= L) (b : Scalar) (b0 : 0 <= b)
+    (l : L * b <= half) (r : GoodField K E F D S L) (P : Sets (Vec E))
+    (e : (Forall (p : Vec E) (n : P p) (v : Vec E) -> (Exists (w : Vec E) * VariationValue K E F D S b p v w)))
+    : (Exists (I : MapField K E E E) * IsVariationMap K E F D S b P I) :=
+  (exists_elim
+    (H. h. (exists_intro (I. IsVariationMap K E F D S b P I) (fieldFrom K E E H)
+        (variation_map_from K E F D S b P H h)))
+    (variation_values_exist em K E complete uc F D S L L0 b b0 l r P e)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# The set of the pairs (x, v) in N with x in P.
+# Example: P the numbers x > 0 and N the disk around (0, 0): its right half.
+abbrevTerm pairsOver (P : Sets (Vec E)) (N : Sets (PairOf K E E)) : Sets (PairOf K E E) :=
+  meet (PairOf K E E) (cylinder K E E P) N ;
+Schema flow_value_end (F : Fun K E E) (S : Sets (Vec E)) (b : Scalar) (p q q' : Vec E) (e : q' =_E q)
+    (h : FlowValue K E F S b p q) : FlowValue K E F S b p q' :=
+  transport (Vec E) (y. FlowValue K E F S b p y) q q' (eq_sym (Vec E) q' q e) h ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema tangent_end (complete : SupremumLaw K) (F : Fun K E E) (D : MapField K E E E) (S : Sets (Vec E)) (L : Scalar)
+    (L0 : 0 <= L) (b : Scalar) (b0 : 0 <= b) (l : L * b <= half) (r : GoodField K E F D S L) (P : Sets (Vec E))
+    (g : Fun K E E) (h : IsFlowMap K E F S b P g) (I : MapField K E E E) (i : IsVariationMap K E F D S b P I)
+    (z : PairOf K E E) (n : P (fst z)) (z' : PairOf K E E) (t : TangentValue K E F D S b z z')
+    : Id (PairOf K E E) ((tangentMap K E E g I) z) z' :=
+  tangent_value em K E complete F D S L L0 b b0 l r g I z ((h (fst z)) n) (((i (fst z)) n) (snd z)) z' t ;
+Schema tangent_flow_at (complete : SupremumLaw K) (F : Fun K E E) (D : MapField K E E E) (S : Sets (Vec E))
+    (L : Scalar) (L0 : 0 <= L) (b : Scalar) (b0 : 0 <= b) (l : L * b <= half) (r : GoodField K E F D S L)
+    (P : Sets (Vec E)) (g : Fun K E E) (h : IsFlowMap K E F S b P g) (I : MapField K E E E)
+    (i : IsVariationMap K E F D S b P I) (S1 : Sets (PairOf K E E))
+    (wi : Within (PairOf K E E) S1 (cylinder K E E S)) (z : PairOf K E E) (n : P (fst z))
+    (e : (Exists (z' : PairOf K E E) * FlowValue K (normedProduct K E E) (tangentMap K E E F D) S1 b z z'))
+    : FlowValue K (normedProduct K E E) (tangentMap K E E F D) S1 b z ((tangentMap K E E g I) z) :=
+  (exists_elim
+    (z'. t. (flow_value_end K (normedProduct K E E) (tangentMap K E E F D) S1 b z z' ((tangentMap K E E g I) z)
+        (tangent_end em K E complete F D S L L0 b b0 l r P g h I i z n z'
+          (flow_value_within K (normedProduct K E E) (tangentMap K E E F D) S1 (cylinder K E E S) wi b z z'
+            t))
+        t))
+    e) ;
+Schema tangent_flow_map (complete : SupremumLaw K) (F : Fun K E E) (D : MapField K E E E) (S : Sets (Vec E))
+    (L : Scalar) (L0 : 0 <= L) (b : Scalar) (b0 : 0 <= b) (l : L * b <= half) (r : GoodField K E F D S L)
+    (P : Sets (Vec E)) (g : Fun K E E) (h : IsFlowMap K E F S b P g) (I : MapField K E E E)
+    (i : IsVariationMap K E F D S b P I) (S1 : Sets (PairOf K E E))
+    (wi : Within (PairOf K E E) S1 (cylinder K E E S)) (N : Sets (PairOf K E E))
+    (EF : EachFlows K (normedProduct K E E) (tangentMap K E E F D) S1 b N)
+    : IsFlowMap K (normedProduct K E E) (tangentMap K E E F D) S1 b (pairsOver K E P N) (tangentMap K E E g I) :=
+  (fn (z : PairOf K E E) (n : (pairsOver K E P N) z) =>
+    tangent_flow_at em K E complete F D S L L0 b b0 l r P g h I i S1 wi z (fst n) ((EF z) (snd n))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema second_point_class (P : Sets (Vec E)) (k : Nat) (v : Vec E)
+    : IsC K E (normedProduct K E E) P k (withSecondPoint K E E v) :=
+  (class_pair K E E E P k (identityMap K E) (constantMap K E E v)
+    (class_linear K E E P k (identityMap K E) (identity_bounded_linear K E))
+    (class_constant K E E P k v)) ;
+Schema along_from_tangent (g : Fun K E E) (I : MapField K E E E) (v : Vec E)
+    : Id (Fun K E E) (secondPart K E E E (mapAfter K E (normedProduct K E E) (normedProduct K E E) (tangentMap K E E g I) (withSecondPoint K E E v))) (along K E E E I v) :=
+  refl (along K E E E I v) ;
+Schema along_small_class (hE : FiniteLike K E) (a : Vec E) (s1 : Scalar) (P : Sets (Vec E)) (o : IsNormOpen K E P)
+    (s : Within (Vec E) P (normBall K E a (half * s1))) (k : Nat) (g : Fun K E E) (I : MapField K E E E)
+    (c : IsC K (normedProduct K E E) (normedProduct K E E) (pairsOver K E P (normBall K (normedProduct K E E) (pairPoint K E a) s1)) k (tangentMap K E E g I))
+    (v : Vec E) (m : |v|_E <= half * s1) : IsC K E E P k (along K E E E I v) :=
+  (transport (Fun K E E) (f. IsC K E E P k f)
+    (secondPart K E E E
+      (mapAfter K E (normedProduct K E E) (normedProduct K E E) (tangentMap K E E g I)
+        (withSecondPoint K E E v)))
+    (along K E E E I v)
+    (along_from_tangent K E g I v)
+    (class_second K E E E P k
+      (mapAfter K E (normedProduct K E E) (normedProduct K E E) (tangentMap K E E g I)
+        (withSecondPoint K E E v))
+      (class_compose K E (normedProduct K E E) (normedProduct K E E) P
+        (pairsOver K E P (normBall K (normedProduct K E E) (pairPoint K E a) s1))
+        (((((snd (snd (finite_like_product K E E hE hE))) E) (normedProduct K E E)) P) o)
+        k
+        (tangentMap K E E g I)
+        (withSecondPoint K E E v)
+        (fn (p : Vec E) (n : P p) =>
+          (both ((cylinder K E E P) (vpair K E E p v))
+            ((normBall K (normedProduct K E E) (pairPoint K E a) s1) (vpair K E E p v))
+            n
+            (pair_in_ball K E a s1 p ((s p) n) v m)))
+        c
+        (second_point_class K E P k v)))) ;
+Schema variations_class (P : Sets (Vec E)) (o : IsNormOpen K E P) (k : Nat) (I : MapField K E E E)
+    (l : AllLinear K E E E P I) (h : Scalar) (h0 : 0 < h)
+    (c : (Forall (v : Vec E) (m : |v|_E <= h) -> IsC K E E P k (along K E E E I v)))
+    : AlongAll K E E E (classC K E E P k) I :=
+  (fn (v : Vec E) =>
+    (class_same K E E P o k
+      (scaledValues K E E (growBack K E h v) (along K E E E I (shrink K E h v)))
+      (along K E E E I v)
+      (fn (p : Vec E) (n : P p) =>
+        (eq_sym (Vec E) ((I p) v)
+          (growBack K E h v \Scaling_E (I p) (shrink K E h v))
+          (calc (I p) v
+            =_E (I p) (growBack K E h v \Scaling_E shrink K E h v)  by shrink_undone K E h h0 v
+            =_E growBack K E h v \Scaling_E (I p) (shrink K E h v)
+                by ((snd ((l p) n)) (growBack K E h v)) (shrink K E h v))))
+      (multiple_class K E E P k (growBack K E h v) (along K E E E I (shrink K E h v))
+        ((c (shrink K E h v)) (shrink_small K E h h0 v))))) ;
+Schema pairs_over_open (P : Sets (Vec E)) (o : IsNormOpen K E P) (a : Vec E) (s1 : Scalar)
+    : IsNormOpen K (normedProduct K E E) (pairsOver K E P (normBall K (normedProduct K E E) (pairPoint K E a) s1)) :=
+  (((((norm_meet K (normedProduct K E E)) (cylinder K E E P))
+      (normBall K (normedProduct K E E) (pairPoint K E a) s1))
+     (cylinder_open K E E P o))
+    (norm_ball_open K (normedProduct K E E) (pairPoint K E a) s1)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema tangent_map_class (complete : SupremumLaw K) (F : Fun K E E) (D : MapField K E E E) (S : Sets (Vec E))
+    (L : Scalar) (L0 : 0 <= L) (b : Scalar) (b0 : 0 <= b) (l : L * b <= half) (r : GoodField K E F D S L)
+    (P : Sets (Vec E)) (g : Fun K E E) (h : IsFlowMap K E F S b P g) (I : MapField K E E E)
+    (i : IsVariationMap K E F D S b P I) (S1 : Sets (PairOf K E E))
+    (wi : Within (PairOf K E E) S1 (cylinder K E E S)) (N : Sets (PairOf K E E))
+    (EF : EachFlows K (normedProduct K E E) (tangentMap K E E F D) S1 b N) (k : Nat)
+    (FM : FlowMapsAre K (normedProduct K E E) k (tangentMap K E E F D) S1 b N)
+    (o : IsNormOpen K (normedProduct K E E) (pairsOver K E P N))
+    : IsC K (normedProduct K E E) (normedProduct K E E) (pairsOver K E P N) k (tangentMap K E E g I) :=
+  (((((FM (pairsOver K E P N)) o) (fn (z : PairOf K E E) (n : (pairsOver K E P N) z) => snd n))
+     (tangentMap K E E g I))
+    (tangent_flow_map em K E complete F D S L L0 b b0 l r P g h I i S1 wi N EF)) ;
+Schema variation_map_near (complete : SupremumLaw K) (uc : UniqueChoice (PairOf K E E) (Vec E)) (F : Fun K E E)
+    (D : MapField K E E E) (a : Vec E) (r1 s1 b : Scalar) (s0 : 0 < s1) (S : Sets (Vec E))
+    (wi : Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E S))
+    (EF : EachFlows K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))
+    (L : Scalar) (L0 : 0 <= L) (b0 : 0 <= b) (l : L * b <= half) (r : GoodField K E F D S L) (P : Sets (Vec E))
+    (s : Within (Vec E) P (normBall K E a (half * s1)))
+    : (Exists (I : MapField K E E E) * IsVariationMap K E F D S b P I) :=
+  (variation_map_exists em K E complete uc F D S L L0 b b0 l r P
+    (fn (p : Vec E) (n : P p) (v : Vec E) =>
+      (variation_exists K E F D S L (snd r) b p (half * s1) (fhalf_of_pos K s1 s0)
+        (fn (v : Vec E) (m : |v|_E <= half * s1) =>
+          tangent_ends_wide K E F D a r1 s1 b S wi EF p ((s p) n) v m)
+        v))) ;
+Schema flow_map_with_field (complete : SupremumLaw K) (hE : FiniteLike K E) (F : Fun K E E) (D : MapField K E E E)
+    (a : Vec E) (r1 s1 b : Scalar) (s0 : 0 < s1) (k : Nat)
+    (EF : EachFlows K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))
+    (FM : FlowMapsAre K (normedProduct K E E) k (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))
+    (S : Sets (Vec E))
+    (wi : Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E S))
+    (L : Scalar) (L0 : 0 <= L) (b0 : 0 <= b) (l : L * b <= half) (r : GoodField K E F D S L) (Q : Scalar)
+    (Q0 : 0 <= Q) (qu : QuadraticOn K E F D S Q) (P : Sets (Vec E)) (o : IsNormOpen K E P)
+    (s : Within (Vec E) P (normBall K E a (half * s1))) (g : Fun K E E) (h : IsFlowMap K E F S b P g)
+    (I : MapField K E E E) (i : IsVariationMap K E F D S b P I) : IsC K E E P (succ k) g :=
+  (class_next K E E P k g I
+    (flow_derivative_field em K E complete F D S L L0 b b0 l r Q Q0 qu P o g h I i)
+    (variations_class K E P o k I
+      (fn (p : Vec E) (n : P p) => variation_linear em K E complete F D S L L0 b b0 l r p (I p) ((i p) n))
+      (half * s1)
+      (fhalf_of_pos K s1 s0)
+      (fn (v : Vec E) (m : |v|_E <= half * s1) =>
+        (along_small_class K E hE a s1 P o s k g I
+          (tangent_map_class em K E complete F D S L L0 b b0 l r P g h I i
+            (closedBall K (normedProduct K E E) (pairPoint K E a) r1)
+            wi
+            (normBall K (normedProduct K E E) (pairPoint K E a) s1)
+            EF
+            k
+            FM
+            (pairs_over_open K E P o a s1))
+          v
+          m)))) ;
+Schema flow_map_next (complete : SupremumLaw K) (hE : FiniteLike K E) (uc : UniqueChoice (PairOf K E E) (Vec E))
+    (F : Fun K E E) (D : MapField K E E E) (a : Vec E) (r1 s1 b : Scalar) (s0 : 0 < s1) (k : Nat)
+    (EF : EachFlows K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))
+    (FM : FlowMapsAre K (normedProduct K E E) k (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))
+    (S : Sets (Vec E))
+    (wi : Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E S))
+    (M L Q : Scalar) (g' : RegularOn K E F D S M L Q) (b0 : 0 <= b) (l : L * b <= half) (P : Sets (Vec E))
+    (o : IsNormOpen K E P) (s : Within (Vec E) P (normBall K E a (half * s1))) (g : Fun K E E)
+    (h : IsFlowMap K E F S b P g) : IsC K E E P (succ k) g :=
+  (exists_elim
+    (I. i. (flow_map_with_field em K E complete hE F D a r1 s1 b s0 k EF FM S wi L (fst (snd (fst g'))) b0 l
+        (regular_good K E F D S M L Q g')
+        Q
+        (snd (snd (fst g')))
+        (regular_quadratic K E F D S M L Q g')
+        P
+        o
+        s
+        g
+        h
+        I
+        i))
+    (variation_map_near em K E complete uc F D a r1 s1 b s0 S wi EF L (fst (snd (fst g'))) b0 l
+      (regular_good K E F D S M L Q g')
+      P
+      s)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
 # ---- the theorem ----
 
-abbrevFm TangentRadii (K : OrderedField) (E : (NormedSpace K)) (k : Nat) (F : (Fun K E E)) (D : (MapField K E E E)) (a : (el (vecs E))) (r : (rel (ring K))) (r1 : (rel (ring K))) (s1 : (rel (ring K))) (t1 : (rel (ring K))) := (FlowRadii K (normedProduct K E E) k (cylinder K E E (normBall K E a r)) (tangentMap K E E F D) (pairPoint K E a) r1 s1 t1) ;
-Schema tangent_inside (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (r : (rel (ring K))) (r1 : (rel (ring K))) (h : (Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E (normBall K E a r)))) : (Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E (closedBall K E a r))) := (fn (z : (PairOf K E E)) => (fn (n : ((closedBall K (normedProduct K E E) (pairPoint K E a) r1) z)) => (fst ((h z) n)))) ;
-Schema radii_radius (K : OrderedField) (E : (NormedSpace K)) (k : Nat) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (a : (el (vecs E))) (r : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) (j : (FlowRadii K E k W F a r s t)) : (flt K (rzero (ring K)) r) := (fst (fst (fst j))) ;
-Schema radii_within (K : OrderedField) (E : (NormedSpace K)) (k : Nat) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (a : (el (vecs E))) (r : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) (j : (FlowRadii K E k W F a r s t)) : (Within (el (vecs E)) (closedBall K E a r) W) := (snd (fst (fst j))) ;
-Schema radii_start (K : OrderedField) (E : (NormedSpace K)) (k : Nat) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (a : (el (vecs E))) (r : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) (j : (FlowRadii K E k W F a r s t)) : (flt K (rzero (ring K)) s) := (fst (snd (fst j))) ;
-Schema radii_time (K : OrderedField) (E : (NormedSpace K)) (k : Nat) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (a : (el (vecs E))) (r : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) (j : (FlowRadii K E k W F a r s t)) : (flt K (rzero (ring K)) t) := (snd (snd (fst j))) ;
-Schema radii_each (K : OrderedField) (E : (NormedSpace K)) (k : Nat) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (a : (el (vecs E))) (r : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) (j : (FlowRadii K E k W F a r s t)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K b t)) : (EachFlows K E F (closedBall K E a r) b (normBall K E a s)) := (fst ((((snd j) b) b0) l)) ;
-Schema radii_maps (K : OrderedField) (E : (NormedSpace K)) (k : Nat) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (a : (el (vecs E))) (r : (rel (ring K))) (s : (rel (ring K))) (t : (rel (ring K))) (j : (FlowRadii K E k W F a r s t)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K b t)) : (FlowMapsAre K E k F (closedBall K E a r) b (normBall K E a s)) := (snd ((((snd j) b) b0) l)) ;
-Schema flow_maps_next (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (uc' : (UniqueChoice (PairOf K E E) (el (vecs E)))) (F : (Fun K E E)) (D : (MapField K E E E)) (a : (el (vecs E))) (r1 : (rel (ring K))) (s1 : (rel (ring K))) (b : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s1)) (k : Nat) (EF : (EachFlows K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))) (FM : (FlowMapsAre K (normedProduct K E E) k (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))) (S : (Sets (el (vecs E)))) (wi : (Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E S))) (M : (rel (ring K))) (L : (rel (ring K))) (Q : (rel (ring K))) (g' : (RegularOn K E F D S M L Q)) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K)))
-    (s : (rel (ring K))) (l2 : (fle K s (rmul (ring K) (fhalf K) s1))) : (FlowMapsAre K E (succ k) F S b (normBall K E a s)) :=
-  (fn (P : (Sets (el (vecs E)))) => (fn (o : (IsNormOpen K E P)) => (fn (w : (Within (el (vecs E)) P (normBall K E a s))) => (fn (g : (Fun K E E)) => (fn (h : (IsFlowMap K E F S b P g)) =>
-      (flow_map_next em K E complete hE uc' F D a r1 s1 b s0 k EF FM S wi M L Q g' b0 l P o (fn (x : (el (vecs E))) => (fn (n : (P x)) => (((smaller_radius K E a s (rmul (ring K) (fhalf K) s1) l2) x) ((w x) n)))) g h)))))) ;
-Schema flows_next (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (B : (IsBanach K E)) (uc : (UniqueChoice (rel (ring K)) (el (vecs E)))) (uc' : (UniqueChoice (PairOf K E E) (el (vecs E)))) (F : (Fun K E E)) (D : (MapField K E E E)) (a : (el (vecs E))) (r1 : (rel (ring K))) (s1 : (rel (ring K))) (b : (rel (ring K))) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (Q : (rel (ring K))) (g' : (RegularOn K E F D (closedBall K E a r) M L Q)) (s0 : (flt K (rzero (ring K)) s1)) (k : Nat) (EF : (EachFlows K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))) (FM : (FlowMapsAre K (normedProduct K E E) k (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))) (wi : (Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E (closedBall K E a r))))
-    (c : (ShortTime K r M L b)) (s : (rel (ring K))) (l1 : (fle K s (rmul (ring K) (fhalf K) r))) (l2 : (fle K s (rmul (ring K) (fhalf K) s1))) : (Both (EachFlows K E F (closedBall K E a r) b (normBall K E a s)) (FlowMapsAre K E (succ k) F (closedBall K E a r) b (normBall K E a s))) :=
-  (both (EachFlows K E F (closedBall K E a r) b (normBall K E a s)) (FlowMapsAre K E (succ k) F (closedBall K E a r) b (normBall K E a s)) (flows_near_center em K E complete B uc F D a r M L Q g' b c s l1)
-    (flow_maps_next em K E complete hE uc' F D a r1 s1 b s0 k EF FM (closedBall K E a r) wi M L Q g' (fst c) (fst (snd c)) s l2)) ;
-Schema flow_next_radii (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (B : (IsBanach K E)) (uc : (UniqueChoice (rel (ring K)) (el (vecs E)))) (uc' : (UniqueChoice (PairOf K E E) (el (vecs E)))) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (D : (MapField K E E E)) (a : (el (vecs E))) (r : (rel (ring K))) (r0 : (flt K (rzero (ring K)) r)) (i : (Within (el (vecs E)) (closedBall K E a r) W)) (M : (rel (ring K))) (L : (rel (ring K))) (Q : (rel (ring K))) (g' : (RegularOn K E F D (closedBall K E a r) M L Q)) (t : (rel (ring K))) (t' : (ShortTimes K r M L t)) (k : Nat) (r1 : (rel (ring K))) (s1 : (rel (ring K))) (t1 : (rel (ring K))) (j : (TangentRadii K E k F D a r r1 s1 t1)) : (HasSmoothFlow K E W F a (succ k)) :=
-  (exists_elim (s. m. (exists_elim (t2. m'. (has_smooth_flow K E W F a (succ k) r s t2 r0 i (fst m) (fst m') (fn (b : (rel (ring K))) => (fn (b0 : (fle K (rzero (ring K)) b)) => (fn (l : (fle K b t2)) =>
-      (flows_next em K E complete hE B uc uc' F D a r1 s1 b r M L Q g' (radii_start K (normedProduct K E E) k (cylinder K E E (normBall K E a r)) (tangentMap K E E F D) (pairPoint K E a) r1 s1 t1 j) k (radii_each K (normedProduct K E E) k (cylinder K E E (normBall K E a r)) (tangentMap K E E F D) (pairPoint K E a) r1 s1 t1 j b b0 (fle_trans K b t2 t1 l (snd (snd m')))) (radii_maps K (normedProduct K E E) k (cylinder K E E (normBall K E a r)) (tangentMap K E E F D) (pairPoint K E a) r1 s1 t1 j b b0 (fle_trans K b t2 t1 l (snd (snd m'))))
-        (tangent_inside K E a r r1 (radii_within K (normedProduct K E E) k (cylinder K E E (normBall K E a r)) (tangentMap K E E F D) (pairPoint K E a) r1 s1 t1 j)) ((((snd t') b) b0) (fle_trans K b t2 t l (fst (snd m')))) s (fst (snd m)) (snd (snd m))))))))
-    (smaller_above K t t1 (rzero (ring K)) (fst t') (radii_time K (normedProduct K E E) k (cylinder K E E (normBall K E a r)) (tangentMap K E E F D) (pairPoint K E a) r1 s1 t1 j))))
-  (smaller_above K (rmul (ring K) (fhalf K) r) (rmul (ring K) (fhalf K) s1) (rzero (ring K)) (fhalf_of_pos K r r0) (fhalf_of_pos K s1 (radii_start K (normedProduct K E E) k (cylinder K E E (normBall K E a r)) (tangentMap K E E F D) (pairPoint K E a) r1 s1 t1 j)))) ;
-Schema tangent_flow_radii (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (B : (IsBanach K E)) (k : Nat) (H : (SmoothFlows K k)) (W : (Sets (el (vecs E)))) (F : (Fun K E E)) (h : (IsSmooth K E E W F)) (D : (MapField K E E E)) (d : (IsDerivativeField K E E W F D)) (a : (el (vecs E))) (r : (rel (ring K))) (r0 : (flt K (rzero (ring K)) r)) (i : (Within (el (vecs E)) (closedBall K E a r) W)) : (HasSmoothFlow K (normedProduct K E E) (cylinder K E E (normBall K E a r)) (tangentMap K E E F D) (pairPoint K E a) k) :=
-  (((((((((H (normedProduct K E E)) (finite_like_product K E E hE hE)) (product_banach K E E B B)) (cylinder K E E (normBall K E a r))) (cylinder_open K E E (normBall K E a r) (norm_ball_open K E a r))) (tangentMap K E E F D))
-    (tangent_smooth K E (snd (snd hE)) (normBall K E a r) (norm_ball_open K E a r) F (smooth_restrict K E E (normBall K E a r) W (open_inside K E a r W i) F h) D (fn (x : (el (vecs E))) => (fn (n : ((normBall K E a r) x)) => ((d x) (((open_inside K E a r W i) x) n)))))) (pairPoint K E a)) (norm_ball_center K E a r r0)) ;
-Schema flow_class_at (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (uc : (AllUniqueChoice K)) (hE : (FiniteLike K E)) (B : (IsBanach K E)) (k : Nat) (H : (SmoothFlows K k)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (F : (Fun K E E)) (h : (IsSmooth K E E W F)) (a : (el (vecs E))) (w : (W a)) : (HasSmoothFlow K E W F a (succ k)) :=
-  (exists_elim (D. d. (exists_elim (r. i1. (exists_elim (M. i2. (exists_elim (L. i3. (exists_elim (Q. g. (exists_elim (t. t'. (exists_elim (r1. j1. (exists_elim (s1. j2. (exists_elim (t1. j3. (flow_next_radii em K E complete hE B ((uc (fieldNormed K)) E) ((uc (normedProduct K E E)) E) W F D a r (fst (fst g)) (snd (fst g)) M L Q (snd g) t t' k r1 s1 t1 j3)) j2)) j1))
-          (tangent_flow_radii K E hE B k H W F h D (fst d) a r (fst (fst g)) (snd (fst g)))))
-        (short_times K r (fst (fst g)) M (fst (fst (snd g))) L (fst (snd (fst (snd g))))))) i3)) i2)) i1))
-      (regular_near em K E complete hE W o F D (fst d) (smooth_field K E E W o F h D (fst d) 1) a w))) (class_field K E E W F (h 1))) ;
-Schema flow_class (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (uc : (AllUniqueChoice K)) (k : Nat) : (SmoothFlows K k) :=
-  (nat_rec (j. (SmoothFlows K j)) (flow_class_zero em K complete uc) (j. H. (fn (E : (NormedSpace K)) => (fn (hE : (FiniteLike K E)) => (fn (B : (IsBanach K E)) => (fn (W : (Sets (el (vecs E)))) => (fn (o : (IsNormOpen K E W)) => (fn (F : (Fun K E E)) => (fn (h : (IsSmooth K E E W F)) => (fn (a : (el (vecs E))) => (fn (w : (W a)) =>
-    (flow_class_at em K E complete uc hE B j H W o F h a w))))))))))) k) ;
+# The radii r1, s1, t1 have the property FlowRadii for the tangent map (x, v) -> (F(x), D(x)(v)) of F at the point (a, 0), with the points x in the ball
+# of radius r around a.
+# Example: F(x) = 1 on R with D(x)(v) = 0, a = 0, r = 3, r1 = 2, s1 = 1 and t1 = 1: the solution from (p, v) is (p + u, v).
+abbrevFm TangentRadii (k : Nat) (F : Fun K E E) (D : MapField K E E E) (a : Vec E) (r r1 s1 t1 : Scalar) :=
+  (FlowRadii K (normedProduct K E E) k (cylinder K E E (normBall K E a r)) (tangentMap K E E F D)
+    (pairPoint K E a)
+    r1
+    s1
+    t1) ;
+Schema tangent_inside (a : Vec E) (r r1 : Scalar)
+    (h : Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E (normBall K E a r)))
+    : Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E (closedBall K E a r)) :=
+  (fn (z : PairOf K E E) (n : (closedBall K (normedProduct K E E) (pairPoint K E a) r1) z) => fst ((h z) n)) ;
+Schema radii_radius (k : Nat) (W : Sets (Vec E)) (F : Fun K E E) (a : Vec E) (r s t : Scalar)
+    (j : FlowRadii K E k W F a r s t) : 0 < r := fst (fst (fst j)) ;
+Schema radii_within (k : Nat) (W : Sets (Vec E)) (F : Fun K E E) (a : Vec E) (r s t : Scalar)
+    (j : FlowRadii K E k W F a r s t) : Within (Vec E) (closedBall K E a r) W := snd (fst (fst j)) ;
+Schema radii_start (k : Nat) (W : Sets (Vec E)) (F : Fun K E E) (a : Vec E) (r s t : Scalar)
+    (j : FlowRadii K E k W F a r s t) : 0 < s := fst (snd (fst j)) ;
+Schema radii_time (k : Nat) (W : Sets (Vec E)) (F : Fun K E E) (a : Vec E) (r s t : Scalar)
+    (j : FlowRadii K E k W F a r s t) : 0 < t := snd (snd (fst j)) ;
+Schema radii_each (k : Nat) (W : Sets (Vec E)) (F : Fun K E E) (a : Vec E) (r s t : Scalar)
+    (j : FlowRadii K E k W F a r s t) (b : Scalar) (b0 : 0 <= b) (l : b <= t)
+    : EachFlows K E F (closedBall K E a r) b (normBall K E a s) := fst ((((snd j) b) b0) l) ;
+Schema radii_maps (k : Nat) (W : Sets (Vec E)) (F : Fun K E E) (a : Vec E) (r s t : Scalar)
+    (j : FlowRadii K E k W F a r s t) (b : Scalar) (b0 : 0 <= b) (l : b <= t)
+    : FlowMapsAre K E k F (closedBall K E a r) b (normBall K E a s) := snd ((((snd j) b) b0) l) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema flow_maps_next (complete : SupremumLaw K) (hE : FiniteLike K E) (uc' : UniqueChoice (PairOf K E E) (Vec E))
+    (F : Fun K E E) (D : MapField K E E E) (a : Vec E) (r1 s1 b : Scalar) (s0 : 0 < s1) (k : Nat)
+    (EF : EachFlows K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))
+    (FM : FlowMapsAre K (normedProduct K E E) k (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))
+    (S : Sets (Vec E))
+    (wi : Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E S))
+    (M L Q : Scalar) (g' : RegularOn K E F D S M L Q) (b0 : 0 <= b) (l : L * b <= half) (s : Scalar)
+    (l2 : s <= half * s1) : FlowMapsAre K E (succ k) F S b (normBall K E a s) :=
+  (fn (P : Sets (Vec E)) (o : IsNormOpen K E P) (w : Within (Vec E) P (normBall K E a s)) (g : Fun K E E) (h : IsFlowMap K E F S b P g) =>
+    (flow_map_next em K E complete hE uc' F D a r1 s1 b s0 k EF FM S wi M L Q g' b0 l P o
+      (fn (x : Vec E) (n : P x) => ((smaller_radius K E a s (half * s1) l2) x) ((w x) n))
+      g
+      h)) ;
+Schema flows_next (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E)
+    (uc : UniqueChoice Scalar (Vec E)) (uc' : UniqueChoice (PairOf K E E) (Vec E)) (F : Fun K E E)
+    (D : MapField K E E E) (a : Vec E) (r1 s1 b r M L Q : Scalar)
+    (g' : RegularOn K E F D (closedBall K E a r) M L Q) (s0 : 0 < s1) (k : Nat)
+    (EF : EachFlows K (normedProduct K E E) (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))
+    (FM : FlowMapsAre K (normedProduct K E E) k (tangentMap K E E F D) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) b (normBall K (normedProduct K E E) (pairPoint K E a) s1))
+    (wi : Within (PairOf K E E) (closedBall K (normedProduct K E E) (pairPoint K E a) r1) (cylinder K E E (closedBall K E a r)))
+    (c : ShortTime K r M L b) (s : Scalar) (l1 : s <= half * r) (l2 : s <= half * s1)
+    : Both (EachFlows K E F (closedBall K E a r) b (normBall K E a s)) (FlowMapsAre K E (succ k) F (closedBall K E a r) b (normBall K E a s)) :=
+  (both
+    (EachFlows K E F (closedBall K E a r) b (normBall K E a s))
+    (FlowMapsAre K E (succ k) F (closedBall K E a r) b (normBall K E a s))
+    (flows_near_center em K E complete B uc F D a r M L Q g' b c s l1)
+    (flow_maps_next em K E complete hE uc' F D a r1 s1 b s0 k EF FM (closedBall K E a r) wi M L Q g' (fst c)
+      (fst (snd c))
+      s
+      l2)) ;
+Schema flow_next_radii (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E)
+    (uc : UniqueChoice Scalar (Vec E)) (uc' : UniqueChoice (PairOf K E E) (Vec E)) (W : Sets (Vec E))
+    (F : Fun K E E) (D : MapField K E E E) (a : Vec E) (r : Scalar) (r0 : 0 < r)
+    (i : Within (Vec E) (closedBall K E a r) W) (M L Q : Scalar) (g' : RegularOn K E F D (closedBall K E a r) M L Q)
+    (t : Scalar) (t' : ShortTimes K r M L t) (k : Nat) (r1 s1 t1 : Scalar) (j : TangentRadii K E k F D a r r1 s1 t1)
+    : HasSmoothFlow K E W F a (succ k) :=
+  (exists_elim
+    (s. m. (exists_elim
+        (t2. m'. (has_smooth_flow K E W F a (succ k) r s t2 r0 i (fst m) (fst m')
+            (fn (b : Scalar) (b0 : 0 <= b) (l : b <= t2) =>
+              (flows_next em K E complete hE B uc uc' F D a r1 s1 b r M L Q g'
+                (radii_start K (normedProduct K E E) k (cylinder K E E (normBall K E a r))
+                  (tangentMap K E E F D)
+                  (pairPoint K E a)
+                  r1
+                  s1
+                  t1
+                  j)
+                k
+                (radii_each K (normedProduct K E E) k (cylinder K E E (normBall K E a r))
+                  (tangentMap K E E F D)
+                  (pairPoint K E a)
+                  r1
+                  s1
+                  t1
+                  j
+                  b
+                  b0
+                  (fle_trans K b t2 t1 l (snd (snd m'))))
+                (radii_maps K (normedProduct K E E) k (cylinder K E E (normBall K E a r))
+                  (tangentMap K E E F D)
+                  (pairPoint K E a)
+                  r1
+                  s1
+                  t1
+                  j
+                  b
+                  b0
+                  (fle_trans K b t2 t1 l (snd (snd m'))))
+                (tangent_inside K E a r r1
+                  (radii_within K (normedProduct K E E) k (cylinder K E E (normBall K E a r))
+                    (tangentMap K E E F D)
+                    (pairPoint K E a)
+                    r1
+                    s1
+                    t1
+                    j))
+                ((((snd t') b) b0) (fle_trans K b t2 t l (fst (snd m'))))
+                s
+                (fst (snd m))
+                (snd (snd m))))))
+        (smaller_above K t t1 0 (fst t')
+          (radii_time K (normedProduct K E E) k (cylinder K E E (normBall K E a r)) (tangentMap K E E F D)
+            (pairPoint K E a)
+            r1
+            s1
+            t1
+            j))))
+    (smaller_above K (half * r) (half * s1) 0 (fhalf_of_pos K r r0)
+      (fhalf_of_pos K s1
+        (radii_start K (normedProduct K E E) k (cylinder K E E (normBall K E a r)) (tangentMap K E E F D)
+          (pairPoint K E a)
+          r1
+          s1
+          t1
+          j)))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema tangent_flow_radii (hE : FiniteLike K E) (B : IsBanach K E) (k : Nat) (H : SmoothFlows K k)
+    (W : Sets (Vec E)) (F : Fun K E E) (h : IsSmooth K E E W F) (D : MapField K E E E)
+    (d : IsDerivativeField K E E W F D) (a : Vec E) (r : Scalar) (r0 : 0 < r)
+    (i : Within (Vec E) (closedBall K E a r) W)
+    : HasSmoothFlow K (normedProduct K E E) (cylinder K E E (normBall K E a r)) (tangentMap K E E F D) (pairPoint K E a) k :=
+  (((((((((H (normedProduct K E E)) (finite_like_product K E E hE hE)) (product_banach K E E B B))
+         (cylinder K E E (normBall K E a r)))
+        (cylinder_open K E E (normBall K E a r) (norm_ball_open K E a r)))
+       (tangentMap K E E F D))
+      (tangent_smooth K E (snd (snd hE)) (normBall K E a r) (norm_ball_open K E a r) F
+        (smooth_restrict K E E (normBall K E a r) W (open_inside K E a r W i) F h)
+        D
+        (fn (x : Vec E) (n : (normBall K E a r) x) => (d x) (((open_inside K E a r W i) x) n))))
+     (pairPoint K E a))
+    (norm_ball_center K E a r r0)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema flow_class_at (complete : SupremumLaw K) (uc : AllUniqueChoice K) (hE : FiniteLike K E) (B : IsBanach K E)
+    (k : Nat) (H : SmoothFlows K k) (W : Sets (Vec E)) (o : IsNormOpen K E W) (F : Fun K E E)
+    (h : IsSmooth K E E W F) (a : Vec E) (w : W a) : HasSmoothFlow K E W F a (succ k) :=
+  (exists_elim
+    (D. d. (exists_elim
+        (r. i1. (exists_elim
+            (M. i2. (exists_elim
+                (L. i3. (exists_elim
+                    (Q. g. (exists_elim
+                        (t. t'. (exists_elim
+                            (r1. j1. (exists_elim
+                                (s1. j2. (exists_elim
+                                    (t1. j3. (flow_next_radii em K E complete hE B ((uc (fieldNormed K)) E)
+                                        ((uc (normedProduct K E E)) E)
+                                        W
+                                        F
+                                        D
+                                        a
+                                        r
+                                        (fst (fst g))
+                                        (snd (fst g))
+                                        M
+                                        L
+                                        Q
+                                        (snd g)
+                                        t
+                                        t'
+                                        k
+                                        r1
+                                        s1
+                                        t1
+                                        j3))
+                                    j2))
+                                j1))
+                            (tangent_flow_radii K E hE B k H W F h D (fst d) a r (fst (fst g)) (snd (fst g)))))
+                        (short_times K r (fst (fst g)) M (fst (fst (snd g))) L (fst (snd (fst (snd g)))))))
+                    i3))
+                i2))
+            i1))
+        (regular_near em K E complete hE W o F D (fst d) (smooth_field K E E W o F h D (fst d) one) a w)))
+    (class_field K E E W F (h one))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema flow_class (complete : SupremumLaw K) (uc : AllUniqueChoice K) (k : Nat) : SmoothFlows K k :=
+  (nat_rec (j. SmoothFlows K j) (flow_class_zero em K complete uc)
+    (j. H. (fn (E : NormedSpace K) (hE : FiniteLike K E) (B : IsBanach K E) (W : Sets (Vec E)) (o : IsNormOpen K E W) (F : Fun K E E) (h : IsSmooth K E E W F) (a : Vec E) (w : W a) =>
+        flow_class_at em K E complete uc hE B j H W o F h a w))
+    k) ;
+
+End ;

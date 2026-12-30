@@ -80,46 +80,41 @@ Schema scalar_inverse (C : type) (X : type) (one : C) (mul(a : C) (b : C) : C) (
     (eq_map C X (u. (scale u x)) (mul a b) one e)
     (scale_one x))) ;
 
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
 # Proposition 3.4.3: if T is additive with kernel 0 and S chooses for each y an x with T x = y, then S is the inverse of T, ...
-Schema injective_surjective_inverse (G : AbelianGroup) (H : AbelianGroup)
-    (T(x : (el G)) : (el H)) (S(x : (el H)) : (el G))
-    (T_add(x : (el G)) (y : (el G)) : (Id (el H) (T (gadd G x y)) (gadd H (T x) (T y))))
-    (ts(x : (el H)) : (Id (el H) (T (S x)) x))
-    (T_kernel(x : (el G)) (e : (Id (el H) (T x) (gzero H))) : (Id (el G) x (gzero G)))
-    (x : (el G))
-    : (Id (el G) (S (T x)) x) :=
-  (group_sub_zero G (S (T x)) x (T_kernel (gadd G (S (T x)) (gneg G x))
-    (eq_trans (el H) (T (gadd G (S (T x)) (gneg G x))) (gadd H (T (S (T x))) (gneg H (T x))) (gzero H)
-    (group_hom_sub G H T T_add (S (T x)) x)
-    (eq_trans (el H) (gadd H (T (S (T x))) (gneg H (T x))) (gadd H (T x) (gneg H (T x))) (gzero H)
-    (eq_map (el H) (el H) (u. (gadd H u (gneg H (T x)))) (T (S (T x))) (T x) (ts (T x)))
-    (group_neg_right H (T x)))))) ;
+Schema injective_surjective_inverse (H : AbelianGroup) (T(x : E) : el H) (S(x : el H) : E)
+    (T_add(x : E)(y : E) : Id (el H) (T (x + y)) (gadd H (T x) (T y))) (ts(x : el H) : Id (el H) (T (S x)) x)
+    (T_kernel(x : E)(e : Id (el H) (T x) (gzero H)) : x = 0) (x : E) : S (T x) = x :=
+  (group_sub_zero G (S (T x)) x
+    (T_kernel (S (T x) - x)
+      (eq_trans (el H) (T (S (T x) - x)) (gadd H (T (S (T x))) (gneg H (T x))) (gzero H)
+        (group_hom_sub G H T T_add (S (T x)) x)
+        (eq_trans (el H) (gadd H (T (S (T x))) (gneg H (T x))) (gadd H (T x) (gneg H (T x))) (gzero H)
+          (eq_map (el H) (el H) (u. gadd H u (gneg H (T x))) (T (S (T x))) (T x) (ts (T x)))
+          (group_neg_right H (T x)))))) ;
 
 # ... and the inverse of an additive T is additive
-Schema inverse_additive (G : AbelianGroup) (H : AbelianGroup)
-    (T(x : (el G)) : (el H)) (S(x : (el H)) : (el G))
-    (T_add(x : (el G)) (y : (el G)) : (Id (el H) (T (gadd G x y)) (gadd H (T x) (T y))))
-    (ts(x : (el H)) : (Id (el H) (T (S x)) x))
-    (st(x : (el G)) : (Id (el G) (S (T x)) x))
-    (x : (el H)) (y : (el H))
-    : (Id (el G) (S (gadd H x y)) (gadd G (S x) (S y))) :=
-  (eq_trans (el G) (S (gadd H x y)) (S (T (gadd G (S x) (S y)))) (gadd G (S x) (S y))
-    (eq_sym (el G) (S (T (gadd G (S x) (S y)))) (S (gadd H x y)) (eq_map (el H) (el G) (u. (S u)) (T (gadd G (S x) (S y))) (gadd H x y) (eq_trans (el H) (T (gadd G (S x) (S y))) (gadd H (T (S x)) (T (S y))) (gadd H x y)
-    (T_add (S x) (S y))
-    (eq_trans (el H) (gadd H (T (S x)) (T (S y))) (gadd H x (T (S y))) (gadd H x y)
-    (eq_map (el H) (el H) (u. (gadd H u (T (S y)))) (T (S x)) x (ts x))
-    (eq_map (el H) (el H) (u. (gadd H x u)) (T (S y)) y (ts y))))))
-    (st (gadd G (S x) (S y)))) ;
+Schema inverse_additive (H : AbelianGroup) (T(x : E) : el H) (S(x : el H) : E)
+    (T_add(x : E)(y : E) : Id (el H) (T (x + y)) (gadd H (T x) (T y))) (ts(x : el H) : Id (el H) (T (S x)) x)
+    (st(x : E) : S (T x) = x) (x y : el H) : S (gadd H x y) = S x + S y :=
+  calc S (gadd H x y)
+    = S (T (S x + S y))
+        by sym (eq_map (el H) E (u. S u) (T (S x + S y)) (gadd H x y)
+          (eq_trans (el H) (T (S x + S y)) (gadd H (T (S x)) (T (S y))) (gadd H x y) (T_add (S x) (S y))
+            (eq_trans (el H) (gadd H (T (S x)) (T (S y))) (gadd H x (T (S y))) (gadd H x y)
+              (eq_map (el H) (el H) (u. gadd H u (T (S y))) (T (S x)) x (ts x))
+              (eq_map (el H) (el H) (u. gadd H x u) (T (S y)) y (ts y))))) at S (gadd H x y)
+    = S x + S y          by st (S x + S y) ;
 
 # The converse: an operator with an additive left inverse S has kernel 0. That T x = y has a solution is ts.
-Schema invertible_kernel (G : AbelianGroup) (H : AbelianGroup)
-    (T(x : (el G)) : (el H)) (S(x : (el H)) : (el G))
-    (S_add(x : (el H)) (y : (el H)) : (Id (el G) (S (gadd H x y)) (gadd G (S x) (S y))))
-    (st(x : (el G)) : (Id (el G) (S (T x)) x))
-    (x : (el G)) (e : (Id (el H) (T x) (gzero H)))
-    : (Id (el G) x (gzero G)) :=
-  (eq_trans (el G) x (S (T x)) (gzero G)
-    (eq_sym (el G) (S (T x)) x (st x))
-    (eq_trans (el G) (S (T x)) (S (gzero H)) (gzero G)
-    (eq_map (el H) (el G) (u. (S u)) (T x) (gzero H) e)
-    (group_hom_zero H G S S_add))) ;
+Schema invertible_kernel (H : AbelianGroup) (T(x : E) : el H) (S(x : el H) : E)
+    (S_add(x : el H)(y : el H) : S (gadd H x y) = S x + S y) (st(x : E) : S (T x) = x) (x : E)
+    (e : Id (el H) (T x) (gzero H)) : x = 0 :=
+  calc x
+    = S (T x)      by sym st x
+    = S (gzero H)  by e in el H
+    = 0            by group_hom_zero H G S S_add ;
+
+End ;

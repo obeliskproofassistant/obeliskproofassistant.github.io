@@ -1,0 +1,336 @@
+# texts/functional_analysis/functionals.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), for real normed spaces: Theorem 5.1.10 (a
+# bounded functional on a subspace extends with the same bound: hahn_banach_normed), Corollary 5.2.1 (norming_functional, functionals_separate_points),
+# Corollary 5.2.4 (functional_off_subspace) and Corollary 5.2.5 (dense_when_functionals_vanish, functionals_vanish_on_dense).
+#
+# How to read the names:
+#   Functional K E              the maps from E to the field K; a functional here is linear with a bound, IsLinear and BoundedBy with F = fieldNormed K
+#   IsVectorSubspace K E U      U is a linear subspace of E
+#   IsDense K E U               for each w and each e > 0 there is a u in U with |u - w| <= e
+#   FarFrom K E U w d           d <= |u + w| for each u in U
+#
+# [WHY] All corollaries follow from one lemma, distance_functional: if FarFrom U w d with d >= 0, then some functional L with |L x| <= |x| is 0 on U and has the
+# value d at w. For U = {0} and d = |w| this is Corollary 5.2.1.
+# Compared with the notes: only real scalars; the complex ones are in complex_functionals.obt. In 5.2.1 the bound is |L x| <= |x| with L w = |w|, which gives |L| = 1 for w different from 0; the maximum of
+# Corollary 5.2.2 is attained there. In 5.2.4 "U is closed" is used as: a ball around w has no vector of U.
+# Premises: those of hahn_banach.obt, that is em, complete, zorn and uc.
+use "hahn_banach.obt";
+use "bounded_continuous.obt";
+use "operators_complete.obt";
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# The functions from the vectors of E to the numbers of K; that such a function is linear and bounded is said by BoundedFunctional.
+# Example: x1 + 2 x2 on R^2; also |x|.
+abbrevTerm Functional : Large := (Pi (x : Vec E) -> Scalar) ;
+Schema norm_sublinear (C : Scalar) (C0 : 0 <= C) : IsSublinear K (vecs E) (c. x. c \Scaling_E x) (x. C * |x|_E) :=
+  (both
+    (Forall (x y : Vec E) -> C * |x +_E y|_E <= C * |x|_E + C * |y|_E)
+    (Forall (c : Scalar) (h : 0 <= c) (x : Vec E) -> C * |c x|_E = c * (C * |x|_E))
+    (fn (x y : Vec E) =>
+      (fle_eq K (C * |x +_E y|_E) (C * |x +_E y|_E) (C * (|x|_E + |y|_E)) (C * |x|_E + C * |y|_E)
+        (refl (C * |x +_E y|_E))
+        (rdistrib Ring C (|x|_E) (|y|_E))
+        (fmul_le K (|x +_E y|_E) (|x|_E + |y|_E) C C0 (norm_triangle K E x y))))
+    (fn (c : Scalar) (c0 : 0 <= c) (x : Vec E) =>
+      (calc C * |c x|_E
+        = C * (c * |x|_E)
+            by (eq_map (el Group) (el Group) (z. C * z) (|c x|_E) (c * |x|_E)
+              (norm_scaled_nonneg K E c x c0)) at C * |c x|_E
+        = |x|_E * (C * c)
+            by (calc C * (c * |x|_E)
+              = C * (|x|_E * c)  by rmul_comm Ring c (|x|_E)
+              = |x|_E * (C * c)  by ring_mul_left_comm Ring C (|x|_E) c)
+        = c * (C * |x|_E)
+            by sym (calc c * (C * |x|_E)
+              = c * (|x|_E * C)  by rmul_comm Ring C (|x|_E)
+              = |x|_E * (c * C)  by ring_mul_left_comm Ring c (|x|_E) C
+              = |x|_E * (C * c)  by rmul_comm Ring c C)))) ;
+
+# L is linear, and |L x| <= C |x|.
+# Example: L(x) = x1 on R^2 with the usual norm and C = 1.
+# Counterexample: the same L with C = 1/2; L(x) = |x|, which is not linear.
+abbrevFm BoundedFunctional (L : Functional K E) (C : Scalar) :=
+  Both (IsLinear K E (fieldNormed K) L) (BoundedBy K E (fieldNormed K) L C) ;
+Schema functional_bound (C : Scalar) (L : Functional K E) (l : IsLinearFunctional K (vecs E) (c. x. c \Scaling_E x) L)
+    (h : (Forall (x : Vec E) -> L x <= C * |x|_E)) : BoundedFunctional K E L C :=
+  (both (IsLinear K E (fieldNormed K) L) (BoundedBy K E (fieldNormed K) L C) l
+    (fn (x : Vec E) =>
+      (fabs_le K (L x) (C * |x|_E) (h x)
+        (fle_eq K (L ((-1) x)) (-L x) (C * |(-1) x|_E) (C * |x|_E)
+          (calc L ((-1) x)
+            = (-1) * L x  by ((snd l) (-1)) x
+            = -(1 * L x)  by ring_neg_mul Ring 1 (L x)
+            = -L x        by rone_left Ring (L x))
+          (eq_map (el Group) (el Group) (z. C * z) (|(-1) x|_E) (|x|_E)
+            (eq_trans (el Group) (|(-1) x|_E) (| -_E x|_E) (|x|_E)
+              (norm_eq K E ((-1) x) (-_E x) (scaled_minus_one K E x))
+              (norm_neg K E x)))
+          (h ((-1) x)))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema hahn_banach_bounded (complete : SupremumLaw K) (E : NormedSpace K) (zorn : ZornLaw (GraphOn K (vecs E)))
+    (uc : UniqueChoice (Vec E) Scalar) (C : Scalar) (C0 : 0 <= C) (G : GraphOn K (vecs E))
+    (pf : IsPartialFunctional K (vecs E) (c. x. c \Scaling_E x) (x. C * |x|_E) G)
+    : (Exists (L : Functional K E) * Both (BoundedFunctional K E L C) (Forall (x : Vec E) (r : Scalar) (g : (G x) r) -> L x = r)) :=
+  (exists_elim
+    (L. j. (exists_intro
+        (L. Both (BoundedFunctional K E L C) (Forall (x : Vec E) (r : Scalar) (g : (G x) r) -> L x = r))
+        L
+        (both (BoundedFunctional K E L C)
+          (Forall (x : Vec E) (r : Scalar) (g : (G x) r) -> L x = r)
+          (functional_bound K E C L (fst j) (fst (snd j)))
+          (snd (snd j)))))
+    (hahn_banach_graph em K complete (vecs E) zorn uc (c. x. c \Scaling_E x) (fst (norm_laws E)) (x. C * |x|_E)
+      (norm_sublinear K E C C0)
+      G
+      pf)) ;
+
+End ;
+
+# U is a set of vectors of the normed space E that has 0, sums and multiples.
+# Example: the first axis in R^2.
+# Counterexample: the disc |x| <= 1.
+abbrevFm IsVectorSubspace (K : OrderedField) (E : (NormedSpace K)) (U : (Pi (x : (el (vecs E))) -> prop)) :=
+  (IsSubspaceOf K (vecs E) (c. x. (scaled E c x)) U) ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+# a functional on U with the bound C has an extension with the bound C
+Schema hahn_banach_normed (complete : SupremumLaw K) (E : NormedSpace K) (zorn : ZornLaw (GraphOn K (vecs E)))
+    (uc : UniqueChoice (Vec E) Scalar) (U : (Pi (x : Vec E) -> prop)) (u : IsVectorSubspace K E U)
+    (l(x : Vec E) : Scalar) (h : IsLinearOnSubspace K (vecs E) (c. x. c \Scaling_E x) U (x. l x)) (C : Scalar)
+    (C0 : 0 <= C) (b : (Forall (x : Vec E) (i : U x) -> |l x| <= C * |x|_E))
+    : (Exists (L : Functional K E) * Both (BoundedFunctional K E L C) (Forall (x : Vec E) (i : U x) -> L x = l x)) :=
+  (exists_elim
+    (L. j. (exists_intro
+        (L. Both (BoundedFunctional K E L C) (Forall (x : Vec E) (i : U x) -> L x = l x))
+        L
+        (both (BoundedFunctional K E L C)
+          (Forall (x : Vec E) (i : U x) -> L x = l x)
+          (fst j)
+          (fn (x : Vec E) (i : U x) => (((snd j) x) (l x)) (both (U x) (l x = l x) i (refl (l x)))))))
+    (hahn_banach_bounded em K complete E zorn uc C C0 (graphOver K (vecs E) U (x. l x))
+      (graph_over_functional K (vecs E) (c. x. c \Scaling_E x) (fst (norm_laws E)) (x. C * |x|_E) U (x. l x) u h
+        (fn (x : Vec E) (i : U x) => fle_trans K (l x) (|l x|) (C * |x|_E) (fle_abs K (l x)) ((b x) i))))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# ---- a functional from a distance ----
+
+# d <= |u + w| for each u in U. For a subspace U this says that w is at least d away from U.
+# Example: U = the first axis in R^2, w = (0, 2), d = 2.
+# Counterexample: the same with d = 3.
+abbrevFm FarFrom (U : (Pi (x : Vec E) -> prop)) (w : Vec E) (d : Scalar) :=
+  (Forall (u : Vec E) (i : U u) -> d <= |u +_E w|_E) ;
+Schema zero_on_subspace (U : (Pi (x : Vec E) -> prop)) (u : IsVectorSubspace K E U)
+    : IsPartialFunctional K (vecs E) (c. x. c \Scaling_E x) (x. 1 * |x|_E) (graphOver K (vecs E) U (x. 0)) :=
+  (graph_over_functional K (vecs E) (c. x. c \Scaling_E x) (fst (norm_laws E)) (x. 1 * |x|_E) U (x. 0) u
+    (both
+      (Forall (x y : Vec E) (h : U x) (k : U y) -> 0 = 0 + 0)
+      (Forall (c : Scalar) (x : Vec E) (h : U x) -> 0 = c * 0)
+      (fn (x y : Vec E) (i : U x) (j : U y) => eq_sym Scalar (0 + 0) 0 (gzero_left Group 0))
+      (fn (c : Scalar) (x : Vec E) (i : U x) => eq_sym Scalar (c * 0) 0 (ring_mul_zero Ring c)))
+    (fn (x : Vec E) (i : U x) => fmul_nonneg K 1 (|x|_E) (fst (fzero_lt_one K)) (norm_nonneg K E x))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema distance_functional (complete : SupremumLaw K) (E : NormedSpace K) (zorn : ZornLaw (GraphOn K (vecs E)))
+    (uc : UniqueChoice (Vec E) Scalar) (U : (Pi (x : Vec E) -> prop)) (u : IsVectorSubspace K E U) (w : Vec E)
+    (d : Scalar) (d0 : 0 <= d) (f : FarFrom K E U w d)
+    : (Exists (L : Functional K E) * Both (BoundedFunctional K E L 1) (Both (Forall (x : Vec E) (i : U x) -> L x = 0) (L w = d))) :=
+  ((fn (o : 0 <= 1) => (fn (pf : IsPartialFunctional K (vecs E) (c. x. c \Scaling_E x) (x. 1 * |x|_E) (graphOver K (vecs E) U (x. 0))) => exists_elim (L. j. exists_intro (L. Both (BoundedFunctional K E L 1) (Both (Forall (x : Vec E) (i : U x) -> L x = 0) (L w = d))) L (both (BoundedFunctional K E L 1) (Both (Forall (x : Vec E) (i : U x) -> L x = 0) (L w = d)) (fst j) (both (Forall (x : Vec E) (i : U x) -> L x = 0) (L w = d) (fn (x : Vec E) (i : U x) => (((snd j) x) 0) ((((with_vector_extends K (vecs E) (c. x. c \Scaling_E x) (fst (norm_laws E)) (graphOver K (vecs E) U (x. 0)) w d) x) 0) (both (U x) (0 = 0) i (refl 0)))) ((((snd j) w) d) (with_vector_value K (vecs E) (c. x. c \Scaling_E x) (x. 1 * |x|_E) (fst (norm_laws E)) (graphOver K (vecs E) U (x. 0)) pf w d))))) (hahn_banach_bounded em K complete E zorn uc 1 o (withVector K (vecs E) (c. x. c \Scaling_E x) (graphOver K (vecs E) U (x. 0)) w d) (both (IsLinearGraph K (vecs E) (c. x. c \Scaling_E x) (withVector K (vecs E) (c. x. c \Scaling_E x) (graphOver K (vecs E) U (x. 0)) w d)) (IsBelow K (vecs E) (c. x. c \Scaling_E x) (x. 1 * |x|_E) (withVector K (vecs E) (c. x. c \Scaling_E x) (graphOver K (vecs E) U (x. 0)) w d)) (with_vector_linear K (vecs E) (c. x. c \Scaling_E x) (x. 1 * |x|_E) (fst (norm_laws E)) (graphOver K (vecs E) U (x. 0)) pf w d) (with_vector_below K (vecs E) (c. x. c \Scaling_E x) (x. 1 * |x|_E) (fst (norm_laws E)) (norm_sublinear K E 1 o) (graphOver K (vecs E) U (x. 0)) pf w d (fn (x : Vec E) (r : Scalar) (g : ((graphOver K (vecs E) U (x. 0)) x) r) => fle_eq K d (r + d) (|x +_E w|_E) (1 * |x +_E w|_E) (calc d = gadd Group (gzero Group) d by sym gzero_left Group d = r + d by eq_map Scalar Scalar (z. z + d) (gzero Group) r (snd g)) (eq_sym Scalar (1 * |x +_E w|_E) (|x +_E w|_E) (rone_left Ring (|x +_E w|_E))) ((f x) (fst g))) (fn (x : Vec E) (r : Scalar) (g : ((graphOver K (vecs E) U (x. 0)) x) r) => fle_trans K (r + (-d)) 0 (1 * |x +_E (-_E w)|_E) (fle_eq K (-d) (r + (-d)) 0 0 (calc -d = gadd Group (gzero Group) (-d) by sym gzero_left Group (-d) = r + (-d) by eq_map Scalar Scalar (z. z + (-d)) (gzero Group) r (snd g)) (refl 0) (fneg_nonpos K d d0)) (fmul_nonneg K 1 (|x +_E (-_E w)|_E) o (norm_nonneg K E (x +_E (-_E w))))))))) (zero_on_subspace K E U u))
+    (fst (fzero_lt_one K))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# ---- the corollaries ----
+
+Schema zero_subspace : IsVectorSubspace K E (fn (x : Vec E) => x =_E 0_E) :=
+  (both ((fn (x : Vec E) => x =_E 0_E) 0_E)
+    (Both
+      (Forall (x y : Vec E) (h : (fn (x : Vec E) => x =_E 0_E) x) (k : (fn (x : Vec E) => x =_E 0_E) y) ->
+        (fn (x : Vec E) => x =_E 0_E) (x +_E y))
+      (Forall (c : Scalar) (x : Vec E) (h : (fn (x : Vec E) => x =_E 0_E) x) ->
+        (fn (x : Vec E) => x =_E 0_E) (c x)))
+    (refl 0_E)
+    (both
+      (Forall (x y : Vec E) (h : (fn (x : Vec E) => x =_E 0_E) x) (k : (fn (x : Vec E) => x =_E 0_E) y) ->
+        (fn (x : Vec E) => x =_E 0_E) (x +_E y))
+      (Forall (c : Scalar) (x : Vec E) (h : (fn (x : Vec E) => x =_E 0_E) x) ->
+        (fn (x : Vec E) => x =_E 0_E) (c x))
+      (fn (x y : Vec E) (h : (fn (x : Vec E) => x =_E 0_E) x) (k : (fn (x : Vec E) => x =_E 0_E) y) =>
+        (calc x +_E y
+          =_E 0_E +_E 0_E  by eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E b) x 0_E y 0_E h k
+          =_E 0_E          by gzero_left (vecs E) 0_E))
+      (fn (c : Scalar) (x : Vec E) (h : (fn (x : Vec E) => x =_E 0_E) x) =>
+        (calc c x
+          =_E c \Scaling_E 0_E  by h
+          =_E 0_E        by scaled_zero K E c)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema norming_functional (complete : SupremumLaw K) (E : NormedSpace K) (zorn : ZornLaw (GraphOn K (vecs E)))
+    (uc : UniqueChoice (Vec E) Scalar) (w : Vec E)
+    : (Exists (L : Functional K E) * Both (BoundedFunctional K E L 1) (L w = |w|_E)) :=
+  (exists_elim
+    (L. j. (exists_intro
+        (L. Both (BoundedFunctional K E L 1) (L w = |w|_E))
+        L
+        (both (BoundedFunctional K E L 1) (L w = |w|_E) (fst j) (snd (snd j)))))
+    (distance_functional em K complete E zorn uc (fn (x : Vec E) => x =_E 0_E) (zero_subspace K E) w (|w|_E)
+      (norm_nonneg K E w)
+      (fn (x : Vec E) (i : (fn (x : Vec E) => x =_E 0_E) x) =>
+        (fle_of_eq K (|w|_E) (|x +_E w|_E)
+          (norm_eq K E w (x +_E w)
+            (eq_sym (Vec E) (x +_E w) w
+              (calc x +_E w
+                =_E 0_E +_E w  by i
+                =_E w          by gzero_left (vecs E) w))))))) ;
+Schema functionals_separate_points (complete : SupremumLaw K) (E : NormedSpace K)
+    (zorn : ZornLaw (GraphOn K (vecs E))) (uc : UniqueChoice (Vec E) Scalar) (y z : Vec E) (n : y ≠_E z)
+    : (Exists (L : Functional K E) * Both (BoundedFunctional K E L 1) (L y ≠ L z)) :=
+  (exists_elim
+    (L. j. (exists_intro
+        (L. Both (BoundedFunctional K E L 1) (L y ≠ L z))
+        L
+        (both (BoundedFunctional K E L 1) (L y ≠ L z) (fst j)
+          (fn (e : L y = L z) =>
+            (n
+              (group_sub_zero (vecs E) y z
+                (norm_definite K E (y -_E z)
+                  (calc |y -_E z|_E
+                    = L (y -_E z)                         by sym snd j
+                    = nsub K (fieldNormed K) (L y) (L z)  by linear_sub K E (fieldNormed K) L (fst (fst j)) y z
+                    = L z - L z                           by eq_map Scalar Scalar (a. a - L z) (L y) (L z) e
+                    = 0                                   by group_neg_right Group (L z)))))))))
+    (norming_functional em K complete E zorn uc (y -_E z))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema norm_eq_minus (x w : Vec E) : |x +_E w|_E = | -_E x -_E w|_E :=
+  calc |x +_E w|_E
+    = | -_E (x +_E w)|_E  by sym norm_neg K E (x +_E w) at |x +_E w|_E
+    = | -_E x -_E w|_E
+        by (norm_eq K E (-_E (x +_E w)) (-_E x -_E w)
+          (calc -_E (x +_E w)
+            =_E -_E w +_E (-_E x)
+                by (calc -_E (x +_E w)
+                  =_E -_E (w +_E x)      by gcomm (vecs E) x w
+                  =_E -_E w +_E (-_E x)  by group_neg_add (vecs E) w x)
+            =_E -_E x +_E (-_E w)  by sym gcomm (vecs E) (-_E x) (-_E w))) at | -_E (x +_E w)|_E ;
+Schema far_from_ball (U : (Pi (x : Vec E) -> prop)) (u : IsVectorSubspace K E U) (w : Vec E) (d : Scalar)
+    (h : Within (Vec E) (normBall K E w d) (fn (x : Vec E) => Not (U x))) : FarFrom K E U w d :=
+  (fn (x : Vec E) (i : U x) =>
+    (fle_of_not_lt K d (|x +_E w|_E)
+      (fn (p : |x +_E w|_E < d) =>
+        (((h (-_E x)) (flt_eq K (|x +_E w|_E) (| -_E x -_E w|_E) d d (norm_eq_minus K E x w) (refl d) p))
+          (transport (Vec E) (z. U z) ((-1) x) (-_E x) (scaled_minus_one K E x)
+            ((((snd (snd u)) (-1)) x) i)))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+# a functional that is 0 on U and not 0 at w, if a ball around w has no vector of U
+Schema functional_off_subspace (complete : SupremumLaw K) (E : NormedSpace K) (zorn : ZornLaw (GraphOn K (vecs E)))
+    (uc : UniqueChoice (Vec E) Scalar) (U : (Pi (x : Vec E) -> prop)) (u : IsVectorSubspace K E U) (w : Vec E)
+    (h : HasNormBall K E (fn (x : Vec E) => Not (U x)) w)
+    : (Exists (L : Functional K E) * Both (BoundedFunctional K E L 1) (Both (Forall (x : Vec E) (i : U x) -> L x = 0) (L w ≠ 0))) :=
+  (exists_elim
+    (d. g. (exists_elim
+        (L. j. (exists_intro
+            (L. Both (BoundedFunctional K E L 1) (Both (Forall (x : Vec E) (i : U x) -> L x = 0) (L w ≠ 0)))
+            L
+            (both (BoundedFunctional K E L 1)
+              (Both (Forall (x : Vec E) (i : U x) -> L x = 0) (L w ≠ 0))
+              (fst j)
+              (both
+                (Forall (x : Vec E) (i : U x) -> L x = 0)
+                (L w ≠ 0)
+                (fst (snd j))
+                (fn (e : L w = 0) =>
+                  ((fpos_ne_zero K d (fst g))
+                    (calc d
+                      = L w  by sym snd (snd j)
+                      = 0    by e)))))))
+        (distance_functional em K complete E zorn uc U u w d (fst (fst g))
+          (far_from_ball K E U u w d (snd g)))))
+    h) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# Each vector w of E has elements of U as near as one likes.
+# Example: the rational numbers in R; the finite sequences in l^2.
+# Counterexample: the first axis in R^2.
+abbrevFm IsDense (U : (Pi (x : Vec E) -> prop)) :=
+  (Forall (w : Vec E) (e : Scalar) (p : 0 < e) -> (Exists (u : Vec E) * Both (U u) (IsNear K E e u w))) ;
+
+# A bounded functional L that is 0 on U is 0 everywhere. For a subspace U this says that U is dense.
+# Example: U = the rational numbers in R; U = {1} in R, which is no subspace and not dense.
+# Counterexample: U = the first axis in R^2, for L(x) = x2.
+abbrevFm OnlyZeroVanishes (U : (Pi (x : Vec E) -> prop)) :=
+  (Forall (L : Functional K E) (C : Scalar) (b : BoundedFunctional K E L C) (z : (Forall (x : Vec E) (i : U x) -> L x = 0)) (x : Vec E) ->
+    L x = 0) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema dense_when_functionals_vanish (complete : SupremumLaw K) (E : NormedSpace K)
+    (zorn : ZornLaw (GraphOn K (vecs E))) (uc : UniqueChoice (Vec E) Scalar) (U : (Pi (x : Vec E) -> prop))
+    (u : IsVectorSubspace K E U) (o : OnlyZeroVanishes K E U) : IsDense K E U :=
+  (fn (w : Vec E) (e : Scalar) (p : 0 < e) =>
+    (by_contradiction em
+      (Exists (u : Vec E) * Both (U u) (IsNear K E e u w))
+      (n. (exists_elim
+          (L. j. (snd (snd j)) (((((o L) 1) (fst j)) (fst (snd j))) w))
+          (functional_off_subspace em K complete E zorn uc U u w
+            (exists_intro
+              (e. Both (0 < e) (Within (Vec E) (normBall K E w e) (fn (x : Vec E) => Not (U x))))
+              e
+              (both (0 < e)
+                (Within (Vec E) (normBall K E w e) (fn (x : Vec E) => Not (U x)))
+                p
+                (fn (x : Vec E) (b : (normBall K E w e) x) (i : U x) =>
+                  (n
+                    (exists_intro (u. Both (U u) (IsNear K E e u w)) x
+                      (both (U x) (IsNear K E e x w) i (fst b)))))))))))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema functionals_vanish_on_dense (U : (Pi (x : Vec E) -> prop)) (h : IsDense K E U) : OnlyZeroVanishes K E U :=
+  (fn (L : Functional K E) (C : Scalar) (b : BoundedFunctional K E L C) (z : (Forall (x : Vec E) (i : U x) -> L x = 0)) (w : Vec E) =>
+    ((fn (c0 : 0 <= |C|) => fabs_definite K (L w) (fle_antisym K (|L w|) 0 (fle_with_room K (|L w|) 0 (fn (d : Scalar) (d0 : 0 < d) => exists_elim (u. i. fle_eq K (norm (fieldNormed K) (L (w -_E u))) (|L w|) d (0 + d) (norm_eq K (fieldNormed K) (L (w -_E u)) (L w) (eq_trans (Vec (fieldNormed K)) (L (w -_E u)) (nsub K (fieldNormed K) (L w) (L u)) (L w) (linear_sub K E (fieldNormed K) L (fst b) w u) (eq_trans (Vec (fieldNormed K)) (nsub K (fieldNormed K) (L w) (L u)) (L w - 0) (L w) (eq_map Scalar Scalar (a. L w - a) (L u) 0 ((z u) (fst i))) (calc L w + (-0) = L w + 0 by group_neg_zero Group = L w by group_zero_right Group (L w))))) (eq_sym Scalar (0 + d) d (gzero_left Group d)) (fle_trans K (norm (fieldNormed K) (L (w -_E u))) (C * |w -_E u|_E) d ((snd b) (w -_E u)) (fle_trans K (C * |w -_E u|_E) (|C| * |w -_E u|_E) d (fmul_le_right K C (|C|) (|w -_E u|_E) (norm_nonneg K E (w -_E u)) (fle_abs K C)) (fle_trans K (|C| * |w -_E u|_E) (|C| * shareOf K (|C|) d) d (fmul_le K (|w -_E u|_E) (shareOf K (|C|) d) (|C|) c0 (near_flip K E (shareOf K (|C|) d) u w (snd i))) (fle_eq K (shareOf K (|C|) d * |C|) (|C| * shareOf K (|C|) d) d d (rmul_comm Ring (shareOf K (|C|) d) (|C|)) (refl d) (share_times K (|C|) d c0 d0)))))) (((h w) (shareOf K (|C|) d)) (share_pos K (|C|) d c0 d0)))) (fabs_nonneg K (L w))))
+      (fabs_nonneg K C))) ;
+
+End ;

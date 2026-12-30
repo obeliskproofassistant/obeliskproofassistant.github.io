@@ -1,0 +1,318 @@
+# texts/differential_geometry/curvature_in_charts.obt
+# C. Bär, Differential Geometry (lecture notes), section 3.1: the covariant derivative, the second covariant derivative and the curvature do not depend on the chart.
+#   curvature_in_other_chart     R'(h x)(Dh(x) u, Dh(x) v) Dh(x) w = Dh(x) (R(x)(u, v) w)
+# for a change of charts h : W -> V whose Christoffel symbols G and G' obey the law ChristoffelLaw. The symbols of one metric do (christoffel_law.obt), so the curvature
+# tensor of Definition 3.1.5 is a map of tangent vectors at a point, and not only of their coordinates in one chart.
+#
+# How to read the names (those of chart_curvature.obt and lie_bracket.obt are used):
+#   secondAt G Y B Z C L x u     nabla_u (nabla_Y Z) - nabla_w Z with w = nabla_u Y at x, where L is the derivative of the field nabla_Y Z
+#   HasSmoothReturn W V h j      j : V -> W is smooth and j(h x) = x
+#
+# [WHY] The derivatives of the symbols change by a long formula with third derivatives of h. It is not needed: h carries fields to fields, covariant derivatives
+# to covariant derivatives (covariant_related), so second covariant derivatives too, and their difference is the curvature (curvature_from_second_values). Fields with
+# given values at x are the constant ones, which j brings to the other chart.
+use "chart_curvature.obt";
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+Schema law_parts (dd dc g g' : E) (e : g = dd + g') : dd + dc + g' = dc + g :=
+  calc dd + dc + g'
+    = dc + (dd + g')
+        by (calc dd + dc + g'
+          = dc + dd + g'    by gcomm G dd dc
+          = dc + (dd + g')  by gassoc G dc dd g')
+    = dc + g          by sym e ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema covariant_moved (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (V : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) (t : TwiceOn K E E W h D DD)
+    (m : MapsInto K E E W V h) (G G' : ConnectionMap K E) (law : ChristoffelLaw K E W h D DD G G') (Z : Fun K E E)
+    (C : MapField K E E E) (c : IsDerivativeField K E E W Z C) (Z' : Fun K E E) (C' : MapField K E E E)
+    (c' : IsDerivativeField K E E V Z' C') (z : RelatedOn K E E W h D Z Z') (x : Vec E) (i : W x) (u : Vec E)
+    : covariantAt K E G' Z' C' (h x) ((D x) u) =_E (D x) (covariantAt K E G Z C x u) :=
+  calc covariantAt K E G' Z' C' (h x) ((D x) u)
+    =_E ((actionField K E E D DD Z C) x) u +_E ((G' (h x)) ((D x) u)) ((D x) (Z x))
+        by (eq_map2 (Vec E) (Vec E) (Vec E) (p. q. p +_E q) ((C' (h x)) ((D x) u))
+          (((actionField K E E D DD Z C) x) u)
+          (((G' (h x)) ((D x) u)) (Z' (h x)))
+          (((G' (h x)) ((D x) u)) ((D x) (Z x)))
+          (related_derivative K E E hE W o h D DD t V m Z C c Z' C' c' z x i u)
+          (eq_map (Vec E) (Vec E) (q. ((G' (h x)) ((D x) u)) q) (Z' (h x)) ((D x) (Z x)) ((z x) i)))
+    =_E (D x) ((C x) u) +_E (D x) (((G x) u) (Z x))
+        by (law_parts (vecs E) (((DD x) u) (Z x)) ((D x) ((C x) u)) ((D x) (((G x) u) (Z x)))
+          (((G' (h x)) ((D x) u)) ((D x) (Z x)))
+          ((((law x) i) u) (Z x)))
+    =_E (D x) (covariantAt K E G Z C x u)
+        by sym ((fst (((first_linear_field K E E W h D (fst (snd t))) x) i)) ((C x) u)) (((G x) u) (Z x)) ;
+Schema covariant_related (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (V : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) (t : TwiceOn K E E W h D DD)
+    (m : MapsInto K E E W V h) (G G' : ConnectionMap K E) (law : ChristoffelLaw K E W h D DD G G') (Z : Fun K E E)
+    (C : MapField K E E E) (c : IsDerivativeField K E E W Z C) (Z' : Fun K E E) (C' : MapField K E E E)
+    (c' : IsDerivativeField K E E V Z' C') (z : RelatedOn K E E W h D Z Z') (Y Y' : Fun K E E)
+    (y : RelatedOn K E E W h D Y Y') : RelatedOn K E E W h D (covariant K E G Y Z C) (covariant K E G' Y' Z' C') :=
+  (fn (x : Vec E) (i : W x) =>
+    (calc (covariant K E G' Y' Z' C') (h x)
+      =_E covariantAt K E G' Z' C' (h x) ((D x) (Y x))
+          by eq_map (Vec E) (Vec E) (q. covariantAt K E G' Z' C' (h x) q) (Y' (h x)) ((D x) (Y x)) ((y x) i)
+      =_E (D x) ((covariant K E G Y Z C) x)
+          by covariant_moved K E hE W o V h D DD t m G G' law Z C c Z' C' c' z x i (Y x))) ;
+abbrevTerm secondAt (E : NormedSpace K) (G : ConnectionMap K E) (Y : Fun K E E) (B : MapField K E E E)
+    (Z : Fun K E E) (C L : MapField K E E E) (x u : Vec E) : Vec E :=
+  covariantAt K E G (covariant K E G Y Z C) L x u -_E covariantAt K E G Z C x (covariantAt K E G Y B x u) ;
+Schema second_moved (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (V : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) (t : TwiceOn K E E W h D DD)
+    (m : MapsInto K E E W V h) (G G' : ConnectionMap K E) (law : ChristoffelLaw K E W h D DD G G') (Z : Fun K E E)
+    (C : MapField K E E E) (c : IsDerivativeField K E E W Z C) (Z' : Fun K E E) (C' : MapField K E E E)
+    (c' : IsDerivativeField K E E V Z' C') (z : RelatedOn K E E W h D Z Z') (Y : Fun K E E) (B : MapField K E E E)
+    (b : IsDerivativeField K E E W Y B) (Y' : Fun K E E) (B' : MapField K E E E)
+    (b' : IsDerivativeField K E E V Y' B') (y : RelatedOn K E E W h D Y Y') (L : MapField K E E E)
+    (l : IsDerivativeField K E E W (covariant K E G Y Z C) L) (L' : MapField K E E E)
+    (l' : IsDerivativeField K E E V (covariant K E G' Y' Z' C') L') (x : Vec E) (i : W x) (u : Vec E)
+    : secondAt K E G' Y' B' Z' C' L' (h x) ((D x) u) =_E (D x) (secondAt K E G Y B Z C L x u) :=
+  calc secondAt K E G' Y' B' Z' C' L' (h x) ((D x) u)
+    =_E (D x) (covariantAt K E G (covariant K E G Y Z C) L x u) -_E (D x) (covariantAt K E G Z C x (covariantAt K E G Y B x u))
+        by (eq_map2 (Vec E) (Vec E) (Vec E) (p. q. p -_E q)
+          (covariantAt K E G' (covariant K E G' Y' Z' C') L' (h x) ((D x) u))
+          ((D x) (covariantAt K E G (covariant K E G Y Z C) L x u))
+          (covariantAt K E G' Z' C' (h x) (covariantAt K E G' Y' B' (h x) ((D x) u)))
+          ((D x) (covariantAt K E G Z C x (covariantAt K E G Y B x u)))
+          (covariant_moved K E hE W o V h D DD t m G G' law (covariant K E G Y Z C) L l
+            (covariant K E G' Y' Z' C')
+            L'
+            l'
+            (covariant_related K E hE W o V h D DD t m G G' law Z C c Z' C' c' z Y Y' y)
+            x
+            i
+            u)
+          (calc covariantAt K E G' Z' C' (h x) (covariantAt K E G' Y' B' (h x) ((D x) u))
+            =_E covariantAt K E G' Z' C' (h x) ((D x) (covariantAt K E G Y B x u))
+                by covariant_moved K E hE W o V h D DD t m G G' law Y B b Y' B' b' y x i u
+            =_E (D x) (covariantAt K E G Z C x (covariantAt K E G Y B x u))
+                by (covariant_moved K E hE W o V h D DD t m G G' law Z C c Z' C' c' z x i
+                  (covariantAt K E G Y B x u))))
+    =_E (D x) (secondAt K E G Y B Z C L x u)
+        by sym (linear_sub K E E (D x)
+          (((first_linear_field K E E W h D (fst (snd t))) x) i)
+          (covariantAt K E G (covariant K E G Y Z C) L x u)
+          (covariantAt K E G Z C x (covariantAt K E G Y B x u))) ;
+
+# ---- the values of the second covariant derivative ----
+
+Schema covariant_field (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E)) (g : IsConnectionMap K E W G)
+    (d : IsSymbolDerivative K E W G GG) (Y : Fun K E E) (B : MapField K E E E) (b : IsDerivativeField K E E W Y B)
+    (sY : IsSmooth K E E W Y) (Z : Fun K E E) (C : MapField K E E E) (CC : ConnectionMap K E)
+    (tZ : TwiceOn K E E W Z C CC)
+    : IsDerivativeField K E E W (covariant K E G Y Z C) (covariantField K E G GG Y B Z C CC) :=
+  (fn (x : Vec E) (i : W x) =>
+    ((fn (l : IsDerivative K E E (covariant K E G Y Z C) x ((covariantField K E G GG Y B Z C CC) x)) => both (IsDerivative K E E (covariant K E G Y Z C) x ((covariantField K E G GG Y B Z C CC) x)) (Bounded K E E ((covariantField K E G GG Y B Z C CC) x)) l ((((fst (snd hE)) E) ((covariantField K E G GG Y B Z C CC) x)) (fst l)))
+      (covariant_derivative_of K E hE W o G GG g d Y B b sY Z C CC tZ x i))) ;
+Schema second_at_value (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E)) (g : IsConnectionMap K E W G)
+    (d : IsSymbolDerivative K E W G GG) (Y : Fun K E E) (B : MapField K E E E) (b : IsDerivativeField K E E W Y B)
+    (sY : IsSmooth K E E W Y) (Z : Fun K E E) (C : MapField K E E E) (CC : ConnectionMap K E)
+    (tZ : TwiceOn K E E W Z C CC) (x : Vec E) (i : W x) (u : Vec E)
+    : secondAt K E G Y B Z C (covariantField K E G GG Y B Z C CC) x u =_E secondCovariantValue K E G GG C CC x u (Y x) (Z x) :=
+  (((second_covariant K E hE W o G GG g d Y B b sY Z C CC tZ x i u) ((covariantField K E G GG Y B Z C CC) x))
+    (covariant_derivative_of K E hE W o G GG g d Y B b sY Z C CC tZ x i)) ;
+Schema second_value_related (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (V : Sets (Vec E)) (o' : IsNormOpen K E V) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E)
+    (t : TwiceOn K E E W h D DD) (m : MapsInto K E E W V h) (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (g : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
+    (G' : ConnectionMap K E) (GG' : (Pi (x t u v : Vec E) -> Vec E)) (g' : IsConnectionMap K E V G')
+    (d' : IsSymbolDerivative K E V G' GG') (law : ChristoffelLaw K E W h D DD G G') (Z : Fun K E E)
+    (C : MapField K E E E) (CC : ConnectionMap K E) (tZ : TwiceOn K E E W Z C CC) (Z' : Fun K E E)
+    (C' : MapField K E E E) (CC' : ConnectionMap K E) (tZ' : TwiceOn K E E V Z' C' CC')
+    (z : RelatedOn K E E W h D Z Z') (Y : Fun K E E) (B : MapField K E E E) (b : IsDerivativeField K E E W Y B)
+    (sY : IsSmooth K E E W Y) (Y' : Fun K E E) (B' : MapField K E E E) (b' : IsDerivativeField K E E V Y' B')
+    (sY' : IsSmooth K E E V Y') (y : RelatedOn K E E W h D Y Y') (x : Vec E) (i : W x) (u : Vec E)
+    : secondCovariantValue K E G' GG' C' CC' (h x) ((D x) u) (Y' (h x)) (Z' (h x)) =_E (D x) (secondCovariantValue K E G GG C CC x u (Y x) (Z x)) :=
+  calc secondCovariantValue K E G' GG' C' CC' (h x) ((D x) u) (Y' (h x)) (Z' (h x))
+    =_E secondAt K E G' Y' B' Z' C' (covariantField K E G' GG' Y' B' Z' C' CC') (h x) ((D x) u)
+        by sym second_at_value K E hE V o' G' GG' g' d' Y' B' b' sY' Z' C' CC' tZ' (h x) ((m x) i) ((D x) u)
+    =_E (D x) (secondAt K E G Y B Z C (covariantField K E G GG Y B Z C CC) x u)
+        by (second_moved K E hE W o V h D DD t m G G' law Z C (fst (fst (snd tZ))) Z' C' (fst (fst (snd tZ')))
+          z
+          Y
+          B
+          b
+          Y'
+          B'
+          b'
+          y
+          (covariantField K E G GG Y B Z C CC)
+          (covariant_field K E hE W o G GG g d Y B b sY Z C CC tZ)
+          (covariantField K E G' GG' Y' B' Z' C' CC')
+          (covariant_field K E hE V o' G' GG' g' d' Y' B' b' sY' Z' C' CC' tZ')
+          x
+          i
+          u)
+    =_E (D x) (secondCovariantValue K E G GG C CC x u (Y x) (Z x))
+        by second_at_value K E hE W o G GG g d Y B b sY Z C CC tZ x i u ;
+
+# ---- fields with a given value ----
+
+abbrevFm HasSmoothReturn (E : NormedSpace K) (W V : Sets (Vec E)) (h j : Fun K E E) :=
+  Both (Both (IsSmooth K E E V j) (MapsInto K E E V W j)) (Forall (x : Vec E) (i : W x) -> j (h x) =_E x) ;
+abbrevTerm carriedVector (E : NormedSpace K) (D : MapField K E E E) (j : Fun K E E) (w : Vec E) : Fun K E E :=
+  mapAfter K E E E (along K E E E D w) j ;
+Schema carried_smooth (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E)) (o' : IsNormOpen K E V)
+    (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) (t : TwiceOn K E E W h D DD)
+    (m : MapsInto K E E W V h) (j : Fun K E E) (r : HasSmoothReturn K E W V h j) (w : Vec E)
+    : IsSmooth K E E V (carriedVector K E D j w) :=
+  (fn (k : Nat) =>
+    (class_compose K E E E V W (((((snd (snd hE)) E) E) V) o') k (along K E E E D w) j (snd (fst r))
+      (((snd (fst (snd t))) w) k)
+      ((fst (fst r)) k))) ;
+Schema carried_related (E : NormedSpace K) (W V : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E)
+    (DD : ConnectionMap K E) (j : Fun K E E) (r : HasSmoothReturn K E W V h j) (w : Vec E)
+    : RelatedOn K E E W h D (constantMap K E E w) (carriedVector K E D j w) :=
+  (fn (x : Vec E) (i : W x) => eq_map (Vec E) (Vec E) (q. (D q) w) (j (h x)) x (((snd r) x) i)) ;
+Schema second_value_vectors (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (V : Sets (Vec E)) (o' : IsNormOpen K E V) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E)
+    (t : TwiceOn K E E W h D DD) (m : MapsInto K E E W V h) (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (g : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
+    (G' : ConnectionMap K E) (GG' : (Pi (x t u v : Vec E) -> Vec E)) (g' : IsConnectionMap K E V G')
+    (d' : IsSymbolDerivative K E V G' GG') (law : ChristoffelLaw K E W h D DD G G') (j : Fun K E E)
+    (r : HasSmoothReturn K E W V h j) (Z : Fun K E E) (C : MapField K E E E) (CC : ConnectionMap K E)
+    (tZ : TwiceOn K E E W Z C CC) (Z' : Fun K E E) (C' : MapField K E E E) (CC' : ConnectionMap K E)
+    (tZ' : TwiceOn K E E V Z' C' CC') (z : RelatedOn K E E W h D Z Z') (x : Vec E) (i : W x) (u v : Vec E)
+    : secondCovariantValue K E G' GG' C' CC' (h x) ((D x) u) ((D x) v) (Z' (h x)) =_E (D x) (secondCovariantValue K E G GG C CC x u v (Z x)) :=
+  (exists_elim
+    (B. b. (exists_elim
+        (B'. b'. (calc secondCovariantValue K E G' GG' C' CC' (h x) ((D x) u) ((D x) v) (Z' (h x))
+            =_E secondCovariantValue K E G' GG' C' CC' (h x) ((D x) u) ((carriedVector K E D j v) (h x)) (Z' (h x))
+                by (eq_map (Vec E) (Vec E)
+                  (q. secondCovariantValue K E G' GG' C' CC' (h x) ((D x) u) q (Z' (h x)))
+                  ((D x) v)
+                  ((carriedVector K E D j v) (h x))
+                  (eq_sym (Vec E) ((carriedVector K E D j v) (h x)) ((D x) v)
+                    (((carried_related K E W V h D DD j r v) x) i)))
+                at secondCovariantValue K E G' GG' C' CC' (h x) ((D x) u) ((D x) v) (Z' (h x))
+            =_E (D x) (secondCovariantValue K E G GG C CC x u v (Z x))
+                by (second_value_related K E hE W o V o' h D DD t m G GG g d G' GG' g' d' law Z C CC tZ Z' C'
+                  CC'
+                  tZ'
+                  z
+                  (constantMap K E E v)
+                  B
+                  (fst b)
+                  (fn (k : Nat) => class_constant K E E W k v)
+                  (carriedVector K E D j v)
+                  B'
+                  (fst b')
+                  (carried_smooth K E hE W V o' h D DD t m j r v)
+                  (carried_related K E W V h D DD j r v)
+                  x
+                  i
+                  u)))
+        (first_exists K E E V o' (carriedVector K E D j v) (carried_smooth K E hE W V o' h D DD t m j r v))))
+    (first_exists K E E W o (constantMap K E E v) (fn (k : Nat) => class_constant K E E W k v))) ;
+
+# ---- the curvature ----
+
+Schema curvature_moved_by_field (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (V : Sets (Vec E)) (o' : IsNormOpen K E V) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E)
+    (t : TwiceOn K E E W h D DD) (m : MapsInto K E E W V h) (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (g : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
+    (G' : ConnectionMap K E) (GG' : (Pi (x t u v : Vec E) -> Vec E)) (g' : IsConnectionMap K E V G')
+    (d' : IsSymbolDerivative K E V G' GG') (law : ChristoffelLaw K E W h D DD G G') (j : Fun K E E)
+    (r : HasSmoothReturn K E W V h j) (tf : IsTorsionFree K E W G) (tf' : IsTorsionFree K E V G') (Z : Fun K E E)
+    (C : MapField K E E E) (CC : ConnectionMap K E) (tZ : TwiceOn K E E W Z C CC) (Z' : Fun K E E)
+    (C' : MapField K E E E) (CC' : ConnectionMap K E) (tZ' : TwiceOn K E E V Z' C' CC')
+    (z : RelatedOn K E E W h D Z Z') (x : Vec E) (i : W x) (s : SymmetricAt K E E CC x)
+    (s' : SymmetricAt K E E CC' (h x)) (u v : Vec E)
+    : curvatureAt K E G' GG' (h x) ((D x) u) ((D x) v) (Z' (h x)) =_E (D x) (curvatureAt K E G GG x u v (Z x)) :=
+  calc curvatureAt K E G' GG' (h x) ((D x) u) ((D x) v) (Z' (h x))
+    =_E secondCovariantValue K E G' GG' C' CC' (h x) ((D x) u) ((D x) v) (Z' (h x)) -_E secondCovariantValue K E G' GG' C' CC' (h x) ((D x) v) ((D x) u) (Z' (h x))
+        by sym (curvature_from_second_values K E V G' GG' g' tf' C' CC' (h x) ((D x) u) ((D x) v) (Z' (h x))
+          ((m x) i)
+          ((s' ((D x) v)) ((D x) u)))
+    =_E (D x) (secondCovariantValue K E G GG C CC x u v (Z x)) -_E (D x) (secondCovariantValue K E G GG C CC x v u (Z x))
+        by (eq_map2 (Vec E) (Vec E) (Vec E) (p. q. p -_E q)
+          (secondCovariantValue K E G' GG' C' CC' (h x) ((D x) u) ((D x) v) (Z' (h x)))
+          ((D x) (secondCovariantValue K E G GG C CC x u v (Z x)))
+          (secondCovariantValue K E G' GG' C' CC' (h x) ((D x) v) ((D x) u) (Z' (h x)))
+          ((D x) (secondCovariantValue K E G GG C CC x v u (Z x)))
+          (second_value_vectors K E hE W o V o' h D DD t m G GG g d G' GG' g' d' law j r Z C CC tZ Z' C' CC'
+            tZ'
+            z
+            x
+            i
+            u
+            v)
+          (second_value_vectors K E hE W o V o' h D DD t m G GG g d G' GG' g' d' law j r Z C CC tZ Z' C' CC'
+            tZ'
+            z
+            x
+            i
+            v
+            u))
+    =_E (D x) (secondCovariantValue K E G GG C CC x u v (Z x) -_E secondCovariantValue K E G GG C CC x v u (Z x))
+        by sym (linear_sub K E E (D x)
+          (((first_linear_field K E E W h D (fst (snd t))) x) i)
+          (secondCovariantValue K E G GG C CC x u v (Z x))
+          (secondCovariantValue K E G GG C CC x v u (Z x)))
+    =_E (D x) (curvatureAt K E G GG x u v (Z x))
+        by curvature_from_second_values K E W G GG g tf C CC x u v (Z x) i ((s v) u) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema curvature_in_other_chart (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (V : Sets (Vec E)) (o' : IsNormOpen K E V) (h : Fun K E E)
+    (D : MapField K E E E) (DD : ConnectionMap K E) (t : TwiceOn K E E W h D DD) (m : MapsInto K E E W V h)
+    (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E)) (g : IsConnectionMap K E W G)
+    (d : IsSymbolDerivative K E W G GG) (G' : ConnectionMap K E) (GG' : (Pi (x t u v : Vec E) -> Vec E))
+    (g' : IsConnectionMap K E V G') (d' : IsSymbolDerivative K E V G' GG') (law : ChristoffelLaw K E W h D DD G G')
+    (j : Fun K E E) (r : HasSmoothReturn K E W V h j) (tf : IsTorsionFree K E W G) (tf' : IsTorsionFree K E V G')
+    (x : Vec E) (i : W x) (u v w : Vec E)
+    : curvatureAt K E G' GG' (h x) ((D x) u) ((D x) v) ((D x) w) =_E (D x) (curvatureAt K E G GG x u v w) :=
+  (exists_elim
+    (C. e. (exists_elim
+        (CC. tZ. (exists_elim
+            (C'. e'. (exists_elim
+                (CC'. tZ'. (calc curvatureAt K E G' GG' (h x) ((D x) u) ((D x) v) ((D x) w)
+                    =_E curvatureAt K E G' GG' (h x) ((D x) u) ((D x) v) ((carriedVector K E D j w) (h x))
+                        by (eq_map (Vec E) (Vec E)
+                          (q. curvatureAt K E G' GG' (h x) ((D x) u) ((D x) v) q)
+                          ((D x) w)
+                          ((carriedVector K E D j w) (h x))
+                          (eq_sym (Vec E) ((carriedVector K E D j w) (h x)) ((D x) w)
+                            (((carried_related K E W V h D DD j r w) x) i)))
+                        at curvatureAt K E G' GG' (h x) ((D x) u) ((D x) v) ((D x) w)
+                    =_E (D x) (curvatureAt K E G GG x u v w)
+                        by (curvature_moved_by_field K E hE W o V o' h D DD t m G GG g d G' GG' g' d' law j r
+                          tf
+                          tf'
+                          (constantMap K E E w)
+                          C
+                          CC
+                          tZ
+                          (carriedVector K E D j w)
+                          C'
+                          CC'
+                          tZ'
+                          (carried_related K E W V h D DD j r w)
+                          x
+                          i
+                          (second_symmetric em K complete E hE W o (constantMap K E E w) C CC tZ x i)
+                          (second_symmetric em K complete E hE V o' (carriedVector K E D j w) C' CC' tZ'
+                            (h x)
+                            ((m x) i))
+                          u
+                          v)))
+                e'))
+            (twice_exists K E E hE V o' (carriedVector K E D j w)
+              (carried_smooth K E hE W V o' h D DD t m j r w))))
+        e))
+    (twice_exists K E E hE W o (constantMap K E E w) (fn (k : Nat) => class_constant K E E W k w))) ;
+
+End ;

@@ -7,24 +7,49 @@ use "../common/complete_ordered_field_laws.obt";
 use "../common/ordered_field_estimates.obt";
 use "predicates.obt";
 
+# c is an upper bound of the set F of elements of M: le(x, c) for each x in F. le is the order <= of M.
+# Example: M the real numbers >= 0, F the x with x^2 < 2, and c = 2.
+# Counterexample: the same F and c = 1.
 abbrevFm FamilyUpper (M : (LargeType 0)) (le(x : M) (y : M) : prop) (F : (Predicate M)) (c : M) := (Forall (x : M) -> (Forall (i : (F x)) -> (le x c))) ;
+
+# s is the least upper bound of the set F, for the order le of M.
+# Example: M the real numbers >= 0, F the x < 1, and s = 1.
+# Counterexample: the same F and s = 2.
 abbrevFm FamilySupremum (M : (LargeType 0)) (le(x : M) (y : M) : prop) (F : (Predicate M)) (s : M) :=
   (Both (FamilyUpper M le F s) (Forall (c : M) -> (Forall (u : (FamilyUpper M le F c)) -> (le s c)))) ;
-# every family with an upper bound has a least upper bound
+
+# Each set of elements of M with an upper bound has a least upper bound, for the order le. The set may be empty.
+# Example: the real numbers >= 0; the empty set has the supremum 0.
+# Counterexample: the rational numbers >= 0, by the set of the x with x^2 < 2.
 abbrevFm FamilySuprema (M : (LargeType 0)) (le(x : M) (y : M) : prop) :=
   (Forall (F : (Predicate M)) -> (Forall (c : M) -> (Forall (u : (FamilyUpper M le F c)) -> (Exists (s : M) * (FamilySupremum M le F s))))) ;
 
-# the elements >= zero of A are the (emb x), and emb keeps the order in both directions
 # [WHY] A, zero and leA are parameters here and not a field: then the facts are checked for the differences without computing in their field.
+# Each element z >= zero of A is a value emb(x) for some x in M. leA is the order <= of A.
+# Example: A the real numbers, M the real numbers >= 0 and emb(x) = x.
+# Counterexample: the same A and M with emb(x) = x + 1, as 1/2 is no value.
 abbrevFm EmbOnto (A : (LargeType 0)) (zero : A) (leA(x : A) (y : A) : prop) (M : (LargeType 0)) (emb(x : M) : A) :=
   (Forall (z : A) -> (Forall (h : (leA zero z)) -> (Exists (x : M) * (Id A z (emb x))))) ;
+
+# emb keeps the order in both directions: le(x, y) holds in M exactly if leA(emb(x), emb(y)) holds in A.
+# Example: A the real numbers, M the real numbers >= 0 and emb(x) = 2 x.
+# Counterexample: the same A and M with emb(x) = -x.
 abbrevFm EmbOrder (A : (LargeType 0)) (leA(x : A) (y : A) : prop) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : A) :=
   (Forall (x : M) -> (Forall (y : M) -> (Both (Forall (h : (le x y)) -> (leA (emb x) (emb y))) (Forall (h : (leA (emb x) (emb y))) -> (le x y))))) ;
+
+# The values emb(x) for x in M are exactly the elements >= zero of A, and emb keeps the order in both directions. So M is a copy of these elements.
+# Example: A the real numbers, M the cuts and emb(x) the number of the cut x.
+# Counterexample: A the real numbers, M the natural numbers and emb(n) = n, as 1/2 is no value.
 abbrevFm OrderImage (A : (LargeType 0)) (zero : A) (leA(x : A) (y : A) : prop) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : A) :=
   (Both (Forall (x : M) -> (leA zero (emb x))) (Both (EmbOnto A zero leA M emb) (EmbOrder A leA M le emb))) ;
+
+# M is a copy of the elements >= 0 of the ordered field K, by the map emb, with the order le.
+# Example: K the real numbers and M the cuts of rational numbers.
 abbrevFm NonnegImage (K : OrderedField) (M : (LargeType 0)) (le(x : M) (y : M) : prop) (emb(x : M) : (rel (ring K))) := (OrderImage (rel (ring K)) (rzero (ring K)) (x. y. (fle K x y)) M le emb) ;
 
-# the x with x + a in S
+# The set of the x in M with emb(x) + a in S, for a set S of elements of the ordered field K and a in K. It moves S so that its elements above a can be
+# looked at in M.
+# Example: K the real numbers, M the numbers >= 0, S the y with -5 < y < 3 and a = -1: the x with 0 <= x < 4.
 abbrevTerm Shifted (K : OrderedField) (M : (LargeType 0)) (emb(x : M) : (rel (ring K))) (S : (Predicate (rel (ring K)))) (a : (rel (ring K))) : (Predicate M) := (fn (x : M) => (S (radd (ring K) (emb x) a))) ;
 
 Schema shifted_member (K : OrderedField) (M : (LargeType 0)) (emb(x : M) : (rel (ring K))) (S : (Predicate (rel (ring K)))) (a : (rel (ring K))) (t : (rel (ring K))) (x : M) (e : (Id (rel (ring K)) (rsub (ring K) t a) (emb x))) (i : (S t))

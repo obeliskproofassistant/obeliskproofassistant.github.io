@@ -1,0 +1,61 @@
+# texts/integration/base.obt
+# Integrals from simple functions, after Daniell and Mikusinski: what a class L of simple functions with an integral I has to satisfy, and what the
+# integrable functions are. Plan: docs/want/plans/PLAN_16_LEBESGUE_INTEGRAL.md.
+#
+# How to read the names, for functions on a space X with values in an ordered field K:
+#   psum u n             u(0) + ... + u(n - 1)
+#   SumsTo u s           the series of the u(n) has the sum s
+#   SumsBounded u        the partial sums have a common upper bound. For u >= 0 this says that the series converges
+#   IsSimpleIntegral L I the laws of the simple functions L and their integral I
+#   IsSeriesFor L I f s   the s(n) are in L, the series of the I|s(n)| is bounded, and f(x) is the sum of the s(n)(x) where the series of the |s(n)(x)| is bounded
+#   IntegralIs L I f J   f is integrable and its integral is J: the sum of the I(s(n)) for such a sequence s
+#
+# [WHY] No measure and no value "infinity" occurs: where the series of the |s(n)(x)| diverges, f(x) may be any number. These x form a null set.
+# [WHY] I is defined on all functions, but its laws speak only of those in L. So the integral over a product is I(x -> I'(y -> f(x, y))) without a proof as argument.
+# [WHY] X is in (LargeType 0), not in type: the classes of functions for L^2 are predicates on the functions, and are rejected for (X : type).
+use "../analysis/integral.obt";
+abbrevTerm NumFun (K : OrderedField) (X : (LargeType 0)) : (LargeType 0) := (Pi (x : X) -> (rel (ring K))) ;
+
+# ---- series of numbers ----
+abbrevTerm psum (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (n : Nat) : (rel (ring K)) :=
+  (nat_rec (k. (rel (ring K))) (rzero (ring K)) (k. s. (radd (ring K) s (u k))) n) ;
+abbrevFm PartialSumsBelow (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (C : (rel (ring K))) := (Forall (n : Nat) -> (fle K (psum K u n) C)) ;
+abbrevFm SumsBounded (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) := (Exists (C : (rel (ring K))) * (PartialSumsBelow K u C)) ;
+abbrevFm SumsTo (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (s : (rel (ring K))) :=
+  (Forall (e : (rel (ring K))) -> (Forall (e0 : (flt K (rzero (ring K)) e)) -> (Exists (N : Nat) * (Forall (k : Nat) -> (fle K (fabs K (rsub (ring K) (psum K u (nadd N k)) s)) e))))) ;
+
+# ---- simple functions ----
+# functions with the same values are in L together, and have the same integral
+abbrevFm SimpleSame (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) :=
+  (Forall (f : (NumFun K X)) -> (Forall (g : (NumFun K X)) -> (Forall (h : (L f)) -> (Forall (e : (Forall (x : X) -> (Id (rel (ring K)) (f x) (g x)))) -> (Both (L g) (Id (rel (ring K)) (I f) (I g))))))) ;
+abbrevFm SimpleSum (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) :=
+  (Forall (f : (NumFun K X)) -> (Forall (g : (NumFun K X)) -> (Forall (h : (L f)) -> (Forall (k : (L g)) -> (Both (L (fn (x : X) => (radd (ring K) (f x) (g x)))) (Id (rel (ring K)) (I (fn (x : X) => (radd (ring K) (f x) (g x)))) (radd (ring K) (I f) (I g)))))))) ;
+abbrevFm SimpleMultiple (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) :=
+  (Forall (c : (rel (ring K))) -> (Forall (f : (NumFun K X)) -> (Forall (h : (L f)) -> (Both (L (fn (x : X) => (rmul (ring K) c (f x)))) (Id (rel (ring K)) (I (fn (x : X) => (rmul (ring K) c (f x)))) (rmul (ring K) c (I f))))))) ;
+abbrevFm SimpleAbs (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) :=
+  (Forall (f : (NumFun K X)) -> (Forall (h : (L f)) -> (L (fn (x : X) => (fabs K (f x)))))) ;
+abbrevFm SimplePositive (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) :=
+  (Forall (f : (NumFun K X)) -> (Forall (h : (L f)) -> (Forall (p : (Forall (x : X) -> (fle K (rzero (ring K)) (f x)))) -> (fle K (rzero (ring K)) (I f))))) ;
+# the values s(n)(x) >= 0 decrease and come below each e > 0, for each x
+abbrevFm FallsToZero (K : OrderedField) (X : (LargeType 0)) (s : (Pi (n : Nat) -> (NumFun K X))) :=
+  (Both (Forall (n : Nat) -> (Forall (x : X) -> (Both (fle K (rzero (ring K)) ((s n) x)) (fle K ((s (succ n)) x) ((s n) x))))) (Forall (x : X) -> (Forall (e : (rel (ring K))) -> (Forall (e0 : (flt K (rzero (ring K)) e)) -> (Exists (n : Nat) * (fle K ((s n) x) e)))))) ;
+# then their integrals come below each e > 0
+abbrevFm SimpleFalls (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) :=
+  (Forall (s : (Pi (n : Nat) -> (NumFun K X))) -> (Forall (h : (Forall (n : Nat) -> (L (s n)))) -> (Forall (z : (FallsToZero K X s)) -> (Forall (e : (rel (ring K))) -> (Forall (e0 : (flt K (rzero (ring K)) e)) -> (Exists (n : Nat) * (fle K (I (s n)) e))))))) ;
+abbrevFm IsSimpleIntegral (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) :=
+  (Both (Both (Both (L (fn (x : X) => (rzero (ring K)))) (SimpleSame K X L I)) (Both (SimpleSum K X L I) (SimpleMultiple K X L I))) (Both (SimpleAbs K X L) (Both (SimplePositive K X L I) (SimpleFalls K X L I)))) ;
+
+# ---- integrable functions ----
+abbrevFm ConvergesAt (K : OrderedField) (X : (LargeType 0)) (s : (Pi (n : Nat) -> (NumFun K X))) (x : X) :=
+  (SumsBounded K (fn (n : Nat) => (fabs K ((s n) x)))) ;
+abbrevFm IsSmallSeries (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (s : (Pi (n : Nat) -> (NumFun K X))) :=
+  (Both (Forall (n : Nat) -> (L (s n))) (SumsBounded K (fn (n : Nat) => (I (fn (x : X) => (fabs K ((s n) x))))))) ;
+abbrevFm IsSeriesFor (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (f : (NumFun K X)) (s : (Pi (n : Nat) -> (NumFun K X))) :=
+  (Both (IsSmallSeries K X L I s) (Forall (x : X) -> (Forall (h : (ConvergesAt K X s x)) -> (SumsTo K (fn (n : Nat) => ((s n) x)) (f x))))) ;
+abbrevFm IntegralIs (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (f : (NumFun K X)) (J : (rel (ring K))) :=
+  (Exists (s : (Pi (n : Nat) -> (NumFun K X))) * (Both (IsSeriesFor K X L I f s) (SumsTo K (fn (n : Nat) => (I (s n))) J))) ;
+abbrevFm IsIntegrable (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (f : (NumFun K X)) :=
+  (Exists (J : (rel (ring K))) * (IntegralIs K X L I f J)) ;
+# a set of points outside of which the series of some small sequence converges
+abbrevFm IsNull (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (S : (Pi (x : X) -> prop)) :=
+  (Exists (s : (Pi (n : Nat) -> (NumFun K X))) * (Both (IsSmallSeries K X L I s) (Forall (x : X) -> (Forall (h : (S x)) -> (Not (ConvergesAt K X s x)))))) ;

@@ -7,6 +7,13 @@
 # which no record allows.
 use "abelian_group_laws.obt";
 
+# Defining gadd: gcomm, gassoc
+# Defining gzero: gzero_left
+# Defining gneg: gneg_left
+# The type of all abelian groups. A group G consists of the type el(G) of its elements, a sum gadd(G, x, y), a zero gzero(G) and negatives gneg(G, x),
+# with the laws GroupLaws.
+# Example: the integers, the real numbers, or the vectors of R^2, each with its addition.
+# Counterexample: the natural numbers with their addition, as 1 has no negative.
 Type AbelianGroup
   Formation
     AbelianGroup : type ;
@@ -35,26 +42,44 @@ Type AbelianGroup
       |- (mkAbelianGroup (el G) (x. y. (gadd G x y)) (gzero G) (x. (gneg G x)) (group_laws G)) =COMP= G : AbelianGroup ;
 End ;
 
+# The signs for a group G: open group_signs G ; in a Section brings them in.
+Notation group_signs (G : AbelianGroup) ;
+  let E := (el G) ;
+  let 0 := (gzero G) ;
+  let x + y := (gadd G x y) ;
+  let - x := (gneg G x) ;
+  let x - y := (gadd G x (gneg G y)) ;
+  let x = y := (Id E x y) ;
+  let x ≠ y := (Not (x = y)) ;
+End ;
+
+# The signs of several groups: the subscript names the group.
+Notation groups_signs ;
+  let 0_G := (gzero G) ;
+  let x +_G y := (gadd G x y) ;
+  let -_G x := (gneg G x) ;
+  let x -_G y := (gadd G x (gneg G y)) ;
+  let x =_G y := (Id (el G) x y) ;
+  let x ≠_G y := (Not (x =_G y)) ;
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
 # The laws. Each is one part of (group_laws G).
 # x + y = y + x
-Schema gcomm (G : AbelianGroup) (x : (el G)) (y : (el G))
-    : (Id (el G) (gadd G x y) (gadd G y x)) :=
-  (((fst (group_laws G)) x) y) ;
+Schema gcomm (x y : E) : x + y = y + x := (((fst (group_laws G)) x) y) ;
 
 # (x + y) + z = x + (y + z)
-Schema gassoc (G : AbelianGroup) (x : (el G)) (y : (el G)) (z : (el G))
-    : (Id (el G) (gadd G (gadd G x y) z) (gadd G x (gadd G y z))) :=
-  ((((fst (snd (group_laws G))) x) y) z) ;
+Schema gassoc (x y z : E) : x + y + z = x + (y + z) := ((((fst (snd (group_laws G))) x) y) z) ;
 
 # 0 + x = x
-Schema gzero_left (G : AbelianGroup) (x : (el G))
-    : (Id (el G) (gadd G (gzero G) x) x) :=
-  ((fst (snd (snd (group_laws G)))) x) ;
+Schema gzero_left (x : E) : 0 + x = x := ((fst (snd (snd (group_laws G)))) x) ;
 
 # -x + x = 0
-Schema gneg_left (G : AbelianGroup) (x : (el G))
-    : (Id (el G) (gadd G (gneg G x) x) (gzero G)) :=
-  ((snd (snd (snd (group_laws G)))) x) ;
+Schema gneg_left (x : E) : -x + x = 0 := ((snd (snd (snd (group_laws G)))) x) ;
+
+End ;
 
 # the laws as one proposition, for mkAbelianGroup
 Schema group_laws_intro (A : type) (add(x : A) (y : A) : A) (zero : A) (neg(x : A) : A)
@@ -64,331 +89,288 @@ Schema group_laws_intro (A : type) (add(x : A) (y : A) : A) (zero : A) (neg(x : 
     (both (AssociativeLaw A add) (Both (LeftUnit A add zero) (LeftNegative A add zero neg)) assoc
       (both (LeftUnit A add zero) (LeftNegative A add zero neg) zero_left neg_left))) ;
 
-# equal arguments give equal sums and negatives
-Schema group_add_eq (G : AbelianGroup) (x : (el G)) (x' : (el G)) (y : (el G)) (y' : (el G))
-    (e : (Id (el G) x x')) (d : (Id (el G) y y')) : (Id (el G) (gadd G x y) (gadd G x' y')) :=
-  (eq_map2 (el G) (el G) (el G) (u. v. (gadd G u v)) x x' y y' e d) ;
+Section (G : AbelianGroup) ;
+open group_signs G ;
 
-Schema group_neg_eq (G : AbelianGroup) (x : (el G)) (y : (el G)) (e : (Id (el G) x y)) : (Id (el G) (gneg G x) (gneg G y)) :=
-  (eq_map (el G) (el G) (u. (gneg G u)) x y e) ;
+# equal arguments give equal sums and negatives
+Schema group_add_eq (x x' y y' : E) (e : x = x') (d : y = y') : x + y = x' + y' :=
+  (eq_map2 E E E (u. v. u + v) x x' y y' e d) ;
+
+Schema group_neg_eq (x y : E) (e : x = y) : -x = -y := (eq_map E E (u. -u) x y e) ;
 
 # (a + b) + (c + d) = (a + c) + (b + d)
-Schema group_medial (G : AbelianGroup)
-    (a : (el G)) (b : (el G)) (c : (el G)) (d : (el G))
-    : (Id (el G) (gadd G (gadd G a b) (gadd G c d)) (gadd G (gadd G a c) (gadd G b d))) :=
-  (eq_trans (el G) (gadd G (gadd G a b) (gadd G c d)) (gadd G a (gadd G b (gadd G c d))) (gadd G (gadd G a c) (gadd G b d))
-    (gassoc G a b (gadd G c d))
-    (eq_trans (el G) (gadd G a (gadd G b (gadd G c d))) (gadd G a (gadd G c (gadd G b d))) (gadd G (gadd G a c) (gadd G b d))
-      (eq_map (el G) (el G) (z. (gadd G a z)) (gadd G b (gadd G c d)) (gadd G c (gadd G b d))
-        # b + (c + d) = (b + c) + d = (c + b) + d = c + (b + d)
-        (eq_trans (el G) (gadd G b (gadd G c d)) (gadd G (gadd G b c) d) (gadd G c (gadd G b d))
-          (eq_sym (el G) (gadd G (gadd G b c) d) (gadd G b (gadd G c d)) (gassoc G b c d))
-          (eq_trans (el G) (gadd G (gadd G b c) d) (gadd G (gadd G c b) d) (gadd G c (gadd G b d))
-            (eq_map (el G) (el G) (z. (gadd G z d)) (gadd G b c) (gadd G c b) (gcomm G b c))
-            (gassoc G c b d))))
-      (eq_sym (el G) (gadd G (gadd G a c) (gadd G b d)) (gadd G a (gadd G c (gadd G b d))) (gassoc G a c (gadd G b d))))) ;
+Schema group_medial (a b c d : E) : a + b + (c + d) = a + c + (b + d) :=
+  calc a + b + (c + d)
+    = a + (b + (c + d))  by gassoc G a b (c + d)
+    = a + (c + (b + d))
+        by (calc b + (c + d)
+          = b + c + d    by sym gassoc G b c d
+          = c + b + d    by gcomm G b c
+          = c + (b + d)  by gassoc G c b d)
+    = a + c + (b + d)    by sym gassoc G a c (b + d) ;
 
 # x + y = x + z gives y = z
-Schema group_cancel (G : AbelianGroup)
-    (x : (el G)) (y : (el G)) (z : (el G)) (e : (Id (el G) (gadd G x y) (gadd G x z)))
-    : (Id (el G) y z) :=
-  (eq_trans (el G) y (gadd G (gzero G) y) z
-    (eq_sym (el G) (gadd G (gzero G) y) y (gzero_left G y))
-    (eq_trans (el G) (gadd G (gzero G) y) (gadd G (gadd G (gneg G x) x) y) z
-      (eq_map (el G) (el G) (u. (gadd G u y)) (gzero G) (gadd G (gneg G x) x) (eq_sym (el G) (gadd G (gneg G x) x) (gzero G) (gneg_left G x)))
-      (eq_trans (el G) (gadd G (gadd G (gneg G x) x) y) (gadd G (gneg G x) (gadd G x y)) z
-        (gassoc G (gneg G x) x y)
-        (eq_trans (el G) (gadd G (gneg G x) (gadd G x y)) (gadd G (gneg G x) (gadd G x z)) z
-          (eq_map (el G) (el G) (u. (gadd G (gneg G x) u)) (gadd G x y) (gadd G x z) e)
-          (eq_trans (el G) (gadd G (gneg G x) (gadd G x z)) (gadd G (gadd G (gneg G x) x) z) z
-            (eq_sym (el G) (gadd G (gadd G (gneg G x) x) z) (gadd G (gneg G x) (gadd G x z)) (gassoc G (gneg G x) x z))
-            (eq_trans (el G) (gadd G (gadd G (gneg G x) x) z) (gadd G (gzero G) z) z
-              (eq_map (el G) (el G) (u. (gadd G u z)) (gadd G (gneg G x) x) (gzero G) (gneg_left G x))
-              (gzero_left G z))))))) ;
+Schema group_cancel (x y z : E) (e : x + y = x + z) : y = z :=
+  calc y
+    = 0 + y         by sym gzero_left G y
+    = -x + x + y    by sym gneg_left G x
+    = -x + (x + y)  by gassoc G (-x) x y
+    = -x + (x + z)  by e at x + y
+    = -x + x + z    by sym gassoc G (-x) x z
+    = 0 + z         by gneg_left G x
+    = z             by gzero_left G z ;
 
 # x + z = y + z gives x = y
-Schema group_cancel_right (G : AbelianGroup) (x : (el G)) (y : (el G)) (z : (el G))
-    (e : (Id (el G) (gadd G x z) (gadd G y z))) : (Id (el G) x y) :=
+Schema group_cancel_right (x y z : E) (e : x + z = y + z) : x = y :=
   (group_cancel G z x y
-    (eq_trans (el G) (gadd G z x) (gadd G x z) (gadd G z y) (gcomm G z x)
-      (eq_trans (el G) (gadd G x z) (gadd G y z) (gadd G z y) e (gcomm G y z)))) ;
+    (calc z + x
+      = x + z  by gcomm G z x
+      = y + z  by e at x + z
+      = z + y  by gcomm G y z)) ;
 
 # -x + y = 0 gives y = x
-Schema group_neg_solve (G : AbelianGroup)
-    (x : (el G)) (y : (el G)) (e : (Id (el G) (gadd G (gneg G x) y) (gzero G)))
-    : (Id (el G) y x) :=
-  (group_cancel G (gneg G x) y x
-    (eq_trans (el G) (gadd G (gneg G x) y) (gzero G) (gadd G (gneg G x) x) e (eq_sym (el G) (gadd G (gneg G x) x) (gzero G) (gneg_left G x)))) ;
+Schema group_neg_solve (x y : E) (e : -x + y = 0) : y = x :=
+  (group_cancel G (-x) y x
+    (calc -x + y
+      = 0       by e
+      = -x + x  by sym gneg_left G x)) ;
 
 # -(-x) = x
-Schema group_neg_neg (G : AbelianGroup)
-    (x : (el G))
-    : (Id (el G) (gneg G (gneg G x)) x) :=
-  (group_neg_solve G x (gneg G (gneg G x))
-    (eq_trans (el G) (gadd G (gneg G x) (gneg G (gneg G x))) (gadd G (gneg G (gneg G x)) (gneg G x)) (gzero G) (gcomm G (gneg G x) (gneg G (gneg G x))) (gneg_left G (gneg G x)))) ;
+Schema group_neg_neg (x : E) : -(-x) = x :=
+  (group_neg_solve G x (-(-x))
+    (calc -x - (-x)
+      = -(-x) - x  by gcomm G (-x) (-(-x))
+      = 0          by gneg_left G (-x))) ;
 
 # (-x + y) + z = 0 gives y + z = x
-Schema group_neg_sum (G : AbelianGroup)
-    (x : (el G)) (y : (el G)) (z : (el G)) (e : (Id (el G) (gadd G (gadd G (gneg G x) y) z) (gzero G)))
-    : (Id (el G) (gadd G y z) x) :=
-  (group_neg_solve G x (gadd G y z)
-    (eq_trans (el G) (gadd G (gneg G x) (gadd G y z)) (gadd G (gadd G (gneg G x) y) z) (gzero G) (eq_sym (el G) (gadd G (gadd G (gneg G x) y) z) (gadd G (gneg G x) (gadd G y z)) (gassoc G (gneg G x) y z)) e)) ;
+Schema group_neg_sum (x y z : E) (e : -x + y + z = 0) : y + z = x :=
+  (group_neg_solve G x (y + z)
+    (calc -x + (y + z)
+      = -x + y + z  by sym gassoc G (-x) y z
+      = 0           by e)) ;
 
 # (-x + -y) + z = 0 gives z = x + y
-Schema group_neg_neg_sum (G : AbelianGroup)
-    (x : (el G)) (y : (el G)) (z : (el G)) (e : (Id (el G) (gadd G (gadd G (gneg G x) (gneg G y)) z) (gzero G)))
-    : (Id (el G) z (gadd G x y)) :=
-  (group_cancel G (gneg G y) z (gadd G x y)
-    (eq_trans (el G) (gadd G (gneg G y) z) x (gadd G (gneg G y) (gadd G x y))
-      (group_neg_sum G x (gneg G y) z e)
-      (eq_trans (el G) x (gadd G x (gzero G)) (gadd G (gneg G y) (gadd G x y))
-        (eq_sym (el G) (gadd G x (gzero G)) x (eq_trans (el G) (gadd G x (gzero G)) (gadd G (gzero G) x) x (gcomm G x (gzero G)) (gzero_left G x)))
-        (eq_trans (el G) (gadd G x (gzero G)) (gadd G x (gadd G (gneg G y) y)) (gadd G (gneg G y) (gadd G x y))
-          (eq_map (el G) (el G) (u. (gadd G x u)) (gzero G) (gadd G (gneg G y) y) (eq_sym (el G) (gadd G (gneg G y) y) (gzero G) (gneg_left G y)))
-          (eq_trans (el G) (gadd G x (gadd G (gneg G y) y)) (gadd G x (gadd G y (gneg G y))) (gadd G (gneg G y) (gadd G x y))
-            (eq_map (el G) (el G) (u. (gadd G x u)) (gadd G (gneg G y) y) (gadd G y (gneg G y)) (gcomm G (gneg G y) y))
-            (eq_trans (el G) (gadd G x (gadd G y (gneg G y))) (gadd G (gadd G x y) (gneg G y)) (gadd G (gneg G y) (gadd G x y))
-              (eq_sym (el G) (gadd G (gadd G x y) (gneg G y)) (gadd G x (gadd G y (gneg G y))) (gassoc G x y (gneg G y)))
-              (gcomm G (gadd G x y) (gneg G y)))))))) ;
+Schema group_neg_neg_sum (x y z : E) (e : -x - y + z = 0) : z = x + y :=
+  (group_cancel G (-y) z (x + y)
+    (calc -y + z
+      = x             by group_neg_sum G x (-y) z e
+      = x + 0
+          by sym (calc x + 0
+            = 0 + x  by gcomm G x 0
+            = x      by gzero_left G x)
+      = x + (-y + y)  by sym gneg_left G y
+      = x + (y - y)   by gcomm G (-y) y
+      = x + y - y     by sym gassoc G x y (-y)
+      = -y + (x + y)  by gcomm G (x + y) (-y))) ;
 
 # ---- sums, differences and additive maps ----
 
 # x + 0 = x and x + -x = 0
-Schema group_zero_right (G : AbelianGroup) (x : (el G))
-    : (Id (el G) (gadd G x (gzero G)) x) :=
-  (eq_trans (el G) (gadd G x (gzero G)) (gadd G (gzero G) x) x
-    (gcomm G x (gzero G))
-    (gzero_left G x)) ;
+Schema group_zero_right (x : E) : x + 0 = x :=
+  calc x + 0
+    = 0 + x  by gcomm G x 0
+    = x      by gzero_left G x ;
 
-Schema group_neg_right (G : AbelianGroup) (x : (el G))
-    : (Id (el G) (gadd G x (gneg G x)) (gzero G)) :=
-  (eq_trans (el G) (gadd G x (gneg G x)) (gadd G (gneg G x) x) (gzero G)
-    (gcomm G x (gneg G x))
-    (gneg_left G x)) ;
+Schema group_neg_right (x : E) : x - x = 0 :=
+  calc x - x
+    = -x + x  by gcomm G x (-x)
+    = 0       by gneg_left G x ;
 
 # (x + y) + (-x + -y) = 0, and -(x + y) = -x + -y
-Schema group_sum_neg (G : AbelianGroup) (x : (el G)) (y : (el G))
-    : (Id (el G) (gadd G (gadd G x y) (gadd G (gneg G x) (gneg G y))) (gzero G)) :=
-  (eq_trans (el G) (gadd G (gadd G x y) (gadd G (gneg G x) (gneg G y))) (gadd G (gadd G x (gneg G x)) (gadd G y (gneg G y))) (gzero G)
-    (group_medial G x y (gneg G x) (gneg G y))
-    (eq_trans (el G) (gadd G (gadd G x (gneg G x)) (gadd G y (gneg G y))) (gadd G (gzero G) (gzero G)) (gzero G)
-      (group_add_eq G (gadd G x (gneg G x)) (gzero G) (gadd G y (gneg G y)) (gzero G) (group_neg_right G x) (group_neg_right G y))
-      (gzero_left G (gzero G)))) ;
+Schema group_sum_neg (x y : E) : x + y + (-x - y) = 0 :=
+  calc x + y + (-x - y)
+    = x - x + (y - y)  by group_medial G x y (-x) (-y)
+    = 0 + 0            by group_add_eq G (x - x) 0 (y - y) 0 (group_neg_right G x) (group_neg_right G y)
+    = 0                by gzero_left G 0 ;
 
-Schema group_neg_add (G : AbelianGroup) (x : (el G)) (y : (el G))
-    : (Id (el G) (gneg G (gadd G x y)) (gadd G (gneg G x) (gneg G y))) :=
-  (group_cancel G (gadd G x y) (gneg G (gadd G x y)) (gadd G (gneg G x) (gneg G y))
-    (eq_trans (el G) (gadd G (gadd G x y) (gneg G (gadd G x y))) (gzero G) (gadd G (gadd G x y) (gadd G (gneg G x) (gneg G y))) (group_neg_right G (gadd G x y))
-      (eq_sym (el G) (gadd G (gadd G x y) (gadd G (gneg G x) (gneg G y))) (gzero G) (group_sum_neg G x y)))) ;
+Schema group_neg_add (x y : E) : -(x + y) = -x - y :=
+  (group_cancel G (x + y) (-(x + y)) (-x - y)
+    (calc x + y - (x + y)
+      = 0                 by group_neg_right G (x + y)
+      = x + y + (-x - y)  by sym group_sum_neg G x y)) ;
 
 # An additive map keeps 0, negatives and differences.
-Schema group_hom_zero (G : AbelianGroup) (H : AbelianGroup) (f(x : (el G)) : (el H))
-    (f_add(x : (el G)) (y : (el G)) : (Id (el H) (f (gadd G x y)) (gadd H (f x) (f y))))
-    : (Id (el H) (f (gzero G)) (gzero H)) :=
-  (group_cancel H (f (gzero G)) (f (gzero G)) (gzero H)
-    (eq_trans (el H) (gadd H (f (gzero G)) (f (gzero G))) (f (gadd G (gzero G) (gzero G))) (gadd H (f (gzero G)) (gzero H))
-      (eq_sym (el H) (f (gadd G (gzero G) (gzero G))) (gadd H (f (gzero G)) (f (gzero G))) (f_add (gzero G) (gzero G)))
-      (eq_trans (el H) (f (gadd G (gzero G) (gzero G))) (f (gzero G)) (gadd H (f (gzero G)) (gzero H))
-        (eq_map (el G) (el H) f (gadd G (gzero G) (gzero G)) (gzero G) (gzero_left G (gzero G)))
-        (eq_sym (el H) (gadd H (f (gzero G)) (gzero H)) (f (gzero G)) (group_zero_right H (f (gzero G))))))) ;
+Schema group_hom_zero (H : AbelianGroup) (f(x : E) : (el H))
+    (f_add(x : E)(y : E) : (Id (el H) (f (x + y)) (gadd H (f x) (f y)))) : (Id (el H) (f 0) (gzero H)) :=
+  (group_cancel H (f 0) (f 0) (gzero H)
+    (eq_trans (el H) (gadd H (f 0) (f 0)) (f (0 + 0)) (gadd H (f 0) (gzero H))
+      (eq_sym (el H) (f (0 + 0)) (gadd H (f 0) (f 0)) (f_add 0 0))
+      (eq_trans (el H) (f (0 + 0)) (f 0) (gadd H (f 0) (gzero H))
+        (eq_map E (el H) f (0 + 0) 0 (gzero_left G 0))
+        (eq_sym (el H) (gadd H (f 0) (gzero H)) (f 0) (group_zero_right H (f 0)))))) ;
 
-Schema group_hom_neg (G : AbelianGroup) (H : AbelianGroup) (f(x : (el G)) : (el H))
-    (f_add(x : (el G)) (y : (el G)) : (Id (el H) (f (gadd G x y)) (gadd H (f x) (f y))))
-    (x : (el G))
-    : (Id (el H) (f (gneg G x)) (gneg H (f x))) :=
-  (group_cancel H (f x) (f (gneg G x)) (gneg H (f x))
-    (eq_trans (el H) (gadd H (f x) (f (gneg G x))) (f (gadd G x (gneg G x))) (gadd H (f x) (gneg H (f x)))
-      (eq_sym (el H) (f (gadd G x (gneg G x))) (gadd H (f x) (f (gneg G x))) (f_add x (gneg G x)))
-      (eq_trans (el H) (f (gadd G x (gneg G x))) (f (gzero G)) (gadd H (f x) (gneg H (f x)))
-        (eq_map (el G) (el H) f (gadd G x (gneg G x)) (gzero G) (group_neg_right G x))
-        (eq_trans (el H) (f (gzero G)) (gzero H) (gadd H (f x) (gneg H (f x)))
-          (group_hom_zero G H f f_add)
+Schema group_hom_neg (H : AbelianGroup) (f(x : E) : (el H))
+    (f_add(x : E)(y : E) : (Id (el H) (f (x + y)) (gadd H (f x) (f y)))) (x : E)
+    : (Id (el H) (f (-x)) (gneg H (f x))) :=
+  (group_cancel H (f x) (f (-x)) (gneg H (f x))
+    (eq_trans (el H) (gadd H (f x) (f (-x))) (f (x - x)) (gadd H (f x) (gneg H (f x)))
+      (eq_sym (el H) (f (x - x)) (gadd H (f x) (f (-x))) (f_add x (-x)))
+      (eq_trans (el H) (f (x - x)) (f 0) (gadd H (f x) (gneg H (f x)))
+        (eq_map E (el H) f (x - x) 0 (group_neg_right G x))
+        (eq_trans (el H) (f 0) (gzero H) (gadd H (f x) (gneg H (f x))) (group_hom_zero G H f f_add)
           (eq_sym (el H) (gadd H (f x) (gneg H (f x))) (gzero H) (group_neg_right H (f x))))))) ;
 
-Schema group_hom_sub (G : AbelianGroup) (H : AbelianGroup) (f(x : (el G)) : (el H))
-    (f_add(x : (el G)) (y : (el G)) : (Id (el H) (f (gadd G x y)) (gadd H (f x) (f y))))
-    (x : (el G)) (y : (el G))
-    : (Id (el H) (f (gadd G x (gneg G y))) (gadd H (f x) (gneg H (f y)))) :=
-  (eq_trans (el H) (f (gadd G x (gneg G y))) (gadd H (f x) (f (gneg G y))) (gadd H (f x) (gneg H (f y)))
-    (f_add x (gneg G y))
-    (eq_map (el H) (el H) (u. (gadd H (f x) u)) (f (gneg G y)) (gneg H (f y)) (group_hom_neg G H f f_add y))) ;
+Schema group_hom_sub (H : AbelianGroup) (f(x : E) : (el H))
+    (f_add(x : E)(y : E) : (Id (el H) (f (x + y)) (gadd H (f x) (f y)))) (x y : E)
+    : (Id (el H) (f (x - y)) (gadd H (f x) (gneg H (f y)))) :=
+  (eq_trans (el H) (f (x - y)) (gadd H (f x) (f (-y))) (gadd H (f x) (gneg H (f y))) (f_add x (-y))
+    (eq_map (el H) (el H) (u. (gadd H (f x) u)) (f (-y)) (gneg H (f y)) (group_hom_neg G H f f_add y))) ;
 
 # x - y = 0 gives x = y
-Schema group_sub_zero (G : AbelianGroup) (x : (el G)) (y : (el G)) (e : (Id (el G) (gadd G x (gneg G y)) (gzero G)))
-    : (Id (el G) x y) :=
-  (eq_trans (el G) x (gadd G x (gzero G)) y
-    (eq_sym (el G) (gadd G x (gzero G)) x (group_zero_right G x))
-    (eq_trans (el G) (gadd G x (gzero G)) (gadd G x (gadd G (gneg G y) y)) y
-      (eq_map (el G) (el G) (u. (gadd G x u)) (gzero G) (gadd G (gneg G y) y) (eq_sym (el G) (gadd G (gneg G y) y) (gzero G) (gneg_left G y)))
-      (eq_trans (el G) (gadd G x (gadd G (gneg G y) y)) (gadd G (gadd G x (gneg G y)) y) y
-        (eq_sym (el G) (gadd G (gadd G x (gneg G y)) y) (gadd G x (gadd G (gneg G y) y)) (gassoc G x (gneg G y) y))
-        (eq_trans (el G) (gadd G (gadd G x (gneg G y)) y) (gadd G (gzero G) y) y
-          (eq_map (el G) (el G) (u. (gadd G u y)) (gadd G x (gneg G y)) (gzero G) e)
-          (gzero_left G y))))) ;
+Schema group_sub_zero (x y : E) (e : x - y = 0) : x = y :=
+  calc x
+    = x + 0         by sym group_zero_right G x
+    = x + (-y + y)  by sym gneg_left G y
+    = x - y + y     by sym gassoc G x (-y) y
+    = 0 + y         by e
+    = y             by gzero_left G y ;
 
 # a + b = c + d gives a - c = d - b
-Schema group_exchange (G : AbelianGroup) (a : (el G)) (b : (el G)) (c : (el G)) (d : (el G)) (e : (Id (el G) (gadd G a b) (gadd G c d)))
-    : (Id (el G) (gadd G a (gneg G c)) (gadd G d (gneg G b))) :=
-  (group_cancel_right G (gadd G a (gneg G c)) (gadd G d (gneg G b)) (gadd G b c)
-    (eq_trans (el G) (gadd G (gadd G a (gneg G c)) (gadd G b c)) (gadd G (gadd G a b) (gadd G (gneg G c) c)) (gadd G (gadd G d (gneg G b)) (gadd G b c))
-      (group_medial G a (gneg G c) b c)
-      (eq_trans (el G) (gadd G (gadd G a b) (gadd G (gneg G c) c)) (gadd G (gadd G a b) (gzero G)) (gadd G (gadd G d (gneg G b)) (gadd G b c))
-        (eq_map (el G) (el G) (u. (gadd G (gadd G a b) u)) (gadd G (gneg G c) c) (gzero G) (gneg_left G c))
-        (eq_trans (el G) (gadd G (gadd G a b) (gzero G)) (gadd G a b) (gadd G (gadd G d (gneg G b)) (gadd G b c))
-          (group_zero_right G (gadd G a b))
-          (eq_trans (el G) (gadd G a b) (gadd G c d) (gadd G (gadd G d (gneg G b)) (gadd G b c))
-            e
-            (eq_trans (el G) (gadd G c d) (gadd G d c) (gadd G (gadd G d (gneg G b)) (gadd G b c))
-              (gcomm G c d)
-              (eq_trans (el G) (gadd G d c) (gadd G (gadd G d (gneg G b)) (gadd G c b)) (gadd G (gadd G d (gneg G b)) (gadd G b c))
-                (eq_sym (el G) (gadd G (gadd G d (gneg G b)) (gadd G c b)) (gadd G d c) 
-      (eq_trans (el G) (gadd G (gadd G d (gneg G b)) (gadd G c b)) (gadd G (gadd G d c) (gadd G (gneg G b) b)) (gadd G d c)
-        (group_medial G d (gneg G b) c b)
-        (eq_trans (el G) (gadd G (gadd G d c) (gadd G (gneg G b) b)) (gadd G (gadd G d c) (gzero G)) (gadd G d c)
-          (eq_map (el G) (el G) (u. (gadd G (gadd G d c) u)) (gadd G (gneg G b) b) (gzero G) (gneg_left G b))
-          (group_zero_right G (gadd G d c)))))
-                (eq_map (el G) (el G) (u. (gadd G (gadd G d (gneg G b)) u)) (gadd G c b) (gadd G b c) (gcomm G c b))))))))) ;
+Schema group_exchange (a b c d : E) (e : a + b = c + d) : a - c = d - b :=
+  (group_cancel_right G (a - c) (d - b) (b + c)
+    (calc a - c + (b + c)
+      = a + b + (-c + c)  by group_medial G a (-c) b c
+      = a + b + 0         by gneg_left G c
+      = a + b             by group_zero_right G (a + b)
+      = c + d             by e
+      = d + c             by gcomm G c d
+      = d - b + (c + b)
+          by sym (calc d - b + (c + b)
+            = d + c + (-b + b)  by group_medial G d (-b) c b
+            = d + c + 0         by gneg_left G b
+            = d + c             by group_zero_right G (d + c))
+      = d - b + (b + c)   by gcomm G c b)) ;
 
 # (a - b) + (b - c) = a - c
-Schema group_sub_split (G : AbelianGroup) (a : (el G)) (b : (el G)) (c : (el G))
-    : (Id (el G) (gadd G (gadd G a (gneg G b)) (gadd G b (gneg G c))) (gadd G a (gneg G c))) :=
-  (eq_trans (el G) (gadd G (gadd G a (gneg G b)) (gadd G b (gneg G c))) (gadd G a (gadd G (gneg G b) (gadd G b (gneg G c)))) (gadd G a (gneg G c))
-    (gassoc G a (gneg G b) (gadd G b (gneg G c)))
-    (eq_map (el G) (el G) (u. (gadd G a u)) (gadd G (gneg G b) (gadd G b (gneg G c))) (gneg G c) 
-      (eq_trans (el G) (gadd G (gneg G b) (gadd G b (gneg G c))) (gadd G (gadd G (gneg G b) b) (gneg G c)) (gneg G c)
-        (eq_sym (el G) (gadd G (gadd G (gneg G b) b) (gneg G c)) (gadd G (gneg G b) (gadd G b (gneg G c))) (gassoc G (gneg G b) b (gneg G c)))
-        (eq_trans (el G) (gadd G (gadd G (gneg G b) b) (gneg G c)) (gadd G (gzero G) (gneg G c)) (gneg G c)
-          (eq_map (el G) (el G) (u. (gadd G u (gneg G c))) (gadd G (gneg G b) b) (gzero G) (gneg_left G b))
-          (gzero_left G (gneg G c)))))) ;
+Schema group_sub_split (a b c : E) : a - b + (b - c) = a - c :=
+  calc a - b + (b - c)
+    = a + (-b + (b - c))  by gassoc G a (-b) (b - c)
+    = a - c
+        by (calc -b + (b - c)
+          = -b + b - c  by sym gassoc G (-b) b (-c)
+          = 0 - c       by gneg_left G b
+          = -c          by gzero_left G (-c)) ;
 
 # a + (b - a) = b
-Schema group_add_sub (G : AbelianGroup) (a : (el G)) (b : (el G))
-    : (Id (el G) (gadd G a (gadd G b (gneg G a))) b) :=
-  (eq_trans (el G) (gadd G a (gadd G b (gneg G a))) (gadd G (gadd G b (gneg G a)) a) b
-    (gcomm G a (gadd G b (gneg G a)))
-    (eq_trans (el G) (gadd G (gadd G b (gneg G a)) a) (gadd G b (gadd G (gneg G a) a)) b
-      (gassoc G b (gneg G a) a)
-      (eq_trans (el G) (gadd G b (gadd G (gneg G a) a)) (gadd G b (gzero G)) b
-        (eq_map (el G) (el G) (u. (gadd G b u)) (gadd G (gneg G a) a) (gzero G) (gneg_left G a))
-        (group_zero_right G b)))) ;
+Schema group_add_sub (a b : E) : a + (b - a) = b :=
+  calc a + (b - a)
+    = b - a + a     by gcomm G a (b - a)
+    = b + (-a + a)  by gassoc G b (-a) a
+    = b + 0         by gneg_left G a
+    = b             by group_zero_right G b ;
 
 # -(a - b) = b - a
-Schema group_neg_sub (G : AbelianGroup) (a : (el G)) (b : (el G))
-    : (Id (el G) (gneg G (gadd G a (gneg G b))) (gadd G b (gneg G a))) :=
-  (eq_trans (el G) (gneg G (gadd G a (gneg G b))) (gadd G (gneg G a) (gneg G (gneg G b))) (gadd G b (gneg G a))
-    (group_neg_add G a (gneg G b))
-    (eq_trans (el G) (gadd G (gneg G a) (gneg G (gneg G b))) (gadd G (gneg G a) b) (gadd G b (gneg G a))
-      (eq_map (el G) (el G) (u. (gadd G (gneg G a) u)) (gneg G (gneg G b)) b (group_neg_neg G b))
-      (gcomm G (gneg G a) b))) ;
+Schema group_neg_sub (a b : E) : -(a - b) = b - a :=
+  calc -(a - b)
+    = -a - (-b)  by group_neg_add G a (-b)
+    = -a + b     by group_neg_neg G b
+    = b - a      by gcomm G (-a) b ;
 
 # (a - c) - (b - c) = a - b
-Schema group_sub_cancel_right (G : AbelianGroup) (a : (el G)) (b : (el G)) (c : (el G))
-    : (Id (el G) (gadd G (gadd G a (gneg G c)) (gneg G (gadd G b (gneg G c)))) (gadd G a (gneg G b))) :=
-  (eq_trans (el G) (gadd G (gadd G a (gneg G c)) (gneg G (gadd G b (gneg G c)))) (gadd G (gadd G a (gneg G c)) (gadd G c (gneg G b))) (gadd G a (gneg G b))
-    (eq_map (el G) (el G) (u. (gadd G (gadd G a (gneg G c)) u)) (gneg G (gadd G b (gneg G c))) (gadd G c (gneg G b)) (group_neg_sub G b c))
-    (group_sub_split G a c b)) ;
+Schema group_sub_cancel_right (a b c : E) : a - c - (b - c) = a - b :=
+  calc a - c - (b - c)
+    = a - c + (c - b)  by group_neg_sub G b c
+    = a - b            by group_sub_split G a c b ;
 
 # (a - b) - (a - c) = c - b
-Schema group_sub_cancel_left (G : AbelianGroup) (a : (el G)) (b : (el G)) (c : (el G))
-    : (Id (el G) (gadd G (gadd G a (gneg G b)) (gneg G (gadd G a (gneg G c)))) (gadd G c (gneg G b))) :=
-  (eq_trans (el G) (gadd G (gadd G a (gneg G b)) (gneg G (gadd G a (gneg G c)))) (gadd G (gadd G a (gneg G b)) (gadd G c (gneg G a))) (gadd G c (gneg G b))
-    (eq_map (el G) (el G) (u. (gadd G (gadd G a (gneg G b)) u)) (gneg G (gadd G a (gneg G c))) (gadd G c (gneg G a)) (group_neg_sub G a c))
-    (eq_trans (el G) (gadd G (gadd G a (gneg G b)) (gadd G c (gneg G a))) (gadd G (gadd G c (gneg G a)) (gadd G a (gneg G b))) (gadd G c (gneg G b))
-      (gcomm G (gadd G a (gneg G b)) (gadd G c (gneg G a)))
-      (group_sub_split G c a b))) ;
+Schema group_sub_cancel_left (a b c : E) : a - b - (a - c) = c - b :=
+  calc a - b - (a - c)
+    = a - b + (c - a)  by group_neg_sub G a c
+    = c - a + (a - b)  by gcomm G (a - b) (c - a)
+    = c - b            by group_sub_split G c a b ;
 
 # a - b - (c - d) = a - d gives b + c = d + d
-Schema group_double (G : AbelianGroup) (a : (el G)) (b : (el G)) (c : (el G)) (d : (el G))
-    (e : (Id (el G) (gadd G (gadd G a (gneg G b)) (gneg G (gadd G c (gneg G d)))) (gadd G a (gneg G d))))
-    : (Id (el G) (gadd G b c) (gadd G d d)) :=
-  (eq_trans (el G) (gadd G b c) (gadd G c b) (gadd G d d)
-    (gcomm G b c)
-    (eq_trans (el G) (gadd G c b) (gadd G c (gneg G (gneg G b))) (gadd G d d)
-    (eq_sym (el G) (gadd G c (gneg G (gneg G b))) (gadd G c b) (eq_map (el G) (el G) (u. (gadd G c u)) (gneg G (gneg G b)) b (group_neg_neg G b)))
-    (eq_trans (el G) (gadd G c (gneg G (gneg G b))) (gadd G d (gneg G (gneg G d))) (gadd G d d)
-    (eq_sym (el G) (gadd G d (gneg G (gneg G d))) (gadd G c (gneg G (gneg G b))) (group_exchange G d (gneg G b) (gneg G d) c (eq_trans (el G) (gadd G d (gneg G b)) (gadd G (gadd G a (gneg G b)) (gneg G (gadd G a (gneg G d)))) (gadd G (gneg G d) c)
-    (eq_sym (el G) (gadd G (gadd G a (gneg G b)) (gneg G (gadd G a (gneg G d)))) (gadd G d (gneg G b)) (group_sub_cancel_left G a b d))
-    (eq_trans (el G) (gadd G (gadd G a (gneg G b)) (gneg G (gadd G a (gneg G d)))) (gadd G c (gneg G d)) (gadd G (gneg G d) c)
-    (eq_trans (el G) (gadd G (gadd G a (gneg G b)) (gneg G (gadd G a (gneg G d)))) (gadd G (gzero G) (gneg G (gneg G (gadd G c (gneg G d))))) (gadd G c (gneg G d))
-    (group_exchange G (gadd G a (gneg G b)) (gneg G (gadd G c (gneg G d))) (gadd G a (gneg G d)) (gzero G) (eq_trans (el G) (gadd G (gadd G a (gneg G b)) (gneg G (gadd G c (gneg G d)))) (gadd G a (gneg G d)) (gadd G (gadd G a (gneg G d)) (gzero G))
-    e
-    (eq_sym (el G) (gadd G (gadd G a (gneg G d)) (gzero G)) (gadd G a (gneg G d)) (group_zero_right G (gadd G a (gneg G d))))))
-    (eq_trans (el G) (gadd G (gzero G) (gneg G (gneg G (gadd G c (gneg G d))))) (gneg G (gneg G (gadd G c (gneg G d)))) (gadd G c (gneg G d))
-    (gzero_left G (gneg G (gneg G (gadd G c (gneg G d)))))
-    (group_neg_neg G (gadd G c (gneg G d)))))
-    (gcomm G c (gneg G d))))))
-    (eq_map (el G) (el G) (u. (gadd G d u)) (gneg G (gneg G d)) d (group_neg_neg G d))))) ;
+Schema group_double (a b c d : E) (e : a - b - (c - d) = a - d) : b + c = d + d :=
+  calc b + c
+    = c + b     by gcomm G b c
+    = c - (-b)  by sym eq_map E E (u. c + u) (-(-b)) b (group_neg_neg G b) at c + b
+    = d - (-d)
+        by sym (group_exchange G d (-b) (-d) c
+          (calc d - b
+            = a - b - (a - d)  by sym group_sub_cancel_left G a b d
+            = c - d
+                by (calc a - b - (a - d)
+                  = 0 - (-(c - d))
+                      by (group_exchange G (a - b) (-(c - d)) (a - d) 0
+                        (calc a - b - (c - d)
+                          = a - d      by e
+                          = a - d + 0  by sym group_zero_right G (a - d)))
+                  = -(-(c - d))     by gzero_left G (-(-(c - d)))
+                  = c - d           by group_neg_neg G (c - d))
+            = -d + c           by gcomm G c (-d)))
+    = d + d     by group_neg_neg G d ;
 
 # x + (y + z) = y + (x + z), x + (-x + y) = y, -x + (x + y) = y and -0 = 0
-Schema group_left_comm (G : AbelianGroup) (x : (el G)) (y : (el G)) (z : (el G))
-    : (Id (el G) (gadd G x (gadd G y z)) (gadd G y (gadd G x z))) :=
-  (eq_trans (el G) (gadd G x (gadd G y z)) (gadd G (gadd G x y) z) (gadd G y (gadd G x z)) (eq_sym (el G) (gadd G (gadd G x y) z) (gadd G x (gadd G y z)) (gassoc G x y z)) (eq_trans (el G) (gadd G (gadd G x y) z) (gadd G (gadd G y x) z) (gadd G y (gadd G x z)) (eq_map (el G) (el G) (u. (gadd G u z)) (gadd G x y) (gadd G y x) (gcomm G x y)) (gassoc G y x z))) ;
+Schema group_left_comm (x y z : E) : x + (y + z) = y + (x + z) :=
+  calc x + (y + z)
+    = x + y + z    by sym gassoc G x y z
+    = y + x + z    by gcomm G x y
+    = y + (x + z)  by gassoc G y x z ;
 
-Schema group_add_neg_cancel (G : AbelianGroup) (x : (el G)) (y : (el G))
-    : (Id (el G) (gadd G x (gadd G (gneg G x) y)) y) :=
-  (eq_trans (el G) (gadd G x (gadd G (gneg G x) y)) (gadd G (gadd G x (gneg G x)) y) y (eq_sym (el G) (gadd G (gadd G x (gneg G x)) y) (gadd G x (gadd G (gneg G x) y)) (gassoc G x (gneg G x) y)) (eq_trans (el G) (gadd G (gadd G x (gneg G x)) y) (gadd G (gzero G) y) y (eq_map (el G) (el G) (u. (gadd G u y)) (gadd G x (gneg G x)) (gzero G) (group_neg_right G x)) (gzero_left G y))) ;
+Schema group_add_neg_cancel (x y : E) : x + (-x + y) = y :=
+  calc x + (-x + y)
+    = x - x + y  by sym gassoc G x (-x) y
+    = 0 + y      by group_neg_right G x
+    = y          by gzero_left G y ;
 
-Schema group_neg_add_cancel (G : AbelianGroup) (x : (el G)) (y : (el G))
-    : (Id (el G) (gadd G (gneg G x) (gadd G x y)) y) :=
-  (eq_trans (el G) (gadd G (gneg G x) (gadd G x y)) (gadd G (gadd G (gneg G x) x) y) y (eq_sym (el G) (gadd G (gadd G (gneg G x) x) y) (gadd G (gneg G x) (gadd G x y)) (gassoc G (gneg G x) x y)) (eq_trans (el G) (gadd G (gadd G (gneg G x) x) y) (gadd G (gzero G) y) y (eq_map (el G) (el G) (u. (gadd G u y)) (gadd G (gneg G x) x) (gzero G) (gneg_left G x)) (gzero_left G y))) ;
+Schema group_neg_add_cancel (x y : E) : -x + (x + y) = y :=
+  calc -x + (x + y)
+    = -x + x + y  by sym gassoc G (-x) x y
+    = 0 + y       by gneg_left G x
+    = y           by gzero_left G y ;
 
-Schema group_neg_zero (G : AbelianGroup)
-    : (Id (el G) (gneg G (gzero G)) (gzero G)) :=
-  (eq_trans (el G) (gneg G (gzero G)) (gadd G (gzero G) (gneg G (gzero G))) (gzero G) (eq_sym (el G) (gadd G (gzero G) (gneg G (gzero G))) (gneg G (gzero G)) (gzero_left G (gneg G (gzero G)))) (group_neg_right G (gzero G))) ;
+Schema group_neg_zero : -0 = 0 :=
+  calc -0
+    = 0 - 0  by sym gzero_left G (-0)
+    = 0      by group_neg_right G 0 ;
 
 # equal arguments give equal differences
-Schema group_sub_eq (G : AbelianGroup) (a : (el G)) (a' : (el G)) (b : (el G)) (b' : (el G)) (e : (Id (el G) a a')) (d : (Id (el G) b b'))
-    : (Id (el G) (gadd G a (gneg G b)) (gadd G a' (gneg G b'))) :=
-  (group_add_eq G a a' (gneg G b) (gneg G b') e (group_neg_eq G b b' d)) ;
+Schema group_sub_eq (a a' b b' : E) (e : a = a') (d : b = b') : a - b = a' - b' :=
+  (group_add_eq G a a' (-b) (-b') e (group_neg_eq G b b' d)) ;
 
 # (a + b) - (c + d) = (a - c) + (b - d)
-Schema group_sum_sub (G : AbelianGroup) (a : (el G)) (b : (el G)) (c : (el G)) (d : (el G))
-    : (Id (el G) (gadd G (gadd G a b) (gneg G (gadd G c d))) (gadd G (gadd G a (gneg G c)) (gadd G b (gneg G d)))) :=
-  (eq_trans (el G) (gadd G (gadd G a b) (gneg G (gadd G c d))) (gadd G (gadd G a b) (gadd G (gneg G c) (gneg G d))) (gadd G (gadd G a (gneg G c)) (gadd G b (gneg G d)))
-      (eq_map (el G) (el G) (u. (gadd G (gadd G a b) u)) (gneg G (gadd G c d)) (gadd G (gneg G c) (gneg G d)) (group_neg_add G c d))
-      (group_medial G a b (gneg G c) (gneg G d))) ;
+Schema group_sum_sub (a b c d : E) : a + b - (c + d) = a - c + (b - d) :=
+  calc a + b - (c + d)
+    = a + b + (-c - d)  by group_neg_add G c d
+    = a - c + (b - d)   by group_medial G a b (-c) (-d) ;
 
 # (a - b) - (c - d) = (a - c) - (b - d)
-Schema group_sub_exchange (G : AbelianGroup) (a : (el G)) (b : (el G)) (c : (el G)) (d : (el G))
-    : (Id (el G) (gadd G (gadd G a (gneg G b)) (gneg G (gadd G c (gneg G d)))) (gadd G (gadd G a (gneg G c)) (gneg G (gadd G b (gneg G d))))) :=
-  (eq_trans (el G) (gadd G (gadd G a (gneg G b)) (gneg G (gadd G c (gneg G d)))) (gadd G (gadd G a (gneg G c)) (gadd G (gneg G b) (gneg G (gneg G d)))) (gadd G (gadd G a (gneg G c)) (gneg G (gadd G b (gneg G d))))
-      (group_sum_sub G a (gneg G b) c (gneg G d))
-      (eq_map (el G) (el G) (u. (gadd G (gadd G a (gneg G c)) u)) (gadd G (gneg G b) (gneg G (gneg G d))) (gneg G (gadd G b (gneg G d))) (eq_sym (el G) (gneg G (gadd G b (gneg G d))) (gadd G (gneg G b) (gneg G (gneg G d))) (group_neg_add G b (gneg G d))))) ;
+Schema group_sub_exchange (a b c d : E) : a - b - (c - d) = a - c - (b - d) :=
+  calc a - b - (c - d)
+    = a - c + (-b - (-d))  by group_sum_sub G a (-b) c (-d)
+    = a - c - (b - d)      by sym group_neg_add G b (-d) ;
 
 # a - (b - c) = (a - b) + c
-Schema group_sub_of_sub (G : AbelianGroup) (a : (el G)) (b : (el G)) (c : (el G))
-    : (Id (el G) (gadd G a (gneg G (gadd G b (gneg G c)))) (gadd G (gadd G a (gneg G b)) c)) :=
-  (eq_trans (el G) (gadd G a (gneg G (gadd G b (gneg G c)))) (gadd G a (gadd G (gneg G b) c)) (gadd G (gadd G a (gneg G b)) c)
-      (eq_map (el G) (el G) (u. (gadd G a u)) (gneg G (gadd G b (gneg G c))) (gadd G (gneg G b) c) (eq_trans (el G) (gneg G (gadd G b (gneg G c))) (gadd G c (gneg G b)) (gadd G (gneg G b) c)
-      (group_neg_sub G b c)
-      (gcomm G c (gneg G b))))
-      (eq_sym (el G) (gadd G (gadd G a (gneg G b)) c) (gadd G a (gadd G (gneg G b) c)) (gassoc G a (gneg G b) c))) ;
+Schema group_sub_of_sub (a b c : E) : a - (b - c) = a - b + c :=
+  calc a - (b - c)
+    = a + (-b + c)
+        by (calc -(b - c)
+          = c - b   by group_neg_sub G b c
+          = -b + c  by gcomm G c (-b))
+    = a - b + c     by sym gassoc G a (-b) c ;
 
 # (a - b) - (c + d) = (a - c) - (d + b)
-Schema group_sub_sum (G : AbelianGroup) (a : (el G)) (b : (el G)) (c : (el G)) (d : (el G))
-    : (Id (el G) (gadd G (gadd G a (gneg G b)) (gneg G (gadd G c d))) (gadd G (gadd G a (gneg G c)) (gneg G (gadd G d b)))) :=
-  (eq_trans (el G) (gadd G (gadd G a (gneg G b)) (gneg G (gadd G c d))) (gadd G (gadd G a (gneg G c)) (gadd G (gneg G b) (gneg G d))) (gadd G (gadd G a (gneg G c)) (gneg G (gadd G d b)))
-      (group_sum_sub G a (gneg G b) c d)
-      (eq_map (el G) (el G) (u. (gadd G (gadd G a (gneg G c)) u)) (gadd G (gneg G b) (gneg G d)) (gneg G (gadd G d b)) (eq_trans (el G) (gadd G (gneg G b) (gneg G d)) (gadd G (gneg G d) (gneg G b)) (gneg G (gadd G d b))
-      (gcomm G (gneg G b) (gneg G d))
-      (eq_sym (el G) (gneg G (gadd G d b)) (gadd G (gneg G d) (gneg G b)) (group_neg_add G d b))))) ;
+Schema group_sub_sum (a b c d : E) : a - b - (c + d) = a - c - (d + b) :=
+  calc a - b - (c + d)
+    = a - c + (-b - d)  by group_sum_sub G a (-b) c d
+    = a - c - (d + b)
+        by (calc -b - d
+          = -d - b    by gcomm G (-b) (-d)
+          = -(d + b)  by sym group_neg_add G d b) ;
 
 # a - p = d - q gives (a - d) + q = p
-Schema group_sub_solve (G : AbelianGroup) (a : (el G)) (p : (el G)) (d : (el G)) (q : (el G)) (e : (Id (el G) (gadd G a (gneg G p)) (gadd G d (gneg G q))))
-    : (Id (el G) (gadd G (gadd G a (gneg G d)) q) p) :=
-  (eq_trans (el G) (gadd G (gadd G a (gneg G d)) q) (gadd G a (gneg G (gadd G d (gneg G q)))) p
-      (eq_sym (el G) (gadd G a (gneg G (gadd G d (gneg G q)))) (gadd G (gadd G a (gneg G d)) q) (group_sub_of_sub G a d q))
-      (eq_trans (el G) (gadd G a (gneg G (gadd G d (gneg G q)))) (gadd G a (gneg G (gadd G a (gneg G p)))) p
-      (eq_map (el G) (el G) (u. (gadd G a (gneg G u))) (gadd G d (gneg G q)) (gadd G a (gneg G p)) (eq_sym (el G) (gadd G a (gneg G p)) (gadd G d (gneg G q)) e))
-      (eq_trans (el G) (gadd G a (gneg G (gadd G a (gneg G p)))) (gadd G (gadd G a (gneg G a)) p) p
-      (group_sub_of_sub G a a p)
-      (eq_trans (el G) (gadd G (gadd G a (gneg G a)) p) (gadd G (gzero G) p) p
-      (eq_map (el G) (el G) (u. (gadd G u p)) (gadd G a (gneg G a)) (gzero G) (group_neg_right G a))
-      (gzero_left G p))))) ;
+Schema group_sub_solve (a p d q : E) (e : a - p = d - q) : a - d + q = p :=
+  calc a - d + q
+    = a - (d - q)  by sym group_sub_of_sub G a d q
+    = a - (a - p)  by sym e
+    = a - a + p    by group_sub_of_sub G a a p
+    = 0 + p        by group_neg_right G a
+    = p            by gzero_left G p ;
 
 # (a + b) - a = b
-Schema group_sum_minus_first (G : AbelianGroup) (a : (el G)) (b : (el G))
-    : (Id (el G) (gadd G (gadd G a b) (gneg G a)) b) :=
-  (eq_trans (el G) (gadd G (gadd G a b) (gneg G a)) (gadd G a (gadd G b (gneg G a))) b
-      (gassoc G a b (gneg G a))
-      (group_add_sub G a b)) ;
+Schema group_sum_minus_first (a b : E) : a + b - a = b :=
+  calc a + b - a
+    = a + (b - a)  by gassoc G a b (-a)
+    = b            by group_add_sub G a b ;
+
+End ;

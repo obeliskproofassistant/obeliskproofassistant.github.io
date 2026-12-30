@@ -1,0 +1,141 @@
+# texts/functional_analysis/dense_convergence.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), Proposition 4.2.5: let T(n) be bounded linear
+# operators from a Banach space E to a Banach space F, and let U be dense in E. If T(n) x is a Cauchy sequence for each x in U and one C bounds all T(n), then
+# T(n) x converges for each x in E, and the limit is a bounded linear operator (converges_from_dense). The converse is cauchy_and_bounded.
+#
+# How to read the names:
+#   MeetsEachBall U          U is dense: for each w and each e > 0 there is a u in U with |u - w| <= e
+#   valuesAt T x             the sequence T(n) x
+#   IsPointwiseLimit T S     T(n) x converges to S x for each x
+#
+# [WHY] As in the notes: |T(m) x - T(l) x| <= |T(m)(x - u)| + |T(m) u - T(l) u| + |T(l)(u - x)|, and the first and the last are at most C |x - u| (cauchy_everywhere).
+# Compared with the notes: the same proposition. For the first direction E need not be complete, and U is any set of vectors.
+# Premises: em, complete (the law of the supremum), and cc (countable choice for pairs) for the converse; uc (unique choice) for the limit operator.
+use "banach_steinhaus.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# U is a set of vectors of E, given as a property; it is dense.
+# Example: the rational numbers in R.
+# Counterexample: the integers in R, for w = 1/2 and e = 1/4.
+abbrevFm MeetsEachBall (E : NormedSpace K) (U : (Pi (x : Vec E) -> prop)) :=
+  (Forall (w : Vec E) (e : Scalar) (p : 0 < e) -> (Exists (u : Vec E) * Both (U u) (IsNear K E e u w))) ;
+Schema small_enough_radius (C : Scalar) (C0 : 0 <= C) (e : Scalar) (e0 : 0 < e)
+    : (Exists (t : Scalar) * Both (0 < t) (C * t <= e)) :=
+  ((fn (c0 : 0 < 1 + C) => (fn (q0 : 0 < inv (1 + C) * e) => (fn (t0 : 0 < half * (inv (1 + C) * e)) => exists_intro (t. Both (0 < t) (C * t <= e)) (half * (inv (1 + C) * e)) (both (0 < half * (inv (1 + C) * e)) (C * (half * (inv (1 + C) * e)) <= e) t0 (fle_trans K (C * (half * (inv (1 + C) * e))) ((1 + C) * (half * (inv (1 + C) * e))) e (fmul_le_right K C (1 + C) (half * (inv (1 + C) * e)) (fst t0) (fle_eq K (gadd Group (gzero Group) C) C (1 + C) (1 + C) (gzero_left Group C) (refl (1 + C)) (fle_add K (gzero Group) 1 C (fst (fzero_lt_one K))))) (fst (fmul_lt_of_quotient K (1 + C) (half * (inv (1 + C) * e)) e c0 (flt_eq K (gadd Group (gzero Group) (half * (inv (1 + C) * e))) (half * (inv (1 + C) * e)) (half * (inv (1 + C) * e) + half * (inv (1 + C) * e)) (inv (1 + C) * e) (gzero_left Group (half * (inv (1 + C) * e))) (fhalf_sum K (inv (1 + C) * e)) (flt_add K (gzero Group) (half * (inv (1 + C) * e)) (half * (inv (1 + C) * e)) t0))))))) (fhalf_of_pos K (inv (1 + C) * e) q0)) (fquotient_pos K (1 + C) e c0 e0))
+    (flt_le_trans K 0 1 (1 + C) (fzero_lt_one K) (fle_add_nonneg K 1 C C0))) ;
+Schema values_near (E F : NormedSpace K) (T : OperatorSequence K E F) (l : AllLinearOperators K E F T) (C : Scalar)
+    (C0 : 0 <= C) (b : (Forall (n : Nat) -> BoundedBy K E F (T n) C)) (e t : Scalar) (h : C * t <= e) (n : Nat)
+    (x u : Vec E) (g : IsNear K E t x u) : IsNear K F e ((T n) x) ((T n) u) :=
+  (fle_eq K (|(T n) (x -_E u)|_F) (|(T n) x -_F (T n) u|_F) e e
+    (norm_eq K F ((T n) (x -_E u)) ((T n) x -_F (T n) u) (linear_sub K E F (T n) (l n) x u))
+    (refl e)
+    (fle_trans K (|(T n) (x -_E u)|_F) (C * |x -_E u|_E) e ((b n) (x -_E u))
+      (fle_trans K (C * |x -_E u|_E) (C * t) e (fmul_le K (|x -_E u|_E) t C C0 g) h))) ;
+Schema three_parts (e : Scalar) : half * (half * e) + half * e + half * (half * e) = e :=
+  calc half * (half * e) + half * e + half * (half * e)
+    = half * (half * e) + half * (half * e) + half * e
+        by (calc half * (half * e) + half * e + half * (half * e)
+          = half * (half * e) + (half * (half * e) + half * e)
+              by (calc half * (half * e) + half * e + half * (half * e)
+                = half * (half * e) + (half * e + half * (half * e))
+                    by gassoc Group (half * (half * e)) (half * e) (half * (half * e))
+                = half * (half * e) + (half * (half * e) + half * e)  by gcomm Group (half * e) (half * (half * e)))
+          = half * (half * e) + half * (half * e) + half * e
+              by sym gassoc Group (half * (half * e)) (half * (half * e)) (half * e))
+    = half * e + half * e                               by fhalf_sum K (half * e)
+    = e                                                 by fhalf_sum K e ;
+Schema cauchy_everywhere (E F : NormedSpace K) (T : OperatorSequence K E F) (l : AllLinearOperators K E F T)
+    (C : Scalar) (C0 : 0 <= C) (b : (Forall (n : Nat) -> BoundedBy K E F (T n) C)) (U : (Pi (x : Vec E) -> prop))
+    (d : MeetsEachBall K E U) (h : (Forall (u : Vec E) (i : U u) -> IsNormCauchy K F (valuesAt K E F T u)))
+    (x : Vec E) : IsNormCauchy K F (valuesAt K E F T x) :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (t. s. (exists_elim
+          (u. g. (exists_elim
+              (N. c. (exists_intro
+                  (N. (Forall (k l : Nat) ->
+                      IsNear K F e ((valuesAt K E F T x) (nadd N k)) ((valuesAt K E F T x) (nadd N l))))
+                  N
+                  (fn (i j : Nat) =>
+                    ((fn (near : IsNear K E t x u) => fle_eq K (|(valuesAt K E F T x) (nadd N i) -_F (valuesAt K E F T x) (nadd N j)|_F) (|(valuesAt K E F T x) (nadd N i) -_F (valuesAt K E F T x) (nadd N j)|_F) (half * (half * e) + half * e + half * (half * e)) e (refl (|(valuesAt K E F T x) (nadd N i) -_F (valuesAt K E F T x) (nadd N j)|_F)) (three_parts K e) (near_trans K F (half * (half * e) + half * e) (half * (half * e)) ((T (nadd N i)) x) ((T (nadd N j)) u) ((T (nadd N j)) x) (near_trans K F (half * (half * e)) (half * e) ((T (nadd N i)) x) ((T (nadd N i)) u) ((T (nadd N j)) u) (values_near K E F T l C C0 b (half * (half * e)) t (snd s) (nadd N i) x u near) ((c i) j)) (near_flip K F (half * (half * e)) ((T (nadd N j)) x) ((T (nadd N j)) u) (values_near K E F T l C C0 b (half * (half * e)) t (snd s) (nadd N j) x u near))))
+                      (near_flip K E t u x (snd g))))))
+              ((((h u) (fst g)) (half * e)) (fhalf_of_pos K e e0))))
+          (((d x) t) (fst s))))
+      (small_enough_radius K C C0 (half * (half * e)) (fhalf_of_pos K (half * e) (fhalf_of_pos K e e0))))) ;
+Schema limit_from_values (E F : NormedSpace K) (B : IsBanach K F) (uc : UniqueChoice (Vec E) (Vec F))
+    (T : OperatorSequence K E F) (c : (Forall (x : Vec E) -> IsNormCauchy K F (valuesAt K E F T x)))
+    : (Exists (S : Fun K E F) * IsPointwiseLimit K E F T S) :=
+  ((uc (fn (x : Vec E) (y : Vec F) => HasLimit K F (valuesAt K E F T x) y))
+    (fn (x : Vec E) =>
+      (exists_elim
+        (y. h. (exists_intro
+            (y. (Both
+                (((fn (x : Vec E) (y : Vec F) => HasLimit K F (valuesAt K E F T x) y) x) y)
+                (Forall (z : Vec F) (k : ((fn (x : Vec E) (y : Vec F) => HasLimit K F (valuesAt K E F T x) y) x) z) ->
+                  z =_F y)))
+            y
+            (both
+              (((fn (x : Vec E) (y : Vec F) => HasLimit K F (valuesAt K E F T x) y) x) y)
+              (Forall (z : Vec F) (k : ((fn (x : Vec E) (y : Vec F) => HasLimit K F (valuesAt K E F T x) y) x) z) ->
+                z =_F y)
+              h
+              (fn (z : Vec F) (g : ((fn (x : Vec E) (y : Vec F) => HasLimit K F (valuesAt K E F T x) y) x) z) =>
+                limit_is_unique K F (valuesAt K E F T x) z y g h))))
+        ((B (valuesAt K E F T x)) (c x))))) ;
+# from (ii) to (i)
+Schema converges_from_dense (E F : NormedSpace K) (B : IsBanach K F) (uc : UniqueChoice (Vec E) (Vec F))
+    (T : OperatorSequence K E F) (l : AllLinearOperators K E F T) (C : Scalar) (C0 : 0 <= C)
+    (b : (Forall (n : Nat) -> BoundedBy K E F (T n) C)) (U : (Pi (x : Vec E) -> prop)) (d : MeetsEachBall K E U)
+    (h : (Forall (u : Vec E) (i : U u) -> IsNormCauchy K F (valuesAt K E F T u)))
+    : (Exists (S : Fun K E F) * Both (IsPointwiseLimit K E F T S) (Both (IsLinear K E F S) (BoundedBy K E F S C))) :=
+  (exists_elim
+    (S. s. (exists_intro
+        (S. Both (IsPointwiseLimit K E F T S) (Both (IsLinear K E F S) (BoundedBy K E F S C)))
+        S
+        (both (IsPointwiseLimit K E F T S)
+          (Both (IsLinear K E F S) (BoundedBy K E F S C))
+          s
+          (both (IsLinear K E F S) (BoundedBy K E F S C) (limit_linear K E F T l S s)
+            (limit_operator_bound K E F T S s C b)))))
+    (limit_from_values K E F B uc T (fn (x : Vec E) => cauchy_everywhere K E F T l C C0 b U d h x))) ;
+Schema limit_gives_cauchy (F : NormedSpace K) (u : NormSequence K F) (y : Vec F) (h : HasLimit K F u y)
+    : IsNormCauchy K F u :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (N. g. (exists_intro
+          (N. (Forall (k l : Nat) -> IsNear K F e (u (nadd N k)) (u (nadd N l))))
+          N
+          (fn (i j : Nat) =>
+            (fle_eq K (|u (nadd N i) -_F u (nadd N j)|_F) (|u (nadd N i) -_F u (nadd N j)|_F)
+              (half * e + half * e)
+              e
+              (refl (|u (nadd N i) -_F u (nadd N j)|_F))
+              (fhalf_sum K e)
+              (near_trans K F (half * e) (half * e) (u (nadd N i)) y (u (nadd N j)) (g i)
+                (near_flip K F (half * e) (u (nadd N j)) y (g j)))))))
+      ((h (half * e)) (fhalf_of_pos K e e0)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+# from (i) to (ii)
+Schema cauchy_and_bounded (complete : SupremumLaw K) (E : NormedSpace K) (B : IsBanach K E) (F : NormedSpace K)
+    (cc : CountableChoice (IndexedVector K E Nat)) (T : OperatorSequence K E F) (l : AllLinearOperators K E F T)
+    (b : (Forall (n : Nat) -> Bounded K E F (T n))) (S : Fun K E F) (h : IsPointwiseLimit K E F T S)
+    : Both (Forall (x : Vec E) -> IsNormCauchy K F (valuesAt K E F T x)) (Exists (C : Scalar) * Both (0 <= C) (Forall (n : Nat) -> BoundedBy K E F (T n) C)) :=
+  (both
+    (Forall (x : Vec E) -> IsNormCauchy K F (valuesAt K E F T x))
+    (Exists (C : Scalar) * Both (0 <= C) (Forall (n : Nat) -> BoundedBy K E F (T n) C))
+    (fn (x : Vec E) => limit_gives_cauchy K F (valuesAt K E F T x) (S x) (h x))
+    (exists_elim
+      (C. c. (exists_intro
+          (C. Both (0 <= C) (Forall (n : Nat) -> BoundedBy K E F (T n) C))
+          C
+          (both (0 <= C) (Forall (n : Nat) -> BoundedBy K E F (T n) C) (fst c) (fst (snd c)))))
+      (snd (banach_steinhaus em K complete E B F cc T l b S h)))) ;
+
+End ;

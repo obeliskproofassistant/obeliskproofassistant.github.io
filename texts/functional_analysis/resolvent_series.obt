@@ -1,0 +1,269 @@
+# texts/functional_analysis/resolvent_series.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), Proposition 6.1.6 for bounded operators: near
+# each point s of the resolvent set the resolvent is a power series that converges in the operator norm (resolvent_series). That the resolvent set is open is
+# resolvent_set_open (resolvent_set.obt).
+#
+# How to read the names:
+#   shifted T s                 the operator s - T; IsResolventAt T s J C says that J is its inverse, with the bound C
+#   scalarPower w n             the number w^n
+#   seriesTerm w J n x          w^n J^(n + 1) x
+#   seriesSum w J n x           the sum of the terms 0, ..., n - 1
+#   seriesStep w J y            w J y
+#
+# [WHY] With w = s - t the resolvent J' at t satisfies J' x = J x + w J (J' x) (resolvent_step). Used n times, this gives J' x = (sum of n terms) + (w J)^n J' x,
+# and the rest is at most (C |t - s|)^n C' |x|. So no limit of operators has to be built: the series converges to the inverse that resolvent_near gives.
+# Compared with the notes: they write (T - z)^(-1), here it is (z - T)^(-1), so the series has powers of s - t in place of t - s. T is bounded and defined on the
+# whole space; the notes allow closed operators.
+# Premises: em (excluded middle), complete (the law of the supremum), B (E is complete), and uc (unique choice).
+use "spectral_radius_theorem.obt";
+use "geometric_tails.obt";
+
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# w^n for a scalar w.
+# Example: i^2 = -1.
+abbrevTerm scalarPower (w : Complex) (n : Nat) : Complex :=
+  nat_rec (n. Complex) (complex 1) (n. h. w *_Z h) n ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# w^n J^(n + 1), the term number n of the series; J is the resolvent at s, and m the multiplication by scalars.
+# Example: for J x = x/2, w = 1 and n = 1 it is x -> x/4.
+abbrevTerm seriesTerm (m : ScalingOn Z E) (w : Complex) (J : Fun (cf_reals Z) E E) (n : Nat)
+    : Fun (cf_reals Z) E E :=
+  (fn (x : Vec E) => (m (scalarPower Z w n)) ((iterates (cf_reals Z) E J x) (succ n))) ;
+
+# The sum of the terms 0, ..., n - 1.
+# Example: for J x = x/2, w = 1 and n = 2 it is x -> x/2 + x/4.
+abbrevTerm seriesSum (m : ScalingOn Z E) (w : Complex) (J : Fun (cf_reals Z) E E) (n : Nat) : Fun (cf_reals Z) E E :=
+  (fn (x : Vec E) => nat_rec (n. Vec E) 0_E (n. h. h +_E (seriesTerm Z E m w J n) x) n) ;
+
+# The map y -> w J y.
+# Example: for J y = y/2 and w = 3 it is y -> 3 y/2.
+abbrevTerm seriesStep (m : ScalingOn Z E) (w : Complex) (J : Fun (cf_reals Z) E E) : Fun (cf_reals Z) E E :=
+  (fn (y : Vec E) => (m w) (J y)) ;
+
+# ---- the resolvent is complex linear ----
+
+Schema shift_adds (m : ScalingOn Z E) (l : ComplexScaling Z E m) (T : Fun (cf_reals Z) E E)
+    (k : IsComplexLinear Z E m E m T) (s : Complex) (x y : Vec E)
+    : (shifted Z E m T s) (x +_E y) =_E (shifted Z E m T s) x +_E (shifted Z E m T s) y :=
+  calc (shifted Z E m T s) (x +_E y)
+    =_E (m s) x +_E (m s) y -_E (T x +_E T y)
+        by (eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a -_E b) ((m s) (x +_E y)) ((m s) x +_E (m s) y)
+          (T (x +_E y))
+          (T x +_E T y)
+          ((((fst (fst l)) s) x) y)
+          (((fst k) x) y))
+    =_E (shifted Z E m T s) x +_E (shifted Z E m T s) y
+        by (calc (m s) x +_E (m s) y +_E (-_E (T x +_E T y))
+          =_E (m s) x +_E ((m s) y +_E (-_E T x +_E (-_E T y)))
+              by (calc (m s) x +_E (m s) y +_E (-_E (T x +_E T y))
+                =_E (m s) x +_E (m s) y +_E (-_E T x +_E (-_E T y))    by group_neg_add (vecs E) (T x) (T y)
+                =_E (m s) x +_E ((m s) y +_E (-_E T x +_E (-_E T y)))
+                    by gassoc (vecs E) ((m s) x) ((m s) y) (-_E T x +_E (-_E T y)))
+          =_E (m s) x +_E (-_E T x) +_E ((m s) y +_E (-_E T y))
+              by sym (calc (m s) x +_E (-_E T x) +_E ((m s) y +_E (-_E T y))
+                =_E (m s) x +_E (-_E T x +_E ((m s) y +_E (-_E T y)))
+                    by gassoc (vecs E) ((m s) x) (-_E T x) ((m s) y +_E (-_E T y))
+                =_E (m s) x +_E ((m s) y +_E (-_E T x +_E (-_E T y)))
+                    by group_left_comm (vecs E) (-_E T x) ((m s) y) (-_E T y))) ;
+Schema shift_scales (m : ScalingOn Z E) (l : ComplexScaling Z E m) (T : Fun (cf_reals Z) E E)
+    (k : IsComplexLinear Z E m E m T) (s c : Complex) (x : Vec E)
+    : (shifted Z E m T s) ((m c) x) =_E (m c) ((shifted Z E m T s) x) :=
+  calc (shifted Z E m T s) ((m c) x)
+    =_E (m c) ((m s) x) -_E (m c) (T x)
+        by (eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a -_E b) ((m s) ((m c) x)) ((m c) ((m s) x)) (T ((m c) x))
+          ((m c) (T x))
+          (scalings_commute Z E m l s c x)
+          (((snd k) c) x))
+    =_E (m c) ((shifted Z E m T s) x)
+        by sym linear_sub (cf_reals Z) E E (m c) (complex_scaling_linear Z E m l c) ((m s) x) (T x) ;
+Schema resolvent_linear (m : ScalingOn Z E) (l : ComplexScaling Z E m) (T : Fun (cf_reals Z) E E)
+    (k : IsComplexLinear Z E m E m T) (s : Complex) (J : Fun (cf_reals Z) E E) (C : Scalar)
+    (q : IsResolventAt Z E m T s J C) : IsComplexLinear Z E m E m J :=
+  ((fn (i : InverseMaps (cf_reals Z) E E (shifted Z E m T s) J) => both (KeepsSums (cf_reals Z) E E J) (KeepsMultiples Z E m E m J) (fn (x y : Vec E) => (calc J (x +_E y) =_E J ((shifted Z E m T s) (J x +_E J y)) by sym (calc (shifted Z E m T s) (J x +_E J y) =_E (shifted Z E m T s) (J x) +_E (shifted Z E m T s) (J y) by shift_adds Z E m l T k s (J x) (J y) =_E x +_E y by eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E b) ((shifted Z E m T s) (J x)) x ((shifted Z E m T s) (J y)) y ((fst i) x) ((fst i) y)) =_E J x +_E J y by (snd i) (J x +_E J y))) (fn (c : Complex) (x : Vec E) => (calc J ((m c) x) =_E J ((shifted Z E m T s) ((m c) (J x))) by sym (calc (shifted Z E m T s) ((m c) (J x)) =_E (m c) ((shifted Z E m T s) (J x)) by shift_scales Z E m l T k s c (J x) =_E (m c) x by (fst i) x) =_E (m c) (J x) by (snd i) ((m c) (J x)))))
+    (fst q)) ;
+
+# ---- one step of the series ----
+
+Schema shift_moves (m : ScalingOn Z E) (l : ComplexScaling Z E m) (T : Fun (cf_reals Z) E E) (s t : Complex)
+    (y : Vec E) : (shifted Z E m T t) y =_E (shifted Z E m T s) y +_E (m (t +_Z (-_Z s))) y :=
+  calc (shifted Z E m T t) y
+    =_E (m s) y -_E T y +_E ((m t) y +_E (-_E (m s) y))
+        by (eq_sym (Vec E)
+          ((m s) y +_E (-_E T y) +_E ((m t) y +_E (-_E (m s) y)))
+          ((m t) y +_E (-_E T y))
+          (calc (m s) y +_E (-_E T y) +_E ((m t) y +_E (-_E (m s) y))
+            =_E (m s) y +_E (-_E T y) +_E (-_E (m s) y +_E (m t) y)    by gcomm (vecs E) ((m t) y) (-_E (m s) y)
+            =_E (m s) y +_E (-_E T y +_E (-_E (m s) y +_E (m t) y))
+                by gassoc (vecs E) ((m s) y) (-_E T y) (-_E (m s) y +_E (m t) y)
+            =_E (m s) y +_E (-_E (m s) y +_E ((m t) y +_E (-_E T y)))
+                by (calc -_E T y +_E (-_E (m s) y +_E (m t) y)
+                  =_E -_E (m s) y +_E (-_E T y +_E (m t) y)
+                      by group_left_comm (vecs E) (-_E T y) (-_E (m s) y) ((m t) y)
+                  =_E -_E (m s) y +_E ((m t) y +_E (-_E T y))  by gcomm (vecs E) (-_E T y) ((m t) y))
+            =_E (m t) y +_E (-_E T y)
+                by group_add_neg_cancel (vecs E) ((m s) y) ((m t) y +_E (-_E T y))))
+    =_E (shifted Z E m T s) y +_E (m (t +_Z (-_Z s))) y
+        by (eq_map (Vec E) (Vec E) (z. (m s) y -_E T y +_E z) ((m t) y +_E (-_E (m s) y))
+          ((m (t +_Z (-_Z s))) y)
+          (eq_sym (Vec E) ((m (t +_Z (-_Z s))) y) ((m t) y +_E (-_E (m s) y))
+            (calc (m (t +_Z (-_Z s))) y
+              =_E (m t) y +_E (m (-_Z s)) y  by (((snd (fst l)) t) (-_Z s)) y
+              =_E (m t) y +_E (-_E (m s) y)  by negative_turn Z E m l s y))) ;
+Schema resolvent_step (m : ScalingOn Z E) (l : ComplexScaling Z E m) (T : Fun (cf_reals Z) E E)
+    (k : IsComplexLinear Z E m E m T) (s : Complex) (J : Fun (cf_reals Z) E E) (C : Scalar)
+    (q : IsResolventAt Z E m T s J C) (t : Complex) (J' : Fun (cf_reals Z) E E) (C' : Scalar)
+    (q' : IsResolventAt Z E m T t J' C') (x : Vec E)
+    : J' x =_E J x +_E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x) :=
+  ((fn (j : IsComplexLinear Z E m E m J) => (fn (e : J x =_E J' x +_E (m (t +_Z (-_Z s))) (J (J' x))) => eq_sym (Vec E) (J x +_E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (J' x) (calc J x +_E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x) =_E J' x +_E (m (t +_Z (-_Z s))) (J (J' x)) +_E (-_E (m (t +_Z (-_Z s))) (J (J' x))) by eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E b) (J x) (J' x +_E (m (t +_Z (-_Z s))) (J (J' x))) ((seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (-_E (m (t +_Z (-_Z s))) (J (J' x))) e (negative_turn Z E m l (t +_Z (-_Z s)) (J (J' x))) =_E (m (t +_Z (-_Z s))) (J (J' x)) +_E J' x +_E (-_E (m (t +_Z (-_Z s))) (J (J' x))) by gcomm (vecs E) (J' x) ((m (t +_Z (-_Z s))) (J (J' x))) =_E (m (t +_Z (-_Z s))) (J (J' x)) +_E (J' x +_E (-_E (m (t +_Z (-_Z s))) (J (J' x)))) by gassoc (vecs E) ((m (t +_Z (-_Z s))) (J (J' x))) (J' x) (-_E (m (t +_Z (-_Z s))) (J (J' x))) =_E (m (t +_Z (-_Z s))) (J (J' x)) +_E (-_E (m (t +_Z (-_Z s))) (J (J' x)) +_E J' x) by gcomm (vecs E) (J' x) (-_E (m (t +_Z (-_Z s))) (J (J' x))) =_E J' x by group_add_neg_cancel (vecs E) ((m (t +_Z (-_Z s))) (J (J' x))) (J' x))) (calc J x =_E J ((shifted Z E m T s) (J' x) +_E (m (t +_Z (-_Z s))) (J' x)) by (calc x =_E (shifted Z E m T t) (J' x) by sym (fst (fst q')) x =_E (shifted Z E m T s) (J' x) +_E (m (t +_Z (-_Z s))) (J' x) by shift_moves Z E m l T s t (J' x)) =_E J ((shifted Z E m T s) (J' x)) +_E J ((m (t +_Z (-_Z s))) (J' x)) by ((fst j) ((shifted Z E m T s) (J' x))) ((m (t +_Z (-_Z s))) (J' x)) =_E J' x +_E (m (t +_Z (-_Z s))) (J (J' x)) by eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E b) (J ((shifted Z E m T s) (J' x))) (J' x) (J ((m (t +_Z (-_Z s))) (J' x))) ((m (t +_Z (-_Z s))) (J (J' x))) ((snd (fst q)) (J' x)) (((snd j) (t +_Z (-_Z s))) (J' x))))
+    (resolvent_linear Z E m l T k s J C q)) ;
+Schema step_is_bounded (m : ScalingOn Z E) (l : ComplexScaling Z E m) (s t : Complex) (a : Scalar)
+    (i : IsModulus Z (t +_Z (-_Z s)) a) (J : Fun (cf_reals Z) E E) (C : Scalar) (b : BoundedBy (cf_reals Z) E E J C)
+    : BoundedBy (cf_reals Z) E E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (C * a) :=
+  (fn (y : Vec E) =>
+    (fle_eq (cf_reals Z) (a * |J y|_E)
+      (|(seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) y|_E)
+      (a * (C * |y|_E))
+      (C * a * |y|_E)
+      (eq_sym Scalar
+        (|(seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) y|_E)
+        (a * |J y|_E)
+        (calc |(seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) y|_E
+          = | -_E (m (t +_Z (-_Z s))) (J y)|_E  by negative_turn Z E m l (t +_Z (-_Z s)) (J y) in Vec E
+          = |(m (t +_Z (-_Z s))) (J y)|_E
+              by norm_neg (cf_reals Z) E ((m (t +_Z (-_Z s))) (J y)) at | -_E (m (t +_Z (-_Z s))) (J y)|_E
+          = a * |J y|_E                         by complex_scaled_norm Z E m l (t +_Z (-_Z s)) a i (J y)))
+      (calc a * (C * |y|_E)
+        = |y|_E * (C * a)
+            by (calc a * (C * |y|_E)
+              = a * (|y|_E * C)  by rmul_comm Ring C (|y|_E)
+              = |y|_E * (a * C)  by ring_mul_left_comm Ring a (|y|_E) C
+              = |y|_E * (C * a)  by rmul_comm Ring a C)
+        = C * a * |y|_E
+            by sym (calc C * a * |y|_E
+              = C * (a * |y|_E)  by rmul_assoc Ring C a (|y|_E)
+              = C * (|y|_E * a)  by rmul_comm Ring a (|y|_E)
+              = |y|_E * (C * a)  by ring_mul_left_comm Ring C (|y|_E) a))
+      (fmul_le (cf_reals Z) (|J y|_E) (C * |y|_E) a (fst i) (b y)))) ;
+
+# ---- the terms are the iterates of the step ----
+
+Schema step_complex_linear (m : ScalingOn Z E) (l : ComplexScaling Z E m) (w : Complex) (J : Fun (cf_reals Z) E E)
+    (j : IsComplexLinear Z E m E m J) (x y : Vec E)
+    : (seriesStep Z E m w J) (x +_E y) =_E (seriesStep Z E m w J) x +_E (seriesStep Z E m w J) y :=
+  calc (seriesStep Z E m w J) (x +_E y)
+    =_E (m w) (J x +_E J y)
+        by eq_map (Vec E) (Vec E) (z. (m w) z) (J (x +_E y)) (J x +_E J y) (((fst j) x) y)
+    =_E (seriesStep Z E m w J) x +_E (seriesStep Z E m w J) y  by (((fst (fst l)) w) (J x)) (J y) ;
+Schema scalar_power_acts (m : ScalingOn Z E) (l : ComplexScaling Z E m) (w : Complex) (y : Vec E) (n : Nat)
+    : (iterates (cf_reals Z) E (m w) y) n =_E (m (scalarPower Z w n)) y :=
+  (nat_rec
+    (n. (iterates (cf_reals Z) E (m w) y) n =_E (m (scalarPower Z w n)) y)
+    (eq_sym (Vec E) ((m (scalarPower Z w zero)) y)
+      ((iterates (cf_reals Z) E (m w) y) zero)
+      (calc (m (scalarPower Z w zero)) y
+        =_E 1 y                                 by ((fst (snd (snd l))) 1) y
+        =_E (iterates (cf_reals Z) E (m w) y) zero  by one_scaled (cf_reals Z) E y))
+    (n. h. (calc (iterates (cf_reals Z) E (m w) y) (succ n)
+        =_E (m w) ((m (scalarPower Z w n)) y)
+            by (eq_map (Vec E) (Vec E) (z. (m w) z)
+              (nat_rec (j. Vec E) y (j. y. (m w) y) n)
+              ((m (scalarPower Z w n)) y)
+              h)
+        =_E (m (scalarPower Z w (succ n))) y   by sym (((fst (snd l)) w) (scalarPower Z w n)) y))
+    n) ;
+Schema step_iterates (m : ScalingOn Z E) (l : ComplexScaling Z E m) (w : Complex) (J : Fun (cf_reals Z) E E)
+    (j : IsComplexLinear Z E m E m J) (x : Vec E) (n : Nat)
+    : (iterates (cf_reals Z) E (seriesStep Z E m w J) (J x)) n =_E (seriesTerm Z E m w J n) x :=
+  calc (iterates (cf_reals Z) E (seriesStep Z E m w J) (J x)) n
+    =_E (iterates (cf_reals Z) E (m w) ((iterates (cf_reals Z) E J (J x)) n)) n  by multiple_power Z E m J j w (J x) n
+    =_E (m (scalarPower Z w n)) ((iterates (cf_reals Z) E J (J x)) n)
+        by scalar_power_acts Z E m l w ((iterates (cf_reals Z) E J (J x)) n) n
+    =_E (seriesTerm Z E m w J n) x
+        by (eq_map (Vec E) (Vec E) (z. (m (scalarPower Z w n)) z) ((iterates (cf_reals Z) E J (J x)) n)
+          ((iterates (cf_reals Z) E J x) (succ n))
+          (power_shift (cf_reals Z) E J x n)) ;
+Schema step_iterates_add (m : ScalingOn Z E) (l : ComplexScaling Z E m) (w : Complex) (J : Fun (cf_reals Z) E E)
+    (j : IsComplexLinear Z E m E m J) (x y : Vec E) (n : Nat)
+    : (iterates (cf_reals Z) E (seriesStep Z E m w J) (x +_E y)) n =_E (iterates (cf_reals Z) E (seriesStep Z E m w J) x) n +_E (iterates (cf_reals Z) E (seriesStep Z E m w J) y) n :=
+  (nat_rec
+    (n. (iterates (cf_reals Z) E (seriesStep Z E m w J) (x +_E y)) n =_E (iterates (cf_reals Z) E (seriesStep Z E m w J) x) n +_E (iterates (cf_reals Z) E (seriesStep Z E m w J) y) n)
+    (refl ((iterates (cf_reals Z) E (seriesStep Z E m w J) (x +_E y)) zero))
+    (n. h. (calc (iterates (cf_reals Z) E (seriesStep Z E m w J) (x +_E y)) (succ n)
+        =_E (seriesStep Z E m w J) ((iterates (cf_reals Z) E (seriesStep Z E m w J) x) n +_E (iterates (cf_reals Z) E (seriesStep Z E m w J) y) n)
+            by (eq_map (Vec E) (Vec E) (z. (seriesStep Z E m w J) z)
+              (nat_rec (j. Vec E) (x +_E y) (j. y. (seriesStep Z E m w J) y) n)
+              ((iterates (cf_reals Z) E (seriesStep Z E m w J) x) n +_E (iterates (cf_reals Z) E (seriesStep Z E m w J) y) n)
+              h)
+        =_E (iterates (cf_reals Z) E (seriesStep Z E m w J) x) (succ n) +_E (iterates (cf_reals Z) E (seriesStep Z E m w J) y) (succ n)
+            by (step_complex_linear Z E m l w J j
+              ((iterates (cf_reals Z) E (seriesStep Z E m w J) x) n)
+              ((iterates (cf_reals Z) E (seriesStep Z E m w J) y) n))))
+    n) ;
+
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+Schema regrouped (p q r : E) : p + (q + r) = p + q + r := eq_sym E (p + q + r) (p + (q + r)) (gassoc G p q r) ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema series_rest (m : ScalingOn Z E) (l : ComplexScaling Z E m) (T : Fun (cf_reals Z) E E)
+    (k : IsComplexLinear Z E m E m T) (s : Complex) (J : Fun (cf_reals Z) E E) (C : Scalar)
+    (q : IsResolventAt Z E m T s J C) (t : Complex) (J' : Fun (cf_reals Z) E E) (C' : Scalar)
+    (q' : IsResolventAt Z E m T t J' C') (x : Vec E) (n : Nat)
+    : J' x =_E (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J n) x +_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) n :=
+  ((fn (j : IsComplexLinear Z E m E m J) => nat_rec (n. J' x =_E (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J n) x +_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) n) (eq_sym (Vec E) ((seriesSum Z E m (-_Z (t +_Z (-_Z s))) J zero) x +_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) zero) (J' x) (gzero_left (vecs E) (J' x))) (n. h. (calc J' x =_E (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J n) x +_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) n by h =_E (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J n) x +_E ((seriesTerm Z E m (-_Z (t +_Z (-_Z s))) J n) x +_E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) ((iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) n)) by (calc (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) n =_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J x +_E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x))) n by eq_map (Vec E) (Vec E) (z. (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) z) n) (J' x) (J x +_E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (resolvent_step Z E m l T k s J C q t J' C' q' x) =_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J x)) n +_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) ((seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x))) n by step_iterates_add Z E m l (-_Z (t +_Z (-_Z s))) J j (J x) ((seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) n =_E (seriesTerm Z E m (-_Z (t +_Z (-_Z s))) J n) x +_E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) ((iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) n) by eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E b) ((iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J x)) n) ((seriesTerm Z E m (-_Z (t +_Z (-_Z s))) J n) x) ((iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) ((seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x))) n) ((seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) ((iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) n)) (step_iterates Z E m l (-_Z (t +_Z (-_Z s))) J j x n) (power_shift (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x) n)) =_E (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (succ n)) x +_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (succ n) by regrouped (vecs E) ((seriesSum Z E m (-_Z (t +_Z (-_Z s))) J n) x) ((seriesTerm Z E m (-_Z (t +_Z (-_Z s))) J n) x) ((seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) ((iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) n)))) n)
+    (resolvent_linear Z E m l T k s J C q)) ;
+
+# ---- Proposition 6.1.6 ----
+
+# the sums of the series converge to J' in the operator norm
+# J is the resolvent of T at s, J' that at t, and w = s - t.
+# Example: T = 0 on C, s = 2 and t = 1: J x = x/2, w = 1, J' x = x, as 1/2 + 1/4 + 1/8 + ... = 1.
+# Counterexample: J x = x/2 on C and w = 2: each term of the series is x/2, so it converges to no J'.
+abbrevFm SeriesConverges (m : ScalingOn Z E) (w : Complex) (J J' : Fun (cf_reals Z) E E) :=
+  (Forall (e : Scalar) (e0 : 0 < e) ->
+    Eventually (n. BoundedBy (cf_reals Z) E E (mapDifference (cf_reals Z) E E J' (seriesSum Z E m w J n)) e)) ;
+Schema series_converges (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (T : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m T) (s : Complex)
+    (J : Fun (cf_reals Z) E E) (C : Scalar) (q : IsResolventAt Z E m T s J C) (t : Complex) (a : Scalar)
+    (i : IsModulus Z (t +_Z (-_Z s)) a) (f : IsFactor (cf_reals Z) (C * a)) (J' : Fun (cf_reals Z) E E)
+    (C' : Scalar) (q' : IsResolventAt Z E m T t J' C') : SeriesConverges Z E m (-_Z (t +_Z (-_Z s))) J J' :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    ((fn (b' : Both (0 <= C') (BoundedBy (cf_reals Z) E E J' C')) => exists_elim (N. g. exists_intro (N. (Forall (k : Nat) -> BoundedBy (cf_reals Z) E E (mapDifference (cf_reals Z) E E J' (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k))) e)) N (fn (k' : Nat) (x : Vec E) => fle_eq (cf_reals Z) (|(iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k')|_E) (|(mapDifference (cf_reals Z) E E J' (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k'))) x|_E) (e * |x|_E) (e * |x|_E) (eq_map (Vec E) Scalar (z. |z|_E) ((iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k')) ((mapDifference (cf_reals Z) E E J' (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k'))) x) (eq_sym (Vec E) ((mapDifference (cf_reals Z) E E J' (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k'))) x) ((iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k')) (calc (mapDifference (cf_reals Z) E E J' (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k'))) x =_E (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k')) x +_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k') -_E (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k')) x by eq_map (Vec E) (Vec E) (z. z -_E (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k')) x) (J' x) ((seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k')) x +_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k')) (series_rest Z E m l T k s J C q t J' C' q' x (nadd N k')) =_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k') by (calc (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k')) x +_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k') +_E (-_E (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k')) x) =_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k') +_E (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k')) x +_E (-_E (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k')) x) by gcomm (vecs E) ((seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k')) x) ((iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k')) =_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k') +_E ((seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k')) x +_E (-_E (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k')) x)) by gassoc (vecs E) ((iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k')) ((seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k')) x) (-_E (seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k')) x) =_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k') +_E 0_E by group_neg_right (vecs E) ((seriesSum Z E m (-_Z (t +_Z (-_Z s))) J (nadd N k')) x) =_E (iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k') by group_zero_right (vecs E) ((iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k')))))) (refl (e * |x|_E)) (fle_trans (cf_reals Z) (|(iterates (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x)) (nadd N k')|_E) (powered (cf_reals Z) (C * a) 1 (nadd N k') * |J' x|_E) (e * |x|_E) ((power_bounded (cf_reals Z) E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (C * a) (fst f) (step_is_bounded Z E m l s t a i J C (snd (snd q))) (nadd N k')) (J' x)) (fle_trans (cf_reals Z) (powered (cf_reals Z) (C * a) 1 (nadd N k') * |J' x|_E) (powered (cf_reals Z) (C * a) 1 (nadd N k') * (C' * |x|_E)) (e * |x|_E) (fmul_le (cf_reals Z) (|J' x|_E) (C' * |x|_E) (powered (cf_reals Z) (C * a) 1 (nadd N k')) (power_nonneg (cf_reals Z) (C * a) (fst f) (nadd N k')) ((snd b') x)) (fle_eq (cf_reals Z) (powered (cf_reals Z) (C * a) C' (nadd N k') * |x|_E) (powered (cf_reals Z) (C * a) 1 (nadd N k') * (C' * |x|_E)) (e * |x|_E) (e * |x|_E) (calc powered (cf_reals Z) (C * a) C' (nadd N k') * |x|_E = powered (cf_reals Z) (C * a) 1 (nadd N k') * C' * |x|_E by eq_map (el Group) (el Group) (z. z * |x|_E) (powered (cf_reals Z) (C * a) C' (nadd N k')) (powered (cf_reals Z) (C * a) 1 (nadd N k') * C') (powered_times (cf_reals Z) (C * a) C' (nadd N k')) at powered (cf_reals Z) (C * a) C' (nadd N k') * |x|_E = powered (cf_reals Z) (C * a) 1 (nadd N k') * (C' * |x|_E) by rmul_assoc Ring (powered (cf_reals Z) (C * a) 1 (nadd N k')) C' (|x|_E)) (refl (e * |x|_E)) (fmul_le_right (cf_reals Z) (powered (cf_reals Z) (C * a) C' (nadd N k')) e (|x|_E) (norm_nonneg (cf_reals Z) E x) (fle_trans (cf_reals Z) (powered (cf_reals Z) (C * a) C' (nadd N k')) (powered (cf_reals Z) (C * a) C' N) e (powered_decreases (cf_reals Z) (C * a) f C' (fst b') N k') g))))))) (powered_small em (cf_reals Z) complete (C * a) f C' (fst b') e e0))
+      (snd q'))) ;
+Schema resolvent_series (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (B : IsBanach (cf_reals Z) E) (uc : UniqueChoice (Vec E) (Vec E))
+    (T : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m T) (s : Complex) (J : Fun (cf_reals Z) E E)
+    (C : Scalar) (q : IsResolventAt Z E m T s J C) (t : Complex) (a : Scalar) (i : IsModulus Z (t +_Z (-_Z s)) a)
+    (f : IsFactor (cf_reals Z) (C * a))
+    : (Exists (J' : Fun (cf_reals Z) E E) * Both (Exists (C' : Scalar) * IsResolventAt Z E m T t J' C') (SeriesConverges Z E m (-_Z (t +_Z (-_Z s))) J J')) :=
+  (exists_elim
+    (J'. q'. (exists_intro
+        (J'. (Both
+            (Exists (C' : Scalar) * IsResolventAt Z E m T t J' C')
+            (SeriesConverges Z E m (-_Z (t +_Z (-_Z s))) J J')))
+        J'
+        (both
+          (Exists (C' : Scalar) * IsResolventAt Z E m T t J' C')
+          (SeriesConverges Z E m (-_Z (t +_Z (-_Z s))) J J')
+          (exists_intro (C'. IsResolventAt Z E m T t J' C') (inv (1 - C * a) * C) q')
+          (series_converges Z E m l em complete T k s J C q t a i f J' (inv (1 - C * a) * C) q'))))
+    (resolvent_near Z E m l em complete B uc T k s J C q t a i f)) ;
+
+End ;

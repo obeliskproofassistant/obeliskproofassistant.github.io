@@ -9,8 +9,12 @@ use "integer_order.obt";
 use "fraction_codes.obt";
 use "fractions.obt";
 
-# n as an element of the ring of the integers
+# The natural number n as an element of the ring of the integers.
+# Example: n = 3: the integer 3.
 abbrevTerm zNat (n : Nat) : (rel intRing) := (intNat n) ;
+
+# The integer n + 1, the denominator for the number n in the ring of the integers.
+# Example: n = 4: the denominator 5.
 abbrevTerm zDen (n : Nat) : (rel intRing) := (zNat (succ n)) ;
 
 Schema z_nat_add (m : Nat) (n : Nat)
@@ -36,11 +40,19 @@ Thm z_denominators
 
 # ---- the least integer that is not below z/(n + 1) ----
 
-# z = c (n + 1) - p with 0 <= p <= n, and r = n - p
+# c is the fraction z/(n + 1) rounded up to an integer, and p/(n + 1) is what was added: z + p = c (n + 1), with p + r = n, so p <= n.
+# Example: 7/3 with z = 7 and n = 2: c = 3, p = 2 and r = 0, as 7 + 2 = 3 * 3.
+# Counterexample: the same z and n with c = 4 and p = 5, as no r has 5 + r = 2.
 abbrevFm IsCeiling (z : (rel intRing)) (n : Nat) (c : (rel intRing)) (p : Nat) (r : Nat) :=
   (Both (Id Nat (plus r p) n) (Id (rel intRing) (radd intRing z (zNat p)) (rmul intRing c (zDen n)))) ;
+
+# The type of the results of rounding z/(n + 1) up: the integer c and the numbers p and r, with a proof that they are right.
+# Example: 7/3: c = 3, p = 2 and r = 0.
 abbrevType Ceiling (z : (rel intRing)) (n : Nat) :=
   (Sigma (c : (rel intRing)) * (Sigma (p : Nat) * (Sigma (r : Nat) * (IsCeiling z n c p r)))) ;
+
+# The numbers c, p and r with the proof h that they are right, as one element of Ceiling(z, n).
+# Example: z = 7, n = 2, c = 3, p = 2 and r = 0.
 abbrevTerm ceiling (z : (rel intRing)) (n : Nat) (c : (rel intRing)) (p : Nat) (r : Nat) (h : (IsCeiling z n c p r)) : (Ceiling z n) :=
   (pair (c. (Sigma (p : Nat) * (Sigma (r : Nat) * (IsCeiling z n c p r)))) c
     (pair (p. (Sigma (r : Nat) * (IsCeiling z n c p r))) p (pair (r. (IsCeiling z n c p r)) r h))) ;
@@ -158,18 +170,44 @@ Schema ceiling_exists (z : Int) (n : Nat)
 
 # ---- the rational numbers ----
 
+# The type of the rational numbers: a pair of an integer c and a list of natural numbers for a number x with 0 <= x < 1. The pair stands for c - x, and
+# each rational number occurs once.
+# Example: 2/3 = 1 - 1/3 is the pair of 1 and [1], as [1] stands for 1/3.
 abbrevTerm Rat : (LargeType 0) := (Sigma (c : (rel intRing)) * (List Nat)) ;
+
+# The rational number c - x, for an integer c and the list t that stands for x.
+# Example: c = 1 and t = [0], which stands for 1/2: the number 1/2.
 abbrevTerm rat (c : (rel intRing)) (t : (List Nat)) : Rat := (pair (c. (List Nat)) c t) ;
-# the list t has the value p/(p + r + 1): the numerator p, and p + r for the denominator
+
+# The numerator p of the value p/(p + r + 1) of the list t.
+# Example: t = [0, 0], which stands for 2/3: 2.
 abbrevTerm codeNumerator (t : (List Nat)) : Nat := (fst (codeValue t)) ;
+
+# The number p + r for the value p/(p + r + 1) of the list t: the denominator less one.
+# Example: t = [0, 0], which stands for 2/3: 2.
 abbrevTerm codeSize (t : (List Nat)) : Nat := (plus (snd (codeValue t)) (fst (codeValue t))) ;
-# the fraction for c - p/m is (c m - p)/m, here with m = p + r + 1
+
+# The numerator c m - p of c - p/m = (c m - p)/m, with m = p + r + 1.
+# Example: c = 1, p = 1 and r = 1: 1 - 1/3 = 2/3 has the numerator 2.
 abbrevTerm differenceNumerator (c : (rel intRing)) (p : Nat) (r : Nat) : (rel intRing) :=
   (rsub intRing (rmul intRing c (zDen (plus r p))) (zNat p)) ;
+
+# The numerator of the fraction for the rational number c - x, where the list t stands for x.
+# Example: c = 1 and t = [1], which stands for 1/3: 2, as the number is 2/3.
 abbrevTerm ratNumerator (c : (rel intRing)) (t : (List Nat)) : (rel intRing) :=
   (differenceNumerator c (codeNumerator t) (snd (codeValue t))) ;
+
+# The fraction of integers for the rational number q.
+# Example: the pair of 1 and [1] gives 2/3.
 abbrevTerm ratFraction (q : Rat) : (Fraction intRing) := (fraction intRing (ratNumerator (fst q) (snd q)) (codeSize (snd q))) ;
+
+# The fractions d and e of integers have the same value.
+# Example: 1/2 and 2/4.
+# Counterexample: 1/2 and 1/3.
 abbrevFm SameQuotient (d : (Fraction intRing)) (e : (Fraction intRing)) := (SameFraction intRing (n. (zDen n)) d e) ;
+
+# The type of a rational number q with a proof that its fraction has the value of the fraction d.
+# Example: d = 2/4: the rational number 1/2 with its proof.
 abbrevType RatOf (d : (Fraction intRing)) := (Sigma (q : Rat) * (SameQuotient (ratFraction q) d)) ;
 
 # ---- every fraction has a rational number ----
@@ -342,7 +380,8 @@ Schema rat_injective (x : Rat) (y : Rat) (h : (SameQuotient (ratFraction x) (rat
     (((code_unique (snd x)) (snd y))
       (ratio_of_cross (codeNumerator (snd x)) (snd (codeValue (snd x))) (codeNumerator (snd y)) (snd (codeValue (snd y))) (snd (equal_ceilings (fst x) (fst y) (codeNumerator (snd x)) (snd (codeValue (snd x))) (codeNumerator (snd y)) (snd (codeValue (snd y))) h))))) ;
 
-# the rational number of a fraction
+# The rational number with the value of the fraction d.
+# Example: d = 2/4 and d = 1/2 give the same rational number.
 abbrevTerm ratOf (d : (Fraction intRing)) : Rat := (fst (rat_exists d)) ;
 
 Thm rational_representatives

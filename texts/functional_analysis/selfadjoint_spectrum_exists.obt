@@ -1,0 +1,427 @@
+# texts/functional_analysis/selfadjoint_spectrum_exists.obt
+# The spectrum of a bounded self-adjoint operator T on a Hilbert space E with a vector different from 0 is not empty: it contains m or -m, for the
+# operator norm m of T. For S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24).
+# Compared with the notes: for a self-adjoint T this is the part of Theorem 7.4.15 that |z| = |T| for some z in the spectrum, and so a case of Theorem 6.1.8
+# (not empty). The notes have it for normal T, over the complex numbers, and prove it with the spectral radius r(T) (Theorem 6.2.6), so with complex
+# analysis; that is in normal_spectral_radius.obt. Here the scalars can be real too, and r(T) does not occur.
+#
+# How to read the names (shiftOf, SelfAdjoint, HasLowerBound, InResolventOf, InSpectrumOf are explained in selfadjoint_spectrum.obt):
+#   HasOperatorNorm E T m   m is the operator norm of T: m >= 0, and m^2 is the least d >= 0 with |T x|^2 <= d |x|^2 for all x
+#   SpectralGap E T M A x   A |x|^2 <= M^2 |x|^2 - M |T x|^2
+#   NormInSpectrum E T m    m or -m is in the spectrum of T; creal E m is the real number m as a scalar
+# Proved:
+# - bounded_has_norm, has_norm_unique: a bounded operator has exactly one operator norm;
+# - spectral_gap: if m - T and -m - T have the lower bounds a and b, and m^2 is a bound of T, then b a |x|^2 <= m^4 |x|^2 - m^2 |T x|^2;
+# - least_bound_no_gap: this is impossible for the least bound m^2, as b a > 0 and E has a vector that is not 0;
+# - norm_in_spectrum: m or -m is in the spectrum of T, for the operator norm m of a self-adjoint T;
+# - norm_exists_in_spectrum: the same, with "there is an operator norm m" in place of the premise that m is one;
+# - selfadjoint_spectrum_exists: the spectrum of a bounded self-adjoint T is not empty.
+#
+# [WHY] The proof does not use the form <x, T x>. If m and -m are both in the resolvent set, then m - T and -m - T have lower bounds, and spectral_gap
+# holds with b a > 0. For m > 0 it gives a bound of T smaller than m^2, against the choice of m; for m = 0 it gives b a |x|^2 <= 0, against x != 0.
+# - Bounds are squared, as in selfadjoint_spectrum.obt; so |T| <= m is |T x|^2 <= m^2 |x|^2.
+# - The operator norm of operator_norm.obt is for normed spaces, and symmetric_norm.obt needs inner_product_normed.obt, which defines names of
+#   bounded_form.obt again. So neither can be used with selfadjoint_spectrum.obt, and HasOperatorNorm is defined here.
+# Premises: em (excluded middle), h (E is a HilbertSpace; it contains the supremum law, used for the infimum of the bounds and its square root),
+# uc (UniqueChoice, as an inverse is a function; from selfadjoint_resolvent_by_bound); T is linear, bounded and self-adjoint; and z != 0 is a vector:
+# for E = {0} the spectrum is empty (trivial_space_inverse). bounded_has_norm needs only em, the supremum law and a bound of T.
+use "selfadjoint_spectrum.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
+# ---- the words ----
+
+# m^2 n - m p, and (m^2 - a)/m
+# m^2 n - m p, for numbers of the ordered field K.
+# Example: gapOver(2, 3, 1) = 12 - 2 = 10.
+abbrevTerm gapOver (m n p : Scalar) : Scalar := m * m * n + (-(m * p)) ;
+
+# (m^2 - a)/m, for m > 0; it is smaller than m if a > 0.
+# Example: smallerBound(2, 1) = 3/2.
+abbrevTerm smallerBound (m a : Scalar) : Scalar := inv m * (m * m + (-a)) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# m is the operator norm of T, in squares: m >= 0, and m^2 is the least d >= 0 with |T x|^2 <= d |x|^2 for all x
+# T is a map of E into itself.
+# Example: T x = 3 x with m = 3.
+# Counterexample: T x = 3 x with m = 4, as d = 9 is a bound smaller than 16.
+abbrevFm HasOperatorNorm (T : Operator E) (m : Real) :=
+  (Both (0_R <=_R m)
+    (Both (OperatorBoundedBy E T (m *_R m))
+      (Forall (d : Real) (b : OperatorBoundedBy E T d) -> m *_R m <=_R d))) ;
+
+# A |x|^2 <= M^2 |x|^2 - M |T x|^2, used for M = m^2
+# T is a map of E into itself, M and A are real numbers, x is a vector.
+# Example: T = 0, M = 1, A = 1.
+# Counterexample: T x = x on R with M = 1, A = 1 and x = 1, as 1 <= 1 - 1 fails.
+abbrevFm SpectralGap (T : Operator E) (M A : Real) (x : Vec) :=
+  A *_R sqnorm x <=_R gapOver Reals M (sqnorm x) (sqnorm (T x)) ;
+
+# m or -m is in the spectrum of T
+# m is a real number, here the norm of T.
+# Example: T x = -x on R with m = 1, as -1 is in the spectrum.
+# Counterexample: T x = i x on C with m = 1: only i is in the spectrum; this T is not self-adjoint.
+abbrevFm NormInSpectrum (T : Operator E) (m : Real) :=
+  Or (InSpectrumOf E T (complex m)) (InSpectrumOf E T (complex (-_R m))) ;
+
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+# ---- groups and real numbers ----
+
+# (v + w) - 2 v = w - v
+Schema group_sum_minus_two (v w : E) : v + w + (-v - v) = w - v :=
+  calc v + w + (-v - v)
+    = v - v + (w - v)  by group_medial G v w (-v) (-v)
+    = 0 + (w - v)      by group_neg_right G v
+    = w - v            by gzero_left G (w - v) ;
+
+# (p - (-q)) - (q - r) = r + p
+Schema group_two_shifts (p q r : E) : p - (-q) - (q - r) = r + p :=
+  calc p - (-q) - (q - r)
+    = p + q - (q - r)  by group_neg_neg G q
+    = p + q - q + r    by group_sub_of_sub G (p + q) q r
+    = q + p - q + r    by gcomm G p q
+    = p + r            by group_sum_minus_first G q p
+    = r + p            by gcomm G p r ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
+# u <= q + m^2 n - 2 m p and q <= m p give u <= m^2 n - m p
+Schema gap_estimate (m n p q u : Scalar) (h : u <= q + (-m) * (-m) * n + ((-m) * p + (-m) * p)) (k : q <= m * p)
+    : u <= gapOver K m n p :=
+  (fle_trans K u
+    (q + m * m * n + (-(m * p) + (-(m * p))))
+    (gapOver K m n p)
+    (fle_eq K u u
+      (q + (-m) * (-m) * n + ((-m) * p + (-m) * p))
+      (q + m * m * n + (-(m * p) + (-(m * p))))
+      (refl u)
+      (calc q + (-m) * (-m) * n + ((-m) * p + (-m) * p)
+        = q + m * m * n + ((-m) * p + (-m) * p)    by ring_neg_mul_neg Ring m m
+        = q + m * m * n + (-(m * p) + (-(m * p)))
+            by eq_map Scalar Scalar (u. q + m * m * n + (u + u)) ((-m) * p) (-(m * p)) (ring_neg_mul Ring m p)
+            at q + m * m * n + ((-m) * p + (-m) * p))
+      h)
+    (fle_eq K
+      (q + m * m * n + (-(m * p) + (-(m * p))))
+      (q + m * m * n + (-(m * p) + (-(m * p))))
+      (m * p + m * m * n + (-(m * p) + (-(m * p))))
+      (gapOver K m n p)
+      (refl (q + m * m * n + (-(m * p) + (-(m * p)))))
+      (group_sum_minus_two Group (m * p) (m * m * n))
+      (fle_add K (q + m * m * n) (m * p + m * m * n) (-(m * p) + (-(m * p)))
+        (fle_add K q (m * p) (m * m * n) k)))) ;
+
+# a n <= m^2 n - m p gives p <= ((m^2 - a)/m) n, for m > 0
+Schema smaller_bound (m a n p : Scalar) (pm : Positive K m) (h : a * n <= gapOver K m n p)
+    : p <= smallerBound K m a * n :=
+  (fle_eq K p p (inv m * ((m * m + (-a)) * n)) (smallerBound K m a * n) (refl p)
+    (eq_sym Scalar (smallerBound K m a * n) (inv m * ((m * m + (-a)) * n))
+      (rmul_assoc Ring (inv m) (m * m + (-a)) n))
+    (divide_bound K m p ((m * m + (-a)) * n) pm
+      (fle_eq K (m * p) (m * p) (m * m * n + (-(a * n))) ((m * m + (-a)) * n) (refl (m * p))
+        (eq_sym Scalar ((m * m + (-a)) * n) (m * m * n + (-(a * n))) (ring_sub_mul Ring (m * m) a n))
+        (fle_sub_swap K (m * m * n) (m * p) (a * n) h)))) ;
+
+# (m^2 - a)/m is smaller than m, for a > 0
+Schema smaller_bound_smaller (m a : Scalar) (pm : Positive K m) (pa : Positive K a) (h : m <= smallerBound K m a)
+    : False :=
+  (flt_not_le K (m * m + (-a)) (m * m) (fbelow K (m * m) a pa)
+    (fle_eq K (m * m) (m * m) (m * smallerBound K m a) (m * m + (-a)) (refl (m * m))
+      (inverse_cancels K m (m * m + (-a)) pm)
+      (fmul_le K m (smallerBound K m a) m (fst pm) h))) ;
+
+# for m = 0 there is no a > 0 with this inequality, if n > 0
+Schema no_gap_for_zero (m a n p : Scalar) (e : m = 0) (pa : Positive K a) (pn : Positive K n)
+    (h : a * n <= gapOver K m n p) : False :=
+  (flt_not_le K 0 (a * n) (fmul_pos K a n pa pn)
+    (fle_eq K (a * n) (a * n) (gapOver K m n p) 0 (refl (a * n))
+      (calc m * m * n + (-(m * p))
+        = 0 + (-0)
+            by (calc m * m * n + (-(m * p))
+              = 0 + (-(m * p))
+                  by (calc m * m * n
+                    = 0 * n  by ring_zero_factor Ring m m e
+                    = 0      by ring_zero_mul Ring n)
+              = 0 + (-0)        by ring_zero_factor Ring m p e)
+        = 0         by group_neg_right Group 0)
+      h)) ;
+
+# a n <= u and b u <= v give (b a) n <= v
+Schema lower_bounds_product (a b n u v : Scalar) (b0 : 0 <= b) (h : a * n <= u) (k : b * u <= v) : b * a * n <= v :=
+  (fle_trans K (b * a * n) (b * u) v
+    (fle_eq K (b * (a * n)) (b * a * n) (b * u) (b * u)
+      (eq_sym Scalar (b * a * n) (b * (a * n)) (rmul_assoc Ring b a n))
+      (refl (b * u))
+      (fmul_le K (a * n) u b b0 h))
+    k) ;
+
+# p <= s n and s <= d + t give p - d n <= t n
+Schema bound_step (d t s n p : Scalar) (n0 : 0 <= n) (h : p <= s * n) (k : s <= d + t) : p + (-(d * n)) <= t * n :=
+  (fsub_le_of_le_add K p (d * n) (t * n)
+    (fle_eq K p p ((d + t) * n) (d * n + t * n) (refl p) (ring_distrib_right Ring d t n)
+      (fle_trans K p (s * n) ((d + t) * n) h
+        (fle_eq K (n * s) (s * n) (n * (d + t)) ((d + t) * n) (rmul_comm Ring n s)
+          (rmul_comm Ring n (d + t))
+          (fmul_le K s (d + t) n n0 k))))) ;
+
+# p - q <= 0 gives p <= q
+Schema fle_of_difference (p q : Scalar) (h : p + (-q) <= 0) : p <= q :=
+  fle_eq K p p (0 + q) q (refl p) (gzero_left Group q) (fle_add_of_sub_le K p q 0 h) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# ---- the operator norm exists ----
+
+# the infimum of the bounds of T is a bound of T
+Schema infimum_is_bound (T : Operator E) (d : Real) (i : IsInfimum Reals (d. OperatorBoundedBy E T d) d)
+    : OperatorBoundedBy E T d :=
+  (both (0_R <=_R d)
+    (Forall (x : Vec) -> sqnorm (T x) <=_R d *_R sqnorm x)
+    (fle_of_all_above Reals 0_R d
+      (e. p. exists_elim (s. a. fle_trans Reals 0_R s (d +_R e) (fst (fst a)) (snd a)) (((snd i) e) p)))
+    (fn (x : Vec) =>
+      (fle_of_difference Reals (sqnorm (T x)) (d *_R sqnorm x)
+        (fnonpos_of_multiples Reals (sqnorm (T x) -_R d *_R sqnorm x) (sqnorm x) (square_nonneg E x)
+          (t. t0. t1. (exists_elim
+              (s. a. (bound_step Reals d t s (sqnorm x) (sqnorm (T x)) (square_nonneg E x) ((snd (fst a)) x)
+                  (snd a)))
+              (((snd i) t) t0))))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# A bounded operator has an operator norm: the square root of the infimum of its bounds.
+Schema bounded_has_norm (sup : SupremumLaw Reals) (T : Operator E) (c : Real) (b : OperatorBoundedBy E T c)
+    : (Exists (m : Real) * HasOperatorNorm E T m) :=
+  (exists_elim
+    (d. i. (exists_elim
+        (m. r. (exists_intro (m. HasOperatorNorm E T m) m
+            (both (0_R <=_R m)
+              (Both (OperatorBoundedBy E T (m *_R m))
+                (Forall (d : Real) (b : OperatorBoundedBy E T d) -> m *_R m <=_R d))
+              (fst r)
+              (both (OperatorBoundedBy E T (m *_R m))
+                (Forall (d : Real) (b : OperatorBoundedBy E T d) -> m *_R m <=_R d)
+                (transport Real (u. OperatorBoundedBy E T u) d (m *_R m) (eq_sym Real (m *_R m) d (snd r))
+                  (infimum_is_bound E T d i))
+                (fn (d' : Real) (b' : OperatorBoundedBy E T d') =>
+                  (fle_eq Reals d (m *_R m) d' d' (eq_sym Real (m *_R m) d (snd r)) (refl d')
+                    (((fst i) d') b')))))))
+        (square_root_exists (mkCompleteOrderedField Reals sup) d (fst (infimum_is_bound E T d i)))))
+    (infimum_exists em Reals sup (d. OperatorBoundedBy E T d)
+      (exists_intro (d. OperatorBoundedBy E T d) c b)
+      (exists_intro
+        (b. LowerBound Reals (d. OperatorBoundedBy E T d) b)
+        0_R
+        (fn (d : Real) (a : OperatorBoundedBy E T d) => fst a)))) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# and only one
+Schema has_norm_unique (T : Operator E) (m k : Real) (i : HasOperatorNorm E T m) (j : HasOperatorNorm E T k)
+    : m =_R k :=
+  (fsquare_cancel Reals m k (fst i) (fst j)
+    (fle_antisym Reals (m *_R m) (k *_R k)
+      (((snd (snd i)) (k *_R k)) (fst (snd j)))
+      (((snd (snd j)) (m *_R m)) (fst (snd i))))) ;
+
+# ---- (-m - T)(m - T) x = T (T x) - m^2 x ----
+
+# (-a) w = -(a w)
+Schema negative_scalar (a : Real) (w : Vec) : complex (-_R a) \Scaling w = -(complex a \Scaling w) :=
+  (group_hom_neg R (vectors E) (r. complex r \Scaling w)
+    (r. z. (calc complex (r +_R z) \Scaling w
+        = (complex r +_C complex z) \Scaling w  by creal_add E r z in Complex
+        = complex r \Scaling w + complex z \Scaling w  by scale_sum_of_scalars E (complex r) (complex z) w))
+    a) ;
+
+Schema two_shifts (T : Operator E) (l : IsLinear E T) (m : Real) (x : Vec)
+    : (shiftOf E T (complex (-_R m))) ((shiftOf E T (complex m)) x) = T (T x) + complex (-_R (m *_R m)) \Scaling x :=
+  calc vsub E (complex (-_R m) \Scaling vsub E (complex m \Scaling x) (T x)) (T (vsub E (complex m \Scaling x) (T x)))
+    = vsub E (vsub E (complex (-_R (m *_R m)) \Scaling x) (-(complex m \Scaling T x))) (T (vsub E (complex m \Scaling x) (T x)))
+        by (calc complex (-_R m) \Scaling vsub E (complex m \Scaling x) (T x)
+          = vsub E (complex (-_R m) \Scaling (complex m \Scaling x)) (complex (-_R m) \Scaling T x)
+              by (group_hom_sub (vectors E) (vectors E) (r. complex (-_R m) \Scaling r)
+                (r. z. scale_sum_of_vectors E (complex (-_R m)) r z)
+                (complex m \Scaling x)
+                (T x))
+          = vsub E (complex (-_R m) \Scaling (complex m \Scaling x)) (-(complex m \Scaling T x))  by negative_scalar E m (T x)
+          = vsub E (complex (-_R (m *_R m)) \Scaling x) (-(complex m \Scaling T x))
+              by (calc complex (-_R m) \Scaling (complex m \Scaling x)
+                = complex (-_R m) *_C complex m \Scaling x  by scale_product E (complex (-_R m)) (complex m) x
+                = complex (-_R (m *_R m)) \Scaling x
+                    by (calc complex (-_R m) *_C complex m
+                      =_C complex ((-_R m) *_R m)  by sym creal_mul E (-_R m) m
+                      =_C complex (-_R (m *_R m))  by ring_neg_mul (ring Reals) m m in Real) in Complex))
+    = vsub E (vsub E (complex (-_R (m *_R m)) \Scaling x) (-(complex m \Scaling T x))) (vsub E (complex m \Scaling T x) (T (T x)))
+        by (calc T (vsub E (complex m \Scaling x) (T x))
+          = vsub E (T (complex m \Scaling x)) (T (T x))
+              by group_hom_sub (vectors E) (vectors E) (r. T r) (r. z. ((fst l) r) z) (complex m \Scaling x) (T x)
+          = vsub E (complex m \Scaling T x) (T (T x))    by ((snd l) (complex m)) x)
+    = T (T x) + complex (-_R (m *_R m)) \Scaling x
+        by group_two_shifts (vectors E) (complex (-_R (m *_R m)) \Scaling x) (complex m \Scaling T x) (T (T x)) ;
+
+# If <y, x> is the real number p and c is real, then 2 Re <y, c x> = 2 c p,
+Schema cross_real_multiple (y x : Vec) (c p : Real) (e : inner y x =_C complex p)
+    : Cross E y (complex c \Scaling x) =_R c *_R p +_R c *_R p :=
+  (creal_injective E (Cross E y (complex c \Scaling x)) (c *_R p +_R c *_R p)
+    (calc complex (Cross E y (complex c \Scaling x))
+      =_C inner y (complex c \Scaling x) +_C inner (complex c \Scaling x) y  by cross_real E y (complex c \Scaling x)
+      =_C complex (c *_R p) +_C complex (c *_R p)
+          by (group_add_eq C (inner y (complex c \Scaling x)) (complex (c *_R p)) (inner (complex c \Scaling x) y)
+            (complex (c *_R p))
+            (calc inner y (complex c \Scaling x)
+              =_C complex c *_C complex p
+                  by (calc inner y (complex c \Scaling x)
+                    =_C complex c *_C inner y x  by ip_scale_right E (complex c) y x
+                    =_C complex c *_C complex p  by e)
+              =_C complex (c *_R p)        by sym creal_mul E c p)
+            (calc inner (complex c \Scaling x) y
+              =_C conj (complex c) *_C inner x y  by ip_scale_left E (complex c) x y
+              =_C complex c *_C inner x y         by cbar_real E c
+              =_C complex c *_C complex p
+                  by (calc inner x y
+                    =_C conj (inner y x)  by ip_hermitian E x y
+                    =_C conj (complex p)  by e
+                    =_C complex p         by cbar_real E p)
+              =_C complex (c *_R p)               by sym creal_mul E c p))
+      =_C complex (c *_R p +_R c *_R p)                        by sym creal_add E (c *_R p) (c *_R p))) ;
+
+# and |y + c x|^2 = |y|^2 + c^2 |x|^2 + 2 c p
+Schema square_plus_multiple (y x : Vec) (c p : Real) (e : inner y x =_C complex p)
+    : sqnorm (y + complex c \Scaling x) =_R sqnorm y +_R c *_R c *_R sqnorm x +_R (c *_R p +_R c *_R p) :=
+  calc sqnorm (y + complex c \Scaling x)
+    =_R sqnorm y +_R sqnorm (complex c \Scaling x) +_R Cross E y (complex c \Scaling x)
+        by (eq_sym Real
+          (sqnorm y +_R sqnorm (complex c \Scaling x) +_R (sqnorm (y + complex c \Scaling x) -_R (sqnorm y +_R sqnorm (complex c \Scaling x))))
+          (sqnorm (y + complex c \Scaling x))
+          (group_add_sub R (sqnorm y +_R sqnorm (complex c \Scaling x)) (sqnorm (y + complex c \Scaling x))))
+    =_R sqnorm y +_R sqnorm (complex c \Scaling x) +_R (c *_R p +_R c *_R p)  by cross_real_multiple E y x c p e
+    =_R sqnorm y +_R c *_R c *_R sqnorm x +_R (c *_R p +_R c *_R p)
+        by (calc sqnorm (complex c \Scaling x)
+          =_R sqabs (complex c) *_R sqnorm x  by square_scale E (complex c) x
+          =_R c *_R c *_R sqnorm x            by modulus_of_real E c) ;
+
+# ---- m or -m is in the spectrum ----
+
+# lower bounds a of m - T and b of -m - T give b a |x|^2 <= m^4 |x|^2 - m^2 |T x|^2
+Schema spectral_gap (T : Operator E) (l : IsLinear E T) (t : SelfAdjoint E T) (m : Real)
+    (o : OperatorBoundedBy E T (m *_R m)) (a b : Real) (k : HasLowerBound E (shiftOf E T (complex m)) a)
+    (k' : HasLowerBound E (shiftOf E T (complex (-_R m))) b) (x : Vec) : SpectralGap E T (m *_R m) (b *_R a) x :=
+  (gap_estimate Reals (m *_R m) (sqnorm x) (sqnorm (T x)) (sqnorm (T (T x))) (b *_R a *_R sqnorm x)
+    (fle_eq Reals (b *_R a *_R sqnorm x) (b *_R a *_R sqnorm x)
+      (sqnorm ((shiftOf E T (complex (-_R m))) ((shiftOf E T (complex m)) x)))
+      (sqnorm (T (T x)) +_R (-_R (m *_R m)) *_R (-_R (m *_R m)) *_R sqnorm x +_R ((-_R (m *_R m)) *_R sqnorm (T x) +_R (-_R (m *_R m)) *_R sqnorm (T x)))
+      (refl (b *_R a *_R sqnorm x))
+      (calc sqnorm ((shiftOf E T (complex (-_R m))) ((shiftOf E T (complex m)) x))
+        =_R sqnorm (T (T x) + complex (-_R (m *_R m)) \Scaling x)                by two_shifts E T l m x in Vec
+        =_R sqnorm (T (T x)) +_R (-_R (m *_R m)) *_R (-_R (m *_R m)) *_R sqnorm x +_R ((-_R (m *_R m)) *_R sqnorm (T x) +_R (-_R (m *_R m)) *_R sqnorm (T x))
+            by (square_plus_multiple E (T (T x)) x (-_R (m *_R m)) (sqnorm (T x))
+              (calc inner (T (T x)) x
+                =_C inner (T x) (T x)       by (t (T x)) x
+                =_C complex (sqnorm (T x))  by sym square_real E (T x))))
+      (lower_bounds_product Reals a b (sqnorm x) (sqnorm ((shiftOf E T (complex m)) x))
+        (sqnorm ((shiftOf E T (complex (-_R m))) ((shiftOf E T (complex m)) x)))
+        (fst (fst k'))
+        ((snd k) x)
+        ((snd k') ((shiftOf E T (complex m)) x))))
+    ((snd o) (T x))) ;
+
+# For M > 0 such an inequality gives the bound (M^2 - A)/M of T, which is smaller than M for A > 0;
+Schema bound_from_gap (T : Operator E) (z : Vec) (nz : z ≠ 0) (M A : Real) (pm : pos E M)
+    (g : (Forall (x : Vec) -> SpectralGap E T M A x)) : OperatorBoundedBy E T (smallerBound Reals M A) :=
+  (both (0_R <=_R smallerBound Reals M A)
+    (Forall (x : Vec) -> sqnorm (T x) <=_R smallerBound Reals M A *_R sqnorm x)
+    (nonneg_factor Reals (sqnorm z) (smallerBound Reals M A) (square_nonneg E z)
+      (fn (n : sqnorm z =_R 0_R) => nz (square_definite E z n))
+      (fle_trans Reals 0_R (sqnorm (T z)) (sqnorm z *_R smallerBound Reals M A) (square_nonneg E (T z))
+        (fle_eq Reals (sqnorm (T z)) (sqnorm (T z)) (smallerBound Reals M A *_R sqnorm z)
+          (sqnorm z *_R smallerBound Reals M A)
+          (refl (sqnorm (T z)))
+          (rmul_comm (ring Reals) (smallerBound Reals M A) (sqnorm z))
+          ((fn (x : Vec) => smaller_bound Reals M A (sqnorm x) (sqnorm (T x)) pm (g x)) z))))
+    (fn (x : Vec) => smaller_bound Reals M A (sqnorm x) (sqnorm (T x)) pm (g x))) ;
+
+# so there is none for the least bound M, if E has a vector z that is not 0
+Schema least_bound_no_gap (T : Operator E) (z : Vec) (nz : z ≠ 0) (M : Real) (M0 : 0_R <=_R M)
+    (o : (Forall (d : Real) (b : OperatorBoundedBy E T d) -> M <=_R d)) (A : Real) (pa : pos E A)
+    (g : (Forall (x : Vec) -> SpectralGap E T M A x)) : False :=
+  (or_elim (M =_R 0_R) (pos E M) False
+    (e. (no_gap_for_zero Reals M A (sqnorm z) (sqnorm (T z)) e pa
+        (fpos_of_nonneg Reals (sqnorm z) (square_nonneg E z)
+          (fn (n : sqnorm z =_R 0_R) => nz (square_definite E z n)))
+        (g z)))
+    (pm. (smaller_bound_smaller Reals M A pm pa
+        ((o (smallerBound Reals M A)) (bound_from_gap E T z nz M A pm g))))
+    (fzero_or_pos Reals M M0)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# For the operator norm m of a self-adjoint T, m and -m are not both in the resolvent set, if E has a vector z that is not 0.
+Schema not_both_resolvent (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinear E T)
+    (t : SelfAdjoint E T) (z : Vec) (nz : z ≠ 0) (m : Real) (o : HasOperatorNorm E T m)
+    (i : InResolventOf E T (complex m)) (j : InResolventOf E T (complex (-_R m))) : False :=
+  (exists_elim
+    (a. k. (exists_elim
+        (b. k'. (least_bound_no_gap E T z nz (m *_R m) (fst (fst (snd o))) (snd (snd o)) (b *_R a)
+            (fmul_pos Reals b a (fst k') (fst k))
+            (fn (x : Vec) => spectral_gap E T l t m (fst (snd o)) a b k k' x)))
+        ((fst (selfadjoint_resolvent_by_bound em E uc h T l (m *_R m) (fst (snd o)) t (complex (-_R m)))) j)))
+    ((fst (selfadjoint_resolvent_by_bound em E uc h T l (m *_R m) (fst (snd o)) t (complex m))) i)) ;
+
+# So m or -m is in the spectrum of T.
+Schema norm_in_spectrum (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinear E T)
+    (t : SelfAdjoint E T) (z : Vec) (nz : z ≠ 0) (m : Real) (o : HasOperatorNorm E T m) : NormInSpectrum E T m :=
+  (or_elim (InResolventOf E T (complex m)) (Not (InResolventOf E T (complex m))) (NormInSpectrum E T m)
+    (i. (or_right (InSpectrumOf E T (complex m)) (InSpectrumOf E T (complex (-_R m)))
+        (fn (j : InResolventOf E T (complex (-_R m))) => not_both_resolvent em E uc h T l t z nz m o i j)))
+    (n. or_left (InSpectrumOf E T (complex m)) (InSpectrumOf E T (complex (-_R m))) n)
+    (em (InResolventOf E T (complex m)))) ;
+
+# The operator norm m of a bounded self-adjoint T exists, and m or -m is in the spectrum.
+Schema norm_exists_in_spectrum (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinear E T)
+    (c : Real) (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (z : Vec) (nz : z ≠ 0)
+    : (Exists (m : Real) * Both (HasOperatorNorm E T m) (NormInSpectrum E T m)) :=
+  (exists_elim
+    (m. o. (exists_intro
+        (m. Both (HasOperatorNorm E T m) (NormInSpectrum E T m))
+        m
+        (both (HasOperatorNorm E T m) (NormInSpectrum E T m) o (norm_in_spectrum em E uc h T l t z nz m o))))
+    (bounded_has_norm em E (fst h) T c b)) ;
+
+# The spectrum of a bounded self-adjoint operator on a Hilbert space that is not {0} is not empty.
+Schema selfadjoint_spectrum_exists (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E)
+    (l : IsLinear E T) (c : Real) (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (z : Vec) (nz : z ≠ 0)
+    : (Exists (s : Complex) * InSpectrumOf E T s) :=
+  (exists_elim
+    (m. a. (or_elim (InSpectrumOf E T (complex m)) (InSpectrumOf E T (complex (-_R m)))
+        (Exists (s : Complex) * InSpectrumOf E T s)
+        (i. exists_intro (s. InSpectrumOf E T s) (complex m) i)
+        (i. exists_intro (s. InSpectrumOf E T s) (complex (-_R m)) i)
+        (snd a)))
+    (norm_exists_in_spectrum em E uc h T l c b t z nz)) ;
+
+End ;

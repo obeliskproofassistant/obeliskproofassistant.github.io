@@ -6,28 +6,66 @@
 # No other file uses this one: both declare the same names.
 use "abelian_group_laws.obt";
 
-# the parts of the record from one field on, the last first
+# The records of a negative and a proof of the laws, for a given carrier, sum and zero: the last part of a group.
+# Example: R the integers with + and 0: the pair of x -> -x and the proof of the laws.
 abbrevTerm GroupFromNeg (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R))) (zero : R) : (LargeType 0) :=
   (Sigma (neg : (Pi (x : R) -> R)) * (GroupLaws R (x. y. ((add x) y)) zero (x. (neg x)))) ;
+
+# The records of a zero, a negative and a proof of the laws, for a given carrier and sum.
+# Example: R the integers with +: 0, x -> -x and the proof.
 abbrevTerm GroupFromZero (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R))) : (LargeType 0) := (Sigma (zero : R) * (GroupFromNeg R add zero)) ;
+
+# The records of a sum, a zero, a negative and a proof of the laws, for a given carrier.
+# Example: R the integers: +, 0, x -> -x and the proof.
 abbrevTerm GroupFromAdd (R : (LargeType 0)) : (LargeType 0) := (Sigma (add : (Pi (x : R) -> (Pi (y : R) -> R))) * (GroupFromZero R add)) ;
 
-# One level above its carriers, so it is no carrier of a group itself.
+# The type of the abelian groups: the records of a carrier, a sum, a zero, a negative and a proof of the laws. It is one level above its carriers, so it
+# is no carrier of a group itself.
+# Example: the integers with +, 0 and x -> -x.
 abbrevTerm AbelianGroup : (LargeType 1) := (Sigma (R : (LargeType 0)) * (GroupFromAdd R)) ;
 
-# The projections. fromAdd, fromZero and fromNeg are the rest of the record, addOf and negOf the operations as functions.
+# The type of the elements of G: the first part of the record, its carrier.
+# Example: G the group of the integers: the integers.
 abbrevTerm el (G : AbelianGroup) : (LargeType 0) := (fst G) ;
+
+# The record without its carrier.
+# Example: G the group of the integers: +, 0, x -> -x and the proof.
 abbrevTerm fromAdd (G : AbelianGroup) : (GroupFromAdd (el G)) := (snd G) ;
+
+# The sum of G as one function.
+# Example: G the group of the integers: +.
 abbrevTerm addOf (G : AbelianGroup) : (Pi (x : (el G)) -> (Pi (y : (el G)) -> (el G))) := (fst (fromAdd G)) ;
+
+# The sum x + y in G.
+# Example: 2 + 3 = 5 in the integers.
 abbrevTerm gadd (G : AbelianGroup) (x : (el G)) (y : (el G)) : (el G) := (((addOf G) x) y) ;
+
+# The record without its carrier and its sum.
+# Example: G the group of the integers: 0, x -> -x and the proof.
 abbrevTerm fromZero (G : AbelianGroup) : (GroupFromZero (el G) (addOf G)) := (snd (fromAdd G)) ;
+
+# The zero of G.
+# Example: 0 in the integers.
 abbrevTerm gzero (G : AbelianGroup) : (el G) := (fst (fromZero G)) ;
+
+# The record without its carrier, its sum and its zero.
+# Example: G the group of the integers: x -> -x and the proof.
 abbrevTerm fromNeg (G : AbelianGroup) : (GroupFromNeg (el G) (addOf G) (gzero G)) := (snd (fromZero G)) ;
+
+# The negative of G as one function.
+# Example: G the group of the integers: x -> -x.
 abbrevTerm negOf (G : AbelianGroup) : (Pi (x : (el G)) -> (el G)) := (fst (fromNeg G)) ;
+
+# The negative -x in G.
+# Example: -3 for 3 in the integers.
 abbrevTerm gneg (G : AbelianGroup) (x : (el G)) : (el G) := ((negOf G) x) ;
+
+# The proof that G has the laws of an abelian group: the last part of the record.
+# Example: for the integers it proves x + y = y + x and the other laws.
 abbrevPrf group_laws (G : AbelianGroup) : (GroupLaws (el G) (x. y. (gadd G x y)) (gzero G) (x. (gneg G x))) := (snd (fromNeg G)) ;
 
-# the constructor
+# The constructor: the group with the carrier R, the sum add, the zero zero, the negative neg and the proof laws.
+# Example: the integers with +, 0 and x -> -x.
 abbrevTerm mkAbelianGroup (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R) (laws : (GroupLaws R add zero neg)) : AbelianGroup :=
   (pair (R. (GroupFromAdd R)) R
     (pair (a. (GroupFromZero R a)) (fn (x : R) => (fn (y : R) => (add x y)))
@@ -43,18 +81,24 @@ Schema gzero_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x :
     : (Id R (gzero (mkAbelianGroup R add zero neg laws)) zero) := (refl zero) ;
 Schema gneg_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R) (laws : (GroupLaws R add zero neg)) (x : R)
     : (Id R (gneg (mkAbelianGroup R add zero neg laws) x) (neg x)) := (refl (neg x)) ;
+
 # (snd (fromNeg G)) is the proof (group_laws G): the name of a proof is not unfolded. The type of the rest of the record is
 # written with R, add and zero, as the type checker does not find it.
+# Example: for the integers it is the pair of x -> -x and the proof.
 abbrevTerm fromNegOfMk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R) (laws : (GroupLaws R add zero neg))
     : (GroupFromNeg R (fn (x : R) => (fn (y : R) => (add x y))) zero) := (fromNeg (mkAbelianGroup R add zero neg laws)) ;
 Schema group_laws_mk (R : (LargeType 0)) (add(x : R) (y : R) : R) (zero : R) (neg(x : R) : R) (laws : (GroupLaws R add zero neg))
     : (Id (GroupLaws R add zero neg) (snd (fromNegOfMk R add zero neg laws)) laws) := (refl laws) ;
 
-# the uniqueness rule: a pair is the pair of its projections (the uniqueness rule of Sigma), for each part of the record
+# The record r, written as the pair of its two parts: a negative and the proof of the laws. By the uniqueness rule of Sigma it is r.
+# Example: r = (x -> -x, proof) for the integers.
 abbrevTerm negThenLaws (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R))) (zero : R) (r : (GroupFromNeg R add zero)) : (GroupFromNeg R add zero) :=
   (pair (neg. (GroupLaws R (x. y. ((add x) y)) zero (x. (neg x)))) (fst r) (snd r)) ;
 Schema from_neg_eta (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R))) (zero : R) (r : (GroupFromNeg R add zero))
     : (Id (GroupFromNeg R add zero) (negThenLaws R add zero r) r) := (refl r) ;
+
+# The record with the zero of r, followed by the record t.
+# Example: r = (0, x -> -x, proof) and t = (x -> -x, proof) for the integers: r again.
 abbrevTerm zeroThenNeg (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R))) (r : (GroupFromZero R add)) (t : (GroupFromNeg R add (fst r))) : (GroupFromZero R add) :=
   (pair (z. (GroupFromNeg R add z)) (fst r) t) ;
 Schema from_zero_eta (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R))) (r : (GroupFromZero R add))
@@ -63,8 +107,14 @@ Schema from_zero_eta (R : (LargeType 0)) (add : (Pi (x : R) -> (Pi (y : R) -> R)
     (eq_map (GroupFromNeg R add (fst r)) (GroupFromZero R add) (t. (zeroThenNeg R add r t))
       (negThenLaws R add (fst r) (snd r)) (snd r) (from_neg_eta R add (fst r) (snd r)))
     (refl r)) ;
+
+# The record with the sum of r, followed by the record t.
+# Example: r = (+, 0, x -> -x, proof) and t = (0, x -> -x, proof) for the integers: r again.
 abbrevTerm addThenZero (R : (LargeType 0)) (r : (GroupFromAdd R)) (t : (GroupFromZero R (fst r))) : (GroupFromAdd R) :=
   (pair (a. (GroupFromZero R a)) (fst r) t) ;
+
+# The record r, put together again from all its parts. The uniqueness rule for groups says that it is r.
+# Example: r = (+, 0, x -> -x, proof) for the integers.
 abbrevTerm rebuilt (R : (LargeType 0)) (r : (GroupFromAdd R)) : (GroupFromAdd R) :=
   (addThenZero R r (zeroThenNeg R (fst r) (snd r) (negThenLaws R (fst r) (fst (snd r)) (snd (snd r))))) ;
 Schema from_add_eta (R : (LargeType 0)) (r : (GroupFromAdd R))
@@ -73,6 +123,9 @@ Schema from_add_eta (R : (LargeType 0)) (r : (GroupFromAdd R))
     (eq_map (GroupFromZero R (fst r)) (GroupFromAdd R) (t. (addThenZero R r t))
       (zeroThenNeg R (fst r) (snd r) (negThenLaws R (fst r) (fst (snd r)) (snd (snd r)))) (snd r) (from_zero_eta R (fst r) (snd r)))
     (refl r)) ;
+
+# The group with the carrier of G, followed by the record t.
+# Example: G the group of the integers and t = (+, 0, x -> -x, proof): G again.
 abbrevTerm carrierThenAdd (G : AbelianGroup) (t : (GroupFromAdd (el G))) : AbelianGroup := (pair (R. (GroupFromAdd R)) (el G) t) ;
 Schema group_eta (G : AbelianGroup)
     : (Id AbelianGroup (mkAbelianGroup (el G) (x. y. (gadd G x y)) (gzero G) (x. (gneg G x)) (snd (fromNeg G))) G) :=

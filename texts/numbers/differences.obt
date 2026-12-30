@@ -13,13 +13,29 @@ use "positive_numbers.obt";
 
 # ---- pairs ----
 
+# The type of the pairs (a, b) of numbers of the structure G. Such a pair stands for the difference a - b.
+# Example: (2, 5) stands for -3.
 abbrevTerm DifferencePair (G : PositiveNumbers) : (LargeType 0) := (Sigma (a : (numCarrier G)) * (numCarrier G)) ;
+
+# The pair (a, b) of numbers of the structure G.
+# Example: a = 2 and b = 5: (2, 5), for -3.
 abbrevTerm diffPair (G : PositiveNumbers) (a : (numCarrier G)) (b : (numCarrier G)) : (DifferencePair G) := (pair (x. (numCarrier G)) a b) ;
-# a - b = a' - b', without a difference: a + b' = a' + b
+
+# The pairs d = (a, b) and e = (a', b') stand for the same difference: a + b' = a' + b, which says a - b = a' - b'.
+# Example: (2, 5) and (0, 3).
+# Counterexample: (2, 5) and (5, 2).
 abbrevFm EqualDifference (G : PositiveNumbers) (d : (DifferencePair G)) (e : (DifferencePair G)) := (Id (numCarrier G) (numAdd G (fst d) (snd e)) (numAdd G (fst e) (snd d))) ;
 
+# The sum (a, b) + (c, d) = (a + c, b + d) of pairs that stand for differences.
+# Example: (0, 3) + (2, 0) = (2, 3), which is -3 + 2 = -1.
 abbrevTerm diffPairAdd (G : PositiveNumbers) (d : (DifferencePair G)) (e : (DifferencePair G)) : (DifferencePair G) := (diffPair G (numAdd G (fst d) (fst e)) (numAdd G (snd d) (snd e))) ;
+
+# The negative (b, a) of the pair (a, b).
+# Example: (0, 3) stands for -3, and (3, 0) for 3.
 abbrevTerm diffPairNeg (G : PositiveNumbers) (d : (DifferencePair G)) : (DifferencePair G) := (diffPair G (snd d) (fst d)) ;
+
+# The product (a, b) (c, d) = (a c + b d, a d + b c) of pairs that stand for differences.
+# Example: (0, 3) (0, 2) = (6, 0), which is (-3) (-2) = 6.
 abbrevTerm diffPairMul (G : PositiveNumbers) (d : (DifferencePair G)) (e : (DifferencePair G)) : (DifferencePair G) :=
   (diffPair G (numCrossSum G (fst d) (snd d) (fst e) (snd e)) (numCrossSum G (fst d) (snd d) (snd e) (fst e))) ;
 
@@ -79,10 +95,25 @@ Schema diff_pair_zero_add (G : PositiveNumbers) (d : (DifferencePair G))
 
 # ---- differences: pairs with an entry 0 ----
 
+# One of the two numbers of the pair d is 0. Each difference has exactly one such pair.
+# Example: (0, 3) and (3, 0).
+# Counterexample: (2, 5).
 abbrevFm Reduced (G : PositiveNumbers) (d : (DifferencePair G)) := (Or (Id (numCarrier G) (fst d) (numZero G)) (Id (numCarrier G) (snd d) (numZero G))) ;
+
+# The proposition Reduced(G, d) as a type of the first level. It is a step to LargeReduced and says nothing new.
+# Example: for (0, 3) it is the type of the proofs that 0 = 0 or 3 = 0.
 abbrevTerm SmallReduced (G : PositiveNumbers) (d : (DifferencePair G)) : (SmallType 0) := (Reduced G d) ;
+
+# The proposition Reduced(G, d) as a type of the level of the numbers, so that the type Difference is of this level too.
+# Example: for (0, 3) it is the type of the proofs that 0 = 0 or 3 = 0.
 abbrevTerm LargeReduced (G : PositiveNumbers) (d : (DifferencePair G)) : (LargeType 0) := (SmallReduced G d) ;
+
+# The type of the differences of numbers of the structure G: the pairs in which one number is 0, with a proof of it. So each difference occurs once.
+# Example: G the real numbers >= 0: (0, 3) is -3, and all real numbers occur.
 abbrevTerm Difference (G : PositiveNumbers) : (LargeType 0) := (Sigma (d : (DifferencePair G)) * (LargeReduced G d)) ;
+
+# The pair (a - b, b - a) for the pair (a, b), where a negative difference is set to 0. It stands for the same difference, and one of its numbers is 0.
+# Example: (2, 5) gives (0, 3).
 abbrevTerm reduce (G : PositiveNumbers) (d : (DifferencePair G)) : (DifferencePair G) := (diffPair G (numSub G (fst d) (snd d)) (numSub G (snd d) (fst d))) ;
 
 Schema reduce_same (G : PositiveNumbers) (d : (DifferencePair G))
@@ -109,6 +140,9 @@ Schema reduce_reduced (G : PositiveNumbers) (d : (DifferencePair G))
     (s. (or_left (Id (numCarrier G) (numSub G (fst d) (snd d)) (numZero G)) (Id (numCarrier G) (numSub G (snd d) (fst d)) (numZero G)) (snd s)))
     (num_differences G (fst d) (snd d))) ;
 
+# a = c and b = d: the pairs (a, b) and (c, d) are the same.
+# Example: a = c = 0 and b = d = 3.
+# Counterexample: (2, 5) and (0, 3), though they stand for the same difference.
 abbrevFm SameEntries (G : PositiveNumbers) (a : (numCarrier G)) (b : (numCarrier G)) (c : (numCarrier G)) (d : (numCarrier G)) := (Both (Id (numCarrier G) a c) (Id (numCarrier G) b d)) ;
 
 # reduced pairs with the same difference have the same entries
@@ -171,6 +205,8 @@ Schema difference_exists (G : PositiveNumbers) (d : (DifferencePair G))
     : (Sigma (x : (Difference G)) * (EqualDifference G (fst x) d)) :=
   (pair (x. (EqualDifference G (fst x) d)) (pair (d. (LargeReduced G d)) (reduce G d) (reduce_reduced G d)) (reduce_same G d)) ;
 
+# The difference a - b for the pair d = (a, b).
+# Example: (2, 5) and (0, 3) both give -3.
 abbrevTerm differenceOf (G : PositiveNumbers) (d : (DifferencePair G)) : (Difference G) := (fst (difference_exists G d)) ;
 
 Schema difference_representatives (irr : ProofIrrelevance) (G : PositiveNumbers)
@@ -185,10 +221,24 @@ Schema difference_representatives (irr : ProofIrrelevance) (G : PositiveNumbers)
 
 # ---- the ring ----
 
+# The sum x + y of two differences, computed on their pairs.
+# Example: -3 + 2 = -1.
 abbrevTerm diffAdd (G : PositiveNumbers) (x : (Difference G)) (y : (Difference G)) : (Difference G) := (lifted (DifferencePair G) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (d. e. (diffPairAdd G d e)) x y) ;
+
+# The product x y of two differences, computed on their pairs.
+# Example: (-3) 2 = -6.
 abbrevTerm diffMul (G : PositiveNumbers) (x : (Difference G)) (y : (Difference G)) : (Difference G) := (lifted (DifferencePair G) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (d. e. (diffPairMul G d e)) x y) ;
+
+# The negative -x of the difference x.
+# Example: -3 gives 3.
 abbrevTerm diffNeg (G : PositiveNumbers) (x : (Difference G)) : (Difference G) := (differenceOf G (diffPairNeg G (fst x))) ;
+
+# The difference 0, from the pair (0, 0).
+# Example: x + 0 = x for each difference x.
 abbrevTerm diffZero (G : PositiveNumbers) : (Difference G) := (differenceOf G (diffPair G (numZero G) (numZero G))) ;
+
+# The difference 1, from the pair (1, 0).
+# Example: 1 x = x for each difference x.
 abbrevTerm diffOne (G : PositiveNumbers) : (Difference G) := (differenceOf G (diffPair G (numOne G) (numZero G))) ;
 
 Schema diff_add_comm (irr : ProofIrrelevance) (G : PositiveNumbers) (x : (Difference G)) (y : (Difference G))
@@ -231,6 +281,8 @@ Schema difference_group_laws (irr : ProofIrrelevance) (G : PositiveNumbers)
     (fn (x : (Difference G)) => (diff_zero_add irr G x))
     (fn (x : (Difference G)) => (diff_neg_add irr G x))) ;
 
+# The abelian group of the differences of numbers of G, with their sum. irr is the premise that any two proofs of a proposition are equal.
+# Example: G the real numbers >= 0: the group of all real numbers.
 abbrevTerm differenceGroup (irr : ProofIrrelevance) (G : PositiveNumbers) : AbelianGroup :=
   (mkAbelianGroup (Difference G) (x. y. (diffAdd G x y)) (diffZero G) (x. (diffNeg G x)) (difference_group_laws irr G)) ;
 
@@ -242,4 +294,7 @@ Schema difference_ring_laws (irr : ProofIrrelevance) (G : PositiveNumbers)
     (fn (x : (Difference G)) => (diff_one_mul irr G x))
     (fn (x : (Difference G)) => (fn (y : (Difference G)) => (fn (z : (Difference G)) => (diff_distrib irr G x y z))))) ;
 
+# The commutative ring of the differences of numbers of G, with their sum and product. irr is the premise that any two proofs of a proposition are
+# equal.
+# Example: G the real numbers >= 0: the ring of all real numbers.
 abbrevTerm differenceRing (irr : ProofIrrelevance) (G : PositiveNumbers) : CommutativeRing := (mkCommutativeRing (differenceGroup irr G) (x. y. (diffMul G x y)) (diffOne G) (difference_ring_laws irr G)) ;

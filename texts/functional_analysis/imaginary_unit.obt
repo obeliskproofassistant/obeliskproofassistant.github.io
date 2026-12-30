@@ -1,0 +1,683 @@
+# texts/functional_analysis/imaginary_unit.obt
+# Complex scalars with a number i such that i i = -1: numbers a + i b, the unit circle, and square roots on the unit circle.
+#
+# How to read the names:
+#   IsImaginaryUnit Z i     i i = -1 in the scalars Z (complex_field.obt)
+#   complexOf Z i a b       the number a + i b, for real a and b
+#   UnitParts K a b         a^2 + b^2 = 1
+#   OnUnitCircle Z i z      z = a + i b with a^2 + b^2 = 1
+#   HalfAngle K a b c d     c^2 + d^2 = 1, c^2 - d^2 = a and 2 c d = b
+# Proved: sums and products of numbers a + i b, and unit_circle_root: every z on the unit circle is w w for a w on the unit circle.
+#
+# [WHY] A ComplexField can be the ordered field itself (complex_field.obt). There no i exists, because squares are not negative. So this premise says that the
+# scalars are really complex. For the pairs of complex_numbers.obt it is proved in complex_numbers_unit.obt.
+# [WHY] The unit circle is given by the parts a and b and not by |z|, because the laws of a ComplexField do not say that |z w| = |z| |w|.
+# Premises: complete (the law of the supremum), only for the square root.
+use "complex_field.obt";
+use "../common/complete_ordered_field.obt";
+
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+let x - y := (rsub Ring x y) ;
+open complex_signs Z ;
+
+# i is a number of Z with i i = -1.
+# Example: i and -i in the complex numbers.
+# Counterexample: the number 1; the real numbers have no such i.
+abbrevFm IsImaginaryUnit (i : Complex) := i *_Z i =_Z complex (-1) ;
+
+# The number a + i b, for a number i of Z and real numbers a and b.
+# Example: complexOf(i, 2, 3) = 2 + 3 i.
+abbrevTerm complexOf (i : Complex) (a b : Scalar) : Complex := complex a +_Z i *_Z complex b ;
+
+End ;
+
+# a^2 + b^2 = 1 for two numbers of the ordered field K.
+# Example: a = 3/5 and b = 4/5.
+# Counterexample: a = b = 1.
+abbrevFm UnitParts (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) :=
+  (Id (rel (ring K)) (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b)) (rone (ring K))) ;
+
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+let x - y := (rsub Ring x y) ;
+open complex_signs Z ;
+
+# z = a + i b with a^2 + b^2 = 1.
+# Example: z = (3 + 4 i)/5 with a = 3/5 and b = 4/5.
+# Counterexample: z = 1 + i with a = b = 1.
+abbrevFm HasUnitParts (i z : Complex) (a b : Scalar) :=
+  Both (UnitParts (cf_reals Z) a b) (z =_Z complexOf Z i a b) ;
+
+# z = a + i b for some real a and b with a^2 + b^2 = 1.
+# Example: 1, i, -1 and (3 + 4 i)/5.
+# Counterexample: 2; 1 + i.
+abbrevFm OnUnitCircle (i z : Complex) := (Exists (a b : Scalar) * HasUnitParts Z i z a b) ;
+
+# ---- numbers a + i b ----
+
+Schema real_sum_law (a b : Scalar) : complex (a + b) =_Z complex a +_Z complex b :=
+  ((fst (complex_laws Z)) a) b ;
+Schema real_product_law (a b : Scalar) : complex (a * b) =_Z complex a *_Z complex b :=
+  ((fst (snd (complex_laws Z))) a) b ;
+Schema real_neg_law (a : Scalar) : complex (-a) =_Z -_Z complex a :=
+  group_hom_neg Group (additive (cf_ring Z)) (z. complex z) (c. d. real_sum_law Z c d) a ;
+Schema real_zero_law : complex 0 =_Z 0_Z :=
+  group_hom_zero Group (additive (cf_ring Z)) (z. complex z) (c. d. real_sum_law Z c d) ;
+Schema complex_of_eq (i : Complex) (a a' b b' : Scalar) (e : a = a') (d : b = b')
+    : complexOf Z i a b =_Z complexOf Z i a' b' :=
+  eq_map2 Scalar Scalar Complex (y. z. complexOf Z i y z) a a' b b' e d ;
+
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+
+Schema product_of_sums (i a b c d : F) : (a + i * b) * (c + i * d) = a * c + i * i * (b * d) + i * (a * d + b * c) :=
+  calc (a + i * b) * (c + i * d)
+    = a * c + (a * (d * i) + (b * (c * i) + b * (d * (i * i))))
+        by (calc (a + i * b) * (c + i * d)
+          = (a + b * i) * (c + d * i)
+              by (calc (a + i * b) * (c + i * d)
+                = (a + b * i) * (c + i * d)  by eq_map F F (z. a + z) (i * b) (b * i) (rmul_comm R i b) at a + i * b
+                = (a + b * i) * (c + d * i)  by eq_map F F (z. c + z) (i * d) (d * i) (rmul_comm R i d) at c + i * d)
+          = a * (c + d * i) + b * i * (c + d * i)                      by ring_distrib_right R a (b * i) (c + d * i)
+          = a * c + a * (d * i) + (b * (c * i) + b * (d * (i * i)))
+              by (calc a * (c + d * i) + b * i * (c + d * i)
+                = a * c + a * (d * i) + b * i * (c + d * i)                by rdistrib R a c (d * i)
+                = a * c + a * (d * i) + (b * (c * i) + b * (d * (i * i)))
+                    by (calc b * i * (c + d * i)
+                      = b * i * c + b * i * (d * i)      by rdistrib R (b * i) c (d * i)
+                      = b * (c * i) + b * i * (d * i)
+                          by (calc b * i * c
+                            = b * (i * c)  by rmul_assoc R b i c
+                            = b * (c * i)  by rmul_comm R i c)
+                      = b * (c * i) + b * (d * (i * i))
+                          by (calc b * i * (d * i)
+                            = b * (i * (d * i))  by rmul_assoc R b i (d * i)
+                            = b * (d * (i * i))  by ring_mul_left_comm R i d i)))
+          = a * c + (a * (d * i) + (b * (c * i) + b * (d * (i * i))))
+              by gassoc G (a * c) (a * (d * i)) (b * (c * i) + b * (d * (i * i))))
+    = a * c + i * i * (b * d) + i * (a * d + b * c)
+        by sym (calc a * c + i * i * (b * d) + i * (a * d + b * c)
+          = a * c + b * (d * (i * i)) + (a * (d * i) + b * (c * i))
+              by (calc a * c + i * i * (b * d) + i * (a * d + b * c)
+                = a * c + b * (d * (i * i)) + i * (a * d + b * c)
+                    by (eq_map F F (z. a * c + z) (i * i * (b * d)) (b * (d * (i * i)))
+                      (calc i * i * (b * d)
+                        = i * (i * (b * d))  by rmul_assoc R i i (b * d)
+                        = i * (b * (d * i))
+                            by (calc i * (b * d)
+                              = b * (i * d)  by ring_mul_left_comm R i b d
+                              = b * (d * i)  by rmul_comm R i d)
+                        = b * (i * (d * i))  by ring_mul_left_comm R i b (d * i)
+                        = b * (d * (i * i))  by ring_mul_left_comm R i d i)) at a * c + i * i * (b * d)
+                = a * c + b * (d * (i * i)) + (a * (d * i) + b * (c * i))
+                    by (calc i * (a * d + b * c)
+                      = i * (a * d) + i * (b * c)  by rdistrib R i (a * d) (b * c)
+                      = a * (d * i) + i * (b * c)
+                          by (calc i * (a * d)
+                            = a * (i * d)  by ring_mul_left_comm R i a d
+                            = a * (d * i)  by rmul_comm R i d)
+                      = a * (d * i) + b * (c * i)
+                          by (calc i * (b * c)
+                            = b * (i * c)  by ring_mul_left_comm R i b c
+                            = b * (c * i)  by rmul_comm R i c)))
+          = a * c + (b * (d * (i * i)) + (a * (d * i) + b * (c * i)))
+              by gassoc G (a * c) (b * (d * (i * i))) (a * (d * i) + b * (c * i))
+          = a * c + (a * (d * i) + (b * (c * i) + b * (d * (i * i))))
+              by (calc b * (d * (i * i)) + (a * (d * i) + b * (c * i))
+                = a * (d * i) + (b * (d * (i * i)) + b * (c * i))
+                    by group_left_comm G (b * (d * (i * i))) (a * (d * i)) (b * (c * i))
+                = a * (d * i) + (b * (c * i) + b * (d * (i * i)))  by gcomm G (b * (d * (i * i))) (b * (c * i)))) ;
+
+End ;
+
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+let x - y := (rsub Ring x y) ;
+open complex_signs Z ;
+
+# (a + i b) (c + i d) = (a c - b d) + i (a d + b c)
+Schema complex_of_product (i : Complex) (ii : IsImaginaryUnit Z i) (a b c d : Scalar)
+    : complexOf Z i a b *_Z complexOf Z i c d =_Z complexOf Z i (a * c - b * d) (a * d + b * c) :=
+  calc complexOf Z i a b *_Z complexOf Z i c d
+    =_Z complex a *_Z complex c +_Z i *_Z i *_Z (complex b *_Z complex d) +_Z i *_Z (complex a *_Z complex d +_Z complex b *_Z complex c)
+        by product_of_sums (cf_ring Z) i (complex a) (complex b) (complex c) (complex d)
+    =_Z complexOf Z i (a * c - b * d) (a * d + b * c)
+        by (eq_map2 Complex (el (additive (cf_ring Z))) Complex (y. z. y +_Z i *_Z z)
+          (complex a *_Z complex c +_Z i *_Z i *_Z (complex b *_Z complex d))
+          (complex (a * c - b * d))
+          (complex a *_Z complex d +_Z complex b *_Z complex c)
+          (complex (a * d + b * c))
+          (calc complex a *_Z complex c +_Z i *_Z i *_Z (complex b *_Z complex d)
+            =_Z complex (a * c) +_Z complex ((-1) * (b * d))
+                by (eq_map2 Complex Complex Complex (y. z. y +_Z z) (complex a *_Z complex c) (complex (a * c))
+                  (i *_Z i *_Z (complex b *_Z complex d))
+                  (complex ((-1) * (b * d)))
+                  (eq_sym Complex (complex (a * c)) (complex a *_Z complex c) (real_product_law Z a c))
+                  (calc i *_Z i *_Z (complex b *_Z complex d)
+                    =_Z complex (-1) *_Z complex (b * d)
+                        by (eq_map2 (el (additive (cf_ring Z))) (el (additive (cf_ring Z)))
+                          (el (additive (cf_ring Z)))
+                          (y. z. y *_Z z)
+                          (i *_Z i)
+                          (complex (-1))
+                          (complex b *_Z complex d)
+                          (complex (b * d))
+                          ii
+                          (eq_sym (el (additive (cf_ring Z))) (complex (b * d)) (complex b *_Z complex d)
+                            (real_product_law Z b d)))
+                    =_Z complex ((-1) * (b * d))          by sym real_product_law Z (-1) (b * d)))
+            =_Z complex (a * c + (-1) * (b * d))              by sym real_sum_law Z (a * c) ((-1) * (b * d))
+            =_Z complex (a * c - b * d)
+                by (eq_map Scalar (el (additive (cf_ring Z))) (z. complex (a * c + z)) ((-1) * (b * d))
+                  (-(b * d))
+                  (ring_minus_one_mul Ring (b * d))) at complex (a * c + (-1) * (b * d)))
+          (eq_trans (el (additive (cf_ring Z)))
+            (complex a *_Z complex d +_Z complex b *_Z complex c)
+            (complex (a * d) +_Z complex (b * c))
+            (complex (a * d + b * c))
+            (eq_map2 Complex Complex Complex (y. z. y +_Z z) (complex a *_Z complex d) (complex (a * d))
+              (complex b *_Z complex c)
+              (complex (b * c))
+              (eq_sym Complex (complex (a * d)) (complex a *_Z complex d) (real_product_law Z a d))
+              (eq_sym Complex (complex (b * c)) (complex b *_Z complex c) (real_product_law Z b c)))
+            (eq_sym (el (additive (cf_ring Z))) (complex (a * d + b * c))
+              (complex (a * d) +_Z complex (b * c))
+              (real_sum_law Z (a * d) (b * c))))) ;
+
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+
+Schema difference_of_sums (i a b c d : F) : a + i * b - (c + i * d) = a + (-c) + i * (b + (-d)) :=
+  calc a + i * b + (-(c + i * d))
+    = a + (b * i + (-c + (-(d * i))))
+        by (calc a + i * b + (-(c + i * d))
+          = a + b * i + (-c + (-(d * i)))
+              by (calc a + i * b + (-(c + i * d))
+                = a + b * i + (-(c + i * d))
+                    by eq_map F F (z. a + z) (i * b) (b * i) (rmul_comm R i b) at a + i * b
+                = a + b * i + (-c + (-(d * i)))
+                    by (calc -(c + i * d)
+                      = -(c + d * i)     by eq_map F F (z. c + z) (i * d) (d * i) (rmul_comm R i d) at c + i * d
+                      = -c + (-(d * i))  by group_neg_add G c (d * i)))
+          = a + (b * i + (-c + (-(d * i))))  by gassoc G a (b * i) (-c + (-(d * i))))
+    = a + (-c) + i * (b + (-d))
+        by sym (calc a + (-c) + i * (b + (-d))
+          = a + (-c) + (b * i + (-(d * i)))
+              by (calc i * (b + (-d))
+                = i * b + i * (-d)    by rdistrib R i b (-d)
+                = b * i + i * (-d)    by rmul_comm R i b
+                = b * i + (-(d * i))
+                    by (calc i * (-d)
+                      = -(i * d)  by ring_mul_neg R i d
+                      = -(d * i)  by rmul_comm R i d))
+          = a + (-c + (b * i + (-(d * i))))  by gassoc G a (-c) (b * i + (-(d * i)))
+          = a + (b * i + (-c + (-(d * i))))  by group_left_comm G (-c) (b * i) (-(d * i))) ;
+
+End ;
+
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+let x - y := (rsub Ring x y) ;
+open complex_signs Z ;
+
+Schema complex_of_difference (i : Complex) (a b c d : Scalar)
+    : complexOf Z i a b -_Z complexOf Z i c d =_Z complexOf Z i (a - c) (b - d) :=
+  calc complexOf Z i a b -_Z complexOf Z i c d
+    =_Z complex a +_Z (-_Z complex c) +_Z i *_Z (complex b +_Z (-_Z complex d))
+        by difference_of_sums (cf_ring Z) i (complex a) (complex b) (complex c) (complex d)
+    =_Z complexOf Z i (a - c) (b - d)
+        by (eq_map2 Complex (el (additive (cf_ring Z))) Complex (y. z. y +_Z i *_Z z)
+          (complex a +_Z (-_Z complex c))
+          (complex (a - c))
+          (complex b +_Z (-_Z complex d))
+          (complex (b - d))
+          (calc complex a +_Z (-_Z complex c)
+            =_Z complex a +_Z complex (-c)  by sym real_neg_law Z c
+            =_Z complex (a - c)             by sym real_sum_law Z a (-c))
+          (eq_trans (el (additive (cf_ring Z))) (complex b +_Z (-_Z complex d)) (complex b +_Z complex (-d))
+            (complex (b - d))
+            (eq_map Complex Complex (z. complex b +_Z z) (-_Z complex d) (complex (-d))
+              (eq_sym Complex (complex (-d)) (-_Z complex d) (real_neg_law Z d)))
+            (eq_sym (el (additive (cf_ring Z))) (complex (b - d)) (complex b +_Z complex (-d))
+              (real_sum_law Z b (-d))))) ;
+Schema complex_of_real (i : Complex) (a : Scalar) : complexOf Z i a 0 =_Z complex a :=
+  calc complexOf Z i a 0
+    =_Z complex a +_Z 0_Z
+        by (eq_map Complex Complex (z. complex a +_Z z) (i *_Z complex 0) 0_Z
+          (calc i *_Z complex 0
+            =_Z i *_Z 0_Z
+                by (eq_map (el (additive (cf_ring Z))) (el (additive (cf_ring Z))) (z. i *_Z z) (complex 0) 0_Z
+                  (real_zero_law Z)) at i *_Z complex 0
+            =_Z 0_Z        by ring_mul_zero (cf_ring Z) i))
+    =_Z complex a          by group_zero_right (additive (cf_ring Z)) (complex a) ;
+
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+
+Schema regroup_real_factor (i a b c : F) : (a + i * b) * c = a * c + i * (b * c) :=
+  calc (a + i * b) * c
+    = a * c + b * (c * i)
+        by (calc (a + i * b) * c
+          = (a + b * i) * c      by eq_map F F (z. a + z) (i * b) (b * i) (rmul_comm R i b) at a + i * b
+          = a * c + b * i * c    by ring_distrib_right R a (b * i) c
+          = a * c + b * (c * i)
+              by (calc b * i * c
+                = b * (i * c)  by rmul_assoc R b i c
+                = b * (c * i)  by rmul_comm R i c))
+    = a * c + i * (b * c)
+        by sym (eq_map F F (z. a * c + z) (i * (b * c)) (b * (c * i))
+          (calc i * (b * c)
+            = b * (i * c)  by ring_mul_left_comm R i b c
+            = b * (c * i)  by rmul_comm R i c)) at a * c + b * (c * i) ;
+
+End ;
+
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+let x - y := (rsub Ring x y) ;
+open complex_signs Z ;
+
+Schema complex_of_times_real (i : Complex) (a b c : Scalar)
+    : complexOf Z i a b *_Z complex c =_Z complexOf Z i (a * c) (b * c) :=
+  calc complexOf Z i a b *_Z complex c
+    =_Z complex a *_Z complex c +_Z i *_Z (complex b *_Z complex c)
+        by regroup_real_factor (cf_ring Z) i (complex a) (complex b) (complex c)
+    =_Z complexOf Z i (a * c) (b * c)
+        by (eq_map2 Complex (el (additive (cf_ring Z))) Complex (y. z. y +_Z i *_Z z) (complex a *_Z complex c)
+          (complex (a * c))
+          (complex b *_Z complex c)
+          (complex (b * c))
+          (eq_sym Complex (complex (a * c)) (complex a *_Z complex c) (real_product_law Z a c))
+          (eq_sym (el (additive (cf_ring Z))) (complex (b * c)) (complex b *_Z complex c)
+            (real_product_law Z b c))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+# ---- the unit circle ----
+
+Schema unit_part_square (a b : Scalar) (h : UnitParts K a b) : a * a <= 1 * 1 :=
+  (fle_eq K (a * a) (a * a) (a * a + b * b) (1 * 1) (refl (a * a))
+    (calc a * a + b * b
+      = 1      by h
+      = 1 * 1  by sym rone_left Ring 1)
+    (fle_add_nonneg K (a * a) (b * b) (fsquare_nonneg K b))) ;
+Schema unit_part_bound (a b : Scalar) (h : UnitParts K a b) : |a| <= 1 :=
+  fabs_le_of_square K a 1 (fst (fzero_lt_one K)) (unit_part_square K a b h) ;
+Schema unit_parts_swap (a b : Scalar) (h : UnitParts K a b) : UnitParts K b a :=
+  calc b * b + a * a
+    = gadd Group (a * a) (b * b)  by gcomm Group (b * b) (a * a)
+    = 1                           by h ;
+
+# half the angle: (c, d) with c^2 - d^2 = a and 2 c d = b
+# (c + i d)^2 = a + i b, and c^2 + d^2 = 1.
+# Example: a = -1 and b = 0 with c = 0 and d = 1, as i^2 = -1: the half of 180 degrees is 90 degrees.
+# Counterexample: the same a and b with c = 1 and d = 0.
+abbrevFm HalfAngle (a b c d : Scalar) :=
+  Both (UnitParts K c d) (Both (c * c - d * d = a) (c * d + d * c = b)) ;
+# with t = 1 + a, a^2 + B = 1 and r^2 (t + t) = 1, the pair is (t r, b r)
+Schema half_angle_rest (a B : Scalar) (h : a * a + B = 1) : B = (1 - a) * (1 + a) :=
+  calc B
+    = gadd Group (gadd Group (a * a) B) (gneg Group (a * a))  by sym group_sum_minus_first Group (a * a) B
+    = 1 - a * a
+        by eq_map Scalar Scalar (z. z - a * a) (gadd Group (a * a) B) 1 h
+    = (1 - a) * (1 + a)
+        by (eq_sym Scalar ((1 + (-a)) * (1 + a)) (1 + (-(a * a)))
+          (calc (1 + (-a)) * (1 + a)
+            = 1 * (1 + a) + (-a) * (1 + a)  by ring_distrib_right Ring 1 (-a) (1 + a)
+            = 1 + a + (-a + (-(a * a)))
+                by (calc 1 * (1 + a) + (-a) * (1 + a)
+                  = 1 + a + (-a) * (1 + a)
+                      by (calc 1 * (1 + a)
+                        = 1 * 1 + 1 * a  by rdistrib Ring 1 1 a
+                        = 1 + 1 * a      by rone_left Ring 1
+                        = 1 + a          by rone_left Ring a)
+                  = 1 + a + (-a + (-(a * a)))
+                      by (calc (-a) * (1 + a)
+                        = (-a) * 1 + (-a) * a  by rdistrib Ring (-a) 1 a
+                        = -a + (-a) * a
+                            by (calc (-a) * 1
+                              = -(a * 1)  by ring_neg_mul Ring a 1
+                              = -a        by ring_one_right Ring a)
+                        = -a + (-(a * a))      by ring_neg_mul Ring a a))
+            = 1 + (a + (-a + (-(a * a))))   by gassoc Group 1 a (-a + (-(a * a)))
+            = 1 + (-(a * a))                by group_add_neg_cancel Group a (-(a * a)))) ;
+Schema half_angle_sum (a B : Scalar) (h : a * a + B = 1) : (1 + a) * (1 + a) + B = 1 + a + (1 + a) :=
+  calc (1 + a) * (1 + a) + B
+    = (1 + a) * (1 + a) + (1 - a) * (1 + a)  by half_angle_rest K a B h
+    = (1 + a + (1 - a)) * (1 + a)            by sym ring_distrib_right Ring (1 + a) (1 - a) (1 + a)
+    = (1 + 1) * (1 + a)
+        by (eq_map (el Group) (el Group) (z. z * (1 + a)) (1 + a + (1 - a)) (1 + 1)
+          (calc 1 + a + (1 + (-a))
+            = 1 + (a + (1 + (-a)))  by gassoc Group 1 a (1 + (-a))
+            = 1 + 1
+                by (calc a + (1 + (-a))
+                  = 1 + 0
+                      by (calc a + (1 + (-a))
+                        = 1 + (a + (-a))  by group_left_comm Group a 1 (-a)
+                        = 1 + 0           by group_neg_right Group a)
+                  = 1      by group_zero_right Group 1))) at (1 + a + (1 - a)) * (1 + a)
+    = 1 + a + (1 + a)                        by ring_double Ring (1 + a) ;
+
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+
+Schema double_moves (a t : F) : (a + a) * t = (t + t) * a :=
+  calc (a + a) * t
+    = a * t + a * t  by ring_distrib_right R a a t
+    = (t + t) * a
+        by sym (calc (t + t) * a
+          = t * a + t * a  by ring_distrib_right R t t a
+          = a * t + t * a  by rmul_comm R t a
+          = a * t + a * t  by rmul_comm R t a) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+Schema half_angle_difference (a B : Scalar) (h : a * a + B = 1) : (1 + a) * (1 + a) - B = (1 + a + (1 + a)) * a :=
+  calc (1 + a) * (1 + a) - B
+    = (1 + a) * (1 + a) - (1 - a) * (1 + a)  by half_angle_rest K a B h
+    = (1 + a + (-(1 - a))) * (1 + a)         by sym ring_sub_mul Ring (1 + a) (1 - a) (1 + a)
+    = (a + a) * (1 + a)
+        by (eq_map (el Group) (el Group) (z. z * (1 + a)) (1 + a + (-(1 - a))) (a + a)
+          (calc 1 + a + (-(1 + (-a)))
+            = 1 + a + (-1 + a)
+                by (calc -(1 + (-a))
+                  = -1 + (-(-a))  by group_neg_add Group 1 (-a)
+                  = -1 + a        by group_neg_neg Group a)
+            = 1 + (a + (-1 + a))  by gassoc Group 1 a (-1 + a)
+            = 1 + (-1 + (a + a))  by group_left_comm Group a (-1) a
+            = a + a               by group_add_neg_cancel Group 1 (a + a)))
+        at (1 + a + (-(1 - a))) * (1 + a)
+    = (1 + a + (1 + a)) * a                  by double_moves Ring a (1 + a) ;
+
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+
+Schema root_absorbed (q t a : F) (e : q * t = 1) : t * a * q = a :=
+  calc t * a * q
+    = q * t * a
+        by (calc t * a * q
+          = a * (q * t)
+              by (calc t * a * q
+                = a * t * q    by rmul_comm R t a
+                = a * (t * q)  by rmul_assoc R a t q
+                = a * (q * t)  by rmul_comm R t q)
+          = q * t * a
+              by sym (calc q * t * a
+                = q * (t * a)  by rmul_assoc R q t a
+                = q * (a * t)  by rmul_comm R t a
+                = a * (q * t)  by ring_mul_left_comm R q a t))
+    = 1 * a      by eq_map (el G) (el G) (z. z * a) (q * t) 1 e at q * t * a
+    = a          by rone_left R a ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+Schema half_angle_one (a b r : Scalar) (h : UnitParts K a b) (e : r * r * (1 + a + (1 + a)) = 1)
+    : UnitParts K ((1 + a) * r) (b * r) :=
+  calc (1 + a) * r * ((1 + a) * r) + b * r * (b * r)
+    = (1 + a) * (1 + a) * (r * r) + b * b * (r * r)
+        by (eq_map2 Scalar Scalar Scalar (y. z. y + z) ((1 + a) * r * ((1 + a) * r))
+          ((1 + a) * (1 + a) * (r * r))
+          (b * r * (b * r))
+          (b * b * (r * r))
+          (ring_mul_medial Ring (1 + a) r (1 + a) r)
+          (ring_mul_medial Ring b r b r))
+    = ((1 + a) * (1 + a) + b * b) * (r * r)
+        by sym ring_distrib_right Ring ((1 + a) * (1 + a)) (b * b) (r * r)
+    = (1 + a + (1 + a)) * (r * r)
+        by (eq_map (el Group) (el Group) (z. z * (r * r)) ((1 + a) * (1 + a) + b * b) (1 + a + (1 + a))
+          (half_angle_sum K a (b * b) h)) at ((1 + a) * (1 + a) + b * b) * (r * r)
+    = r * r * (1 + a + (1 + a))                      by rmul_comm Ring (1 + a + (1 + a)) (r * r)
+    = 1                                              by e ;
+Schema half_angle_real (a b r : Scalar) (h : UnitParts K a b) (e : r * r * (1 + a + (1 + a)) = 1)
+    : (1 + a) * r * ((1 + a) * r) - b * r * (b * r) = a :=
+  calc (1 + a) * r * ((1 + a) * r) - b * r * (b * r)
+    = (1 + a) * (1 + a) * (r * r) - b * b * (r * r)
+        by (eq_map2 Scalar Scalar Scalar (y. z. y - z) ((1 + a) * r * ((1 + a) * r))
+          ((1 + a) * (1 + a) * (r * r))
+          (b * r * (b * r))
+          (b * b * (r * r))
+          (ring_mul_medial Ring (1 + a) r (1 + a) r)
+          (ring_mul_medial Ring b r b r))
+    = ((1 + a) * (1 + a) + (-(b * b))) * (r * r)     by sym ring_sub_mul Ring ((1 + a) * (1 + a)) (b * b) (r * r)
+    = (1 + a + (1 + a)) * a * (r * r)
+        by (eq_map (el Group) (el Group) (z. z * (r * r)) ((1 + a) * (1 + a) + (-(b * b)))
+          ((1 + a + (1 + a)) * a)
+          (half_angle_difference K a (b * b) h)) at ((1 + a) * (1 + a) + (-(b * b))) * (r * r)
+    = a                                              by root_absorbed Ring (r * r) (1 + a + (1 + a)) a e ;
+
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+
+Schema half_angle_products (t b r : F) : t * r * (b * r) + b * r * (t * r) = (t + t) * b * (r * r) :=
+  calc t * r * (b * r) + b * r * (t * r)
+    = b * (r * (r * t)) + b * (r * (r * t))
+        by (calc t * r * (b * r) + b * r * (t * r)
+          = b * (r * (r * t)) + b * r * (t * r)
+              by (calc t * r * (b * r)
+                = r * t * (b * r)    by rmul_comm R t r
+                = r * (t * (b * r))  by rmul_assoc R r t (b * r)
+                = r * (b * (r * t))
+                    by (calc t * (b * r)
+                      = b * (t * r)  by ring_mul_left_comm R t b r
+                      = b * (r * t)  by rmul_comm R t r)
+                = b * (r * (r * t))  by ring_mul_left_comm R r b (r * t))
+          = b * (r * (r * t)) + b * (r * (r * t))
+              by (calc b * r * (t * r)
+                = b * r * (r * t)    by rmul_comm R t r
+                = b * (r * (r * t))  by rmul_assoc R b r (r * t)))
+    = (t + t) * b * (r * r)
+        by sym (calc (t + t) * b * (r * r)
+          = (b * t + b * t) * (r * r)
+              by (calc (t + t) * b
+                = t * b + t * b  by ring_distrib_right R t t b
+                = b * t + t * b  by rmul_comm R t b
+                = b * t + b * t  by rmul_comm R t b)
+          = b * t * (r * r) + b * t * (r * r)      by ring_distrib_right R (b * t) (b * t) (r * r)
+          = b * (r * (r * t)) + b * t * (r * r)
+              by (calc b * t * (r * r)
+                = b * (t * (r * r))  by rmul_assoc R b t (r * r)
+                = b * (r * (r * t))
+                    by (calc t * (r * r)
+                      = r * (t * r)  by ring_mul_left_comm R t r r
+                      = r * (r * t)  by rmul_comm R t r))
+          = b * (r * (r * t)) + b * (r * (r * t))
+              by (calc b * t * (r * r)
+                = b * (t * (r * r))  by rmul_assoc R b t (r * r)
+                = b * (r * (r * t))
+                    by (calc t * (r * r)
+                      = r * (t * r)  by ring_mul_left_comm R t r r
+                      = r * (r * t)  by rmul_comm R t r))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+Schema half_angle_imaginary (a b r : Scalar) (e : r * r * (1 + a + (1 + a)) = 1)
+    : (1 + a) * r * (b * r) + b * r * ((1 + a) * r) = b :=
+  calc (1 + a) * r * (b * r) + b * r * ((1 + a) * r)
+    = (1 + a + (1 + a)) * b * (r * r)  by half_angle_products Ring (1 + a) b r
+    = b                                by root_absorbed Ring (r * r) (1 + a + (1 + a)) b e ;
+Schema half_angle_minus_one (a b : Scalar) (h : UnitParts K a b) (e : a = -1) : HalfAngle K a b 0 1 :=
+  ((fn (b0 : b = 0) => both (UnitParts K 0 1) (Both (0 * 0 - 1 * 1 = a) (0 * 1 + 1 * 0 = b)) (calc 0 * 0 + 1 * 1 = 0 + 1 by (calc 0 * 0 + 1 * 1 = 0 + 1 * 1 by ring_zero_mul Ring 0 = 0 + 1 by rone_left Ring 1) = 1 by gzero_left Group 1) (both (0 * 0 - 1 * 1 = a) (0 * 1 + 1 * 0 = b) (calc 0 * 0 - 1 * 1 = -1 by (calc 0 * 0 + (-(1 * 1)) = 0 + (-1) by (calc 0 * 0 + (-(1 * 1)) = 0 + (-(1 * 1)) by ring_zero_mul Ring 0 = 0 + (-1) by eq_map Scalar Scalar (z. -z) (1 * 1) 1 (rone_left Ring 1) at -(1 * 1)) = -1 by gzero_left Group (-1)) = a by sym e) (calc 0 * 1 + 1 * 0 = 0 by (calc 0 * 1 + 1 * 0 = 0 + 0 by (calc 0 * 1 + 1 * 0 = 0 + 1 * 0 by ring_zero_mul Ring 1 = 0 + 0 by ring_mul_zero Ring 1) = 0 by gzero_left Group 0) = b by sym b0)))
+    (fsquare_zero K b
+      (group_cancel Group (a * a) (b * b) 0
+        (eq_trans (el Group) (gadd Group (a * a) (b * b)) 1 (gadd Group (a * a) 0) h
+          (eq_trans (el Group) 1 ((-1) * (-1) + 0) (gadd Group (a * a) 0)
+            (eq_sym Scalar ((-1) * (-1) + 0) 1
+              (calc (-1) * (-1) + 0
+                = 1 + 0
+                    by (calc (-1) * (-1)
+                      = 1 * 1  by ring_neg_mul_neg Ring 1 1
+                      = 1      by rone_left Ring 1)
+                = 1      by group_zero_right Group 1))
+            (eq_map (el Group) Scalar (z. z * z + 0) (-1) a (eq_sym (el Group) a (-1) e))))))) ;
+Schema one_plus_part (a b : Scalar) (h : UnitParts K a b) (n : a ≠ -1) : 0 < 1 + a :=
+  (fpos_of_nonneg K (1 + a)
+    (fle_eq K (gadd Group (gneg Group a) a) 0 (1 + a) (1 + a) (gneg_left Group a) (refl (1 + a))
+      (fle_add K (-a) 1 a
+        (fle_of_square_le K (-a) 1 (fst (fzero_lt_one K))
+          (fle_eq K (a * a) ((-a) * (-a)) (1 * 1) (1 * 1)
+            (eq_sym Scalar ((-a) * (-a)) (a * a) (ring_neg_mul_neg Ring a a))
+            (refl (1 * 1))
+            (unit_part_square K a b h)))))
+    (fn (e : 1 + a = 0) =>
+      (n
+        (calc a
+          = gadd Group (gneg Group 1) (gadd Group 1 a)  by sym group_neg_add_cancel Group 1 a
+          = -1 + 0                                      by eq_map Scalar Scalar (z. -1 + z) (gadd Group 1 a) 0 e
+          = -1                                          by group_zero_right Group (-1))))) ;
+Schema fdouble_pos_here (x : Scalar) (h : 0 < x) : 0 < x + x := fadd_pos_right K x x (fst h) h ;
+Schema half_angle (complete : SupremumLaw K) (a b : Scalar) (h : UnitParts K a b)
+    : (Exists (c d : Scalar) * HalfAngle K a b c d) :=
+  (or_elim (a = -1) (a ≠ -1)
+    (Exists (c d : Scalar) * HalfAngle K a b c d)
+    (e. (exists_intro
+        (c. (Exists (d : Scalar) * HalfAngle K a b c d))
+        0
+        (exists_intro (d. HalfAngle K a b 0 d) 1 (half_angle_minus_one K a b h e))))
+    (n. ((fn (p : 0 < 1 + a + (1 + a)) => exists_elim (r. i. (fn (e : rmul (ring (field (mkCompleteOrderedField K complete))) (rmul (ring (field (mkCompleteOrderedField K complete))) r r) (1 + a + (1 + a)) = 1) => exists_intro (c. (Exists (d : Scalar) * HalfAngle K a b c d)) ((1 + a) * r) (exists_intro (d. HalfAngle K a b ((1 + a) * r) d) (b * r) (both (UnitParts K ((1 + a) * r) (b * r)) (Both ((1 + a) * r * ((1 + a) * r) - b * r * (b * r) = a) ((1 + a) * r * (b * r) + b * r * ((1 + a) * r) = b)) (half_angle_one K a b r h e) (both ((1 + a) * r * ((1 + a) * r) - b * r * (b * r) = a) ((1 + a) * r * (b * r) + b * r * ((1 + a) * r) = b) (half_angle_real K a b r h e) (half_angle_imaginary K a b r e))))) (calc rmul (ring (field (mkCompleteOrderedField K complete))) (rmul (ring (field (mkCompleteOrderedField K complete))) r r) (1 + a + (1 + a)) = inv (1 + a + (1 + a)) * (1 + a + (1 + a)) by eq_map (el Group) (el Group) (z. z * (1 + a + (1 + a))) (rmul (ring (field (mkCompleteOrderedField K complete))) r r) (inv (1 + a + (1 + a))) (snd i) = 1 by finv_left K (1 + a + (1 + a)) (fpos_ne_zero K (1 + a + (1 + a)) p))) (square_root_exists (mkCompleteOrderedField K complete) (inv (1 + a + (1 + a))) (fst (finv_pos K (1 + a + (1 + a)) p))))
+        (fdouble_pos_here K (1 + a) (one_plus_part K a b h n))))
+    (feq_or_ne K a (-1))) ;
+
+End ;
+
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+let x - y := (rsub Ring x y) ;
+open complex_signs Z ;
+
+# every number of the unit circle is the square of a number of the unit circle
+Schema unit_circle_root (complete : SupremumLaw (cf_reals Z)) (i : Complex) (ii : IsImaginaryUnit Z i) (z : Complex)
+    (h : OnUnitCircle Z i z) : (Exists (w : Complex) * Both (OnUnitCircle Z i w) (w *_Z w =_Z z)) :=
+  (exists_elim
+    (a. h'. (exists_elim
+        (b. j. (exists_elim
+            (c. h''. (exists_elim
+                (d. q. (exists_intro
+                    (w. Both (OnUnitCircle Z i w) (w *_Z w =_Z z))
+                    (complexOf Z i c d)
+                    (both (OnUnitCircle Z i (complexOf Z i c d))
+                      (complexOf Z i c d *_Z complexOf Z i c d =_Z z)
+                      (exists_intro
+                        (a. (Exists (b : Scalar) * HasUnitParts Z i (complexOf Z i c d) a b))
+                        c
+                        (exists_intro
+                          (b. HasUnitParts Z i (complexOf Z i c d) c b)
+                          d
+                          (both (UnitParts (cf_reals Z) c d)
+                            (complexOf Z i c d =_Z complexOf Z i c d)
+                            (fst q)
+                            (refl (complexOf Z i c d)))))
+                      (calc complexOf Z i c d *_Z complexOf Z i c d
+                        =_Z complexOf Z i (c * c - d * d) (c * d + d * c)  by complex_of_product Z i ii c d c d
+                        =_Z complexOf Z i a b
+                            by (complex_of_eq Z i (c * c - d * d) a (c * d + d * c) b (fst (snd q))
+                              (snd (snd q)))
+                        =_Z z                                              by sym snd j))))
+                h''))
+            (half_angle (cf_reals Z) complete a b (fst j))))
+        h'))
+    h) ;
+
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+
+Schema neg_of_sums (i a b : F) : -(a + i * b) = -a + i * (-b) :=
+  calc -(a + i * b)
+    = -a + (-(b * i))
+        by (calc -(a + i * b)
+          = -(a + b * i)     by eq_map F F (z. a + z) (i * b) (b * i) (rmul_comm R i b) at a + i * b
+          = -a + (-(b * i))  by group_neg_add G a (b * i))
+    = -a + i * (-b)
+        by sym (eq_map F F (z. -a + z) (i * (-b)) (-(b * i))
+          (calc i * (-b)
+            = -(i * b)  by ring_mul_neg R i b
+            = -(b * i)  by rmul_comm R i b)) at -a + (-(b * i)) ;
+
+End ;
+
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+let x - y := (rsub Ring x y) ;
+open complex_signs Z ;
+
+Schema unit_circle_neg (i z : Complex) (h : OnUnitCircle Z i z) : OnUnitCircle Z i (-_Z z) :=
+  (exists_elim
+    (a. h'. (exists_elim
+        (b. j. (exists_intro
+            (a. (Exists (b : Scalar) * HasUnitParts Z i (-_Z z) a b))
+            (-a)
+            (exists_intro (b. HasUnitParts Z i (-_Z z) (-a) b) (-b)
+              (both (UnitParts (cf_reals Z) (-a) (-b)) (-_Z z =_Z complexOf Z i (-a) (-b))
+                (calc (-a) * (-a) + (-b) * (-b)
+                  = a * a + b * b
+                      by (eq_map2 Scalar Scalar Scalar (y. z. y + z) ((-a) * (-a)) (a * a) ((-b) * (-b))
+                        (b * b)
+                        (ring_neg_mul_neg Ring a a)
+                        (ring_neg_mul_neg Ring b b))
+                  = 1              by fst j)
+                (calc -_Z z
+                  =_Z -_Z complexOf Z i a b                    by snd j
+                  =_Z -_Z complex a +_Z i *_Z (-_Z complex b)  by neg_of_sums (cf_ring Z) i (complex a) (complex b)
+                  =_Z complexOf Z i (-a) (-b)
+                      by (eq_map2 Complex (el (additive (cf_ring Z))) Complex (y. z. y +_Z i *_Z z)
+                        (-_Z complex a)
+                        (complex (-a))
+                        (-_Z complex b)
+                        (complex (-b))
+                        (eq_sym Complex (complex (-a)) (-_Z complex a) (real_neg_law Z a))
+                        (eq_sym (el (additive (cf_ring Z))) (complex (-b)) (-_Z complex b)
+                          (real_neg_law Z b))))))))
+        h'))
+    h) ;
+Schema unit_circle_one (i : Complex) : OnUnitCircle Z i (complex 1) :=
+  (exists_intro
+    (a. (Exists (b : Scalar) * HasUnitParts Z i (complex 1) a b))
+    1
+    (exists_intro (b. HasUnitParts Z i (complex 1) 1 b) 0
+      (both (UnitParts (cf_reals Z) 1 0) (complex 1 =_Z complexOf Z i 1 0)
+        (calc 1 * 1 + 0 * 0
+          = 1 + 0
+              by (calc 1 * 1 + 0 * 0
+                = 1 + 0 * 0  by rone_left Ring 1
+                = 1 + 0      by ring_zero_mul Ring 0)
+          = 1      by group_zero_right Group 1)
+        (eq_sym Complex (complexOf Z i 1 0) (complex 1) (complex_of_real Z i 1))))) ;
+
+End ;

@@ -1,0 +1,403 @@
+# texts/differential_geometry/parallel_on_manifold.obt
+# C. Bär, Differential Geometry (lecture notes): Proposition 2.5.4 for a manifold M with a smooth atlas and the tangent vectors of tangent_vectors.obt. For each
+# tangent vector v at gamma(a) there is a parallel field X along gamma on [a, b] with X(a) = v, and X(u) is a tangent vector at gamma(u) for each u
+# (parallel_on_manifold_exists). Two such fields are equal (parallel_on_manifold_unique).
+#
+# How to read the names:
+#   c i, gamma              the charts of the atlas, and a curve in M
+#   seenIn i u              gamma(u) lies in the domain of the chart c(i)
+#   ChangesAlong L          for charts i and j around gamma(u), L i j u is the derivative at gamma(u) of the change from c(i) to c(j)
+#   asFamily X u            the coordinates X(u)(i) as a family over the charts around gamma(u), so that IsTangent can speak of it
+#   StartsAt v X            X(a) has the coordinates of v
+#
+# [WHY] parallel_across_charts.obt speaks only of the readings of a curve in charts. Here the readings come from the manifold: the changes of charts exist
+# (changes_along_exist), and that they compose is the chain rule (changes_compose).
+# Compared with the notes: the same proposition, for a compact interval. Premises are the bounds of the equations (TamePieces) and that changes of charts keep
+# parallel fields (ChangesKeepTransport, see chart_change_transport.obt). In the notes both follow from smoothness.
+# Premises: irr (two proofs of a proposition are equal), em (excluded middle), complete (the law of the supremum), B (completeness), and unique choice.
+use "chart_change_transport.obt";
+use "tangent_vectors.obt";
+
+Section (K : OrderedField) (M : (LargeType 0)) (n : Nat) (I : type) (c(i : I) : (Chart M (normSpace K (normedPower K n)))) (gamma(u : (rel (ring K))) : M) ;
+open normed_signs K ;
+let Kn := (normedPower K n) ;
+
+abbrevTerm seenIn : (Pi (i : I) (u : Scalar) -> prop) :=
+  (fn (i : I) (u : Scalar) => (domainOf (c i)) (gamma u)) ;
+abbrevTerm around (u : Scalar) (i : I) (h : (domainOf (c i)) (gamma u)) : ChartAt K M Kn I (i. c i) (gamma u) :=
+  pair (a. (domainOf (c a)) (gamma u)) i h ;
+abbrevFm ChangesAlong (L : (Pi (i j : I) -> TimeMaps K Kn)) :=
+  (Forall (u : Scalar) (i j : I) (h : (domainOf (c i)) (gamma u)) (h' : (domainOf (c j)) (gamma u)) (L' : Fun K Kn Kn) (l : IsChange K M Kn I (i. c i) (gamma u) (around K M n I (i. c i) (u. gamma u) u i h) (around K M n I (i. c i) (u. gamma u) u j h') L') (x : Vec Kn) ->
+    (((L i) j) u) x =_Kn L' x) ;
+abbrevTerm asFamily (X : (Pi (u : Scalar) (i : I) -> Vec Kn)) (u : Scalar)
+    : TangentFamily K M Kn I (i. c i) (gamma u) :=
+  (fn (p : ChartAt K M Kn I (i. c i) (gamma u)) => (X u) (fst p)) ;
+
+# ---- the changes of charts along the curve ----
+
+abbrevFm CarriedAlong (u : Scalar) (i j : I) (x y : Vec Kn) :=
+  (Forall (h : (domainOf (c i)) (gamma u)) (h' : (domainOf (c j)) (gamma u)) ->
+    (IsCarried K M Kn I (i. c i) (gamma u)
+      (around K M n I (i. c i) (u. gamma u) u i h)
+      x
+      (around K M n I (i. c i) (u. gamma u) u j h')
+      y)) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema carried_along_once (M : Large) (n : Nat) (I : type) (c(i : I) : Chart M (normSpace K (normedPower K n)))
+    (gamma(u : Scalar) : M) (h : SmoothChartAtlas K M (normedPower K n) I (i. c i)) (u : Scalar) (i j : I)
+    (x : Vec (normedPower K n)) (d : (domainOf (c i)) (gamma u)) (d' : (domainOf (c j)) (gamma u))
+    : (Exists (y : Vec (normedPower K n)) * Both (CarriedAlong K M n I (i. c i) (u. gamma u) u i j x y) (Forall (z : Vec (normedPower K n)) (g : CarriedAlong K M n I (i. c i) (u. gamma u) u i j x z) -> Id (Vec (normedPower K n)) z y)) :=
+  (exists_elim
+    (y. g. (exists_intro
+        (y. (Both
+            (CarriedAlong K M n I (i. c i) (u. gamma u) u i j x y)
+            (Forall (z : Vec (normedPower K n)) (g : CarriedAlong K M n I (i. c i) (u. gamma u) u i j x z) ->
+              Id (Vec (normedPower K n)) z y)))
+        y
+        (both
+          (CarriedAlong K M n I (i. c i) (u. gamma u) u i j x y)
+          (Forall (z : Vec (normedPower K n)) (g : CarriedAlong K M n I (i. c i) (u. gamma u) u i j x z) ->
+            Id (Vec (normedPower K n)) z y)
+          (fn (e : (domainOf (c i)) (gamma u)) (e' : (domainOf (c j)) (gamma u)) =>
+            (transport ((domainOf (c i)) (gamma u))
+              (z. (IsCarried K M (normedPower K n) I (i. c i) (gamma u)
+                  (around K M n I (i. c i) (u. gamma u) u i z)
+                  x
+                  (around K M n I (i. c i) (u. gamma u) u j e')
+                  y))
+              d
+              e
+              (((irr ((domainOf (c i)) (gamma u))) d) e)
+              (transport ((domainOf (c j)) (gamma u))
+                (z. (IsCarried K M (normedPower K n) I (i. c i) (gamma u)
+                    (around K M n I (i. c i) (u. gamma u) u i d)
+                    x
+                    (around K M n I (i. c i) (u. gamma u) u j z)
+                    y))
+                d'
+                e'
+                (((irr ((domainOf (c j)) (gamma u))) d') e')
+                (fst g))))
+          (fn (z : Vec (normedPower K n)) (f : CarriedAlong K M n I (i. c i) (u. gamma u) u i j x z) =>
+            ((snd g) z) ((f d) d')))))
+    (carried_once irr K M (normedPower K n) I (i. c i) (gamma u) h
+      (around K M n I (i. c i) (u. gamma u) u i d)
+      x
+      (around K M n I (i. c i) (u. gamma u) u j d'))) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (em : ExcludedMiddle) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (I : type) (c(i : I) : (Chart M (normSpace K (normedPower K n)))) (gamma(u : (rel (ring K))) : M) ;
+open normed_signs K ;
+let Kn := (normedPower K n) ;
+
+Schema changes_along_exist (h : SmoothChartAtlas K M Kn I (i. c i))
+    (uc : UniqueChoice (Sigma (u : Scalar) (i j : I) * Vec Kn) (Vec Kn))
+    : (Exists (L : (Pi (i j : I) -> TimeMaps K Kn)) * ChangesAlong K M n I (i. c i) (u. gamma u) L) :=
+  (exists_elim
+    (f. g. (exists_intro
+        (L. ChangesAlong K M n I (i. c i) (u. gamma u) L)
+        (fn (i j : I) (u : Scalar) (x : Vec Kn) =>
+          (f
+            (pair (u. (Sigma (i j : I) * Vec Kn)) u
+              (pair (i. (Sigma (j : I) * Vec Kn)) i (pair (j. Vec Kn) j x)))))
+        (fn (u : Scalar) (i j : I) (d : (domainOf (c i)) (gamma u)) (d' : (domainOf (c j)) (gamma u)) (L' : Fun K Kn Kn) (l : IsChange K M Kn I (i. c i) (gamma u) (around K M n I (i. c i) (u. gamma u) u i d) (around K M n I (i. c i) (u. gamma u) u j d') L') (x : Vec Kn) =>
+          (eq_sym (Vec Kn) (L' x)
+            (((((fn (i j : I) (u : Scalar) (x : Vec Kn) => f (pair (u. (Sigma (i j : I) * Vec Kn)) u (pair (i. (Sigma (j : I) * Vec Kn)) i (pair (j. Vec Kn) j x))))
+                 i)
+                j)
+               u)
+              x)
+            (carried_value irr K M Kn I (i. c i) (gamma u) (fst h)
+              (around K M n I (i. c i) (u. gamma u) u i d)
+              x
+              (around K M n I (i. c i) (u. gamma u) u j d')
+              (((((fn (i j : I) (u : Scalar) (x : Vec Kn) => f (pair (u. (Sigma (i j : I) * Vec Kn)) u (pair (i. (Sigma (j : I) * Vec Kn)) i (pair (j. Vec Kn) j x))))
+                   i)
+                  j)
+                 u)
+                x)
+              ((((g
+                   (pair (u. (Sigma (i j : I) * Vec Kn)) u
+                     (pair (i. (Sigma (j : I) * Vec Kn)) i (pair (j. Vec Kn) j x))))
+                  (both
+                    ((domainOf
+                       (c
+                         (fst
+                           (snd
+                             (pair (u. (Sigma (i j : I) * Vec Kn)) u
+                               (pair (i. (Sigma (j : I) * Vec Kn)) i (pair (j. Vec Kn) j x)))))))
+                      (gamma
+                        (fst
+                          (pair (u. (Sigma (i j : I) * Vec Kn)) u
+                            (pair (i. (Sigma (j : I) * Vec Kn)) i (pair (j. Vec Kn) j x))))))
+                    ((domainOf
+                       (c
+                         (fst
+                           (snd
+                             (snd
+                               (pair (u. (Sigma (i j : I) * Vec Kn)) u
+                                 (pair (i. (Sigma (j : I) * Vec Kn)) i (pair (j. Vec Kn) j x))))))))
+                      (gamma
+                        (fst
+                          (pair (u. (Sigma (i j : I) * Vec Kn)) u
+                            (pair (i. (Sigma (j : I) * Vec Kn)) i (pair (j. Vec Kn) j x))))))
+                    d
+                    d'))
+                 d)
+                d')
+              L'
+              l)))))
+    (choice_on_set em (Sigma (u : Scalar) (i j : I) * Vec Kn) (Vec Kn) uc
+      (z. (Both
+          ((domainOf (c (fst (snd z)))) (gamma (fst z)))
+          ((domainOf (c (fst (snd (snd z))))) (gamma (fst z)))))
+      (z. y. (CarriedAlong K M n I (i. c i) (u. gamma u) (fst z) (fst (snd z)) (fst (snd (snd z)))
+          (snd (snd (snd z)))
+          y))
+      0_Kn
+      (z. o. (carried_along_once irr K M n I (i. c i) (u. gamma u) h (fst z) (fst (snd z)) (fst (snd (snd z)))
+          (snd (snd (snd z)))
+          (fst o)
+          (snd o))))) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema changes_compose (M : Large) (n : Nat) (I : type) (c(i : I) : Chart M (normSpace K (normedPower K n)))
+    (gamma(u : Scalar) : M) (h : SmoothChartAtlas K M (normedPower K n) I (i. c i))
+    (L : (Pi (i j : I) -> TimeMaps K (normedPower K n))) (l : ChangesAlong K M n I (i. c i) (u. gamma u) L)
+    (a b : Scalar) : ChangesCompose K (normedPower K n) I (seenIn K M n I (i. c i) (u. gamma u)) L a b :=
+  (fn (u : Scalar) (n1 : a <= u) (n2 : u <= b) (i j r : I) (d : ((seenIn K M n I (i. c i) (u. gamma u)) i) u) (d' : ((seenIn K M n I (i. c i) (u. gamma u)) j) u) (d'' : ((seenIn K M n I (i. c i) (u. gamma u)) r) u) (x : Vec (normedPower K n)) =>
+    (exists_elim
+      (L1. l1. (exists_elim
+          (L2. l2. (eq_trans (Vec (normedPower K n)) ((((L j) r) u) ((((L i) j) u) x)) (L2 ((((L i) j) u) x))
+              ((((L i) r) u) x)
+              ((((((((l u) j) r) d') d'') L2) l2) ((((L i) j) u) x))
+              (eq_trans (Vec (normedPower K n)) (L2 ((((L i) j) u) x)) (L2 (L1 x)) ((((L i) r) u) x)
+                (eq_map (Vec (normedPower K n)) (Vec (normedPower K n)) (z. L2 z) ((((L i) j) u) x) (L1 x)
+                  ((((((((l u) i) j) d) d') L1) l1) x))
+                (eq_sym (Vec (normedPower K n)) ((((L i) r) u) x) (L2 (L1 x))
+                  ((((((((l u) i) r) d) d'')
+                      (mapAfter K (normedPower K n) (normedPower K n) (normedPower K n) L2 L1))
+                     (change_after irr K M n I (i. c i) (gamma u)
+                       (around K M n I (i. c i) (u. gamma u) u i d)
+                       (around K M n I (i. c i) (u. gamma u) u j d')
+                       (around K M n I (i. c i) (u. gamma u) u r d'')
+                       L1
+                       L2
+                       l1
+                       l2))
+                    x)))))
+          (change_exists K M (normedPower K n) I (i. c i) (gamma u) h
+            (around K M n I (i. c i) (u. gamma u) u j d')
+            (around K M n I (i. c i) (u. gamma u) u r d''))))
+      (change_exists K M (normedPower K n) I (i. c i) (gamma u) h
+        (around K M n I (i. c i) (u. gamma u) u i d)
+        (around K M n I (i. c i) (u. gamma u) u j d')))) ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (n : Nat) (I : type) (c(i : I) : (Chart M (normSpace K (normedPower K n)))) (gamma(u : (rel (ring K))) : M) ;
+open normed_signs K ;
+let Kn := (normedPower K n) ;
+
+# ---- tangent vectors and their coordinates ----
+
+Schema tangent_from_coordinates (L : (Pi (i j : I) -> TimeMaps K Kn))
+    (l : ChangesAlong K M n I (i. c i) (u. gamma u) L) (X : (Pi (u : Scalar) (i : I) -> Vec Kn)) (u : Scalar)
+    (w : VectorAt K Kn I (seenIn K M n I (i. c i) (u. gamma u)) L u (X u))
+    : IsTangent K M Kn I (i. c i) (gamma u) (asFamily K M n I (i. c i) (u. gamma u) X u) :=
+  (fn (p q : ChartAt K M Kn I (i. c i) (gamma u)) (L' : Fun K Kn Kn) (g : IsChange K M Kn I (i. c i) (gamma u) p q L') =>
+    (calc L' ((asFamily K M n I (i. c i) (u. gamma u) X u) p)
+      =_Kn (((L (fst p)) (fst q)) u) ((X u) (fst p))
+          by sym (((((((l u) (fst p)) (fst q)) (snd p)) (snd q)) L') g) ((X u) (fst p))
+      =_Kn (asFamily K M n I (i. c i) (u. gamma u) X u) q  by sym (((w (fst p)) (fst q)) (snd p)) (snd q))) ;
+abbrevFm HasCoordinatesOf (u : Scalar) (v : TangentFamily K M Kn I (i. c i) (gamma u)) (w : (Pi (i : I) -> Vec Kn)) :=
+  (Forall (i : I) (h : (domainOf (c i)) (gamma u)) ->
+    w i =_Kn v (around K M n I (i. c i) (u. gamma u) u i h)) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (em : ExcludedMiddle) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (I : type) (c(i : I) : (Chart M (normSpace K (normedPower K n)))) (gamma(u : (rel (ring K))) : M) ;
+open normed_signs K ;
+let Kn := (normedPower K n) ;
+
+Schema tangent_coordinates (uc : UniqueChoice I (Vec Kn)) (u : Scalar)
+    (v : TangentFamily K M Kn I (i. c i) (gamma u))
+    : (Exists (w : (Pi (i : I) -> Vec Kn)) * HasCoordinatesOf K M n I (i. c i) (u. gamma u) u v w) :=
+  (exists_elim
+    (f. g. (exists_intro
+        (w. HasCoordinatesOf K M n I (i. c i) (u. gamma u) u v w)
+        f
+        (fn (i : I) (d : (domainOf (c i)) (gamma u)) => ((g i) d) d)))
+    (choice_on_set em I (Vec Kn) uc (i. (domainOf (c i)) (gamma u))
+      (i. y. (Forall (h : (domainOf (c i)) (gamma u)) -> y =_Kn v (around K M n I (i. c i) (u. gamma u) u i h)))
+      0_Kn
+      (i. d. (exists_intro
+          (y. (Both
+              (Forall (h : (domainOf (c i)) (gamma u)) ->
+                y =_Kn v (around K M n I (i. c i) (u. gamma u) u i h))
+              (Forall (z : Vec Kn) (k : (Forall (h : (domainOf (c i)) (gamma u)) -> z =_Kn v (around K M n I (i. c i) (u. gamma u) u i h))) ->
+                z =_Kn y)))
+          (v (around K M n I (i. c i) (u. gamma u) u i d))
+          (both
+            (Forall (h : (domainOf (c i)) (gamma u)) ->
+              v (around K M n I (i. c i) (u. gamma u) u i d) =_Kn v (around K M n I (i. c i) (u. gamma u) u i h))
+            (Forall (z : Vec Kn) (k : (Forall (h : (domainOf (c i)) (gamma u)) -> z =_Kn v (around K M n I (i. c i) (u. gamma u) u i h))) ->
+              z =_Kn v (around K M n I (i. c i) (u. gamma u) u i d))
+            (fn (e : (domainOf (c i)) (gamma u)) =>
+              (eq_map ((domainOf (c i)) (gamma u)) (Vec Kn)
+                (z. v (around K M n I (i. c i) (u. gamma u) u i z))
+                d
+                e
+                (((irr ((domainOf (c i)) (gamma u))) d) e)))
+            (fn (z : Vec Kn) (g : (Forall (h : (domainOf (c i)) (gamma u)) -> z =_Kn v (around K M n I (i. c i) (u. gamma u) u i h))) =>
+              g d)))))) ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (n : Nat) (I : type) (c(i : I) : (Chart M (normSpace K (normedPower K n)))) (gamma(u : (rel (ring K))) : M) ;
+open normed_signs K ;
+let Kn := (normedPower K n) ;
+
+Schema coordinates_are_vector (h : SmoothChartAtlas K M Kn I (i. c i)) (L : (Pi (i j : I) -> TimeMaps K Kn))
+    (l : ChangesAlong K M n I (i. c i) (u. gamma u) L) (u : Scalar) (v : TangentFamily K M Kn I (i. c i) (gamma u))
+    (t : IsTangent K M Kn I (i. c i) (gamma u) v) (w : (Pi (i : I) -> Vec Kn))
+    (g : HasCoordinatesOf K M n I (i. c i) (u. gamma u) u v w)
+    : VectorAt K Kn I (seenIn K M n I (i. c i) (u. gamma u)) L u w :=
+  (fn (i j : I) (d : ((seenIn K M n I (i. c i) (u. gamma u)) i) u) (d' : ((seenIn K M n I (i. c i) (u. gamma u)) j) u) =>
+    (exists_elim
+      (L'. l'. (calc w j
+          =_Kn v (around K M n I (i. c i) (u. gamma u) u j d')      by (g j) d'
+          =_Kn L' (v (around K M n I (i. c i) (u. gamma u) u i d))
+              by sym ((((t (around K M n I (i. c i) (u. gamma u) u i d))
+                  (around K M n I (i. c i) (u. gamma u) u j d'))
+                 L')
+                l')
+          =_Kn L' (w i)                                             by sym (g i) d
+          =_Kn (((L i) j) u) (w i)                                  by sym (((((((l u) i) j) d) d') L') l') (w i)))
+      (change_exists K M Kn I (i. c i) (gamma u) h
+        (around K M n I (i. c i) (u. gamma u) u i d)
+        (around K M n I (i. c i) (u. gamma u) u j d')))) ;
+
+# ---- Proposition 2.5.4 ----
+
+abbrevFm ParallelAlong (A : (Pi (i : I) -> TimeMaps K Kn)) (L : (Pi (i j : I) -> TimeMaps K Kn)) (a b : Scalar)
+    (X : (Pi (u : Scalar) (i : I) -> Vec Kn)) :=
+  (Both
+    (ParallelOn K Kn I (seenIn K M n I (i. c i) (u. gamma u)) A L a b X)
+    (Forall (u : Scalar) (i : a <= u) (j : u <= b) ->
+      IsTangent K M Kn I (i. c i) (gamma u) (asFamily K M n I (i. c i) (u. gamma u) X u))) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (em : ExcludedMiddle) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (I : type) (c(i : I) : (Chart M (normSpace K (normedPower K n)))) (gamma(u : (rel (ring K))) : M) ;
+open normed_signs K ;
+let Kn := (normedPower K n) ;
+
+Schema parallel_on_manifold_exists (complete : SupremumLaw K) (B : IsBanach K Kn)
+    (uc : UniqueChoice Scalar (PairOf K Kn (fieldNormed K))) (uc' : UniqueChoice (Sigma (u : Scalar) * I) (Vec Kn))
+    (uc'' : UniqueChoice I (Vec Kn)) (h : SmoothChartAtlas K M Kn I (i. c i)) (A : (Pi (i : I) -> TimeMaps K Kn))
+    (L : (Pi (i j : I) -> TimeMaps K Kn)) (l : ChangesAlong K M n I (i. c i) (u. gamma u) L) (a b : Scalar)
+    (ab : a <= b) (n1 : ChartsNear K I (seenIn K M n I (i. c i) (u. gamma u)) a b)
+    (n2 : TamePieces K Kn I (seenIn K M n I (i. c i) (u. gamma u)) A a b)
+    (n3 : ChangesKeepTransport K Kn I (seenIn K M n I (i. c i) (u. gamma u)) A L a b)
+    (v : TangentFamily K M Kn I (i. c i) (gamma a)) (t : IsTangent K M Kn I (i. c i) (gamma a) v)
+    : (Exists (X : (Pi (u : Scalar) (i : I) -> Vec Kn)) * Both (ParallelAlong K M n I (i. c i) (u. gamma u) A L a b X) (HasCoordinatesOf K M n I (i. c i) (u. gamma u) a v (X a))) :=
+  (exists_elim
+    (w. g. (exists_elim
+        (X. x. (exists_intro
+            (X. (Both
+                (ParallelAlong K M n I (i. c i) (u. gamma u) A L a b X)
+                (HasCoordinatesOf K M n I (i. c i) (u. gamma u) a v (X a))))
+            X
+            (both
+              (ParallelAlong K M n I (i. c i) (u. gamma u) A L a b X)
+              (HasCoordinatesOf K M n I (i. c i) (u. gamma u) a v (X a))
+              (both
+                (ParallelOn K Kn I (seenIn K M n I (i. c i) (u. gamma u)) A L a b X)
+                (Forall (u : Scalar) (i : a <= u) (j : u <= b) ->
+                  IsTangent K M Kn I (i. c i) (gamma u) (asFamily K M n I (i. c i) (u. gamma u) X u))
+                (fst x)
+                (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+                  tangent_from_coordinates K M n I (i. c i) (u. gamma u) L l X u ((((fst (fst x)) u) i) j)))
+              (fn (i : I) (d : (domainOf (c i)) (gamma a)) =>
+                (calc (X a) i
+                  =_Kn w i                                             by ((snd x) i) d
+                  =_Kn v (around K M n I (i. c i) (u. gamma u) a i d)  by (g i) d)))))
+        (((parallel_field_exists em K complete Kn I B uc uc' (seenIn K M n I (i. c i) (u. gamma u)) A L a b
+            (both
+              (Both
+                (ChartsNear K I (seenIn K M n I (i. c i) (u. gamma u)) a b)
+                (TamePieces K Kn I (seenIn K M n I (i. c i) (u. gamma u)) A a b))
+              (Both
+                (ChangesKeepTransport K Kn I (seenIn K M n I (i. c i) (u. gamma u)) A L a b)
+                (ChangesCompose K Kn I (seenIn K M n I (i. c i) (u. gamma u)) L a b))
+              (both
+                (ChartsNear K I (seenIn K M n I (i. c i) (u. gamma u)) a b)
+                (TamePieces K Kn I (seenIn K M n I (i. c i) (u. gamma u)) A a b)
+                n1
+                n2)
+              (both
+                (ChangesKeepTransport K Kn I (seenIn K M n I (i. c i) (u. gamma u)) A L a b)
+                (ChangesCompose K Kn I (seenIn K M n I (i. c i) (u. gamma u)) L a b)
+                n3
+                (changes_compose irr K M n I (i. c i) (u. gamma u) h L l a b)))
+            ab)
+           w)
+          (coordinates_are_vector K M n I (i. c i) (u. gamma u) h L l a v t w g))))
+    (tangent_coordinates irr em K M n I (i. c i) (u. gamma u) uc'' a v)) ;
+Schema parallel_on_manifold_unique (complete : SupremumLaw K) (h : SmoothChartAtlas K M Kn I (i. c i))
+    (A : (Pi (i : I) -> TimeMaps K Kn)) (L : (Pi (i j : I) -> TimeMaps K Kn))
+    (l : ChangesAlong K M n I (i. c i) (u. gamma u) L) (a b : Scalar)
+    (n1 : ChartsNear K I (seenIn K M n I (i. c i) (u. gamma u)) a b)
+    (n2 : TamePieces K Kn I (seenIn K M n I (i. c i) (u. gamma u)) A a b)
+    (n3 : ChangesKeepTransport K Kn I (seenIn K M n I (i. c i) (u. gamma u)) A L a b)
+    (v : TangentFamily K M Kn I (i. c i) (gamma a)) (X : (Pi (u : Scalar) (i : I) -> Vec Kn))
+    (x : ParallelAlong K M n I (i. c i) (u. gamma u) A L a b X)
+    (x' : HasCoordinatesOf K M n I (i. c i) (u. gamma u) a v (X a)) (Y : (Pi (u : Scalar) (i : I) -> Vec Kn))
+    (y : ParallelAlong K M n I (i. c i) (u. gamma u) A L a b Y)
+    (y' : HasCoordinatesOf K M n I (i. c i) (u. gamma u) a v (Y a)) (u : Scalar) (i : a <= u) (j : u <= b)
+    (p : ChartAt K M Kn I (i. c i) (gamma u))
+    : (asFamily K M n I (i. c i) (u. gamma u) X u) p =_Kn (asFamily K M n I (i. c i) (u. gamma u) Y u) p :=
+  (((parallel_field_unique em K complete Kn I (seenIn K M n I (i. c i) (u. gamma u)) A L a b
+      (both
+        (Both
+          (ChartsNear K I (seenIn K M n I (i. c i) (u. gamma u)) a b)
+          (TamePieces K Kn I (seenIn K M n I (i. c i) (u. gamma u)) A a b))
+        (Both
+          (ChangesKeepTransport K Kn I (seenIn K M n I (i. c i) (u. gamma u)) A L a b)
+          (ChangesCompose K Kn I (seenIn K M n I (i. c i) (u. gamma u)) L a b))
+        (both
+          (ChartsNear K I (seenIn K M n I (i. c i) (u. gamma u)) a b)
+          (TamePieces K Kn I (seenIn K M n I (i. c i) (u. gamma u)) A a b)
+          n1
+          n2)
+        (both
+          (ChangesKeepTransport K Kn I (seenIn K M n I (i. c i) (u. gamma u)) A L a b)
+          (ChangesCompose K Kn I (seenIn K M n I (i. c i) (u. gamma u)) L a b)
+          n3
+          (changes_compose irr K M n I (i. c i) (u. gamma u) h L l a b)))
+      X
+      Y
+      (fst x)
+      (fst y)
+      (fn (r : I) (d : ((seenIn K M n I (i. c i) (u. gamma u)) r) a) =>
+        (calc (X a) r
+          =_Kn v (around K M n I (i. c i) (u. gamma u) a r d)  by (x' r) d
+          =_Kn (Y a) r                                         by sym (y' r) d))
+      u
+      i
+      j)
+     (fst p))
+    (snd p)) ;
+
+End ;

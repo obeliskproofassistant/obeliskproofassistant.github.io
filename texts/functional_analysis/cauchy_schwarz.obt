@@ -13,389 +13,519 @@ use "inner_product_space.obt";
 use "polarisation.obt";
 
 # n(x) >= 0 and n(x)^2 = |x|^2
+# n is the norm of E: a function from the vectors to the real numbers.
+# Example: on R^2, n(x) = sqrt(x1^2 + x2^2).
+# Counterexample: n(x) = |x1| + |x2| on R^2, as n(1, 1)^2 = 4, but <x, x> = 2.
 abbrevFm NormOf (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) :=
   (Forall (x : (Vector E)) -> (And (e : (Id (el (Rx E)) (rtimes E (n x) (n x)) (nsq E x))) * (le E (gzero (Rx E)) (n x)))) ;
 
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+
 # (a + a) (b + b) = 4 a b
-Schema ring_four (R : CommutativeRing) (a : (rel R)) (b : (rel R))
-    : (Id (el (additive R)) (rmul R (gadd (additive R) a a) (gadd (additive R) b b)) (gadd (additive R) (gadd (additive R) (rmul R a b) (rmul R a b)) (gadd (additive R) (rmul R a b) (rmul R a b)))) :=
-  (eq_trans (el (additive R)) (rmul R (gadd (additive R) a a) (gadd (additive R) b b)) (gadd (additive R) (rmul R (gadd (additive R) a a) b) (rmul R (gadd (additive R) a a) b)) (gadd (additive R) (gadd (additive R) (rmul R a b) (rmul R a b)) (gadd (additive R) (rmul R a b) (rmul R a b)))
-    (rdistrib R (gadd (additive R) a a) b b)
-    (group_add_eq (additive R) (rmul R (gadd (additive R) a a) b) (gadd (additive R) (rmul R a b) (rmul R a b)) (rmul R (gadd (additive R) a a) b) (gadd (additive R) (rmul R a b) (rmul R a b))
+Schema ring_four (a b : F)
+    : Id (el G) (gadd G a a * gadd G b b) (gadd G (gadd G (a * b) (a * b)) (gadd G (a * b) (a * b))) :=
+  (eq_trans (el G) (gadd G a a * gadd G b b)
+    (gadd G (gadd G a a * b) (gadd G a a * b))
+    (gadd G (gadd G (a * b) (a * b)) (gadd G (a * b) (a * b)))
+    (rdistrib R (gadd G a a) b b)
+    (group_add_eq G (gadd G a a * b) (gadd G (a * b) (a * b)) (gadd G a a * b) (gadd G (a * b) (a * b))
       (ring_distrib_right R a a b)
       (ring_distrib_right R a a b))) ;
 
+End ;
+
+Section (F : OrderedField) ;
+open scalar_signs F ;
+
 # 0 <= a d gives 0 <= d, if a >= 0 is not 0.
-Schema nonneg_factor (F : OrderedField) (a : (rel (ring F))) (d : (rel (ring F))) (h : (fle F (gzero (additive (ring F))) a))
-    (n : (Not (Id (el (additive (ring F))) a (gzero (additive (ring F))))))
-    (k : (fle F (gzero (additive (ring F))) (rmul (ring F) a d)))
-    : (fle F (gzero (additive (ring F))) d) :=
-  (fle_eq F (gzero (additive (ring F))) (gzero (additive (ring F))) (rmul (ring F) (finv F a) (rmul (ring F) a d)) d
-    (refl (gzero (additive (ring F))))
-    (eq_trans (el (additive (ring F))) (rmul (ring F) (finv F a) (rmul (ring F) a d)) (rmul (ring F) (rmul (ring F) (finv F a) a) d) d
-      (eq_sym (el (additive (ring F))) (rmul (ring F) (rmul (ring F) (finv F a) a) d) (rmul (ring F) (finv F a) (rmul (ring F) a d))
-        (rmul_assoc (ring F) (finv F a) a d))
-      (eq_trans (el (additive (ring F))) (rmul (ring F) (rmul (ring F) (finv F a) a) d) (rmul (ring F) (rone (ring F)) d) d
-        (eq_map (el (additive (ring F))) (el (additive (ring F))) (t. (rmul (ring F) t d)) (rmul (ring F) (finv F a) a) (rone (ring F))
-          (finv_left F a n))
-        (rone_left (ring F) d)))
-    (fmul_nonneg F (finv F a) (rmul (ring F) a d) (fst (finv_pos F a (fpos_of_nonneg F a h n))) k)) ;
+Schema nonneg_factor (a d : Scalar) (h : gzero Group <= a) (n : Not (Id (el Group) a (gzero Group)))
+    (k : gzero Group <= a * d) : gzero Group <= d :=
+  (fle_eq F (gzero Group) (gzero Group) (inv a * (a * d)) d (refl (gzero Group))
+    (eq_trans (el Group) (inv a * (a * d)) (inv a * a * d) d
+      (eq_sym (el Group) (inv a * a * d) (inv a * (a * d)) (rmul_assoc Ring (inv a) a d))
+      (eq_trans (el Group) (inv a * a * d) (1 * d) d
+        (eq_map (el Group) (el Group) (t. t * d) (inv a * a) 1 (finv_left F a n))
+        (rone_left Ring d)))
+    (fmul_nonneg F (inv a) (a * d) (fst (finv_pos F a (fpos_of_nonneg F a h n))) k)) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
 
 # |x|^2 y - <x, y> x, a multiple of the part of y that is orthogonal to x
-abbrevTerm Residual (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E)) : (Vector E) :=
-  (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))) ;
-Schema residual_orthogonal (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E))
-    : (Id (el (Cx E)) (ip E x (Residual E x y)) (gzero (Cx E))) :=
-  (eq_trans (el (Cx E)) (ip E x (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (gadd (Cx E) (ip E x (smul E (creal E (nsq E x)) y)) (gneg (Cx E) (ip E x (smul E (ip E x y) x)))) (gzero (Cx E))
-    (group_hom_sub (vectors E) (Cx E) (r. (ip E x r)) (r. s. (ip_add_right E x r s)) (smul E (creal E (nsq E x)) y) (smul E (ip E x y) x))
-    (eq_trans (el (Cx E)) (gadd (Cx E) (ip E x (smul E (creal E (nsq E x)) y)) (gneg (Cx E) (ip E x (smul E (ip E x y) x)))) (gadd (Cx E) (ctimes E (creal E (nsq E x)) (ip E x y)) (gneg (Cx E) (ctimes E (creal E (nsq E x)) (ip E x y)))) (gzero (Cx E))
-      (group_add_eq (Cx E) (ip E x (smul E (creal E (nsq E x)) y)) (ctimes E (creal E (nsq E x)) (ip E x y)) (gneg (Cx E) (ip E x (smul E (ip E x y) x))) (gneg (Cx E) (ctimes E (creal E (nsq E x)) (ip E x y)))
-        (ip_scale_right E (creal E (nsq E x)) x y)
-        (eq_map (el (Cx E)) (el (Cx E)) (t. (gneg (Cx E) t)) (ip E x (smul E (ip E x y) x)) (ctimes E (creal E (nsq E x)) (ip E x y))
-          (eq_trans (el (Cx E)) (ip E x (smul E (ip E x y) x)) (ctimes E (ip E x y) (ip E x x)) (ctimes E (creal E (nsq E x)) (ip E x y))
-            (ip_scale_right E (ip E x y) x x)
-            (eq_trans (el (Cx E)) (ctimes E (ip E x y) (ip E x x)) (ctimes E (ip E x y) (creal E (nsq E x))) (ctimes E (creal E (nsq E x)) (ip E x y))
-              (eq_map (el (Cx E)) (el (Cx E)) (t. (ctimes E (ip E x y) t)) (ip E x x) (creal E (nsq E x))
-                (eq_sym (el (Cx E)) (creal E (nsq E x)) (ip E x x) (square_real E x)))
-              (rmul_comm (cf_ring (field_of E)) (ip E x y) (creal E (nsq E x)))))))
-      (group_neg_right (Cx E) (ctimes E (creal E (nsq E x)) (ip E x y))))) ;
+# x and y are vectors of E.
+# Example: in R^2 for x = (2, 0) and y = (1, 1) it is 4 (1, 1) - 2 (2, 0) = (0, 4).
+abbrevTerm Residual (x y : Vec) : Vec := complex (sqnorm x) \Scaling y - inner x y \Scaling x ;
+Schema residual_orthogonal (x y : Vec) : inner x (Residual E x y) =_C 0_C :=
+  calc inner x (complex (sqnorm x) \Scaling y - inner x y \Scaling x)
+    =_C inner x (complex (sqnorm x) \Scaling y) -_C inner x (inner x y \Scaling x)
+        by (group_hom_sub (vectors E) C (r. inner x r) (r. s. ip_add_right E x r s) (complex (sqnorm x) \Scaling y)
+          (inner x y \Scaling x))
+    =_C complex (sqnorm x) *_C inner x y -_C complex (sqnorm x) *_C inner x y
+        by (group_add_eq C (inner x (complex (sqnorm x) \Scaling y)) (complex (sqnorm x) *_C inner x y)
+          (-_C inner x (inner x y \Scaling x))
+          (-_C (complex (sqnorm x) *_C inner x y))
+          (ip_scale_right E (complex (sqnorm x)) x y)
+          (eq_map Complex Complex (t. -_C t) (inner x (inner x y \Scaling x)) (complex (sqnorm x) *_C inner x y)
+            (calc inner x (inner x y \Scaling x)
+              =_C inner x y *_C inner x x           by ip_scale_right E (inner x y) x x
+              =_C inner x y *_C complex (sqnorm x)  by sym square_real E x
+              =_C complex (sqnorm x) *_C inner x y
+                  by rmul_comm (cf_ring (field_of E)) (inner x y) (complex (sqnorm x)))))
+    =_C 0_C
+        by group_neg_right C (complex (sqnorm x) *_C inner x y) ;
 
 # <y, x> <x, y> = |<x, y>|^2
-Schema ip_product (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E))
-    : (Id (el (Cx E)) (ctimes E (ip E y x) (ip E x y)) (creal E (csq E (ip E x y)))) :=
-  (eq_trans (el (Cx E)) (ctimes E (ip E y x) (ip E x y)) (ctimes E (cbar E (ip E x y)) (ip E x y)) (creal E (csq E (ip E x y)))
-      (eq_map (el (Cx E)) (el (Cx E)) (u. (ctimes E u (ip E x y))) (ip E y x) (cbar E (ip E x y)) (ip_hermitian E y x))
-      (eq_sym (el (Cx E)) (creal E (csq E (ip E x y))) (ctimes E (cbar E (ip E x y)) (ip E x y)) (modulus_product E (ip E x y)))) ;
+Schema ip_product (x y : Vec) : inner y x *_C inner x y =_C complex (sqabs (inner x y)) :=
+  calc inner y x *_C inner x y
+    =_C conj (inner x y) *_C inner x y  by ip_hermitian E y x
+    =_C complex (sqabs (inner x y))     by sym modulus_product E (inner x y) ;
 
 # |r|^2 = |x|^2 (|x|^2 |y|^2 - |<x, y>|^2) for this vector r
-Schema residual_square (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E))
-    : (Id (el (Rx E)) (nsq E (Residual E x y)) (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))))) :=
-  (creal_injective E (nsq E (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y))))) (eq_trans (el (Cx E)) (creal E (nsq E (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))))) (ip E (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))) (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (creal E (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y))))))
-      (square_real E (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))))
-      (eq_trans (el (Cx E)) (ip E (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))) (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (gadd (Cx E) (ip E (smul E (creal E (nsq E x)) y) (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (gneg (Cx E) (ip E (smul E (ip E x y) x) (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))))) (creal E (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y))))))
-        (group_hom_sub (vectors E) (Cx E) (r. (ip E r (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))))) (r. s. (ip_add_left E r s (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))))) (smul E (creal E (nsq E x)) y) (smul E (ip E x y) x))
-        (eq_trans (el (Cx E)) (gadd (Cx E) (ip E (smul E (creal E (nsq E x)) y) (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (gneg (Cx E) (ip E (smul E (ip E x y) x) (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))))) (gadd (Cx E) (creal E (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))))) (gneg (Cx E) (gzero (Cx E)))) (creal E (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y))))))
-          (group_add_eq (Cx E) (ip E (smul E (creal E (nsq E x)) y) (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (creal E (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))))) (gneg (Cx E) (ip E (smul E (ip E x y) x) (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))))) (gneg (Cx E) (gzero (Cx E)))
-            (eq_trans (el (Cx E)) (ip E (smul E (creal E (nsq E x)) y) (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (ctimes E (cbar E (creal E (nsq E x))) (ip E y (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))))) (creal E (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y))))))
-              (ip_scale_left E (creal E (nsq E x)) y (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))))
-              (eq_trans (el (Cx E)) (ctimes E (cbar E (creal E (nsq E x))) (ip E y (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))))) (ctimes E (creal E (nsq E x)) (ip E y (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))))) (creal E (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y))))))
-                (eq_map (el (Cx E)) (el (Cx E)) (t. (ctimes E t (ip E y (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))))) (cbar E (creal E (nsq E x))) (creal E (nsq E x))
-                  (cbar_real E (nsq E x)))
-                (eq_trans (el (Cx E)) (ctimes E (creal E (nsq E x)) (ip E y (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))))) (ctimes E (creal E (nsq E x)) (creal E (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))))) (creal E (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y))))))
-                  (eq_map (el (Cx E)) (el (Cx E)) (t. (ctimes E (creal E (nsq E x)) t)) (ip E y (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (creal E (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))))
-                    (eq_trans (el (Cx E)) (ip E y (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (gadd (Cx E) (ip E y (smul E (creal E (nsq E x)) y)) (gneg (Cx E) (ip E y (smul E (ip E x y) x)))) (creal E (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))))
-                      (group_hom_sub (vectors E) (Cx E) (r. (ip E y r)) (r. s. (ip_add_right E y r s)) (smul E (creal E (nsq E x)) y) (smul E (ip E x y) x))
-                      (eq_trans (el (Cx E)) (gadd (Cx E) (ip E y (smul E (creal E (nsq E x)) y)) (gneg (Cx E) (ip E y (smul E (ip E x y) x)))) (gadd (Cx E) (creal E (rtimes E (nsq E x) (nsq E y))) (gneg (Cx E) (creal E (csq E (ip E x y))))) (creal E (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))))
-                        (group_add_eq (Cx E) (ip E y (smul E (creal E (nsq E x)) y)) (creal E (rtimes E (nsq E x) (nsq E y))) (gneg (Cx E) (ip E y (smul E (ip E x y) x))) (gneg (Cx E) (creal E (csq E (ip E x y))))
-                          (eq_trans (el (Cx E)) (ip E y (smul E (creal E (nsq E x)) y)) (ctimes E (creal E (nsq E x)) (ip E y y)) (creal E (rtimes E (nsq E x) (nsq E y)))
-                            (ip_scale_right E (creal E (nsq E x)) y y)
-                            (eq_trans (el (Cx E)) (ctimes E (creal E (nsq E x)) (ip E y y)) (ctimes E (creal E (nsq E x)) (creal E (nsq E y))) (creal E (rtimes E (nsq E x) (nsq E y)))
-                              (eq_map (el (Cx E)) (el (Cx E)) (t. (ctimes E (creal E (nsq E x)) t)) (ip E y y) (creal E (nsq E y))
-                                (eq_sym (el (Cx E)) (creal E (nsq E y)) (ip E y y) (square_real E y)))
-                              (eq_sym (el (Cx E)) (creal E (rtimes E (nsq E x) (nsq E y))) (ctimes E (creal E (nsq E x)) (creal E (nsq E y)))
-                                (creal_mul E (nsq E x) (nsq E y)))))
-                          (eq_map (el (Cx E)) (el (Cx E)) (t. (gneg (Cx E) t)) (ip E y (smul E (ip E x y) x)) (creal E (csq E (ip E x y)))
-                            (eq_trans (el (Cx E)) (ip E y (smul E (ip E x y) x)) (ctimes E (ip E x y) (ip E y x)) (creal E (csq E (ip E x y)))
-                              (ip_scale_right E (ip E x y) y x)
-                              (eq_trans (el (Cx E)) (ctimes E (ip E x y) (ip E y x)) (ctimes E (ip E y x) (ip E x y)) (creal E (csq E (ip E x y)))
-      (rmul_comm (cf_ring (field_of E)) (ip E x y) (ip E y x))
-      (ip_product E x y)))))
-                        (eq_sym (el (Cx E)) (creal E (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y))))) (gadd (Cx E) (creal E (rtimes E (nsq E x) (nsq E y))) (gneg (Cx E) (creal E (csq E (ip E x y)))))
-                          (group_hom_sub (Rx E) (Cx E) (r. (creal E r)) (r. s. (creal_add E r s)) (rtimes E (nsq E x) (nsq E y)) (csq E (ip E x y)))))))
-                  (eq_sym (el (Cx E)) (creal E (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))))) (ctimes E (creal E (nsq E x)) (creal E (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y))))))
-                    (creal_mul E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))))))))
-            (eq_map (el (Cx E)) (el (Cx E)) (t. (gneg (Cx E) t)) (ip E (smul E (ip E x y) x) (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (gzero (Cx E))
-              (eq_trans (el (Cx E)) (ip E (smul E (ip E x y) x) (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (ctimes E (cbar E (ip E x y)) (ip E x (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))))) (gzero (Cx E))
-                (ip_scale_left E (ip E x y) x (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))))
-                (eq_trans (el (Cx E)) (ctimes E (cbar E (ip E x y)) (ip E x (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))))) (ctimes E (cbar E (ip E x y)) (gzero (Cx E))) (gzero (Cx E))
-                  (eq_map (el (Cx E)) (el (Cx E)) (t. (ctimes E (cbar E (ip E x y)) t)) (ip E x (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (gzero (Cx E))
-                    (residual_orthogonal E x y))
-                  (ring_mul_zero (cf_ring (field_of E)) (cbar E (ip E x y)))))))
-          (eq_trans (el (Cx E)) (gadd (Cx E) (creal E (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))))) (gneg (Cx E) (gzero (Cx E)))) (gadd (Cx E) (creal E (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))))) (gzero (Cx E))) (creal E (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y))))))
-            (eq_map (el (Cx E)) (el (Cx E)) (t. (gadd (Cx E) (creal E (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))))) t)) (gneg (Cx E) (gzero (Cx E))) (gzero (Cx E))
-              (ring_neg_zero (cf_ring (field_of E))))
-            (group_zero_right (Cx E) (creal E (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))))))))))) ;
+Schema residual_square (x y : Vec)
+    : sqnorm (Residual E x y) =_R sqnorm x *_R (sqnorm x *_R sqnorm y -_R sqabs (inner x y)) :=
+  (creal_injective E
+    (sqnorm (complex (sqnorm x) \Scaling y - inner x y \Scaling x))
+    (sqnorm x *_R (sqnorm x *_R sqnorm y -_R sqabs (inner x y)))
+    (calc complex (sqnorm (complex (sqnorm x) \Scaling y - inner x y \Scaling x))
+      =_C inner (complex (sqnorm x) \Scaling y - inner x y \Scaling x) (complex (sqnorm x) \Scaling y - inner x y \Scaling x)
+          by square_real E (complex (sqnorm x) \Scaling y - inner x y \Scaling x)
+      =_C inner (complex (sqnorm x) \Scaling y) (complex (sqnorm x) \Scaling y - inner x y \Scaling x) -_C inner (inner x y \Scaling x) (complex (sqnorm x) \Scaling y - inner x y \Scaling x)
+          by (group_hom_sub (vectors E) C
+            (r. inner r (complex (sqnorm x) \Scaling y - inner x y \Scaling x))
+            (r. s. ip_add_left E r s (complex (sqnorm x) \Scaling y - inner x y \Scaling x))
+            (complex (sqnorm x) \Scaling y)
+            (inner x y \Scaling x))
+      =_C complex (sqnorm x *_R (sqnorm x *_R sqnorm y -_R sqabs (inner x y))) -_C 0_C
+          by (group_add_eq C
+            (inner (complex (sqnorm x) \Scaling y) (complex (sqnorm x) \Scaling y - inner x y \Scaling x))
+            (complex (sqnorm x *_R (sqnorm x *_R sqnorm y -_R sqabs (inner x y))))
+            (-_C inner (inner x y \Scaling x) (complex (sqnorm x) \Scaling y - inner x y \Scaling x))
+            (-_C 0_C)
+            (calc inner (complex (sqnorm x) \Scaling y) (complex (sqnorm x) \Scaling y - inner x y \Scaling x)
+              =_C conj (complex (sqnorm x)) *_C inner y (complex (sqnorm x) \Scaling y - inner x y \Scaling x)
+                  by ip_scale_left E (complex (sqnorm x)) y (complex (sqnorm x) \Scaling y - inner x y \Scaling x)
+              =_C complex (sqnorm x) *_C inner y (complex (sqnorm x) \Scaling y - inner x y \Scaling x)  by cbar_real E (sqnorm x)
+              =_C complex (sqnorm x) *_C complex (sqnorm x *_R sqnorm y -_R sqabs (inner x y))
+                  by (calc inner y (complex (sqnorm x) \Scaling y - inner x y \Scaling x)
+                    =_C inner y (complex (sqnorm x) \Scaling y) -_C inner y (inner x y \Scaling x)
+                        by (group_hom_sub (vectors E) C (r. inner y r) (r. s. ip_add_right E y r s)
+                          (complex (sqnorm x) \Scaling y)
+                          (inner x y \Scaling x))
+                    =_C complex (sqnorm x *_R sqnorm y) -_C complex (sqabs (inner x y))
+                        by (group_add_eq C (inner y (complex (sqnorm x) \Scaling y)) (complex (sqnorm x *_R sqnorm y))
+                          (-_C inner y (inner x y \Scaling x))
+                          (-_C complex (sqabs (inner x y)))
+                          (calc inner y (complex (sqnorm x) \Scaling y)
+                            =_C complex (sqnorm x) *_C inner y y
+                                by ip_scale_right E (complex (sqnorm x)) y y
+                            =_C complex (sqnorm x) *_C complex (sqnorm y)  by sym square_real E y
+                            =_C complex (sqnorm x *_R sqnorm y)            by sym creal_mul E (sqnorm x) (sqnorm y))
+                          (eq_map Complex Complex (t. -_C t) (inner y (inner x y \Scaling x))
+                            (complex (sqabs (inner x y)))
+                            (calc inner y (inner x y \Scaling x)
+                              =_C inner x y *_C inner y x      by ip_scale_right E (inner x y) y x
+                              =_C inner y x *_C inner x y
+                                  by rmul_comm (cf_ring (field_of E)) (inner x y) (inner y x)
+                              =_C complex (sqabs (inner x y))  by ip_product E x y)))
+                    =_C complex (sqnorm x *_R sqnorm y -_R sqabs (inner x y))
+                        by sym (group_hom_sub R C (r. complex r) (r. s. creal_add E r s) (sqnorm x *_R sqnorm y)
+                          (sqabs (inner x y))))
+              =_C complex (sqnorm x *_R (sqnorm x *_R sqnorm y -_R sqabs (inner x y)))
+                  by sym creal_mul E (sqnorm x) (sqnorm x *_R sqnorm y -_R sqabs (inner x y)))
+            (eq_map Complex Complex (t. -_C t)
+              (inner (inner x y \Scaling x) (complex (sqnorm x) \Scaling y - inner x y \Scaling x))
+              0_C
+              (calc inner (inner x y \Scaling x) (complex (sqnorm x) \Scaling y - inner x y \Scaling x)
+                =_C conj (inner x y) *_C inner x (complex (sqnorm x) \Scaling y - inner x y \Scaling x)
+                    by ip_scale_left E (inner x y) x (complex (sqnorm x) \Scaling y - inner x y \Scaling x)
+                =_C conj (inner x y) *_C 0_C                                      by residual_orthogonal E x y
+                =_C 0_C
+                    by ring_mul_zero (cf_ring (field_of E)) (conj (inner x y)))))
+      =_C complex (sqnorm x *_R (sqnorm x *_R sqnorm y -_R sqabs (inner x y))) +_C 0_C  by ring_neg_zero (cf_ring (field_of E))
+      =_C complex (sqnorm x *_R (sqnorm x *_R sqnorm y -_R sqabs (inner x y)))
+          by group_zero_right C (complex (sqnorm x *_R (sqnorm x *_R sqnorm y -_R sqabs (inner x y)))))) ;
 
 # |x|^2 = 0 gives x = 0.
-Schema square_definite (E : InnerProductSpace) (x : (Vector E)) (e : (Id (el (Rx E)) (nsq E x) (gzero (Rx E))))
-    : (Id (el (vectors E)) x (gzero (vectors E))) :=
-  (ip_definite E x (eq_trans (el (Cx E)) (ip E x x) (creal E (nsq E x)) (gzero (Cx E))
-      (eq_sym (el (Cx E)) (creal E (nsq E x)) (ip E x x) (square_real E x))
-      (eq_trans (el (Cx E)) (creal E (nsq E x)) (creal E (gzero (Rx E))) (gzero (Cx E))
-        (eq_map (el (Rx E)) (el (Cx E)) (t. (creal E t)) (nsq E x) (gzero (Rx E)) e)
-        (creal_zero E)))) ;
+Schema square_definite (x : Vec) (e : sqnorm x =_R 0_R) : Id (el (vectors E)) x 0 :=
+  (ip_definite E x
+    (calc inner x x
+      =_C complex (sqnorm x)  by sym square_real E x
+      =_C complex 0_R         by e in Real
+      =_C 0_C                 by creal_zero E)) ;
 
 # Proposition 7.1.5: |<x, y>|^2 <= |x|^2 |y|^2
-Schema cauchy_schwarz (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E))
-    : (le E (csq E (ip E x y)) (rtimes E (nsq E x) (nsq E y))) :=
-  (or_elim (Id (el (Rx E)) (nsq E x) (gzero (Rx E))) (Not (Id (el (Rx E)) (nsq E x) (gzero (Rx E)))) (le E (csq E (ip E x y)) (rtimes E (nsq E x) (nsq E y)))
-    (h.
-      (fle_eq (RealField E) (gzero (Rx E)) (csq E (ip E x y)) (rtimes E (nsq E x) (nsq E y)) (rtimes E (nsq E x) (nsq E y))
-        (eq_sym (el (Rx E)) (csq E (ip E x y)) (gzero (Rx E))
-          (creal_injective E (csq E (ip E x y)) (gzero (Rx E)) (eq_trans (el (Cx E)) (creal E (csq E (ip E x y))) (ctimes E (cbar E (ip E x y)) (ip E x y)) (creal E (gzero (Rx E)))
-              (modulus_product E (ip E x y))
-              (eq_trans (el (Cx E)) (ctimes E (cbar E (ip E x y)) (ip E x y)) (ctimes E (cbar E (ip E x y)) (gzero (Cx E))) (creal E (gzero (Rx E)))
-                (eq_map (el (Cx E)) (el (Cx E)) (t. (ctimes E (cbar E (ip E x y)) t)) (ip E x y) (gzero (Cx E))
-                  (eq_trans (el (Cx E)) (ip E x y) (ip E (gzero (vectors E)) y) (gzero (Cx E))
-                    (eq_map (el (vectors E)) (el (Cx E)) (t. (ip E t y)) x (gzero (vectors E)) (square_definite E x h))
-                    (group_hom_zero (vectors E) (Cx E) (r. (ip E r y)) (r. s. (ip_add_left E r s y)))))
-                (eq_trans (el (Cx E)) (ctimes E (cbar E (ip E x y)) (gzero (Cx E))) (gzero (Cx E)) (creal E (gzero (Rx E)))
-                  (ring_mul_zero (cf_ring (field_of E)) (cbar E (ip E x y)))
-                  (eq_sym (el (Cx E)) (creal E (gzero (Rx E))) (gzero (Cx E))
-                    (creal_zero E)))))))
-        (refl (rtimes E (nsq E x) (nsq E y)))
-        (fmul_nonneg (RealField E) (nsq E x) (nsq E y) (square_nonneg E x) (square_nonneg E y))))
-    (n.
-      (fle_of_sub (RealField E) (csq E (ip E x y)) (rtimes E (nsq E x) (nsq E y))
-        (nonneg_factor (RealField E) (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))) (square_nonneg E x) n
-          (fle_eq (RealField E) (gzero (Rx E)) (gzero (Rx E)) (nsq E (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))))
-            (refl (gzero (Rx E)))
+Schema cauchy_schwarz (x y : Vec) : sqabs (inner x y) <=_R sqnorm x *_R sqnorm y :=
+  (or_elim (sqnorm x =_R 0_R) (sqnorm x ≠_R 0_R)
+    (sqabs (inner x y) <=_R sqnorm x *_R sqnorm y)
+    (h. (fle_eq Reals 0_R (sqabs (inner x y)) (sqnorm x *_R sqnorm y) (sqnorm x *_R sqnorm y)
+        (eq_sym Real (sqabs (inner x y)) 0_R
+          (creal_injective E (sqabs (inner x y)) 0_R
+            (calc complex (sqabs (inner x y))
+              =_C conj (inner x y) *_C inner x y  by modulus_product E (inner x y)
+              =_C conj (inner x y) *_C 0_C
+                  by (calc inner x y
+                    =_C inner 0 y  by square_definite E x h in el (vectors E)
+                    =_C 0_C        by group_hom_zero (vectors E) C (r. inner r y) (r. s. ip_add_left E r s y))
+              =_C 0_C                             by ring_mul_zero (cf_ring (field_of E)) (conj (inner x y))
+              =_C complex 0_R                     by sym creal_zero E)))
+        (refl (sqnorm x *_R sqnorm y))
+        (fmul_nonneg Reals (sqnorm x) (sqnorm y) (square_nonneg E x) (square_nonneg E y))))
+    (n. (fle_of_sub Reals (sqabs (inner x y)) (sqnorm x *_R sqnorm y)
+        (nonneg_factor Reals (sqnorm x)
+          (sqnorm x *_R sqnorm y -_R sqabs (inner x y))
+          (square_nonneg E x)
+          n
+          (fle_eq Reals 0_R 0_R
+            (sqnorm (complex (sqnorm x) \Scaling y - inner x y \Scaling x))
+            (sqnorm x *_R (sqnorm x *_R sqnorm y -_R sqabs (inner x y)))
+            (refl 0_R)
             (residual_square E x y)
-            (square_nonneg E (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))))))))
-    (feq_or_ne (RealField E) (nsq E x) (gzero (Rx E)))) ;
+            (square_nonneg E (complex (sqnorm x) \Scaling y - inner x y \Scaling x))))))
+    (feq_or_ne Reals (sqnorm x) 0_R)) ;
 
 # the same with norms: |<x, y>|^2 is at most (|x| |y|)^2
-Schema cauchy_schwarz_norms (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (x : (Vector E)) (y : (Vector E))
-    : (le E (csq E (ip E x y)) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y)))) :=
-  (fle_eq (RealField E) (csq E (ip E x y)) (csq E (ip E x y)) (rtimes E (nsq E x) (nsq E y)) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y)))
-    (refl (csq E (ip E x y)))
-    (eq_sym (el (Rx E)) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (rtimes E (nsq E x) (nsq E y))
-      (eq_trans (el (Rx E)) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (rtimes E (rtimes E (n x) (n x)) (rtimes E (n y) (n y))) (rtimes E (nsq E x) (nsq E y))
-        (ring_mul_medial (ring (RealField E)) (n x) (n y) (n x) (n y))
-        (ring_mul_eq (ring (RealField E)) (rtimes E (n x) (n x)) (nsq E x) (rtimes E (n y) (n y)) (nsq E y) (fst (nq x)) (fst (nq y)))))
+Schema cauchy_schwarz_norms (n : Map (vectors E) R) (nq : NormOf E n) (x y : Vec)
+    : sqabs (inner x y) <=_R n x *_R n y *_R (n x *_R n y) :=
+  (fle_eq Reals (sqabs (inner x y)) (sqabs (inner x y)) (sqnorm x *_R sqnorm y)
+    (n x *_R n y *_R (n x *_R n y))
+    (refl (sqabs (inner x y)))
+    (eq_sym Real (n x *_R n y *_R (n x *_R n y)) (sqnorm x *_R sqnorm y)
+      (calc n x *_R n y *_R (n x *_R n y)
+        =_R n x *_R n x *_R (n y *_R n y)  by ring_mul_medial (ring Reals) (n x) (n y) (n x) (n y)
+        =_R sqnorm x *_R sqnorm y
+            by (ring_mul_eq (ring Reals) (n x *_R n x) (sqnorm x) (n y *_R n y) (sqnorm y) (fst (nq x))
+              (fst (nq y)))))
     (cauchy_schwarz E x y)) ;
 
 # Equality gives |x|^2 y = <x, y> x, so x and y are linearly dependent; and it holds if y = a x.
-Schema cauchy_schwarz_equality (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E))
-    (e : (Id (el (Rx E)) (csq E (ip E x y)) (rtimes E (nsq E x) (nsq E y))))
-    : (Id (el (vectors E)) (smul E (creal E (nsq E x)) y) (smul E (ip E x y) x)) :=
-  (group_sub_zero (vectors E) (smul E (creal E (nsq E x)) y) (smul E (ip E x y) x)
-    (square_definite E (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x))) (eq_trans (el (Rx E)) (nsq E (gadd (vectors E) (smul E (creal E (nsq E x)) y) (gneg (vectors E) (smul E (ip E x y) x)))) (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y))))) (gzero (Rx E)) (residual_square E x y) (eq_trans (el (Rx E)) (rtimes E (nsq E x) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y))))) (rtimes E (nsq E x) (gzero (Rx E))) (gzero (Rx E)) (eq_map (el (Rx E)) (el (Rx E)) (t. (rtimes E (nsq E x) t)) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))) (gzero (Rx E)) (eq_trans (el (Rx E)) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (csq E (ip E x y)))) (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) (gneg (Rx E) (rtimes E (nsq E x) (nsq E y)))) (gzero (Rx E)) (eq_map (el (Rx E)) (el (Rx E)) (t. (gadd (Rx E) (rtimes E (nsq E x) (nsq E y)) t)) (gneg (Rx E) (csq E (ip E x y))) (gneg (Rx E) (rtimes E (nsq E x) (nsq E y))) (eq_map (el (Rx E)) (el (Rx E)) (t. (gneg (Rx E) t)) (csq E (ip E x y)) (rtimes E (nsq E x) (nsq E y)) e)) (group_neg_right (Rx E) (rtimes E (nsq E x) (nsq E y))))) (ring_mul_zero (ring (RealField E)) (nsq E x)))))) ;
-Schema cauchy_schwarz_dependent (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E)) (a : (el (Cx E)))
-    (e : (Id (el (vectors E)) y (smul E a x)))
-    : (Id (el (Rx E)) (csq E (ip E x y)) (rtimes E (nsq E x) (nsq E y))) :=
-  (creal_injective E (csq E (ip E x y)) (rtimes E (nsq E x) (nsq E y)) (eq_trans (el (Cx E)) (creal E (csq E (ip E x y))) (ctimes E (cbar E (ip E x y)) (ip E x y)) (creal E (rtimes E (nsq E x) (nsq E y)))
-      (modulus_product E (ip E x y))
-      (eq_trans (el (Cx E)) (ctimes E (cbar E (ip E x y)) (ip E x y)) (ctimes E (ip E y x) (ip E x y)) (creal E (rtimes E (nsq E x) (nsq E y)))
-        (eq_map (el (Cx E)) (el (Cx E)) (t. (ctimes E t (ip E x y))) (cbar E (ip E x y)) (ip E y x)
-          (eq_sym (el (Cx E)) (ip E y x) (cbar E (ip E x y)) (ip_hermitian E y x)))
-        (eq_trans (el (Cx E)) (ctimes E (ip E y x) (ip E x y)) (ctimes E (ip E y x) (ctimes E a (ip E x x))) (creal E (rtimes E (nsq E x) (nsq E y)))
-          (eq_map (el (Cx E)) (el (Cx E)) (t. (ctimes E (ip E y x) t)) (ip E x y) (ctimes E a (ip E x x))
-            (eq_trans (el (Cx E)) (ip E x y) (ip E x (smul E a x)) (ctimes E a (ip E x x))
-              (eq_map (el (vectors E)) (el (Cx E)) (t. (ip E x t)) y (smul E a x) e)
-              (ip_scale_right E a x x)))
-          (eq_trans (el (Cx E)) (ctimes E (ip E y x) (ctimes E a (ip E x x))) (ctimes E (ctimes E (ip E y x) a) (ip E x x)) (creal E (rtimes E (nsq E x) (nsq E y)))
-            (eq_sym (el (Cx E)) (ctimes E (ctimes E (ip E y x) a) (ip E x x)) (ctimes E (ip E y x) (ctimes E a (ip E x x)))
-              (rmul_assoc (cf_ring (field_of E)) (ip E y x) a (ip E x x)))
-            (eq_trans (el (Cx E)) (ctimes E (ctimes E (ip E y x) a) (ip E x x)) (ctimes E (ip E y y) (ip E x x)) (creal E (rtimes E (nsq E x) (nsq E y)))
-              (eq_map (el (Cx E)) (el (Cx E)) (t. (ctimes E t (ip E x x))) (ctimes E (ip E y x) a) (ip E y y)
-                (eq_trans (el (Cx E)) (ctimes E (ip E y x) a) (ctimes E a (ip E y x)) (ip E y y)
-                  (rmul_comm (cf_ring (field_of E)) (ip E y x) a)
-                  (eq_trans (el (Cx E)) (ctimes E a (ip E y x)) (ip E y (smul E a x)) (ip E y y)
-                    (eq_sym (el (Cx E)) (ip E y (smul E a x)) (ctimes E a (ip E y x))
-                      (ip_scale_right E a y x))
-                    (eq_sym (el (Cx E)) (ip E y y) (ip E y (smul E a x))
-                      (eq_map (el (vectors E)) (el (Cx E)) (t. (ip E y t)) y (smul E a x) e)))))
-              (eq_trans (el (Cx E)) (ctimes E (ip E y y) (ip E x x)) (ctimes E (ip E x x) (ip E y y)) (creal E (rtimes E (nsq E x) (nsq E y)))
-                (rmul_comm (cf_ring (field_of E)) (ip E y y) (ip E x x))
-                (eq_trans (el (Cx E)) (ctimes E (ip E x x) (ip E y y)) (ctimes E (creal E (nsq E x)) (creal E (nsq E y))) (creal E (rtimes E (nsq E x) (nsq E y)))
-                  (ring_mul_eq (cf_ring (field_of E)) (ip E x x) (creal E (nsq E x)) (ip E y y) (creal E (nsq E y))
-                    (eq_sym (el (Cx E)) (creal E (nsq E x)) (ip E x x) (square_real E x))
-                    (eq_sym (el (Cx E)) (creal E (nsq E y)) (ip E y y) (square_real E y)))
-                  (eq_sym (el (Cx E)) (creal E (rtimes E (nsq E x) (nsq E y))) (ctimes E (creal E (nsq E x)) (creal E (nsq E y)))
-                    (creal_mul E (nsq E x) (nsq E y))))))))))) ;
+Schema cauchy_schwarz_equality (x y : Vec) (e : sqabs (inner x y) =_R sqnorm x *_R sqnorm y)
+    : Id (el (vectors E)) (complex (sqnorm x) \Scaling y) (inner x y \Scaling x) :=
+  (group_sub_zero (vectors E) (complex (sqnorm x) \Scaling y) (inner x y \Scaling x)
+    (square_definite E
+      (complex (sqnorm x) \Scaling y - inner x y \Scaling x)
+      (calc sqnorm (complex (sqnorm x) \Scaling y - inner x y \Scaling x)
+        =_R sqnorm x *_R (sqnorm x *_R sqnorm y -_R sqabs (inner x y))  by residual_square E x y
+        =_R sqnorm x *_R 0_R
+            by (calc sqnorm x *_R sqnorm y -_R sqabs (inner x y)
+              =_R sqnorm x *_R sqnorm y -_R sqnorm x *_R sqnorm y
+                  by eq_map Real Real (t. -_R t) (sqabs (inner x y)) (sqnorm x *_R sqnorm y) e at -_R sqabs (inner x y)
+              =_R 0_R                                              by group_neg_right R (sqnorm x *_R sqnorm y))
+        =_R 0_R                                                         by ring_mul_zero (ring Reals) (sqnorm x)))) ;
+Schema cauchy_schwarz_dependent (x y : Vec) (a : Complex) (e : Id (el (vectors E)) y (a x))
+    : sqabs (inner x y) =_R sqnorm x *_R sqnorm y :=
+  (creal_injective E (sqabs (inner x y)) (sqnorm x *_R sqnorm y)
+    (calc complex (sqabs (inner x y))
+      =_C conj (inner x y) *_C inner x y             by modulus_product E (inner x y)
+      =_C inner y x *_C inner x y                    by sym ip_hermitian E y x
+      =_C inner y x *_C (a *_C inner x x)
+          by (calc inner x y
+            =_C inner x (a x)  by e in el (vectors E)
+            =_C a *_C inner x x  by ip_scale_right E a x x)
+      =_C inner y x *_C a *_C inner x x
+          by sym rmul_assoc (cf_ring (field_of E)) (inner y x) a (inner x x)
+      =_C inner y y *_C inner x x
+          by (calc inner y x *_C a
+            =_C a *_C inner y x  by rmul_comm (cf_ring (field_of E)) (inner y x) a
+            =_C inner y (a x)  by sym ip_scale_right E a y x
+            =_C inner y y
+                by sym eq_map (el (vectors E)) Complex (t. inner y t) y (a x) e at inner y (a x))
+      =_C inner x x *_C inner y y                    by rmul_comm (cf_ring (field_of E)) (inner y y) (inner x x)
+      =_C complex (sqnorm x) *_C complex (sqnorm y)
+          by (ring_mul_eq (cf_ring (field_of E)) (inner x x) (complex (sqnorm x)) (inner y y)
+            (complex (sqnorm y))
+            (eq_sym Complex (complex (sqnorm x)) (inner x x) (square_real E x))
+            (eq_sym Complex (complex (sqnorm y)) (inner y y) (square_real E y)))
+      =_C complex (sqnorm x *_R sqnorm y)            by sym creal_mul E (sqnorm x) (sqnorm y))) ;
 
 # Proposition 7.1.6: |a x|^2 = |a|^2 |x|^2, |x| = 0 only for x = 0, and |x + y| <= |x| + |y|
-Schema square_scale (E : InnerProductSpace) (a : (el (Cx E))) (x : (Vector E))
-    : (Id (el (Rx E)) (nsq E (smul E a x)) (rtimes E (csq E a) (nsq E x))) :=
-  (creal_injective E (nsq E (smul E a x)) (rtimes E (csq E a) (nsq E x)) (eq_trans (el (Cx E)) (creal E (nsq E (smul E a x))) (ip E (smul E a x) (smul E a x)) (creal E (rtimes E (csq E a) (nsq E x)))
-      (square_real E (smul E a x))
-      (eq_trans (el (Cx E)) (ip E (smul E a x) (smul E a x)) (ctimes E (cbar E a) (ip E x (smul E a x))) (creal E (rtimes E (csq E a) (nsq E x)))
-        (ip_scale_left E a x (smul E a x))
-        (eq_trans (el (Cx E)) (ctimes E (cbar E a) (ip E x (smul E a x))) (ctimes E (cbar E a) (ctimes E a (ip E x x))) (creal E (rtimes E (csq E a) (nsq E x)))
-          (eq_map (el (Cx E)) (el (Cx E)) (t. (ctimes E (cbar E a) t)) (ip E x (smul E a x)) (ctimes E a (ip E x x))
-            (ip_scale_right E a x x))
-          (eq_trans (el (Cx E)) (ctimes E (cbar E a) (ctimes E a (ip E x x))) (ctimes E (ctimes E (cbar E a) a) (ip E x x)) (creal E (rtimes E (csq E a) (nsq E x)))
-            (eq_sym (el (Cx E)) (ctimes E (ctimes E (cbar E a) a) (ip E x x)) (ctimes E (cbar E a) (ctimes E a (ip E x x)))
-              (rmul_assoc (cf_ring (field_of E)) (cbar E a) a (ip E x x)))
-            (eq_trans (el (Cx E)) (ctimes E (ctimes E (cbar E a) a) (ip E x x)) (ctimes E (creal E (csq E a)) (creal E (nsq E x))) (creal E (rtimes E (csq E a) (nsq E x)))
-              (ring_mul_eq (cf_ring (field_of E)) (ctimes E (cbar E a) a) (creal E (csq E a)) (ip E x x) (creal E (nsq E x))
-                (eq_sym (el (Cx E)) (creal E (csq E a)) (ctimes E (cbar E a) a)
-                  (modulus_product E a))
-                (eq_sym (el (Cx E)) (creal E (nsq E x)) (ip E x x) (square_real E x)))
-              (eq_sym (el (Cx E)) (creal E (rtimes E (csq E a) (nsq E x))) (ctimes E (creal E (csq E a)) (creal E (nsq E x)))
-                (creal_mul E (csq E a) (nsq E x))))))))) ;
-Schema inner_norm_definite (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (x : (Vector E))
-    (e : (Id (el (Rx E)) (n x) (gzero (Rx E))))
-    : (Id (el (vectors E)) x (gzero (vectors E))) :=
-  (square_definite E x (eq_trans (el (Rx E)) (nsq E x) (rtimes E (n x) (n x)) (gzero (Rx E)) (eq_sym (el (Rx E)) (rtimes E (n x) (n x)) (nsq E x) (fst (nq x))) (eq_trans (el (Rx E)) (rtimes E (n x) (n x)) (rtimes E (n x) (gzero (Rx E))) (gzero (Rx E)) (eq_map (el (Rx E)) (el (Rx E)) (t. (rtimes E (n x) t)) (n x) (gzero (Rx E)) e) (ring_mul_zero (ring (RealField E)) (n x))))) ;
+Schema square_scale (a : Complex) (x : Vec) : sqnorm (a x) =_R sqabs a *_R sqnorm x :=
+  (creal_injective E (sqnorm (a x)) (sqabs a *_R sqnorm x)
+    (calc complex (sqnorm (a x))
+      =_C inner (a x) (a x)                     by square_real E (a x)
+      =_C conj a *_C inner x (a x)                by ip_scale_left E a x (a x)
+      =_C conj a *_C (a *_C inner x x)              by ip_scale_right E a x x
+      =_C conj a *_C a *_C inner x x                by sym rmul_assoc (cf_ring (field_of E)) (conj a) a (inner x x)
+      =_C complex (sqabs a) *_C complex (sqnorm x)
+          by (ring_mul_eq (cf_ring (field_of E)) (conj a *_C a) (complex (sqabs a)) (inner x x)
+            (complex (sqnorm x))
+            (eq_sym Complex (complex (sqabs a)) (conj a *_C a) (modulus_product E a))
+            (eq_sym Complex (complex (sqnorm x)) (inner x x) (square_real E x)))
+      =_C complex (sqabs a *_R sqnorm x)            by sym creal_mul E (sqabs a) (sqnorm x))) ;
+Schema inner_norm_definite (n : Map (vectors E) R) (nq : NormOf E n) (x : Vec) (e : n x =_R 0_R)
+    : Id (el (vectors E)) x 0 :=
+  (square_definite E x
+    (calc sqnorm x
+      =_R n x *_R n x  by sym fst (nq x)
+      =_R n x *_R 0_R  by e
+      =_R 0_R          by ring_mul_zero (ring Reals) (n x))) ;
 
 # |x + y|^2 - (|x|^2 + |y|^2), which is <x, y> + <y, x> = 2 Re <x, y>
-abbrevTerm Cross (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E)) : (el (Rx E)) :=
-  (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) ;
-Schema cross_real (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E))
-    : (Id (el (Cx E)) (creal E (Cross E x y)) (gadd (Cx E) (ip E x y) (ip E y x))) :=
-  (eq_trans (el (Cx E)) (creal E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))) (gadd (Cx E) (creal E (nsq E (gadd (vectors E) x y))) (gneg (Cx E) (creal E (gadd (Rx E) (nsq E x) (nsq E y))))) (gadd (Cx E) (ip E x y) (ip E y x))
-    (group_hom_sub (Rx E) (Cx E) (r. (creal E r)) (r. s. (creal_add E r s)) (nsq E (gadd (vectors E) x y)) (gadd (Rx E) (nsq E x) (nsq E y)))
-    (eq_trans (el (Cx E)) (gadd (Cx E) (creal E (nsq E (gadd (vectors E) x y))) (gneg (Cx E) (creal E (gadd (Rx E) (nsq E x) (nsq E y))))) (gadd (Cx E) (gadd (Cx E) (gadd (Cx E) (ip E x x) (ip E y y)) (gadd (Cx E) (ip E x y) (ip E y x))) (gneg (Cx E) (gadd (Cx E) (ip E x x) (ip E y y)))) (gadd (Cx E) (ip E x y) (ip E y x))
-      (group_add_eq (Cx E) (creal E (nsq E (gadd (vectors E) x y))) (gadd (Cx E) (gadd (Cx E) (ip E x x) (ip E y y)) (gadd (Cx E) (ip E x y) (ip E y x))) (gneg (Cx E) (creal E (gadd (Rx E) (nsq E x) (nsq E y)))) (gneg (Cx E) (gadd (Cx E) (ip E x x) (ip E y y)))
-        (eq_trans (el (Cx E)) (creal E (nsq E (gadd (vectors E) x y))) (ip E (gadd (vectors E) x y) (gadd (vectors E) x y)) (gadd (Cx E) (gadd (Cx E) (ip E x x) (ip E y y)) (gadd (Cx E) (ip E x y) (ip E y x)))
-          (square_real E (gadd (vectors E) x y))
-          (eq_trans (el (Cx E)) (ip E (gadd (vectors E) x y) (gadd (vectors E) x y)) (gadd (Cx E) (gadd (Cx E) (ip E x x) (ip E x y)) (gadd (Cx E) (ip E y x) (ip E y y))) (gadd (Cx E) (gadd (Cx E) (ip E x x) (ip E y y)) (gadd (Cx E) (ip E x y) (ip E y x)))
-            (square_of_sum (vectors E) (Cx E) (fn (r : (el (vectors E))) => (fn (s : (el (vectors E))) => (ip E r s))) (fst (fst (space_laws E))) (fst (snd (fst (space_laws E)))) x y)
-            (eq_trans (el (Cx E)) (gadd (Cx E) (gadd (Cx E) (ip E x x) (ip E x y)) (gadd (Cx E) (ip E y x) (ip E y y))) (gadd (Cx E) (gadd (Cx E) (ip E x x) (ip E x y)) (gadd (Cx E) (ip E y y) (ip E y x))) (gadd (Cx E) (gadd (Cx E) (ip E x x) (ip E y y)) (gadd (Cx E) (ip E x y) (ip E y x)))
-              (eq_map (el (Cx E)) (el (Cx E)) (t. (gadd (Cx E) (gadd (Cx E) (ip E x x) (ip E x y)) t)) (gadd (Cx E) (ip E y x) (ip E y y)) (gadd (Cx E) (ip E y y) (ip E y x))
-                (gcomm (Cx E) (ip E y x) (ip E y y)))
-              (group_medial (Cx E) (ip E x x) (ip E x y) (ip E y y) (ip E y x)))))
-        (eq_map (el (Cx E)) (el (Cx E)) (t. (gneg (Cx E) t)) (creal E (gadd (Rx E) (nsq E x) (nsq E y))) (gadd (Cx E) (ip E x x) (ip E y y))
-          (eq_trans (el (Cx E)) (creal E (gadd (Rx E) (nsq E x) (nsq E y))) (gadd (Cx E) (creal E (nsq E x)) (creal E (nsq E y))) (gadd (Cx E) (ip E x x) (ip E y y))
-            (creal_add E (nsq E x) (nsq E y))
-            (group_add_eq (Cx E) (creal E (nsq E x)) (ip E x x) (creal E (nsq E y)) (ip E y y)
-              (square_real E x)
-              (square_real E y)))))
-      (group_sum_minus_first (Cx E) (gadd (Cx E) (ip E x x) (ip E y y)) (gadd (Cx E) (ip E x y) (ip E y x))))) ;
+# x and y are vectors of E.
+# Example: in R^2, Cross((1, 0), (1, 1)) = 5 - (1 + 2) = 2; for x = 1 and y = i in C it is 0, though <1, i> = i.
+abbrevTerm Cross (x y : Vec) : Real := sqnorm (x + y) -_R (sqnorm x +_R sqnorm y) ;
+Schema cross_real (x y : Vec) : complex (Cross E x y) =_C inner x y +_C inner y x :=
+  calc complex (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y))
+    =_C complex (sqnorm (x + y)) -_C complex (sqnorm x +_R sqnorm y)
+        by group_hom_sub R C (r. complex r) (r. s. creal_add E r s) (sqnorm (x + y)) (sqnorm x +_R sqnorm y)
+    =_C inner x x +_C inner y y +_C (inner x y +_C inner y x) -_C (inner x x +_C inner y y)
+        by (group_add_eq C (complex (sqnorm (x + y)))
+          (inner x x +_C inner y y +_C (inner x y +_C inner y x))
+          (-_C complex (sqnorm x +_R sqnorm y))
+          (-_C (inner x x +_C inner y y))
+          (calc complex (sqnorm (x + y))
+            =_C inner (x + y) (x + y)                                  by square_real E (x + y)
+            =_C inner x x +_C inner x y +_C (inner y x +_C inner y y)
+                by (square_of_sum (vectors E) C
+                  (fn (r s : el (vectors E)) => inner r s)
+                  (fst (fst (space_laws E)))
+                  (fst (snd (fst (space_laws E))))
+                  x
+                  y)
+            =_C inner x x +_C inner x y +_C (inner y y +_C inner y x)  by gcomm C (inner y x) (inner y y)
+            =_C inner x x +_C inner y y +_C (inner x y +_C inner y x)
+                by group_medial C (inner x x) (inner x y) (inner y y) (inner y x))
+          (eq_map Complex Complex (t. -_C t) (complex (sqnorm x +_R sqnorm y)) (inner x x +_C inner y y)
+            (calc complex (sqnorm x +_R sqnorm y)
+              =_C complex (sqnorm x) +_C complex (sqnorm y)  by creal_add E (sqnorm x) (sqnorm y)
+              =_C inner x x +_C inner y y
+                  by (group_add_eq C (complex (sqnorm x)) (inner x x) (complex (sqnorm y)) (inner y y)
+                    (square_real E x)
+                    (square_real E y)))))
+    =_C inner x y +_C inner y x
+        by group_sum_minus_first C (inner x x +_C inner y y) (inner x y +_C inner y x) ;
 # its square and |<x, y> - <y, x>|^2 have the sum 4 |<x, y>|^2
-Schema cross_square (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E))
-    : (Id (el (Rx E)) (gadd (Rx E) (rtimes E (Cross E x y) (Cross E x y)) (csq E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))))) :=
-  (creal_injective E (gadd (Rx E) (rtimes E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))) (csq E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))) (eq_trans (el (Cx E)) (creal E (gadd (Rx E) (rtimes E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))) (csq E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))))) (gadd (Cx E) (creal E (rtimes E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))))) (creal E (csq E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))))) (creal E (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))))
-      (creal_add E (rtimes E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))) (csq E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))))
-      (eq_trans (el (Cx E)) (gadd (Cx E) (creal E (rtimes E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))))) (creal E (csq E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))))) (gadd (Cx E) (ctimes E (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E x y) (ip E y x))) (gneg (Cx E) (ctimes E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))))) (creal E (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))))
-        (group_add_eq (Cx E) (creal E (rtimes E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))))) (ctimes E (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E x y) (ip E y x))) (creal E (csq E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (gneg (Cx E) (ctimes E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))))
-          (eq_trans (el (Cx E)) (creal E (rtimes E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))))) (ctimes E (creal E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))) (creal E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))))) (ctimes E (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E x y) (ip E y x)))
-            (creal_mul E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))))
-            (ring_mul_eq (cf_ring (field_of E)) (creal E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))) (gadd (Cx E) (ip E x y) (ip E y x)) (creal E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))) (gadd (Cx E) (ip E x y) (ip E y x))
-              (cross_real E x y)
-              (cross_real E x y)))
-          (eq_trans (el (Cx E)) (creal E (csq E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (ctimes E (cbar E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (gneg (Cx E) (ctimes E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))))
-            (modulus_product E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))
-            (eq_trans (el (Cx E)) (ctimes E (cbar E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (ctimes E (gneg (Cx E) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (gneg (Cx E) (ctimes E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))))
-              (eq_map (el (Cx E)) (el (Cx E)) (t. (ctimes E t (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (cbar E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (gneg (Cx E) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))
-                (eq_trans (el (Cx E)) (cbar E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (gadd (Cx E) (cbar E (ip E x y)) (gneg (Cx E) (cbar E (ip E y x)))) (gneg (Cx E) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))
-                  (group_hom_sub (Cx E) (Cx E) (r. (cbar E r)) (r. s. (cbar_add E r s)) (ip E x y) (ip E y x))
-                  (eq_trans (el (Cx E)) (gadd (Cx E) (cbar E (ip E x y)) (gneg (Cx E) (cbar E (ip E y x)))) (gadd (Cx E) (ip E y x) (gneg (Cx E) (ip E x y))) (gneg (Cx E) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))
-                    (group_add_eq (Cx E) (cbar E (ip E x y)) (ip E y x) (gneg (Cx E) (cbar E (ip E y x))) (gneg (Cx E) (ip E x y))
-                      (eq_sym (el (Cx E)) (ip E y x) (cbar E (ip E x y))
-                        (ip_hermitian E y x))
-                      (eq_map (el (Cx E)) (el (Cx E)) (t. (gneg (Cx E) t)) (cbar E (ip E y x)) (ip E x y)
-                        (eq_sym (el (Cx E)) (ip E x y) (cbar E (ip E y x))
-                          (ip_hermitian E x y))))
-                    (eq_sym (el (Cx E)) (gneg (Cx E) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (gadd (Cx E) (ip E y x) (gneg (Cx E) (ip E x y)))
-                      (group_neg_sub (Cx E) (ip E x y) (ip E y x))))))
-              (ring_neg_mul (cf_ring (field_of E)) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))))))
-        (eq_trans (el (Cx E)) (gadd (Cx E) (ctimes E (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E x y) (ip E y x))) (gneg (Cx E) (ctimes E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))))) (ctimes E (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E y x)) (gneg (Cx E) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (creal E (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))))
-          (eq_sym (el (Cx E)) (ctimes E (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E y x)) (gneg (Cx E) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (gadd (Cx E) (ctimes E (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E x y) (ip E y x))) (gneg (Cx E) (ctimes E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))))
-            (ring_difference_of_squares (cf_ring (field_of E)) (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))))
-          (eq_trans (el (Cx E)) (ctimes E (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E y x)) (gneg (Cx E) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (ctimes E (gadd (Cx E) (ip E y x) (ip E y x)) (gadd (Cx E) (ip E x y) (ip E x y))) (creal E (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))))
-            (ring_mul_eq (cf_ring (field_of E)) (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E y x)) (gneg (Cx E) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (gadd (Cx E) (ip E y x) (ip E y x)) (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (gadd (Cx E) (ip E x y) (ip E x y))
-              (eq_trans (el (Cx E)) (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E y x)) (gneg (Cx E) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E y x) (gneg (Cx E) (ip E x y)))) (gadd (Cx E) (ip E y x) (ip E y x))
-                (eq_map (el (Cx E)) (el (Cx E)) (t. (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E y x)) t)) (gneg (Cx E) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (gadd (Cx E) (ip E y x) (gneg (Cx E) (ip E x y)))
-                  (group_neg_sub (Cx E) (ip E x y) (ip E y x)))
-                (group_sum_difference (Cx E) (ip E x y) (ip E y x)))
-              (eq_trans (el (Cx E)) (gadd (Cx E) (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (gadd (Cx E) (gadd (Cx E) (ip E y x) (ip E x y)) (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (gadd (Cx E) (ip E x y) (ip E x y))
-                (eq_map (el (Cx E)) (el (Cx E)) (t. (gadd (Cx E) t (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (gadd (Cx E) (ip E x y) (ip E y x)) (gadd (Cx E) (ip E y x) (ip E x y))
-                  (gcomm (Cx E) (ip E x y) (ip E y x)))
-                (group_sum_difference (Cx E) (ip E y x) (ip E x y))))
-            (eq_trans (el (Cx E)) (ctimes E (gadd (Cx E) (ip E y x) (ip E y x)) (gadd (Cx E) (ip E x y) (ip E x y))) (gadd (Cx E) (gadd (Cx E) (ctimes E (ip E y x) (ip E x y)) (ctimes E (ip E y x) (ip E x y))) (gadd (Cx E) (ctimes E (ip E y x) (ip E x y)) (ctimes E (ip E y x) (ip E x y)))) (creal E (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))))
-              (ring_four (cf_ring (field_of E)) (ip E y x) (ip E x y))
-              (eq_trans (el (Cx E)) (gadd (Cx E) (gadd (Cx E) (ctimes E (ip E y x) (ip E x y)) (ctimes E (ip E y x) (ip E x y))) (gadd (Cx E) (ctimes E (ip E y x) (ip E x y)) (ctimes E (ip E y x) (ip E x y)))) (gadd (Cx E) (gadd (Cx E) (creal E (csq E (ip E x y))) (creal E (csq E (ip E x y)))) (gadd (Cx E) (creal E (csq E (ip E x y))) (creal E (csq E (ip E x y))))) (creal E (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))))
-                (group_add_eq (Cx E) (gadd (Cx E) (ctimes E (ip E y x) (ip E x y)) (ctimes E (ip E y x) (ip E x y))) (gadd (Cx E) (creal E (csq E (ip E x y))) (creal E (csq E (ip E x y)))) (gadd (Cx E) (ctimes E (ip E y x) (ip E x y)) (ctimes E (ip E y x) (ip E x y))) (gadd (Cx E) (creal E (csq E (ip E x y))) (creal E (csq E (ip E x y))))
-                  (group_add_eq (Cx E) (ctimes E (ip E y x) (ip E x y)) (creal E (csq E (ip E x y))) (ctimes E (ip E y x) (ip E x y)) (creal E (csq E (ip E x y)))
-                    (ip_product E x y)
-                    (ip_product E x y))
-                  (group_add_eq (Cx E) (ctimes E (ip E y x) (ip E x y)) (creal E (csq E (ip E x y))) (ctimes E (ip E y x) (ip E x y)) (creal E (csq E (ip E x y)))
-                    (ip_product E x y)
-                    (ip_product E x y)))
-                (eq_sym (el (Cx E)) (creal E (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))))) (gadd (Cx E) (gadd (Cx E) (creal E (csq E (ip E x y))) (creal E (csq E (ip E x y)))) (gadd (Cx E) (creal E (csq E (ip E x y))) (creal E (csq E (ip E x y)))))
-                  (eq_trans (el (Cx E)) (creal E (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))))) (gadd (Cx E) (creal E (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))) (creal E (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))))) (gadd (Cx E) (gadd (Cx E) (creal E (csq E (ip E x y))) (creal E (csq E (ip E x y)))) (gadd (Cx E) (creal E (csq E (ip E x y))) (creal E (csq E (ip E x y)))))
-                    (creal_add E (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))))
-                    (group_add_eq (Cx E) (creal E (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))) (gadd (Cx E) (creal E (csq E (ip E x y))) (creal E (csq E (ip E x y)))) (creal E (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))) (gadd (Cx E) (creal E (csq E (ip E x y))) (creal E (csq E (ip E x y))))
-                      (creal_add E (csq E (ip E x y)) (csq E (ip E x y)))
-                      (creal_add E (csq E (ip E x y)) (csq E (ip E x y))))))))))))) ;
+Schema cross_square (x y : Vec)
+    : Cross E x y *_R Cross E x y +_R sqabs (inner x y -_C inner y x) =_R sqabs (inner x y) +_R sqabs (inner x y) +_R (sqabs (inner x y) +_R sqabs (inner x y)) :=
+  (creal_injective E
+    ((sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) *_R (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) +_R sqabs (inner x y -_C inner y x))
+    (sqabs (inner x y) +_R sqabs (inner x y) +_R (sqabs (inner x y) +_R sqabs (inner x y)))
+    (calc complex ((sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) *_R (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) +_R sqabs (inner x y -_C inner y x))
+      =_C complex ((sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) *_R (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y))) +_C complex (sqabs (inner x y -_C inner y x))
+          by (creal_add E
+            ((sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) *_R (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)))
+            (sqabs (inner x y -_C inner y x)))
+      =_C (inner x y +_C inner y x) *_C (inner x y +_C inner y x) -_C (inner x y -_C inner y x) *_C (inner x y -_C inner y x)
+          by (group_add_eq C
+            (complex
+              ((sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) *_R (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y))))
+            ((inner x y +_C inner y x) *_C (inner x y +_C inner y x))
+            (complex (sqabs (inner x y -_C inner y x)))
+            (-_C ((inner x y -_C inner y x) *_C (inner x y -_C inner y x)))
+            (calc complex ((sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) *_R (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)))
+              =_C complex (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) *_C complex (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y))
+                  by (creal_mul E
+                    (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y))
+                    (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)))
+              =_C (inner x y +_C inner y x) *_C (inner x y +_C inner y x)
+                  by (ring_mul_eq (cf_ring (field_of E))
+                    (complex (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)))
+                    (inner x y +_C inner y x)
+                    (complex (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)))
+                    (inner x y +_C inner y x)
+                    (cross_real E x y)
+                    (cross_real E x y)))
+            (calc complex (sqabs (inner x y -_C inner y x))
+              =_C conj (inner x y -_C inner y x) *_C (inner x y -_C inner y x)
+                  by modulus_product E (inner x y -_C inner y x)
+              =_C (-_C (inner x y -_C inner y x)) *_C (inner x y -_C inner y x)
+                  by (calc conj (inner x y -_C inner y x)
+                    =_C conj (inner x y) -_C conj (inner y x)
+                        by group_hom_sub C C (r. conj r) (r. s. cbar_add E r s) (inner x y) (inner y x)
+                    =_C inner y x -_C inner x y
+                        by (group_add_eq C (conj (inner x y)) (inner y x) (-_C conj (inner y x))
+                          (-_C inner x y)
+                          (eq_sym Complex (inner y x) (conj (inner x y)) (ip_hermitian E y x))
+                          (eq_map Complex Complex (t. -_C t) (conj (inner y x)) (inner x y)
+                            (eq_sym Complex (inner x y) (conj (inner y x)) (ip_hermitian E x y))))
+                    =_C -_C (inner x y -_C inner y x)          by sym group_neg_sub C (inner x y) (inner y x))
+              =_C -_C ((inner x y -_C inner y x) *_C (inner x y -_C inner y x))
+                  by ring_neg_mul (cf_ring (field_of E)) (inner x y -_C inner y x) (inner x y -_C inner y x)))
+      =_C (inner x y +_C inner y x -_C (inner x y -_C inner y x)) *_C (inner x y +_C inner y x +_C (inner x y -_C inner y x))
+          by sym (ring_difference_of_squares (cf_ring (field_of E)) (inner x y +_C inner y x)
+            (inner x y -_C inner y x))
+      =_C (inner y x +_C inner y x) *_C (inner x y +_C inner x y)
+          by (ring_mul_eq (cf_ring (field_of E))
+            (inner x y +_C inner y x -_C (inner x y -_C inner y x))
+            (inner y x +_C inner y x)
+            (inner x y +_C inner y x +_C (inner x y -_C inner y x))
+            (inner x y +_C inner x y)
+            (calc inner x y +_C inner y x -_C (inner x y -_C inner y x)
+              =_C inner x y +_C inner y x +_C (inner y x -_C inner x y)  by group_neg_sub C (inner x y) (inner y x)
+              =_C inner y x +_C inner y x
+                  by group_sum_difference C (inner x y) (inner y x))
+            (calc inner x y +_C inner y x +_C (inner x y -_C inner y x)
+              =_C inner y x +_C inner x y +_C (inner x y -_C inner y x)  by gcomm C (inner x y) (inner y x)
+              =_C inner x y +_C inner x y
+                  by group_sum_difference C (inner y x) (inner x y)))
+      =_C inner y x *_C inner x y +_C inner y x *_C inner x y +_C (inner y x *_C inner x y +_C inner y x *_C inner x y)
+          by ring_four (cf_ring (field_of E)) (inner y x) (inner x y)
+      =_C complex (sqabs (inner x y)) +_C complex (sqabs (inner x y)) +_C (complex (sqabs (inner x y)) +_C complex (sqabs (inner x y)))
+          by (group_add_eq C
+            (inner y x *_C inner x y +_C inner y x *_C inner x y)
+            (complex (sqabs (inner x y)) +_C complex (sqabs (inner x y)))
+            (inner y x *_C inner x y +_C inner y x *_C inner x y)
+            (complex (sqabs (inner x y)) +_C complex (sqabs (inner x y)))
+            (group_add_eq C (inner y x *_C inner x y) (complex (sqabs (inner x y)))
+              (inner y x *_C inner x y)
+              (complex (sqabs (inner x y)))
+              (ip_product E x y)
+              (ip_product E x y))
+            (group_add_eq C (inner y x *_C inner x y) (complex (sqabs (inner x y)))
+              (inner y x *_C inner x y)
+              (complex (sqabs (inner x y)))
+              (ip_product E x y)
+              (ip_product E x y)))
+      =_C complex (sqabs (inner x y) +_R sqabs (inner x y) +_R (sqabs (inner x y) +_R sqabs (inner x y)))
+          by sym (calc complex (sqabs (inner x y) +_R sqabs (inner x y) +_R (sqabs (inner x y) +_R sqabs (inner x y)))
+            =_C complex (sqabs (inner x y) +_R sqabs (inner x y)) +_C complex (sqabs (inner x y) +_R sqabs (inner x y))
+                by (creal_add E
+                  (sqabs (inner x y) +_R sqabs (inner x y))
+                  (sqabs (inner x y) +_R sqabs (inner x y)))
+            =_C complex (sqabs (inner x y)) +_C complex (sqabs (inner x y)) +_C (complex (sqabs (inner x y)) +_C complex (sqabs (inner x y)))
+                by (group_add_eq C
+                  (complex (sqabs (inner x y) +_R sqabs (inner x y)))
+                  (complex (sqabs (inner x y)) +_C complex (sqabs (inner x y)))
+                  (complex (sqabs (inner x y) +_R sqabs (inner x y)))
+                  (complex (sqabs (inner x y)) +_C complex (sqabs (inner x y)))
+                  (creal_add E (sqabs (inner x y)) (sqabs (inner x y)))
+                  (creal_add E (sqabs (inner x y)) (sqabs (inner x y))))))) ;
 # so it is at most 2 |x| |y|
-Schema cross_le (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (x : (Vector E)) (y : (Vector E))
-    : (le E (Cross E x y) (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y)))) :=
-  (fle_of_square_le (RealField E) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (fadd_nonneg (RealField E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y)) (fmul_nonneg (RealField E) (n x) (n y) (snd (nq x)) (snd (nq y))) (fmul_nonneg (RealField E) (n x) (n y) (snd (nq x)) (snd (nq y))))
-    (fle_trans (RealField E) (rtimes E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))) (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))) (rtimes E (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y))))
-      (fle_eq (RealField E) (rtimes E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))) (rtimes E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))) (gadd (Rx E) (rtimes E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))) (csq E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))) (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))))
-        (refl (rtimes E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))))
+Schema cross_le (n : Map (vectors E) R) (nq : NormOf E n) (x y : Vec)
+    : Cross E x y <=_R n x *_R n y +_R n x *_R n y :=
+  (fle_of_square_le Reals
+    (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y))
+    (n x *_R n y +_R n x *_R n y)
+    (fadd_nonneg Reals (n x *_R n y) (n x *_R n y)
+      (fmul_nonneg Reals (n x) (n y) (snd (nq x)) (snd (nq y)))
+      (fmul_nonneg Reals (n x) (n y) (snd (nq x)) (snd (nq y))))
+    (fle_trans Reals
+      ((sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) *_R (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)))
+      (sqabs (inner x y) +_R sqabs (inner x y) +_R (sqabs (inner x y) +_R sqabs (inner x y)))
+      ((n x *_R n y +_R n x *_R n y) *_R (n x *_R n y +_R n x *_R n y))
+      (fle_eq Reals
+        ((sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) *_R (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)))
+        ((sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) *_R (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)))
+        ((sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) *_R (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) +_R sqabs (inner x y -_C inner y x))
+        (sqabs (inner x y) +_R sqabs (inner x y) +_R (sqabs (inner x y) +_R sqabs (inner x y)))
+        (refl
+          ((sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) *_R (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y))))
         (cross_square E x y)
-        (fle_add_nonneg (RealField E) (rtimes E (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))) (csq E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x)))) (modulus_nonneg E (gadd (Cx E) (ip E x y) (gneg (Cx E) (ip E y x))))))
-      (fle_eq (RealField E) (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))) (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))) (gadd (Rx E) (gadd (Rx E) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y)))) (gadd (Rx E) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y))))) (rtimes E (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y))))
-        (refl (gadd (Rx E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y)))))
-        (eq_sym (el (Rx E)) (rtimes E (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y)))) (gadd (Rx E) (gadd (Rx E) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y)))) (gadd (Rx E) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y)))))
-          (ring_four (ring (RealField E)) (rtimes E (n x) (n y)) (rtimes E (n x) (n y))))
-        (fle_add_both (RealField E) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y)))) (gadd (Rx E) (csq E (ip E x y)) (csq E (ip E x y))) (gadd (Rx E) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y))))
-          (fle_add_both (RealField E) (csq E (ip E x y)) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (csq E (ip E x y)) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y)))
+        (fle_add_nonneg Reals
+          ((sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) *_R (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)))
+          (sqabs (inner x y -_C inner y x))
+          (modulus_nonneg E (inner x y -_C inner y x))))
+      (fle_eq Reals
+        (sqabs (inner x y) +_R sqabs (inner x y) +_R (sqabs (inner x y) +_R sqabs (inner x y)))
+        (sqabs (inner x y) +_R sqabs (inner x y) +_R (sqabs (inner x y) +_R sqabs (inner x y)))
+        (n x *_R n y *_R (n x *_R n y) +_R n x *_R n y *_R (n x *_R n y) +_R (n x *_R n y *_R (n x *_R n y) +_R n x *_R n y *_R (n x *_R n y)))
+        ((n x *_R n y +_R n x *_R n y) *_R (n x *_R n y +_R n x *_R n y))
+        (refl (sqabs (inner x y) +_R sqabs (inner x y) +_R (sqabs (inner x y) +_R sqabs (inner x y))))
+        (eq_sym Real
+          ((n x *_R n y +_R n x *_R n y) *_R (n x *_R n y +_R n x *_R n y))
+          (n x *_R n y *_R (n x *_R n y) +_R n x *_R n y *_R (n x *_R n y) +_R (n x *_R n y *_R (n x *_R n y) +_R n x *_R n y *_R (n x *_R n y)))
+          (ring_four (ring Reals) (n x *_R n y) (n x *_R n y)))
+        (fle_add_both Reals
+          (sqabs (inner x y) +_R sqabs (inner x y))
+          (n x *_R n y *_R (n x *_R n y) +_R n x *_R n y *_R (n x *_R n y))
+          (sqabs (inner x y) +_R sqabs (inner x y))
+          (n x *_R n y *_R (n x *_R n y) +_R n x *_R n y *_R (n x *_R n y))
+          (fle_add_both Reals (sqabs (inner x y)) (n x *_R n y *_R (n x *_R n y)) (sqabs (inner x y))
+            (n x *_R n y *_R (n x *_R n y))
             (cauchy_schwarz_norms E n nq x y)
             (cauchy_schwarz_norms E n nq x y))
-          (fle_add_both (RealField E) (csq E (ip E x y)) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (csq E (ip E x y)) (rtimes E (rtimes E (n x) (n y)) (rtimes E (n x) (n y)))
+          (fle_add_both Reals (sqabs (inner x y)) (n x *_R n y *_R (n x *_R n y)) (sqabs (inner x y))
+            (n x *_R n y *_R (n x *_R n y))
             (cauchy_schwarz_norms E n nq x y)
             (cauchy_schwarz_norms E n nq x y)))))) ;
-Schema triangle_inequality (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) (x : (Vector E))
-    (y : (Vector E))
-    : (le E (n (gadd (vectors E) x y)) (gadd (Rx E) (n x) (n y))) :=
-  (fle_of_square_le (RealField E) (n (gadd (vectors E) x y)) (gadd (Rx E) (n x) (n y)) (fadd_nonneg (RealField E) (n x) (n y) (snd (nq x)) (snd (nq y)))
-    (fle_eq (RealField E) (gadd (Rx E) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E x) (nsq E y))) (rtimes E (n (gadd (vectors E) x y)) (n (gadd (vectors E) x y))) (gadd (Rx E) (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (gadd (Rx E) (nsq E x) (nsq E y))) (rtimes E (gadd (Rx E) (n x) (n y)) (gadd (Rx E) (n x) (n y)))
-      (eq_trans (el (Rx E)) (gadd (Rx E) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E x) (nsq E y))) (gadd (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))) (rtimes E (n (gadd (vectors E) x y)) (n (gadd (vectors E) x y)))
-        (gcomm (Rx E) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (nsq E x) (nsq E y)))
-        (eq_trans (el (Rx E)) (gadd (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y))))) (nsq E (gadd (vectors E) x y)) (rtimes E (n (gadd (vectors E) x y)) (n (gadd (vectors E) x y)))
-          (group_add_sub (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)) (nsq E (gadd (vectors E) x y)))
-          (eq_sym (el (Rx E)) (rtimes E (n (gadd (vectors E) x y)) (n (gadd (vectors E) x y))) (nsq E (gadd (vectors E) x y))
-            (fst (nq (gadd (vectors E) x y))))))
-      (eq_trans (el (Rx E)) (gadd (Rx E) (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (gadd (Rx E) (nsq E x) (nsq E y))) (gadd (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)) (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y)))) (rtimes E (gadd (Rx E) (n x) (n y)) (gadd (Rx E) (n x) (n y)))
-        (gcomm (Rx E) (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (gadd (Rx E) (nsq E x) (nsq E y)))
-        (eq_trans (el (Rx E)) (gadd (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)) (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y)))) (gadd (Rx E) (gadd (Rx E) (rtimes E (n x) (n x)) (rtimes E (n y) (n y))) (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y)))) (rtimes E (gadd (Rx E) (n x) (n y)) (gadd (Rx E) (n x) (n y)))
-          (eq_map (el (Rx E)) (el (Rx E)) (t. (gadd (Rx E) t (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y))))) (gadd (Rx E) (nsq E x) (nsq E y)) (gadd (Rx E) (rtimes E (n x) (n x)) (rtimes E (n y) (n y)))
-            (group_add_eq (Rx E) (nsq E x) (rtimes E (n x) (n x)) (nsq E y) (rtimes E (n y) (n y))
-              (eq_sym (el (Rx E)) (rtimes E (n x) (n x)) (nsq E x) (fst (nq x)))
-              (eq_sym (el (Rx E)) (rtimes E (n y) (n y)) (nsq E y) (fst (nq y)))))
-          (eq_sym (el (Rx E)) (rtimes E (gadd (Rx E) (n x) (n y)) (gadd (Rx E) (n x) (n y))) (gadd (Rx E) (gadd (Rx E) (rtimes E (n x) (n x)) (rtimes E (n y) (n y))) (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y))))
-            (ring_square_of_sum (ring (RealField E)) (n x) (n y)))))
-      (fle_add (RealField E) (gadd (Rx E) (nsq E (gadd (vectors E) x y)) (gneg (Rx E) (gadd (Rx E) (nsq E x) (nsq E y)))) (gadd (Rx E) (rtimes E (n x) (n y)) (rtimes E (n x) (n y))) (gadd (Rx E) (nsq E x) (nsq E y)) (cross_le E n nq x y)))) ;
+Schema triangle_inequality (n : Map (vectors E) R) (nq : NormOf E n) (x y : Vec) : n (x + y) <=_R n x +_R n y :=
+  (fle_of_square_le Reals (n (x + y)) (n x +_R n y)
+    (fadd_nonneg Reals (n x) (n y) (snd (nq x)) (snd (nq y)))
+    (fle_eq Reals
+      (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y) +_R (sqnorm x +_R sqnorm y))
+      (n (x + y) *_R n (x + y))
+      (n x *_R n y +_R n x *_R n y +_R (sqnorm x +_R sqnorm y))
+      ((n x +_R n y) *_R (n x +_R n y))
+      (calc sqnorm (x + y) -_R (sqnorm x +_R sqnorm y) +_R (sqnorm x +_R sqnorm y)
+        =_R sqnorm x +_R sqnorm y +_R (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y))
+            by gcomm R (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y)) (sqnorm x +_R sqnorm y)
+        =_R sqnorm (x + y)
+            by group_add_sub R (sqnorm x +_R sqnorm y) (sqnorm (x + y))
+        =_R n (x + y) *_R n (x + y)                                       by sym fst (nq (x + y)))
+      (calc n x *_R n y +_R n x *_R n y +_R (sqnorm x +_R sqnorm y)
+        =_R sqnorm x +_R sqnorm y +_R (n x *_R n y +_R n x *_R n y)
+            by gcomm R (n x *_R n y +_R n x *_R n y) (sqnorm x +_R sqnorm y)
+        =_R n x *_R n x +_R n y *_R n y +_R (n x *_R n y +_R n x *_R n y)
+            by (group_add_eq R (sqnorm x) (n x *_R n x) (sqnorm y) (n y *_R n y)
+              (eq_sym Real (n x *_R n x) (sqnorm x) (fst (nq x)))
+              (eq_sym Real (n y *_R n y) (sqnorm y) (fst (nq y))))
+        =_R (n x +_R n y) *_R (n x +_R n y)
+            by sym ring_square_of_sum (ring Reals) (n x) (n y))
+      (fle_add Reals
+        (sqnorm (x + y) -_R (sqnorm x +_R sqnorm y))
+        (n x *_R n y +_R n x *_R n y)
+        (sqnorm x +_R sqnorm y)
+        (cross_le E n nq x y)))) ;
 
 # Proposition 7.2.2 (b), Pythagoras: <x, y> = 0 gives |x + y|^2 = |x|^2 + |y|^2.
-Schema square_pythagoras (E : InnerProductSpace) (x : (Vector E)) (y : (Vector E))
-    (e : (Id (el (Cx E)) (ip E x y) (gzero (Cx E))))
-    : (Id (el (Rx E)) (nsq E (gadd (vectors E) x y)) (gadd (Rx E) (nsq E x) (nsq E y))) :=
-  (creal_injective E (nsq E (gadd (vectors E) x y)) (gadd (Rx E) (nsq E x) (nsq E y)) (eq_trans (el (Cx E)) (creal E (nsq E (gadd (vectors E) x y))) (ip E (gadd (vectors E) x y) (gadd (vectors E) x y)) (creal E (gadd (Rx E) (nsq E x) (nsq E y)))
-      (square_real E (gadd (vectors E) x y))
-      (eq_trans (el (Cx E)) (ip E (gadd (vectors E) x y) (gadd (vectors E) x y)) (gadd (Cx E) (gadd (Cx E) (ip E x x) (ip E x y)) (gadd (Cx E) (ip E y x) (ip E y y))) (creal E (gadd (Rx E) (nsq E x) (nsq E y)))
-        (square_of_sum (vectors E) (Cx E) (fn (r : (el (vectors E))) => (fn (s : (el (vectors E))) => (ip E r s))) (fst (fst (space_laws E))) (fst (snd (fst (space_laws E)))) x y)
-        (eq_trans (el (Cx E)) (gadd (Cx E) (gadd (Cx E) (ip E x x) (ip E x y)) (gadd (Cx E) (ip E y x) (ip E y y))) (gadd (Cx E) (ip E x x) (ip E y y)) (creal E (gadd (Rx E) (nsq E x) (nsq E y)))
-          (group_add_eq (Cx E) (gadd (Cx E) (ip E x x) (ip E x y)) (ip E x x) (gadd (Cx E) (ip E y x) (ip E y y)) (ip E y y)
-            (eq_trans (el (Cx E)) (gadd (Cx E) (ip E x x) (ip E x y)) (gadd (Cx E) (ip E x x) (gzero (Cx E))) (ip E x x)
-              (eq_map (el (Cx E)) (el (Cx E)) (t. (gadd (Cx E) (ip E x x) t)) (ip E x y) (gzero (Cx E)) e)
-              (group_zero_right (Cx E) (ip E x x)))
-            (eq_trans (el (Cx E)) (gadd (Cx E) (ip E y x) (ip E y y)) (gadd (Cx E) (gzero (Cx E)) (ip E y y)) (ip E y y)
-              (eq_map (el (Cx E)) (el (Cx E)) (t. (gadd (Cx E) t (ip E y y))) (ip E y x) (gzero (Cx E))
-                (eq_trans (el (Cx E)) (ip E y x) (cbar E (ip E x y)) (gzero (Cx E))
-                  (ip_hermitian E y x)
-                  (eq_trans (el (Cx E)) (cbar E (ip E x y)) (cbar E (gzero (Cx E))) (gzero (Cx E))
-                    (eq_map (el (Cx E)) (el (Cx E)) (t. (cbar E t)) (ip E x y) (gzero (Cx E)) e)
-                    (group_hom_zero (Cx E) (Cx E) (r. (cbar E r)) (r. s. (cbar_add E r s))))))
-              (gzero_left (Cx E) (ip E y y))))
-          (eq_trans (el (Cx E)) (gadd (Cx E) (ip E x x) (ip E y y)) (gadd (Cx E) (creal E (nsq E x)) (creal E (nsq E y))) (creal E (gadd (Rx E) (nsq E x) (nsq E y)))
-            (group_add_eq (Cx E) (ip E x x) (creal E (nsq E x)) (ip E y y) (creal E (nsq E y))
-              (eq_sym (el (Cx E)) (creal E (nsq E x)) (ip E x x) (square_real E x))
-              (eq_sym (el (Cx E)) (creal E (nsq E y)) (ip E y y) (square_real E y)))
-            (eq_sym (el (Cx E)) (creal E (gadd (Rx E) (nsq E x) (nsq E y))) (gadd (Cx E) (creal E (nsq E x)) (creal E (nsq E y)))
-              (creal_add E (nsq E x) (nsq E y)))))))) ;
+Schema square_pythagoras (x y : Vec) (e : inner x y =_C 0_C) : sqnorm (x + y) =_R sqnorm x +_R sqnorm y :=
+  (creal_injective E (sqnorm (x + y)) (sqnorm x +_R sqnorm y)
+    (calc complex (sqnorm (x + y))
+      =_C inner (x + y) (x + y)                                  by square_real E (x + y)
+      =_C inner x x +_C inner x y +_C (inner y x +_C inner y y)
+          by (square_of_sum (vectors E) C
+            (fn (r s : el (vectors E)) => inner r s)
+            (fst (fst (space_laws E)))
+            (fst (snd (fst (space_laws E))))
+            x
+            y)
+      =_C inner x x +_C inner y y
+          by (group_add_eq C (inner x x +_C inner x y) (inner x x) (inner y x +_C inner y y) (inner y y)
+            (calc inner x x +_C inner x y
+              =_C inner x x +_C 0_C  by e
+              =_C inner x x          by group_zero_right C (inner x x))
+            (calc inner y x +_C inner y y
+              =_C 0_C +_C inner y y
+                  by (calc inner y x
+                    =_C conj (inner x y)  by ip_hermitian E y x
+                    =_C conj 0_C          by e
+                    =_C 0_C               by group_hom_zero C C (r. conj r) (r. s. cbar_add E r s))
+              =_C inner y y          by gzero_left C (inner y y)))
+      =_C complex (sqnorm x) +_C complex (sqnorm y)
+          by (group_add_eq C (inner x x) (complex (sqnorm x)) (inner y y) (complex (sqnorm y))
+            (eq_sym Complex (complex (sqnorm x)) (inner x x) (square_real E x))
+            (eq_sym Complex (complex (sqnorm y)) (inner y y) (square_real E y)))
+      =_C complex (sqnorm x +_R sqnorm y)                        by sym creal_add E (sqnorm x) (sqnorm y))) ;
 
 # Lemma 7.2.6, (ii) => (i): if 2 Re <x0 - x, x - y> >= 0 for every y in N, then x is a point of N nearest to x0. In the notes this is
 # Re <x0 - x, y - x> <= 0. The converse needs limits.
-abbrevFm Obtuse (E : InnerProductSpace) (N : (Subset (vectors E))) (x0 : (Vector E)) (x : (Vector E)) :=
-  (Forall (y : (Vector E)) -> (Forall (h : (N y)) -> (le E (gzero (Rx E)) (Cross E (gadd (vectors E) x0 (gneg (vectors E) x)) (gadd (vectors E) x (gneg (vectors E) y)))))) ;
-abbrevFm Nearest (E : InnerProductSpace) (N : (Subset (vectors E))) (x0 : (Vector E)) (x : (Vector E)) :=
-  (Forall (y : (Vector E)) -> (Forall (h : (N y)) -> (le E (nsq E (gadd (vectors E) x0 (gneg (vectors E) x))) (nsq E (gadd (vectors E) x0 (gneg (vectors E) y)))))) ;
-Schema best_approximation (E : InnerProductSpace) (N : (Subset (vectors E))) (x0 : (Vector E)) (x : (Vector E))
-    (h : (Obtuse E N x0 x))
-    : (Nearest E N x0 x) :=
-  (fn (y : (Vector E)) => (fn (yN : (N y)) =>
-    (fle_trans (RealField E) (nsq E (gadd (vectors E) x0 (gneg (vectors E) x))) (gadd (Rx E) (nsq E (gadd (vectors E) x0 (gneg (vectors E) x))) (nsq E (gadd (vectors E) x (gneg (vectors E) y)))) (nsq E (gadd (vectors E) x0 (gneg (vectors E) y))) (fle_add_nonneg (RealField E) (nsq E (gadd (vectors E) x0 (gneg (vectors E) x))) (nsq E (gadd (vectors E) x (gneg (vectors E) y))) (square_nonneg E (gadd (vectors E) x (gneg (vectors E) y))))
-      (fle_eq (RealField E) (gadd (Rx E) (nsq E (gadd (vectors E) x0 (gneg (vectors E) x))) (nsq E (gadd (vectors E) x (gneg (vectors E) y)))) (gadd (Rx E) (nsq E (gadd (vectors E) x0 (gneg (vectors E) x))) (nsq E (gadd (vectors E) x (gneg (vectors E) y)))) (gadd (Rx E) (gadd (Rx E) (nsq E (gadd (vectors E) x0 (gneg (vectors E) x))) (nsq E (gadd (vectors E) x (gneg (vectors E) y)))) (gadd (Rx E) (nsq E (gadd (vectors E) (gadd (vectors E) x0 (gneg (vectors E) x)) (gadd (vectors E) x (gneg (vectors E) y)))) (gneg (Rx E) (gadd (Rx E) (nsq E (gadd (vectors E) x0 (gneg (vectors E) x))) (nsq E (gadd (vectors E) x (gneg (vectors E) y))))))) (nsq E (gadd (vectors E) x0 (gneg (vectors E) y)))
-        (refl (gadd (Rx E) (nsq E (gadd (vectors E) x0 (gneg (vectors E) x))) (nsq E (gadd (vectors E) x (gneg (vectors E) y)))))
-        (eq_trans (el (Rx E)) (gadd (Rx E) (gadd (Rx E) (nsq E (gadd (vectors E) x0 (gneg (vectors E) x))) (nsq E (gadd (vectors E) x (gneg (vectors E) y)))) (gadd (Rx E) (nsq E (gadd (vectors E) (gadd (vectors E) x0 (gneg (vectors E) x)) (gadd (vectors E) x (gneg (vectors E) y)))) (gneg (Rx E) (gadd (Rx E) (nsq E (gadd (vectors E) x0 (gneg (vectors E) x))) (nsq E (gadd (vectors E) x (gneg (vectors E) y))))))) (nsq E (gadd (vectors E) (gadd (vectors E) x0 (gneg (vectors E) x)) (gadd (vectors E) x (gneg (vectors E) y)))) (nsq E (gadd (vectors E) x0 (gneg (vectors E) y)))
-          (group_add_sub (Rx E) (gadd (Rx E) (nsq E (gadd (vectors E) x0 (gneg (vectors E) x))) (nsq E (gadd (vectors E) x (gneg (vectors E) y)))) (nsq E (gadd (vectors E) (gadd (vectors E) x0 (gneg (vectors E) x)) (gadd (vectors E) x (gneg (vectors E) y)))))
-          (eq_map (el (vectors E)) (el (Rx E)) (t. (nsq E t)) (gadd (vectors E) (gadd (vectors E) x0 (gneg (vectors E) x)) (gadd (vectors E) x (gneg (vectors E) y))) (gadd (vectors E) x0 (gneg (vectors E) y))
-            (group_sub_split (vectors E) x0 x y)))
-        (fle_add_nonneg (RealField E) (gadd (Rx E) (nsq E (gadd (vectors E) x0 (gneg (vectors E) x))) (nsq E (gadd (vectors E) x (gneg (vectors E) y)))) (gadd (Rx E) (nsq E (gadd (vectors E) (gadd (vectors E) x0 (gneg (vectors E) x)) (gadd (vectors E) x (gneg (vectors E) y)))) (gneg (Rx E) (gadd (Rx E) (nsq E (gadd (vectors E) x0 (gneg (vectors E) x))) (nsq E (gadd (vectors E) x (gneg (vectors E) y)))))) ((h y) yN)))))) ;
+# N is a subset of the vectors of E, x0 a vector and x the candidate for the nearest point: seen from x, no y of N lies on the side of x0.
+# Example: in R^2, N = the first axis, x0 = (3, 4), x = (3, 0).
+# Counterexample: the same N and x0 with x = (0, 0): for y = (1, 0) it is 2 <(3, 4), (-1, 0)> = -6.
+abbrevFm Obtuse (N : Subset (vectors E)) (x0 x : Vec) :=
+  (Forall (y : Vec) (h : N y) -> 0_R <=_R Cross E (x0 - x) (x - y)) ;
+
+# No y of N is nearer to x0 than x. That x itself is in N is not said here.
+# Example: in R^2, N = the first axis, x0 = (3, 4), x = (3, 0).
+# Counterexample: the same N and x0 with x = (0, 0), as (3, 0) is nearer.
+abbrevFm Nearest (N : Subset (vectors E)) (x0 x : Vec) :=
+  (Forall (y : Vec) (h : N y) -> sqnorm (x0 - x) <=_R sqnorm (x0 - y)) ;
+Schema best_approximation (N : Subset (vectors E)) (x0 x : Vec) (h : Obtuse E N x0 x) : Nearest E N x0 x :=
+  (fn (y : Vec) (yN : N y) =>
+    (fle_trans Reals (sqnorm (x0 - x)) (sqnorm (x0 - x) +_R sqnorm (x - y)) (sqnorm (x0 - y))
+      (fle_add_nonneg Reals (sqnorm (x0 - x)) (sqnorm (x - y)) (square_nonneg E (x - y)))
+      (fle_eq Reals (sqnorm (x0 - x) +_R sqnorm (x - y)) (sqnorm (x0 - x) +_R sqnorm (x - y))
+        (sqnorm (x0 - x) +_R sqnorm (x - y) +_R (sqnorm (x0 - x + (x - y)) -_R (sqnorm (x0 - x) +_R sqnorm (x - y))))
+        (sqnorm (x0 - y))
+        (refl (sqnorm (x0 - x) +_R sqnorm (x - y)))
+        (calc sqnorm (x0 - x) +_R sqnorm (x - y) +_R (sqnorm (x0 - x + (x - y)) -_R (sqnorm (x0 - x) +_R sqnorm (x - y)))
+          =_R sqnorm (x0 - x + (x - y))
+              by group_add_sub R (sqnorm (x0 - x) +_R sqnorm (x - y)) (sqnorm (x0 - x + (x - y)))
+          =_R sqnorm (x0 - y)            by group_sub_split (vectors E) x0 x y in el (vectors E))
+        (fle_add_nonneg Reals (sqnorm (x0 - x) +_R sqnorm (x - y))
+          (sqnorm (x0 - x + (x - y)) -_R (sqnorm (x0 - x) +_R sqnorm (x - y)))
+          ((h y) yN))))) ;
+
+End ;

@@ -1,0 +1,284 @@
+# texts/functional_analysis/normal_spectral_radius.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), Theorem 7.4.15: for a normal bounded
+# operator T on a complex Hilbert space, max |z| over the spectrum = the spectral radius = |T| (normal_norm_in_spectrum).
+#
+# How to read the names:
+#   SquaresGrow K E T     |T x|^2 <= |T T x| |x| for all x
+#   IsNormalOperator E T  T has an adjoint S, <S x, y> = <x, T y>, with S T = T S
+#   normedFrom E n nq     the space E with its norm n (inner_product_normed.obt)
+#   IsLargestModulus r    |s| <= r for all s in the spectrum, and |s| = r for some s in it (spectral_radius_theorem.obt)
+#
+# [WHY] A normal T has |T y| = |S y|, so |T x|^2 = <x, S T x> <= |x| |S T x| = |x| |T T x| (normal_squares_grow). For any bounded operator on a normed space with
+# this property the operator norm m is the spectral radius (norm_is_radius): the quotients |T^(k+1) x| / |T^k x| do not become smaller, so
+# |T x|^n <= |T^n x| |x|^(n-1) (power_of_growth), and a bound C of T^n is at least m^n.
+# Compared with the notes: the same theorem. They prove |T^m| = |T|^m through |T T*| = |T|^2 and the powers 2^k. That the adjoint exists is
+# adjoint_exists in adjoint_operator.obt; here it is a part of IsNormalOperator. H must have a vector different from 0, which the notes do not say.
+# Premises: em (excluded middle), H (E is a Hilbert space, so the real scalars have suprema), uc (unique choice), and a scalar i with i i = -1.
+use "spectral_radius_theorem.obt";
+use "hilbert_is_banach.obt";
+use "normal.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- |T x|^2 <= |T T x| |x| gives |T^n| = |T|^n ----
+
+# T is a map of the normed space E into itself.
+# Example: T x = 3 x; each normal operator.
+# Counterexample: T(x1, x2) = (x2, 0) on R^2 with x = (0, 1), as T(T x) = 0, but T x is not 0.
+abbrevFm SquaresGrow (E : NormedSpace K) (T : Fun K E E) :=
+  (Forall (x : Vec E) -> |T x|_E * |T x|_E <= |T (T x)|_E * |x|_E) ;
+# a p <= q b and q^2 <= s p give a q <= s b
+Schema ratio_grows (a : Scalar) (a0 : 0 <= a) (b p q : Scalar) (q0 : 0 <= q) (s : Scalar) (s0 : 0 <= s)
+    (b0 : 0 <= b) (h : a * p <= q * b) (g : q * q <= s * p) : a * q <= s * b :=
+  (or_elim (q = 0) (q ≠ 0) (a * q <= s * b)
+    (e. (fle_eq K 0 (a * q) (s * b) (s * b)
+        (eq_sym Scalar (a * q) 0
+          (calc a * q
+            = a * 0  by eq_map (el Group) (el Group) (z. a * z) q 0 e at a * q
+            = 0      by ring_mul_zero Ring a))
+        (refl (s * b))
+        (fmul_nonneg K s b s0 b0)))
+    (n. (fle_of_not_lt K (a * q) (s * b)
+        (fn (l : s * b < a * q) =>
+          (flt_not_le K (q * (s * b)) (q * (a * q))
+            (fmul_lt_left K (s * b) (a * q) q (fpos_of_nonneg K q q0 n) l)
+            (fle_eq K (a * (q * q)) (q * (a * q)) (s * (q * b)) (q * (s * b))
+              (eq_sym Scalar (q * (a * q)) (a * (q * q)) (ring_mul_left_comm Ring q a q))
+              (calc s * (q * b)
+                = b * (q * s)
+                    by (calc s * (q * b)
+                      = s * (b * q)  by rmul_comm Ring q b
+                      = b * (s * q)  by ring_mul_left_comm Ring s b q
+                      = b * (q * s)  by rmul_comm Ring s q)
+                = q * (s * b)
+                    by sym (calc q * (s * b)
+                      = q * (b * s)  by rmul_comm Ring s b
+                      = b * (q * s)  by ring_mul_left_comm Ring q b s))
+              (fle_trans K (a * (q * q)) (a * (s * p)) (s * (q * b)) (fmul_le K (q * q) (s * p) a a0 g)
+                (fle_eq K (s * (a * p)) (a * (s * p)) (s * (q * b)) (s * (q * b))
+                  (calc s * (a * p)
+                    = a * (p * s)
+                        by (calc s * (a * p)
+                          = a * (s * p)  by ring_mul_left_comm Ring s a p
+                          = a * (p * s)  by rmul_comm Ring s p)
+                    = a * (s * p)
+                        by sym eq_map Scalar Scalar (z. a * z) (s * p) (p * s) (rmul_comm Ring s p) at a * (p * s))
+                  (refl (s * (q * b)))
+                  (fmul_le K (a * p) (q * b) s s0 h))))))))
+    (feq_or_ne K q 0)) ;
+Schema growth_ratio (E : NormedSpace K) (T : Fun K E E) (g : SquaresGrow K E T) (x : Vec E) (n : Nat)
+    : |T x|_E * |(iterates K E T x) n|_E <= |(iterates K E T x) (succ n)|_E * |x|_E :=
+  (nat_rec
+    (n. |T x|_E * |(iterates K E T x) n|_E <= |(iterates K E T x) (succ n)|_E * |x|_E)
+    (fle_refl K (|T x|_E * |x|_E))
+    (n. h. (ratio_grows K (|T x|_E) (norm_nonneg K E (T x)) (|x|_E) (|(iterates K E T x) n|_E)
+        (|(iterates K E T x) (succ n)|_E)
+        (norm_nonneg K E ((iterates K E T x) (succ n)))
+        (|(iterates K E T x) (succ (succ n))|_E)
+        (norm_nonneg K E ((iterates K E T x) (succ (succ n))))
+        (norm_nonneg K E x)
+        h
+        (g ((iterates K E T x) n))))
+    n) ;
+# |T x|^(n+1) <= |T^(n+1) x| |x|^n
+Schema power_of_growth (E : NormedSpace K) (T : Fun K E E) (g : SquaresGrow K E T) (x : Vec E) (n : Nat)
+    : powered K (|T x|_E) 1 (succ n) <= |(iterates K E T x) (succ n)|_E * powered K (|x|_E) 1 n :=
+  (nat_rec
+    (n. powered K (|T x|_E) 1 (succ n) <= |(iterates K E T x) (succ n)|_E * powered K (|x|_E) 1 n)
+    (fle_refl K (|T x|_E * 1))
+    (n. h. (fle_trans K (powered K (|T x|_E) 1 (succ (succ n)))
+        (|T x|_E * (|(iterates K E T x) (succ n)|_E * powered K (|x|_E) 1 n))
+        (|(iterates K E T x) (succ (succ n))|_E * powered K (|x|_E) 1 (succ n))
+        (fmul_le K
+          (nat_rec (j. Scalar) 1 (j. h. |T x|_E * h) (succ n))
+          (|(iterates K E T x) (succ n)|_E * powered K (|x|_E) 1 n)
+          (|T x|_E)
+          (norm_nonneg K E (T x))
+          h)
+        (fle_eq K
+          (|T x|_E * |(iterates K E T x) (succ n)|_E * powered K (|x|_E) 1 n)
+          (|T x|_E * (|(iterates K E T x) (succ n)|_E * powered K (|x|_E) 1 n))
+          (|(iterates K E T x) (succ (succ n))|_E * |x|_E * powered K (|x|_E) 1 n)
+          (|(iterates K E T x) (succ (succ n))|_E * powered K (|x|_E) 1 (succ n))
+          (rmul_assoc Ring (|T x|_E) (|(iterates K E T x) (succ n)|_E) (powered K (|x|_E) 1 n))
+          (rmul_assoc Ring (|(iterates K E T x) (succ (succ n))|_E) (|x|_E) (powered K (|x|_E) 1 n))
+          (fmul_le_right K
+            (|T x|_E * |(iterates K E T x) (succ n)|_E)
+            (|(iterates K E T x) (succ (succ n))|_E * |x|_E)
+            (powered K (|x|_E) 1 n)
+            (power_nonneg K (|x|_E) (norm_nonneg K E x) n)
+            (growth_ratio K E T g x (succ n))))))
+    n) ;
+Schema power_of_product (a b : Scalar) (n : Nat) : powered K (a * b) 1 n = powered K a 1 n * powered K b 1 n :=
+  (nat_rec
+    (n. powered K (a * b) 1 n = powered K a 1 n * powered K b 1 n)
+    (eq_sym Scalar (powered K a 1 zero * powered K b 1 zero) (powered K (a * b) 1 zero) (rone_left Ring 1))
+    (n. h. (calc powered K (a * b) 1 (succ n)
+        = a * b * (powered K a 1 n * powered K b 1 n)
+            by (eq_map (el Group) (el Group) (z. a * b * z)
+              (nat_rec (j. Scalar) 1 (j. h. a * b * h) n)
+              (powered K a 1 n * powered K b 1 n)
+              h)
+        = powered K a 1 (succ n) * powered K b 1 (succ n)
+            by (calc a * b * (powered K a 1 n * powered K b 1 n)
+              = powered K a 1 n * (powered K b 1 n * (a * b))
+                  by (calc a * b * (powered K a 1 n * powered K b 1 n)
+                    = a * (b * (powered K a 1 n * powered K b 1 n))
+                        by rmul_assoc Ring a b (powered K a 1 n * powered K b 1 n)
+                    = a * (powered K a 1 n * (powered K b 1 n * b))
+                        by (calc b * (powered K a 1 n * powered K b 1 n)
+                          = powered K a 1 n * (b * powered K b 1 n)
+                              by ring_mul_left_comm Ring b (powered K a 1 n) (powered K b 1 n)
+                          = powered K a 1 n * (powered K b 1 n * b)  by rmul_comm Ring b (powered K b 1 n))
+                    = powered K a 1 n * (a * (powered K b 1 n * b))
+                        by ring_mul_left_comm Ring a (powered K a 1 n) (powered K b 1 n * b)
+                    = powered K a 1 n * (powered K b 1 n * (a * b))
+                        by ring_mul_left_comm Ring a (powered K b 1 n) b)
+              = a * powered K a 1 n * (b * powered K b 1 n)
+                  by sym (calc a * powered K a 1 n * (b * powered K b 1 n)
+                    = powered K a 1 n * a * (powered K b 1 n * b)
+                        by (calc a * powered K a 1 n * (b * powered K b 1 n)
+                          = powered K a 1 n * a * (b * powered K b 1 n)  by rmul_comm Ring a (powered K a 1 n)
+                          = powered K a 1 n * a * (powered K b 1 n * b)  by rmul_comm Ring b (powered K b 1 n))
+                    = powered K a 1 n * (a * (powered K b 1 n * b))
+                        by rmul_assoc Ring (powered K a 1 n) a (powered K b 1 n * b)
+                    = powered K a 1 n * (powered K b 1 n * (a * b))
+                        by ring_mul_left_comm Ring a (powered K b 1 n) b))))
+    n) ;
+# a bound C of T^(n+1) with C <= t^(n+1) gives the bound t of T
+Schema bound_from_power (E : NormedSpace K) (T : Fun K E E) (g : SquaresGrow K E T) (n : Nat) (C : Scalar)
+    (b : PowerBound K E T (succ n) C) (t : Scalar) (t0 : 0 <= t) (h : C <= powered K t 1 (succ n))
+    : BoundedBy K E E T t :=
+  (fn (x : Vec E) =>
+    (fle_of_not_lt K (|T x|_E) (t * |x|_E)
+      (fn (l : t * |x|_E < |T x|_E) =>
+        ((fn (x0 : 0 <= |x|_E) => flt_not_le K (powered K (t * |x|_E) 1 (succ n)) (powered K (|T x|_E) 1 (succ n)) (powers_strict K (t * |x|_E) (|T x|_E) (fmul_nonneg K t (|x|_E) t0 x0) l n) (fle_trans K (powered K (|T x|_E) 1 (succ n)) (|(iterates K E T x) (succ n)|_E * powered K (|x|_E) 1 n) (powered K (t * |x|_E) 1 (succ n)) (power_of_growth K E T g x n) (fle_trans K (|(iterates K E T x) (succ n)|_E * powered K (|x|_E) 1 n) (C * |x|_E * powered K (|x|_E) 1 n) (powered K (t * |x|_E) 1 (succ n)) (fmul_le_right K (|(iterates K E T x) (succ n)|_E) (C * |x|_E) (powered K (|x|_E) 1 n) (power_nonneg K (|x|_E) x0 n) (b x)) (fle_eq K (C * (|x|_E * powered K (|x|_E) 1 n)) (C * |x|_E * powered K (|x|_E) 1 n) (powered K t 1 (succ n) * powered K (|x|_E) 1 (succ n)) (powered K (t * |x|_E) 1 (succ n)) (eq_sym Scalar (C * |x|_E * powered K (|x|_E) 1 n) (C * (|x|_E * powered K (|x|_E) 1 n)) (rmul_assoc Ring C (|x|_E) (powered K (|x|_E) 1 n))) (eq_sym Scalar (powered K (t * |x|_E) 1 (succ n)) (powered K t 1 (succ n) * powered K (|x|_E) 1 (succ n)) (power_of_product K t (|x|_E) (succ n))) (fmul_le_right K C (powered K t 1 (succ n)) (|x|_E * powered K (|x|_E) 1 n) (power_nonneg K (|x|_E) x0 (succ n)) h)))))
+          (norm_nonneg K E x))))) ;
+Schema norm_power_below (E : NormedSpace K) (T : Fun K E E) (g : SquaresGrow K E T) (m : Scalar)
+    (N : IsOperatorNorm K E E T m) (n : Nat) (C : Scalar) (C0 : 0 <= C) (b : PowerBound K E T (succ n) C)
+    (m0 : 0 < m) (p : C < powered K m 1 (succ n)) : False :=
+  (exists_elim
+    (t. j. (flt_not_le K t m (snd (fst j))
+        (operator_norm_least K E E T m N t (fst (fst j))
+          (bound_from_power K E T g n C b t (fst (fst j)) (snd j)))))
+    (((power_from_below K m m0 (succ n)) C) p)) ;
+Schema norm_below_power_bounds (E : NormedSpace K) (T : Fun K E E) (g : SquaresGrow K E T) (m : Scalar)
+    (N : IsOperatorNorm K E E T m) : BelowPowerBounds K E T m :=
+  ((fn (m0 : 0 <= m) => both (0 <= m) (Forall (n : Nat) (C : Scalar) (h : 0 <= C) (b : PowerBound K E T (succ n) C) -> powered K m 1 (succ n) <= C) m0 (fn (n : Nat) (C : Scalar) (C0 : 0 <= C) (b : PowerBound K E T (succ n) C) => or_elim (m <= 0) (0 < m) (powered K m 1 (succ n) <= C) (i. fle_trans K (powered K m 1 (succ n)) 0 C (fle_eq K (powered K m 1 (succ n)) (powered K m 1 (succ n)) (0 * powered K m 1 n) 0 (refl (powered K m 1 (succ n))) (ring_zero_mul Ring (powered K m 1 n)) (fmul_le_right K m 0 (powered K m 1 n) (power_nonneg K m m0 n) i)) C0) (i. fle_of_not_lt K (powered K m 1 (succ n)) C (fn (p : C < powered K m 1 (succ n)) => norm_power_below K E T g m N n C C0 b i p)) (fle_or_lt K m 0)))
+    (operator_norm_nonneg K E E T m N)) ;
+Schema norm_is_radius (E : NormedSpace K) (T : Fun K E E) (l : IsLinear K E E T) (g : SquaresGrow K E T)
+    (m : Scalar) (N : IsOperatorNorm K E E T m) : IsSpectralRadius K E T m :=
+  ((fn (m0 : 0 <= m) => both (BelowPowerBounds K E T m) (Forall (q : Scalar) (h : m < q) -> PowersBelow K E T q) (norm_below_power_bounds K E T g m N) (fn (q : Scalar) (h : m < q) => exists_intro (N. (Forall (k : Nat) -> PowerBound K E T (nadd N k) (powered K q 1 (nadd N k)))) zero (fn (j : Nat) => larger_bound K E E (operatorPower K E T (nadd zero j)) (powered K m 1 (nadd zero j)) (powered K q 1 (nadd zero j)) (powers_ordered K m q m0 (fst h) (nadd zero j)) (power_bounded K E T m m0 (operator_norm_bound K E E T l m N) (nadd zero j)))))
+    (operator_norm_nonneg K E E T m N)) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# ---- normal operators ----
+
+# S is the adjoint of T, and S T = T S.
+# Example: T = a rotation of the plane, S = the rotation back.
+# Counterexample: T(x1, x2) = (x2, 0) and S(x1, x2) = (0, x1) on R^2.
+abbrevFm NormalWith (T S : Operator E) :=
+  Both (Adjoint (vectors E) C (form_of E) S T) (Commute (vectors E) S T) ;
+
+# T has an adjoint S with S T = T S.
+# Example: each symmetric operator; each rotation of the plane; x -> i x on C.
+# Counterexample: T(x1, x2) = (x2, 0) on R^2.
+abbrevFm IsNormalOperator (T : Operator E) := (Exists (S : Operator E) * NormalWith E T S) ;
+Schema adjoint_other_way (T S : Operator E) (a : Adjoint (vectors E) C (form_of E) S T)
+    : Adjoint (vectors E) C (form_of E) T S :=
+  (fn (x y : el (vectors E)) =>
+    (calc ((form_of E) (T x)) y
+      =_C conj (inner y (T x))          by ip_hermitian E (T x) y
+      =_C conj (((form_of E) (S y)) x)  by sym (a y) x
+      =_C ((form_of E) x) (S y)         by sym ip_hermitian E x (S y))) ;
+Schema normal_same_square (T S : Operator E) (h : NormalWith E T S) (x : Vec) : sqnorm (S x) =_R sqnorm (T x) :=
+  (creal_injective E (sqnorm (S x)) (sqnorm (T x))
+    (calc complex (sqnorm (S x))
+      =_C inner (S x) (S x)          by square_real E (S x)
+      =_C ((form_of E) (T x)) (T x)
+          by sym (normal_inner_products (vectors E) C (form_of E) T S (fst h) (adjoint_other_way E T S (fst h))
+            (snd h)
+            x
+            x)
+      =_C complex (sqnorm (T x))     by sym square_real E (T x))) ;
+Schema normal_same_norm (n : Map (vectors E) R) (nq : NormOf E n) (T S : Operator E) (h : NormalWith E T S)
+    (x : Vec) : Id (rel (ring Reals)) (n (S x)) (n (T x)) :=
+  (fsquare_cancel Reals (n (S x)) (n (T x)) (snd (nq (S x))) (snd (nq (T x)))
+    (eq_trans (rel (ring Reals)) (n (S x) *_Reals n (S x)) (sqnorm (S x)) (n (T x) *_Reals n (T x))
+      (fst (nq (S x)))
+      (eq_trans (rel (ring Reals)) (sqnorm (S x)) (sqnorm (T x)) (n (T x) *_Reals n (T x))
+        (normal_same_square E T S h x)
+        (eq_sym (rel (ring Reals)) (n (T x) *_Reals n (T x)) (sqnorm (T x)) (fst (nq (T x))))))) ;
+Schema square_as_product (T S : Operator E) (h : NormalWith E T S) (x : Vec)
+    : sqabs (inner x (S (T x))) =_R sqnorm (T x) *_R sqnorm (T x) :=
+  calc sqabs (inner x (S (T x)))
+    =_R sqabs (complex (sqnorm (T x)))
+        by (calc inner x (S (T x))
+          =_C ((form_of E) (T x)) (T x)  by sym ((adjoint_other_way E T S (fst h)) x) (T x)
+          =_C complex (sqnorm (T x))     by sym square_real E (T x)) in Complex
+    =_R sqnorm (T x) *_R sqnorm (T x)   by modulus_of_real E (sqnorm (T x)) ;
+Schema normal_squares_grow (n : Map (vectors E) R) (nq : NormOf E n) (T S : Operator E) (h : NormalWith E T S)
+    : SquaresGrow Reals (normedFrom E n nq) T :=
+  (fn (x : el (vecs (normedFrom E n nq))) =>
+    (fle_eq Reals (sqnorm (T x))
+      (norm (normedFrom E n nq) (T x) *_Reals norm (normedFrom E n nq) (T x))
+      (n x *_Reals n (S (T x)))
+      (norm (normedFrom E n nq) (T (T x)) *_Reals norm (normedFrom E n nq) x)
+      (eq_sym (rel (ring Reals))
+        (norm (normedFrom E n nq) (T x) *_Reals norm (normedFrom E n nq) (T x))
+        (sqnorm (T x))
+        (fst (nq (T x))))
+      (eq_trans (rel (ring Reals)) (n x *_Reals n (S (T x))) (n x *_Reals n (T (T x)))
+        (norm (normedFrom E n nq) (T (T x)) *_Reals norm (normedFrom E n nq) x)
+        (eq_map (el (additive (ring Reals))) (el (additive (ring Reals))) (z. n x *_Reals z) (n (S (T x)))
+          (n (T (T x)))
+          (normal_same_norm E n nq T S h (T x)))
+        (rmul_comm (ring Reals) (n x) (n (T (T x)))))
+      (fle_of_square_le Reals (sqnorm (T x)) (n x *_Reals n (S (T x)))
+        (fmul_nonneg Reals (n x) (n (S (T x))) (snd (nq x)) (snd (nq (S (T x)))))
+        (fle_eq Reals (sqabs (inner x (S (T x)))) (sqnorm (T x) *_Reals sqnorm (T x))
+          (n x *_Reals n (S (T x)) *_Reals (n x *_Reals n (S (T x))))
+          (n x *_Reals n (S (T x)) *_Reals (n x *_Reals n (S (T x))))
+          (square_as_product E T S h x)
+          (refl (n x *_Reals n (S (T x)) *_Reals (n x *_Reals n (S (T x)))))
+          (cauchy_schwarz_norms E n nq x (S (T x))))))) ;
+Schema normal_radius (n : Map (vectors E) R) (nq : NormOf E n) (T : Operator E)
+    (k : IsComplexLinear (field_of E) (normedFrom E n nq) (scale_of E) (normedFrom E n nq) (scale_of E) T)
+    (h : IsNormalOperator E T) (m : rel (ring Reals))
+    (N : IsOperatorNorm Reals (normedFrom E n nq) (normedFrom E n nq) T m)
+    : IsSpectralRadius Reals (normedFrom E n nq) T m :=
+  (exists_elim
+    (S. d. (norm_is_radius Reals (normedFrom E n nq) T
+        (complex_is_linear (field_of E) (normedFrom E n nq) (scale_of E) (inner_complex_scaling E n nq)
+          (normedFrom E n nq)
+          (scale_of E)
+          (inner_complex_scaling E n nq)
+          T
+          k)
+        (normal_squares_grow E n nq T S d)
+        m
+        N))
+    h) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# the operator norm of a normal operator is its spectral radius and the largest |s| for s in the spectrum
+Schema normal_norm_in_spectrum (n : Map (vectors E) R) (nq : NormOf E n) (H : HilbertSpace E)
+    (uc : UniqueChoice Vec Vec) (x : Vec) (nz : x ≠ 0) (i : rel (cf_ring (field_of E)))
+    (ii : IsImaginaryUnit (field_of E) i) (T : Operator E)
+    (k : IsComplexLinear (field_of E) (normedFrom E n nq) (scale_of E) (normedFrom E n nq) (scale_of E) T)
+    (b : Bounded Reals (normedFrom E n nq) (normedFrom E n nq) T) (h : IsNormalOperator E T) (m : rel (ring Reals))
+    (N : IsOperatorNorm Reals (normedFrom E n nq) (normedFrom E n nq) T m)
+    : Both (IsSpectralRadius Reals (normedFrom E n nq) T m) (IsLargestModulus (field_of E) (normedFrom E n nq) (scale_of E) T m) :=
+  ((fn (r : IsSpectralRadius Reals (normedFrom E n nq) T m) => both (IsSpectralRadius Reals (normedFrom E n nq) T m) (IsLargestModulus (field_of E) (normedFrom E n nq) (scale_of E) T m) r (spectral_radius_theorem (field_of E) (normedFrom E n nq) (scale_of E) (inner_complex_scaling E n nq) em (fst H) (hilbert_is_banach E n nq H) uc x nz i ii T k b m r))
+    (normal_radius E n nq T k h m N)) ;
+
+End ;

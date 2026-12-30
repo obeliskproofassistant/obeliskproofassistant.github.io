@@ -1,40 +1,104 @@
 # texts/functional_analysis/forms.obt
 # S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), the words for maps
 # and forms, each with one name.
+# How to read the letters: G and H are abelian groups, here the vectors of a space with their addition; K is the group of the scalars. el(G)
+# is the set of the elements of G. The name is short for "elements", and it is defined for every abelian group, as a space of vectors is one.
 #
 # [WHY] A form or an operator is here one variable of a function type, and a property of it one named proposition, so that the statements
 # of the theorems stay short. The vector space H and the scalars K are abelian groups; a multiplication by scalars is a map K -> H -> H of
 # its own.
 use "../common/abelian_group.obt";
 
+# Map(G, H) is the type of all functions from G to H. G and H are abelian groups, such as vector spaces with their addition; el(G) is the set of the
+# elements of G, and x is one of them. A map need not respect the addition: that is the property Additive.
+# Example: x -> x^2 is a map from R to R; so is x -> 3 x.
+# Counterexample: x -> 1/x is no map from R to R, as it has no value at 0.
 abbrevType Map (G : AbelianGroup) (H : AbelianGroup) := (Pi (x : (el G)) -> (el H)) ;
+
+# Form(H, K) is the type of all functions of two arguments x and y from H with values in K. H is the group of the vectors, K the group of the scalars,
+# for instance the real or complex numbers with their addition. An inner product is such a form with further laws. ((g x) y) is the value of the form g
+# at x and y.
+# Example: on H = R^2 with K = R, g x y = x1 y1 + x2 y2, the usual inner product; x1 + y2 is a form too, though no inner product.
+# Counterexample: the addition x, y -> x + y of R^2 is no form with values in R, as its values are vectors.
 abbrevType Form (H : AbelianGroup) (K : AbelianGroup) := (Pi (x : (el H)) -> (Pi (y : (el H)) -> (el K))) ;
+
+# Scaling(K, H) is the type of all functions that take a scalar c from K and a vector x from H to a vector of H. K is the group of the scalars, H the
+# group of the vectors. The multiplication by scalars of a vector space is one; its laws are not part of the type.
+# Example: with K = R and H = R^2, the map that takes c and (x1, x2) to (c x1, c x2). With H = K it is a multiplication of the scalars: c, x -> c x.
+# Counterexample: the inner product of R^2 is no scaling: it takes two vectors, and its value is a number.
 abbrevType Scaling (K : AbelianGroup) (H : AbelianGroup) := (Pi (c : (el K)) -> (Pi (x : (el H)) -> (el H))) ;
 
+# Additive(G, H, f) says that f(x + y) = f(x) + f(y) for all x and y. G and H are abelian groups, f is a map from G to H. The sum gadd(G, x, y) on the
+# left is that of G, the sum on the right that of H.
+# Example: f(x) = 3 x from R to R, as 3 (x + y) = 3 x + 3 y.
+# Counterexample: f(x) = x^2, as (1 + 1)^2 = 4, but 1^2 + 1^2 = 2.
 abbrevFm Additive (G : AbelianGroup) (H : AbelianGroup) (f : (Map G H)) :=
   (Forall (x : (el G)) -> (Forall (y : (el G)) -> (Id (el H) (f (gadd G x y)) (gadd H (f x) (f y))))) ;
 
-# the laws of an inner product, Definition 7.1.1 and Exercise 7.1.2
-abbrevFm AdditiveLeft (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) :=
-  (Forall (x : (el H)) -> (Forall (y : (el H)) -> (Forall (z : (el H)) -> (Id (el K) ((g (gadd H x y)) z) (gadd K ((g x) z) ((g y) z)))))) ;
-abbrevFm AdditiveRight (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) :=
-  (Forall (x : (el H)) -> (Forall (y : (el H)) -> (Forall (z : (el H)) -> (Id (el K) ((g x) (gadd H y z)) (gadd K ((g x) y) ((g x) z)))))) ;
-abbrevFm Definite (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) :=
-  (Forall (x : (el H)) -> (Forall (e : (Id (el K) ((g x) x) (gzero K))) -> (Id (el H) x (gzero H)))) ;
-abbrevFm Hermitian (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (g : (Form H K)) :=
-  (Forall (x : (el H)) -> (Forall (y : (el H)) -> (Id (el K) ((g x) y) (conj ((g y) x))))) ;
-# <c x, y> = conj(c) <x, y> and <x, c y> = c <x, y>
-abbrevFm ScalesLeft (H : AbelianGroup) (K : AbelianGroup) (conj : (Map K K)) (scale : (Scaling K H)) (mul : (Scaling K K)) (g : (Form H K)) :=
-  (Forall (c : (el K)) -> (Forall (x : (el H)) -> (Forall (y : (el H)) -> (Id (el K) ((g ((scale c) x)) y) ((mul (conj c)) ((g x) y)))))) ;
-abbrevFm ScalesRight (H : AbelianGroup) (K : AbelianGroup) (scale : (Scaling K H)) (mul : (Scaling K K)) (g : (Form H K)) :=
-  (Forall (c : (el K)) -> (Forall (x : (el H)) -> (Forall (y : (el H)) -> (Id (el K) ((g x) ((scale c) y)) ((mul c) ((g x) y)))))) ;
+Section (H : AbelianGroup) (K : AbelianGroup) ;
+open groups_signs ;
 
+# the laws of an inner product, Definition 7.1.1 and Exercise 7.1.2
+# <x + y, z> = <x, z> + <y, z>: the form g on H with values in K is additive in its first argument.
+# Example: the usual inner product of R^2.
+# Counterexample: g x y = x1 y1 + 1 on R^2, as the 1 is counted once on the left and twice on the right.
+abbrevFm AdditiveLeft (g : Form H K) := (Forall (x y z : el H) -> (g (x +_H y)) z =_K (g x) z +_K (g y) z) ;
+
+# <x, y + z> = <x, y> + <x, z>: the form g is additive in its second argument.
+# Example: g x y = x^2 y on R; it is not additive in x, so AdditiveLeft does not hold.
+abbrevFm AdditiveRight (g : Form H K) := (Forall (x y z : el H) -> (g x) (y +_H z) =_K (g x) y +_K (g x) z) ;
+
+# Only x = 0 has <x, x> = 0, for the form g on H with values in K.
+# Example: the usual inner product of R^2, where <x, x> = x1^2 + x2^2.
+# Counterexample: g x y = x1 y1 on R^2, as <x, x> = 0 for x = (0, 1).
+abbrevFm Definite (g : Form H K) := (Forall (x : el H) (e : (g x) x =_K 0_K) -> x =_H 0_H) ;
+
+# <x, y> = conj(<y, x>): exchanging the arguments of the form g conjugates the value. conj is a map from K to K, the complex conjugation, or the
+# identity if the scalars are real.
+# Example: g x y = conj(x) y on the complex numbers.
+# Counterexample: g x y = x y on the complex numbers with the complex conjugation: <1, i> = i, but conj(<i, 1>) = -i.
+abbrevFm Hermitian (conj : Map K K) (g : Form H K) := (Forall (x y : el H) -> (g x) y =_K conj ((g y) x)) ;
+
+# <c x, y> = conj(c) <x, y> and <x, c y> = c <x, y>
+# scale is the multiplication of a vector by a scalar, mul the product of two scalars, conj the complex conjugation, g the form. A form with this law
+# and the next is linear in its second argument and conjugate linear in its first, which is the convention of the lecture notes.
+# Example: g x y = conj(x) y on the complex numbers.
+# Counterexample: g x y = x conj(y), which many books use: there <c x, y> = c <x, y>.
+abbrevFm ScalesLeft (conj : Map K K) (scale : Scaling K H) (mul : Scaling K K) (g : Form H K) :=
+  (Forall (c : el K) (x y : el H) -> (g ((scale c) x)) y =_K (mul (conj c)) ((g x) y)) ;
+
+# <x, c y> = c <x, y>, with scale, mul and g as in ScalesLeft.
+# Example: g x y = conj(x) y on the complex numbers.
+# Counterexample: g x y = x conj(y), as <1, i 1> = -i, but i <1, 1> = i.
+abbrevFm ScalesRight (scale : Scaling K H) (mul : Scaling K K) (g : Form H K) :=
+  (Forall (c : el K) (x y : el H) -> (g x) ((scale c) y) =_K (mul c) ((g x) y)) ;
+
+End ;
+
+# conj applied twice gives the number back; conj is a map from K to K.
+# Example: the complex conjugation; the identity; a -> -a.
+# Counterexample: a -> 2 a on the real numbers.
 abbrevFm Involution (K : AbelianGroup) (conj : (Map K K)) := (Forall (a : (el K)) -> (Id (el K) (conj (conj a)) a)) ;
 
+Section (H : AbelianGroup) (K : AbelianGroup) ;
+open groups_signs ;
+
 # S is the adjoint of T, Definition 7.4.5: <S x, y> = <x, T y>
-abbrevFm Adjoint (H : AbelianGroup) (K : AbelianGroup) (g : (Form H K)) (S : (Map H H)) (T : (Map H H)) :=
-  (Forall (x : (el H)) -> (Forall (y : (el H)) -> (Id (el K) ((g (S x)) y) ((g x) (T y))))) ;
+# g is the inner product of H with values in K; S and T are maps from H to H.
+# Example: on R^2 with the usual inner product, T(x1, x2) = (x2, 0) and S(x1, x2) = (0, x1): <S x, y> = x1 y2 = <x, T y>. The matrix of S is the
+# transpose of that of T.
+# Counterexample: S = T for this T, as <T x, y> = x2 y1.
+abbrevFm Adjoint (g : Form H K) (S T : Map H H) := (Forall (x y : el H) -> (g (S x)) y =_K (g x) (T y)) ;
+
+End ;
+
 # the same for T : G -> H, with the inner products g of G and h of H
+# S goes back, from H to G.
+# Example: T(x) = (x, 0) from R to R^2 and S(x1, x2) = x1.
 abbrevFm AdjointBetween (G : AbelianGroup) (H : AbelianGroup) (K : AbelianGroup) (g : (Form G K)) (h : (Form H K)) (S : (Map H G)) (T : (Map G H)) :=
   (Forall (x : (el H)) -> (Forall (y : (el G)) -> (Id (el K) ((g (S x)) y) ((h x) (T y))))) ;
+
+# S and T can be exchanged: S(T x) = T(S x) for all x of H; S and T are maps from H to H.
+# Example: x -> 2 x and x -> 3 x on R.
+# Counterexample: x -> 2 x and x -> x + 1 on R: 2 (x + 1) is not 2 x + 1.
 abbrevFm Commute (H : AbelianGroup) (S : (Map H H)) (T : (Map H H)) := (Forall (x : (el H)) -> (Id (el H) (S (T x)) (T (S x)))) ;

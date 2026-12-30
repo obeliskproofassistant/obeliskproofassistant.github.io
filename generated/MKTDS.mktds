@@ -1,0 +1,160 @@
+# program/mktds/library.mktds: the theorem schemes of MKTDS and theorems that use them, with their proofs.
+# Read by program/mktds/mktds_theorems.ML with mktds_reader.ML. The syntax: docs/reference/syntaxes/mktds_file_syntax.tex.
+theory MKTDS;
+
+# ---- theorem schemes ----
+
+scheme all_and "a universal quantifier distributes over a conjunction" :
+  (forall x. P /\ Q) --> (forall x. P) /\ (forall x. Q)
+proof
+  all = assume (forall x. P /\ Q);
+  both = allE (x) all;
+  p = andE 1 both;
+  q = andE 2 both;
+  all_p = allI x p;
+  all_q = allI x q;
+  result = andI all_p all_q;
+  done = impI (forall x. P /\ Q) result;
+qed done;
+
+scheme vacuous_all "a formula in which x is not free may be quantified over x" :
+  P --> (forall x. P)
+  if x not free in P
+proof
+  p = assume (P);
+  all = allI x p;
+  done = impI (P) all;
+qed done;
+
+scheme all_imp "a premise in which x is not free moves out of the quantifier" :
+  (forall x. P --> Q) --> P --> (forall x. Q)
+  if x not free in P
+proof
+  all = assume (forall x. P --> Q);
+  p = assume (P);
+  one = allE (x) all;
+  q = impE one p;
+  all_q = allI x q;
+  inner = impI (P) all_q;
+  done = impI (forall x. P --> Q) inner;
+qed done;
+
+scheme rename_all "the bound variable of a universal formula may be renamed" :
+  (forall x. P) --> (forall y. P[y/x])
+  if y free for x in P, y not free in (forall x. P)
+proof
+  all = assume (forall x. P);
+  one = allE (y) all;
+  renamed = allI y one;
+  done = impI (forall x. P) renamed;
+qed done;
+
+scheme ex_intro "an instance gives the existential formula" :
+  P[T/x] --> (exists x. P)
+  if T free for x in P
+proof
+  p = assume (P[T/x]);
+  some = exI x (P) (T) p;
+  done = impI (P[T/x]) some;
+qed done;
+
+scheme ex_elim "what follows from every instance follows from the existential formula" :
+  (forall x. P --> Q) --> (exists x. P) --> Q
+  if x not free in Q
+proof
+  all = assume (forall x. P --> Q);
+  some = assume (exists x. P);
+  one = allE (x) all;
+  p = assume (P);
+  q = impE one p;
+  from_some = exE some q;
+  inner = impI (exists x. P) from_some;
+  done = impI (forall x. P --> Q) inner;
+qed done;
+
+scheme double_negation_intro "a formula implies its double negation; compare the theorem double_negation_selected" :
+  P --> ~ ~ P
+proof
+  p = assume (P);
+  no = assume (~ P);
+  falsity = notE no p;
+  not_no = notI (~ P) falsity;
+  done = impI (P) not_no;
+qed done;
+
+scheme class_member "the elements of {x | P} are the sets that satisfy P" :
+  T in {x | P} <--> isSet(T) /\ P[T/x]
+  if different x y, T free for x in P
+proof
+  # an element of a class is a set; y is the bound variable in the definition of isSet
+  x_member = assume (x in {x | P});
+  some = exI y (x in y) ({x | P}) x_member;
+  sets = definition isSet [x, y];
+  set_x = allE (x) sets;
+  back = iffE2 set_x;
+  x_set = impE back some;
+  x_imp = impI (x in {x | P}) x_set;
+  all_sets = allI x x_imp;
+  member = assume (T in {x | P});
+  t_imp = allE (T) all_sets;
+  t_set = impE t_imp member;
+  elim = axiom comprehension_elim [x := x, P := (P), T := (T)];
+  t_p = impE elim member;
+  both = andI t_set t_p;
+  there = impI (T in {x | P}) both;
+  right = assume (isSet(T) /\ P[T/x]);
+  right_set = andE 1 right;
+  right_p = andE 2 right;
+  intro = axiom comprehension_intro [x := x, P := (P), T := (T)];
+  intro_p = impE intro right_set;
+  t_member = impE intro_p right_p;
+  and_back = impI (isSet(T) /\ P[T/x]) t_member;
+  done = iffI there and_back;
+qed done;
+
+# ---- theorems that use theorem schemes ----
+
+theorem empty_set_exists "some set has no elements" :
+  exists x. isSet(x) /\ (forall y. y notin x)
+proof
+  member = scheme class_member [x := u, y := v, P := (Bot), T := (y)];
+  empty = definition empty_class [u];
+  same = axiom leibniz [x := z, P := (y in z), S := (empty_class), T := ({u | Bot})];
+  same_members = impE same empty;
+  h = assume (y in empty_class);
+  h_class = impE same_members h;
+  out = iffE1 member;
+  absurd = impE out h_class;
+  falsity = andE 2 absurd;
+  no = notI (y in empty_class) falsity;
+  none = allI y no;
+  is_set = theorem empty_is_set;
+  both = andI is_set none;
+  some = scheme ex_intro [x := x, P := (isSet(x) /\ (forall y. y notin x)), T := (empty_class)];
+  done = impE some both;
+qed done;
+
+theorem russell_class_is_proper "the class of the sets that are not in themselves is no set" :
+  ~ isSet({x | x notin x})
+proof
+  member = scheme class_member [x := x, y := y, P := (x notin x), T := ({x | x notin x})];
+  h = assume ({x | x notin x} in {x | x notin x});
+  out = iffE1 member;
+  h_both = impE out h;
+  h_not = andE 2 h_both;
+  falsity = notE h_not h;
+  no = notI ({x | x notin x} in {x | x notin x}) falsity;
+  is_set = assume (isSet({x | x notin x}));
+  both = andI is_set no;
+  back = iffE2 member;
+  yes = impE back both;
+  contradiction = notE no yes;
+  done = notI (isSet({x | x notin x})) contradiction;
+qed done;
+
+theorem renamed "an example: a bound variable renamed by the scheme rename_all" :
+  (forall x. isSet(x) --> (exists z. x in z)) --> (forall y. isSet(y) --> (exists z. y in z))
+proof
+  done = scheme rename_all [x := x, y := y, P := (isSet(x) --> (exists z. x in z))];
+qed done;
+discouraged renamed : demonstration;
