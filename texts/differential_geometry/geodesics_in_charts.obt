@@ -1,0 +1,301 @@
+# texts/differential_geometry/geodesics_in_charts.obt
+# C. Bär, Differential Geometry (lecture notes), sections 2.5 and 2.6: a smooth change of charts carries geodesics to geodesics (geodesic_in_other_chart), so
+# Definition 2.6.11 does not depend on the chart. The same facts give the smooth changes that parallel transport needs (chart_change_smooth).
+#
+# How to read the names:
+#   IsChartChange W h D DD G G'   h is a change of charts on the open set W: D = Dh, DD = DDh, both smooth, and the Christoffel symbols G and G' of the two charts
+#                                 satisfy Dh(x)(G x u v) = DDh(x)(u, v) + G'(h x)(Dh(x) u, Dh(x) v)
+#   readBy h c, velocityBy D c c' the curve and its velocity in the other chart: h(c(u)) and Dh(c(u))(c'(u))
+#
+# [WHY] With (h c)' = Dh(c) c' the product rule (applied_slope) gives (h c)'' = DDh(c)(c', c') + Dh(c) c''. For a geodesic c'' = -G(c)(c', c'), and the law makes
+# this -G'(h c)((h c)', (h c)').
+# Premises: that E is like a space of finite dimension (FiniteLike, true for K^n).
+use "smooth_bounds.obt";
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema slope_through (H : NormedSpace K) (g : Fun K E H) (Z : Path K E) (u : Scalar) (L : Fun K E H)
+    (d : IsDerivative K E H g (Z u) L) (b : Bounded K E H L) (z : Vec E) (h : HasSlopeAt K E Z u z)
+    : HasSlopeAt K H (pathThrough K E H g Z) u (L z) :=
+  (both
+    (IsLinear K (fieldNormed K) H (multiples K H (L z)))
+    (SmallRemainder K (fieldNormed K) H (pathThrough K E H g Z) u (multiples K H (L z)))
+    (multiples_linear K H (L z))
+    (small_remainder_same K (fieldNormed K) H (pathThrough K E H g Z) u
+      (mapAfter K (fieldNormed K) E H L (multiples K E z))
+      (multiples K H (L z))
+      (t. ((snd (fst d)) t) z)
+      (snd
+        (map_derivative_chain K (fieldNormed K) E H g Z u L (multiples K E z) d h b
+          (bounded_on_field K E (multiples K E z) (multiples_linear K E z)))))) ;
+abbrevFm SecondDerivative (W : Sets (Vec E)) (D : MapField K E E E) (DD : ConnectionMap K E) :=
+  (Forall (v : Vec E) -> IsDerivativeField K E E W (along K E E E D v) (ofDirection K E DD v)) ;
+Schema value_on_first (D : MapField K E E E) (DD : ConnectionMap K E) (x v : Vec E)
+    (d : IsDerivative K E E (along K E E E D v) x ((ofDirection K E DD v) x)) (N : Fun K (normedProduct K E E) E)
+    (n : IsDerivative K (normedProduct K E E) E (evaluated K E E E D) (vpair K E E x v) N)
+    (b : Bounded K (normedProduct K E E) E N) (p : Vec E) : N (vpair K E E p 0_E) =_E ((DD x) p) v :=
+  (map_derivative_unique K E E (along K E E E D v) x
+    (mapAfter K E (normedProduct K E E) E N (onFirstSlot K E E))
+    ((ofDirection K E DD v) x)
+    (map_derivative_chain K E (normedProduct K E E) E (evaluated K E E E D) (withSecondPoint K E E v) x N
+      (onFirstSlot K E E)
+      n
+      (fst (((with_second_field K E E (allPoints K E) v) x) (refl x)))
+      b
+      (snd (((with_second_field K E E (allPoints K E) v) x) (refl x))))
+    d
+    p) ;
+Schema pair_in_slots (p q : Vec E) : Id (PairOf K E E) (vpair K E E p q) (vpair K E E (p +_E 0_E) (0_E +_E q)) :=
+  (eq_map2 (Vec E) (Vec E) (PairOf K E E) (a. b. vpair K E E a b) p (p +_E 0_E) q (0_E +_E q)
+    (eq_sym (Vec E) (p +_E 0_E) p (group_zero_right (vecs E) p))
+    (eq_sym (Vec E) (0_E +_E q) q (gzero_left (vecs E) q))) ;
+Schema total_value (D : MapField K E E E) (DD : ConnectionMap K E) (x v : Vec E)
+    (d : IsDerivative K E E (along K E E E D v) x ((ofDirection K E DD v) x)) (l : IsLinear K E E (D x))
+    (N : Fun K (normedProduct K E E) E)
+    (n : IsDerivative K (normedProduct K E E) E (evaluated K E E E D) (vpair K E E x v) N)
+    (b : Bounded K (normedProduct K E E) E N) (p q : Vec E) : N (vpair K E E p q) =_E ((DD x) p) v +_E (D x) q :=
+  calc N (vpair K E E p q)
+    =_E N (vpair K E E (p +_E 0_E) (0_E +_E q))          by pair_in_slots K E p q in Vec (normedProduct K E E)
+    =_E N (vpair K E E p 0_E) +_E N (vpair K E E 0_E q)  by ((fst (fst n)) (vpair K E E p 0_E)) (vpair K E E 0_E q)
+    =_E ((DD x) p) v +_E (D x) q
+        by (group_add_eq (vecs E) (N (vpair K E E p 0_E)) (((DD x) p) v) (N (vpair K E E 0_E q)) ((D x) q)
+          (value_on_first K E D DD x v d N n b p)
+          ((evaluated_restricts_at K E E D (vpair K E E x v) l N n b) q)) ;
+abbrevFm HasTotal (D : MapField K E E E) (x v : Vec E) :=
+  (Exists (N : Fun K (normedProduct K E E) E) *
+    (Both
+      (IsDerivative K (normedProduct K E E) E (evaluated K E E E D) (vpair K E E x v) N)
+      (Bounded K (normedProduct K E E) E N))) ;
+Schema total_from_field (D : MapField K E E E) (S : Sets (PairOf K E E))
+    (F : MapField K (normedProduct K E E) (normedProduct K E E) E)
+    (n : IsDerivativeField K (normedProduct K E E) E S (evaluated K E E E D) F) (x v : Vec E)
+    (i : S (vpair K E E x v)) : HasTotal K E D x v :=
+  (exists_intro
+    (N. (Both
+        (IsDerivative K (normedProduct K E E) E (evaluated K E E E D) (vpair K E E x v) N)
+        (Bounded K (normedProduct K E E) E N)))
+    (F (vpair K E E x v))
+    ((n (vpair K E E x v)) i)) ;
+Schema total_from_class (D : MapField K E E E) (S : Sets (PairOf K E E))
+    (h : IsC K (normedProduct K E E) E S one (evaluated K E E E D)) (x v : Vec E) (i : S (vpair K E E x v))
+    : HasTotal K E D x v :=
+  (exists_elim
+    (F. n. total_from_field K E D S F (fst n) x v i)
+    (class_field K (normedProduct K E E) E S (evaluated K E E E D) h)) ;
+Schema evaluated_derivative (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W) (D : MapField K E E E)
+    (l : AllLinear K E E E W D) (m : (Forall (v : Vec E) -> IsSmooth K E E W (along K E E E D v))) (x v : Vec E)
+    (i : W x) : HasTotal K E D x v :=
+  (total_from_class K E D (cylinder K E E W)
+    (evaluated_class K E E E (snd (snd hE)) (snd (snd hE)) W o one D l (fn (v : Vec E) => (m v) one))
+    x
+    v
+    i) ;
+Schema slope_along_pair (D : MapField K E E E) (c V : Path K E) (u : Scalar) (N : Fun K (normedProduct K E E) E)
+    (n : IsDerivative K (normedProduct K E E) E (evaluated K E E E D) (vpair K E E (c u) (V u)) N)
+    (b : Bounded K (normedProduct K E E) E N) (x y : Vec E) (h : HasSlopeAt K E c u x) (h' : HasSlopeAt K E V u y)
+    : HasSlopeAt K E (fn (t : Scalar) => (D (c t)) (V t)) u (N (vpair K E E x y)) :=
+  (slope_through K (normedProduct K E E) E (evaluated K E E E D) (pathPair K E c V) u N n b
+    (vpair K E E x y)
+    (pair_slope K E c V u x y h h')) ;
+# the product rule: (D(c) V)' = DD(c)(c', V) + D(c) V'
+Schema applied_slope (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W) (D : MapField K E E E)
+    (l : AllLinear K E E E W D) (m : (Forall (v : Vec E) -> IsSmooth K E E W (along K E E E D v)))
+    (DD : ConnectionMap K E) (d : SecondDerivative K E W D DD) (c V : Path K E) (u : Scalar) (i : W (c u))
+    (x y : Vec E) (h : HasSlopeAt K E c u x) (h' : HasSlopeAt K E V u y)
+    : HasSlopeAt K E (fn (t : Scalar) => (D (c t)) (V t)) u (((DD (c u)) x) (V u) +_E (D (c u)) y) :=
+  (exists_elim
+    (N. n. (transport (Vec E)
+        (z. HasSlopeAt K E (fn (t : Scalar) => (D (c t)) (V t)) u z)
+        (N (vpair K E E x y))
+        (((DD (c u)) x) (V u) +_E (D (c u)) y)
+        (total_value K E D DD (c u) (V u) (fst (((d (V u)) (c u)) i)) ((l (c u)) i) N (fst n) (snd n) x y)
+        (slope_along_pair K E D c V u N (fst n) (snd n) x y h h')))
+    (evaluated_derivative K E hE W o D l m (c u) (V u) i)) ;
+
+abbrevFm IsChartChange (W : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E) (DD G G' : ConnectionMap K E) :=
+  (Both
+    (Both (IsNormOpen K E W) (Both (IsDerivativeField K E E W h D) (SecondDerivative K E W D DD)))
+    (Both
+      (Both
+        (Both (AllLinear K E E E W D) (Forall (v : Vec E) -> IsSmooth K E E W (along K E E E D v)))
+        (IsConnectionMap K E W DD))
+      (ChristoffelLaw K E W h D DD G G'))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (h : (Fun K E E)) (D : (MapField K E E E)) (DD : (ConnectionMap K E)) (G : (ConnectionMap K E)) (G' : (ConnectionMap K E)) (r : (IsChartChange K E W h D DD G G')) ;
+open normed_signs K ;
+
+Schema change_open : IsNormOpen K E W := fst (fst r) ;
+Schema change_first : IsDerivativeField K E E W h D := fst (snd (fst r)) ;
+Schema change_second : SecondDerivative K E W D DD := snd (snd (fst r)) ;
+Schema change_linear : AllLinear K E E E W D := fst (fst (fst (snd r))) ;
+Schema change_smooth_at (v : Vec E) : IsSmooth K E E W (along K E E E D v) := (snd (fst (fst (snd r)))) v ;
+Schema change_connection : IsConnectionMap K E W DD := snd (fst (snd r)) ;
+Schema change_law : ChristoffelLaw K E W h D DD G G' := snd (snd r) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+abbrevTerm readBy (h : Fun K E E) (c : Path K E) : Path K E := (fn (u : Scalar) => h (c u)) ;
+abbrevTerm velocityBy (D : MapField K E E E) (c c' : Path K E) : Path K E :=
+  (fn (u : Scalar) => (D (c u)) (c' u)) ;
+abbrevTerm changeAlong (D : MapField K E E E) (c : Path K E) : TimeMaps K E := (fn (u : Scalar) => D (c u)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (h : (Fun K E E)) (D : (MapField K E E E)) (DD : (ConnectionMap K E)) (G : (ConnectionMap K E)) (G' : (ConnectionMap K E)) (r : (IsChartChange K E W h D DD G G')) ;
+open normed_signs K ;
+
+Schema read_slope (c c' : Path K E) (u : Scalar) (i : W (c u)) (s : HasSlopeAt K E c u (c' u))
+    : HasSlopeAt K E (readBy K E h c) u ((velocityBy K E D c c') u) :=
+  (slope_through K E E h c u (D (c u))
+    (fst (((change_first K E W h D DD G G' r) (c u)) i))
+    (snd (((change_first K E W h D DD G G' r) (c u)) i))
+    (c' u)
+    s) ;
+Schema law_at (c c' : Path K E) (u : Scalar) (i : W (c u)) (v : Vec E)
+    : ((DD (c u)) (c' u)) v +_E (D (c u)) (((alongCurve K E G c c') u) v) =_E ((alongCurve K E G' (readBy K E h c) (velocityBy K E D c c')) u) ((D (c u)) v) :=
+  (((((christoffel_moves K E W h D DD G G' (change_law K E W h D DD G G' r) c c' u u
+        (fn (t : Scalar) (l : u <= t) (l' : t <= u) =>
+          (transport Scalar
+            (z. Both (W (c z)) (IsLinear K E E (D (c z))))
+            u
+            t
+            (fle_antisym K u t l l')
+            (both (W (c u)) (IsLinear K E E (D (c u))) i (((change_linear K E W h D DD G G' r) (c u)) i)))))
+       u)
+      (fle_refl K u))
+     (fle_refl K u))
+    v) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# ---- a geodesic in the other chart ----
+
+abbrevFm GeodesicAt (W : Sets (Vec E)) (G : ConnectionMap K E) (c c' : Path K E) (u : Scalar) :=
+  Both (W (c u)) (Both (HasSlopeAt K E c u (c' u)) (HasSlopeAt K E c' u (-_E ((G (c u)) (c' u)) (c' u)))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (h : (Fun K E E)) (D : (MapField K E E E)) (DD : (ConnectionMap K E)) (G : (ConnectionMap K E)) (G' : (ConnectionMap K E)) (r : (IsChartChange K E W h D DD G G')) ;
+open normed_signs K ;
+
+Schema moved_acceleration (c c' : Path K E) (u : Scalar) (i : W (c u))
+    : ((DD (c u)) (c' u)) (c' u) +_E (D (c u)) (-_E ((G (c u)) (c' u)) (c' u)) =_E -_E ((G' (h (c u))) ((D (c u)) (c' u))) ((D (c u)) (c' u)) :=
+  law_at K E W h D DD G G' r c c' u i (c' u) ;
+Schema velocity_slope_moved (hE : FiniteLike K E) (c c' : Path K E) (u : Scalar) (g : GeodesicAt K E W G c c' u)
+    : HasSlopeAt K E (velocityBy K E D c c') u (-_E ((G' (h (c u))) ((D (c u)) (c' u))) ((D (c u)) (c' u))) :=
+  (transport (Vec E)
+    (z. HasSlopeAt K E (velocityBy K E D c c') u z)
+    (((DD (c u)) (c' u)) (c' u) +_E (D (c u)) (-_E ((G (c u)) (c' u)) (c' u)))
+    (-_E ((G' (h (c u))) ((D (c u)) (c' u))) ((D (c u)) (c' u)))
+    (moved_acceleration K E W h D DD G G' r c c' u (fst g))
+    (applied_slope K E hE W (change_open K E W h D DD G G' r) D (change_linear K E W h D DD G G' r)
+      (fn (v : Vec E) => change_smooth_at K E W h D DD G G' r v)
+      DD
+      (change_second K E W h D DD G G' r)
+      c
+      c'
+      u
+      (fst g)
+      (c' u)
+      (-_E ((G (c u)) (c' u)) (c' u))
+      (fst (snd g))
+      (snd (snd g)))) ;
+Schema geodesic_at_other (hE : FiniteLike K E) (W' : Sets (Vec E)) (m : (Forall (x : Vec E) (i : W x) -> W' (h x)))
+    (c c' : Path K E) (u : Scalar) (g : GeodesicAt K E W G c c' u)
+    : GeodesicAt K E W' G' (readBy K E h c) (velocityBy K E D c c') u :=
+  (both (W' ((readBy K E h c) u))
+    (Both
+      (HasSlopeAt K E (readBy K E h c) u ((velocityBy K E D c c') u))
+      (HasSlopeAt K E (velocityBy K E D c c') u
+        (-_E ((G' ((readBy K E h c) u)) ((velocityBy K E D c c') u)) ((velocityBy K E D c c') u))))
+    ((m (c u)) (fst g))
+    (both
+      (HasSlopeAt K E (readBy K E h c) u ((velocityBy K E D c c') u))
+      (HasSlopeAt K E (velocityBy K E D c c') u
+        (-_E ((G' ((readBy K E h c) u)) ((velocityBy K E D c c') u)) ((velocityBy K E D c c') u)))
+      (read_slope K E W h D DD G G' r c c' u (fst g) (fst (snd g)))
+      (velocity_slope_moved K E W h D DD G G' r hE c c' u g))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema geodesic_in_other_chart (hE : FiniteLike K E) (W : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E)
+    (DD G G' : ConnectionMap K E) (r : IsChartChange K E W h D DD G G') (W' : Sets (Vec E))
+    (m : (Forall (x : Vec E) (i : W x) -> W' (h x))) (c c' : Path K E) (a b : Scalar)
+    (g : IsGeodesic K E W (acceleration K E G) c c' a b)
+    : IsGeodesic K E W' (acceleration K E G') (readBy K E h c) (velocityBy K E D c c') a b :=
+  (fn (u : Scalar) (i : a < u) (j : u < b) =>
+    geodesic_at_other K E W h D DD G G' r hE W' m c c' u (((g u) i) j)) ;
+
+# ---- parallel transport: the change of charts along the curve is smooth ----
+
+abbrevFm HasVelocityOn (T : Sets Scalar) (c c' : Path K E) :=
+  (Forall (u : Scalar) (i : T u) -> HasSlopeAt K E c u (c' u)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (h : (Fun K E E)) (D : (MapField K E E E)) (DD : (ConnectionMap K E)) (G : (ConnectionMap K E)) (G' : (ConnectionMap K E)) (r : (IsChartChange K E W h D DD G G')) ;
+open normed_signs K ;
+
+Schema change_family (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c') (hE : FiniteLike K E)
+    : SmoothFamily K E T (changeAlong K E D c) :=
+  (both
+    (AllLinear K (fieldNormed K) E E T (changeAlong K E D c))
+    (Forall (v : Vec E) ->
+      IsSmooth K (fieldNormed K) E T (along K (fieldNormed K) E E (changeAlong K E D c) v))
+    (fn (u : Vec (fieldNormed K)) (i : T u) =>
+      ((change_linear K E W h D DD G G' r) (c u)) (((snd (snd s)) u) i))
+    (fn (v : Vec E) =>
+      (along_a_path K E E (snd (snd hE)) T (snd (fst s)) W (along K E E E D v)
+        (change_smooth_at K E W h D DD G G' r v)
+        c
+        (fst (fst (snd s)))
+        (snd (snd s))))) ;
+Schema chart_change_smooth (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c') (hE : FiniteLike K E)
+    (d : HasVelocityOn K E T c c') : SmoothChange K E T (changeAlong K E D c) (curveChange K E DD c c') :=
+  (both
+    (Both (SmoothFamily K E T (changeAlong K E D c)) (SmoothFamily K E T (curveChange K E DD c c')))
+    (Forall (u : Scalar) (i : T u) (v : Vec E) ->
+      HasSlopeAt K E (fn (u : Scalar) => ((changeAlong K E D c) u) v) u (((curveChange K E DD c c') u) v))
+    (both
+      (SmoothFamily K E T (changeAlong K E D c))
+      (SmoothFamily K E T (curveChange K E DD c c'))
+      (change_family K E W h D DD G G' r T c c' s hE)
+      (curve_change_family K E hE W T c c' s DD (change_connection K E W h D DD G G' r)))
+    (fn (u : Scalar) (i : T u) (v : Vec E) =>
+      (slope_through K E E (along K E E E D v) c u ((ofDirection K E DD v) (c u))
+        (fst ((((change_second K E W h D DD G G' r) v) (c u)) (((snd (snd s)) u) i)))
+        (snd ((((change_second K E W h D DD G G' r) v) (c u)) (((snd (snd s)) u) i)))
+        (c' u)
+        ((d u) i)))) ;
+Schema chart_change_law (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c')
+    : LawOn K E T (changeAlong K E D c) (curveChange K E DD c c') (alongCurve K E G c c') (alongCurve K E G' (readBy K E h c) (velocityBy K E D c c')) :=
+  (fn (u : Scalar) (i : T u) (v : Vec E) => law_at K E W h D DD G G' r c c' u (((snd (snd s)) u) i) v) ;
+Schema christoffel_change (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c') (hE : FiniteLike K E)
+    (d : HasVelocityOn K E T c c')
+    : SmoothlyChanged K E T (changeAlong K E D c) (alongCurve K E G c c') (alongCurve K E G' (readBy K E h c) (velocityBy K E D c c')) :=
+  (exists_intro
+    (M'. (Both
+        (SmoothChange K E T (changeAlong K E D c) M')
+        (LawOn K E T (changeAlong K E D c) M' (alongCurve K E G c c')
+          (alongCurve K E G' (readBy K E h c) (velocityBy K E D c c')))))
+    (curveChange K E DD c c')
+    (both
+      (SmoothChange K E T (changeAlong K E D c) (curveChange K E DD c c'))
+      (LawOn K E T (changeAlong K E D c) (curveChange K E DD c c') (alongCurve K E G c c')
+        (alongCurve K E G' (readBy K E h c) (velocityBy K E D c c')))
+      (chart_change_smooth K E W h D DD G G' r T c c' s hE d)
+      (chart_change_law K E W h D DD G G' r T c c' s))) ;
+
+End ;

@@ -1,0 +1,55 @@
+# texts/functional_analysis/closed_graph.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), Theorem 4.4.9 (closed graph theorem): a linear
+# operator T from a Banach space E to a Banach space F whose graph is closed is bounded (closed_graph). Closed means: if u(n) -> x and T u(n) -> y, then T x = y.
+#
+# [WHY] The relation T x = y is a closed linear subspace of the pairs. Read from F to E, each x of E occurs in it, so small_preimages of open_mapping.obt gives
+# |T x| <= D |x|. The notes instead make E a Banach space with the norm |x| + |T x| (Lemma 4.4.7); this is not needed here.
+# Compared with the notes: the same theorem, for T defined on the whole space, as in the notes. bounded_is_closed is the converse of Remark 4.4.3.
+# Premises: em (excluded middle), complete (the law of the supremum), A and B (both spaces are complete), and dc (dependent choice for numbered pairs).
+use "open_mapping.obt";
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
+
+# If u(n) goes to x and T u(n) to y, then T x = y; T maps E to F.
+# Example: each bounded linear T.
+# Counterexample: on R, T x = 1 for x > 0 and T x = 0 for x <= 0, with u(n) = 1/(n + 1): T u(n) goes to 1, but T 0 = 0.
+abbrevFm IsClosedOperator (T : Fun K E F) := KeepsLimits K E F (x. y. T x =_F y) ;
+Schema bounded_is_closed (T : Fun K E F) (l : IsLinear K E F T) (b : Bounded K E F T) : IsClosedOperator K E F T :=
+  graph_keeps_limits K E F T l b ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema closed_graph (complete : SupremumLaw K) (E : NormedSpace K) (A : IsBanach K E) (F : NormedSpace K)
+    (B : IsBanach K F) (dc : DependentChoice (NumberedOf (PointPair K F E))) (T : Fun K E F) (l : IsLinear K E F T)
+    (c : IsClosedOperator K E F T) : Bounded K E F T :=
+  (exists_elim
+    (D. d. (bounded K E F T D
+        (fn (x : Vec E) =>
+          (exists_elim
+            (y. j. (fle_eq K (|y|_F) (|T x|_F) (D * |x|_E) (D * |x|_E)
+                (norm_eq K F y (T x) (eq_sym (Vec F) (T x) y (fst j)))
+                (refl (D * |x|_E))
+                (snd j)))
+            ((snd d) x)))))
+    (small_preimages em K complete F B E A dc (y. x. T x =_F y)
+      (both
+        (Forall (x x' : Vec F) (y y' : Vec E) (g : T y =_F x) (g' : T y' =_F x') ->
+          T (y +_E y') =_F x +_F x')
+        (Forall (c : Scalar) (x : Vec F) (y : Vec E) (g : T y =_F x) -> T (c y) =_F c x)
+        (fn (y y' : Vec F) (x x' : Vec E) (g : T x =_F y) (g' : T x' =_F y') =>
+          (calc T (x +_E x')
+            =_F T x +_F T x'  by ((fst l) x) x'
+            =_F y +_F y'      by eq_map2 (Vec F) (Vec F) (Vec F) (a. b. a +_F b) (T x) y (T x') y' g g'))
+        (fn (c : Scalar) (y : Vec F) (x : Vec E) (g : T x =_F y) =>
+          (calc T (c x)
+            =_F c \Scaling_F T x  by ((snd l) c) x
+            =_F c y    by g)))
+      (fn (x : Vec E) => exists_intro (x'. T x =_F x') (T x) (refl (T x)))
+      (fn (v : NormSequence K F) (u : NormSequence K E) (g : (Forall (n : Nat) -> T (u n) =_F v n)) (y : Vec F) (x : Vec E) (k : HasLimit K F v y) (h : HasLimit K E u x) =>
+        ((((((c u) v) g) x) y) h) k))) ;
+
+End ;

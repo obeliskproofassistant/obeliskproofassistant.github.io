@@ -1,0 +1,759 @@
+# texts/functional_analysis/complex_functionals.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), for complex scalars: Theorem 5.1.8 (Hahn-Banach,
+# algebraic: hahn_banach_complex), Theorem 5.1.10 (hahn_banach_complex_normed), and Corollaries 5.2.1 (norming_complex_functional), 5.2.4
+# (complex_functional_off_subspace) and 5.2.5 (complex_dense, complex_vanish_on_dense). The real versions are in hahn_banach.obt and functionals.obt.
+#
+# How to read the names:
+#   ComplexPairs K, cof a, ci   the complex numbers over the ordered field K (complex_numbers.obt), the real number a as a complex one, and i
+#   M c x                       the vector c x, for a complex number c
+#   ComplexSpace K V M          the laws of a complex vector space; the real multiples are M (cof a) x
+#   complexFrom L               the map x -> L(x) - i L(i x), complex linear if L is real linear
+#   ComplexBounded T B          T is complex linear and |T x|^2 <= (B |x|)^2 for all x
+#
+# [WHY] A complex functional is complexFrom of its real part (real_of_i_times), so the real theorem gives the complex one, as in the notes. For the bound the notes
+# turn T x to a real number by a factor of absolute value 1. Here the factor is the conjugate z of T x: T(z x) = |T x|^2 is real, and |z x| = |T x| |x|, so
+# |T x|^4 <= B^2 |T x|^2 |x|^2 (bound_of_real_bound). No square root is needed.
+# Compared with the notes: the same theorems, for the complex numbers as pairs over an ordered field with suprema.
+# Premises: em (excluded middle), complete (the law of the supremum), zorn (the lemma of Zorn), and uc (unique choice).
+use "functionals.obt";
+use "complex_normed_space.obt";
+use "complex_numbers.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# V are the vectors, (M c) x is the vector c x for a complex number c.
+# Example: C^2 with c (x1, x2) = (c x1, c x2).
+# Counterexample: (M c) x = |c| x on C, as |1 - 1| is not |1| + |-1|.
+abbrevFm ComplexSpace (V : AbelianGroup) (M : Scaling (ComplexGroup K) V) :=
+  (Both
+    (Both
+      (Forall (c : ComplexPairs K) (x y : el V) ->
+        Id (el V) ((M c) (gadd V x y)) (gadd V ((M c) x) ((M c) y)))
+      (Forall (c d : ComplexPairs K) (x : el V) ->
+        Id (el V) ((M (cadd K c d)) x) (gadd V ((M c) x) ((M d) x))))
+    (Both
+      (Forall (c d : ComplexPairs K) (x : el V) -> Id (el V) ((M (cmul K c d)) x) ((M c) ((M d) x)))
+      (Forall (x : el V) -> Id (el V) ((M (cof K 1)) x) x))) ;
+Schema real_space (V : AbelianGroup) (M : Scaling (ComplexGroup K) V) (s : ComplexSpace K V M)
+    : VectorSpaceLaws K V (c. x. (M (cof K c)) x) :=
+  (both
+    (Both (ScaleOfSum K V (c. x. (M (cof K c)) x)) (SumOfScalars K V (c. x. (M (cof K c)) x)))
+    (Both (ProductOfScalars K V (c. x. (M (cof K c)) x)) (ScaleOne K V (c. x. (M (cof K c)) x)))
+    (both
+      (ScaleOfSum K V (c. x. (M (cof K c)) x))
+      (SumOfScalars K V (c. x. (M (cof K c)) x))
+      (fn (c : Scalar) (x y : el V) => (((fst (fst s)) (cof K c)) x) y)
+      (fn (c d : Scalar) (x : el V) =>
+        (eq_trans (el V) ((M (cof K (c + d))) x) ((M (cadd K (cof K c) (cof K d))) x)
+          (gadd V ((M (cof K c)) x) ((M (cof K d)) x))
+          (eq_map (el (ComplexGroup K)) (el V) (z. (M z) x) (cof K (c + d)) (cadd K (cof K c) (cof K d))
+            (cof_add K c d))
+          ((((snd (fst s)) (cof K c)) (cof K d)) x))))
+    (both
+      (ProductOfScalars K V (c. x. (M (cof K c)) x))
+      (ScaleOne K V (c. x. (M (cof K c)) x))
+      (fn (c d : Scalar) (x : el V) =>
+        (eq_trans (el V) ((M (cof K (c * d))) x) ((M (cmul K (cof K c) (cof K d))) x)
+          ((M (cof K c)) ((M (cof K d)) x))
+          (eq_map (el (ComplexGroup K)) (el V) (z. (M z) x) (cof K (c * d)) (cmul K (cof K c) (cof K d))
+            (cof_mul K c d))
+          ((((fst (snd s)) (cof K c)) (cof K d)) x)))
+      (snd (snd s)))) ;
+
+# T keeps sums and multiples by complex numbers.
+# Example: T(x) = x1 + i x2 on C^2.
+# Counterexample: T(x) = conj(x) on C.
+abbrevFm IsComplexFunctional (V : AbelianGroup) (M : Scaling (ComplexGroup K) V)
+    (T : (Pi (x : el V) -> ComplexPairs K)) :=
+  (Both
+    (Forall (x y : el V) -> Id (ComplexPairs K) (T (gadd V x y)) (cadd K (T x) (T y)))
+    (Forall (c : ComplexPairs K) (x : el V) -> Id (ComplexPairs K) (T ((M c) x)) (cmul K c (T x)))) ;
+
+# L(x) - i L(i x)
+# L is a real functional on V.
+# Example: for L(x) = the real part of x on C it is the identity: L(a + b i) = a, and L(i (a + b i)) = -b.
+abbrevTerm complexFrom (V : AbelianGroup) (M : Scaling (ComplexGroup K) V) (L : (Pi (x : el V) -> Scalar))
+    : (Pi (x : el V) -> ComplexPairs K) := (fn (x : el V) => cpair K (L x) (-L ((M (ci K)) x))) ;
+
+# The real part of T(x), for a function T from V to the complex numbers.
+# Example: for T(x) = i x on C it takes a + b i to -b.
+abbrevTerm realPart (V : AbelianGroup) (T : (Pi (x : el V) -> ComplexPairs K)) : (Pi (x : el V) -> Scalar) :=
+  (fn (x : el V) => re K (T x)) ;
+
+# ---- multiples by a + i b ----
+
+Schema parts_of_number (c : ComplexPairs K)
+    : Id (ComplexPairs K) c (cadd K (cof K (re K c)) (cmul K (cof K (im K c)) (ci K))) :=
+  (cpair_eq K (re K c) (im K c)
+    (re K (cof K (re K c)) + re K (cmul K (cof K (im K c)) (ci K)))
+    (im K (cof K (re K c)) + im K (cmul K (cof K (im K c)) (ci K)))
+    (eq_sym Scalar (re K c + (im K c * 0 + (-(0 * 1)))) (re K c)
+      (calc re K c + (im K c * 0 + (-(0 * 1)))
+        = re K c + 0
+            by (calc im K c * 0 + (-(0 * 1))
+              = 0 + 0
+                  by (calc im K c * 0 + (-(0 * 1))
+                    = 0 + (-(0 * 1))  by ring_mul_zero Ring (im K c)
+                    = 0 + 0
+                        by (calc -(0 * 1)
+                          = -0  by ring_zero_mul Ring 1
+                          = 0   by group_neg_zero Group))
+              = 0      by gzero_left Group 0)
+        = re K c      by group_zero_right Group (re K c)))
+    (eq_sym Scalar (0 + (im K c * 1 + 0 * 0)) (im K c)
+      (calc 0 + (im K c * 1 + 0 * 0)
+        = 0 + im K c
+            by (calc im K c * 1 + 0 * 0
+              = im K c + 0
+                  by (calc im K c * 1 + 0 * 0
+                    = im K c + 0 * 0  by ring_one_right Ring (im K c)
+                    = im K c + 0      by ring_zero_mul Ring 0)
+              = im K c      by group_zero_right Group (im K c))
+        = im K c      by gzero_left Group (im K c)))) ;
+Schema multiple_in_parts (V : AbelianGroup) (M : Scaling (ComplexGroup K) V) (s : ComplexSpace K V M)
+    (c : ComplexPairs K) (x : el V)
+    : Id (el V) ((M c) x) (gadd V ((M (cof K (re K c))) x) ((M (cof K (im K c))) ((M (ci K)) x))) :=
+  (eq_trans (el V) ((M c) x)
+    ((M (cadd K (cof K (re K c)) (cmul K (cof K (im K c)) (ci K)))) x)
+    (gadd V ((M (cof K (re K c))) x) ((M (cof K (im K c))) ((M (ci K)) x)))
+    (eq_map (el (ComplexGroup K)) (el V) (z. (M z) x) c
+      (cadd K (cof K (re K c)) (cmul K (cof K (im K c)) (ci K)))
+      (parts_of_number K c))
+    (eq_trans (el V)
+      ((M (cadd K (cof K (re K c)) (cmul K (cof K (im K c)) (ci K)))) x)
+      (gadd V ((M (cof K (re K c))) x) ((M (cmul K (cof K (im K c)) (ci K))) x))
+      (gadd V ((M (cof K (re K c))) x) ((M (cof K (im K c))) ((M (ci K)) x)))
+      ((((snd (fst s)) (cof K (re K c))) (cmul K (cof K (im K c)) (ci K))) x)
+      (eq_map (el V) (el V) (z. gadd V ((M (cof K (re K c))) x) z)
+        ((M (cmul K (cof K (im K c)) (ci K))) x)
+        ((M (cof K (im K c))) ((M (ci K)) x))
+        ((((fst (snd s)) (cof K (im K c))) (ci K)) x)))) ;
+Schema i_twice (V : AbelianGroup) (M : Scaling (ComplexGroup K) V) (s : ComplexSpace K V M) (x : el V)
+    : Id (el V) ((M (ci K)) ((M (ci K)) x)) ((M (cof K (-1))) x) :=
+  (eq_trans (el V) ((M (ci K)) ((M (ci K)) x)) ((M (cmul K (ci K) (ci K))) x) ((M (cof K (-1))) x)
+    (eq_sym (el V) ((M (cmul K (ci K) (ci K))) x) ((M (ci K)) ((M (ci K)) x))
+      ((((fst (snd s)) (ci K)) (ci K)) x))
+    (eq_map (el (ComplexGroup K)) (el V) (z. (M z) x) (cmul K (ci K) (ci K)) (cof K (-1))
+      (cpair_eq K
+        (re K (ci K) * re K (ci K) + (-(im K (ci K) * im K (ci K))))
+        (re K (ci K) * im K (ci K) + im K (ci K) * re K (ci K))
+        (-1)
+        0
+        (calc 0 * 0 + (-(1 * 1))
+          = 0 + (-1)
+              by (calc 0 * 0 + (-(1 * 1))
+                = 0 + (-(1 * 1))  by ring_zero_mul Ring 0
+                = 0 + (-1)        by eq_map Scalar Scalar (z. -z) (1 * 1) 1 (rone_left Ring 1) at -(1 * 1))
+          = -1        by gzero_left Group (-1))
+        (calc 0 * 1 + 1 * 0
+          = 0 + 0
+              by (calc 0 * 1 + 1 * 0
+                = 0 + 1 * 0  by ring_zero_mul Ring 1
+                = 0 + 0      by ring_mul_zero Ring 1)
+          = 0      by gzero_left Group 0)))) ;
+Schema i_moves (V : AbelianGroup) (M : Scaling (ComplexGroup K) V) (s : ComplexSpace K V M) (c : ComplexPairs K)
+    (x : el V) : Id (el V) ((M (ci K)) ((M c) x)) ((M c) ((M (ci K)) x)) :=
+  (eq_trans (el V) ((M (ci K)) ((M c) x)) ((M (cmul K (ci K) c)) x) ((M c) ((M (ci K)) x))
+    (eq_sym (el V) ((M (cmul K (ci K) c)) x) ((M (ci K)) ((M c) x)) ((((fst (snd s)) (ci K)) c) x))
+    (eq_trans (el V) ((M (cmul K (ci K) c)) x) ((M (cmul K c (ci K))) x) ((M c) ((M (ci K)) x))
+      (eq_map (el (ComplexGroup K)) (el V) (z. (M z) x) (cmul K (ci K) c) (cmul K c (ci K))
+        (cmul_comm K (ci K) c))
+      ((((fst (snd s)) c) (ci K)) x))) ;
+Schema real_of_multiple (V : AbelianGroup) (M : Scaling (ComplexGroup K) V) (s : ComplexSpace K V M)
+    (L : (Pi (x : el V) -> Scalar)) (l : IsLinearFunctional K V (c. x. (M (cof K c)) x) L) (c : ComplexPairs K)
+    (x : el V) : L ((M c) x) = re K c * L x + im K c * L ((M (ci K)) x) :=
+  calc L ((M c) x)
+    = L (gadd V ((M (cof K (re K c))) x) ((M (cof K (im K c))) ((M (ci K)) x)))  by multiple_in_parts K V M s c x in el V
+    = L ((M (cof K (re K c))) x) + L ((M (cof K (im K c))) ((M (ci K)) x))
+        by ((fst l) ((M (cof K (re K c))) x)) ((M (cof K (im K c))) ((M (ci K)) x))
+    = re K c * L x + im K c * L ((M (ci K)) x)
+        by (eq_map2 Scalar Scalar Scalar (a. b. a + b) (L ((M (cof K (re K c))) x)) (re K c * L x)
+          (L ((M (cof K (im K c))) ((M (ci K)) x)))
+          (im K c * L ((M (ci K)) x))
+          (((snd l) (re K c)) x)
+          (((snd l) (im K c)) ((M (ci K)) x))) ;
+Schema complex_from_linear (V : AbelianGroup) (M : Scaling (ComplexGroup K) V) (s : ComplexSpace K V M)
+    (L : (Pi (x : el V) -> Scalar)) (l : IsLinearFunctional K V (c. x. (M (cof K c)) x) L)
+    : IsComplexFunctional K V M (complexFrom K V M L) :=
+  (both
+    (Forall (x y : el V) ->
+      (Id (ComplexPairs K) ((complexFrom K V M L) (gadd V x y))
+        (cadd K ((complexFrom K V M L) x) ((complexFrom K V M L) y))))
+    (Forall (c : ComplexPairs K) (x : el V) ->
+      Id (ComplexPairs K) ((complexFrom K V M L) ((M c) x)) (cmul K c ((complexFrom K V M L) x)))
+    (fn (x y : el V) =>
+      (cpair_eq K (L (gadd V x y)) (-L ((M (ci K)) (gadd V x y)))
+        (re K ((complexFrom K V M L) x) + re K ((complexFrom K V M L) y))
+        (im K ((complexFrom K V M L) x) + im K ((complexFrom K V M L) y))
+        (((fst l) x) y)
+        (calc -L ((M (ci K)) (gadd V x y))
+          = -(L ((M (ci K)) x) + L ((M (ci K)) y))
+              by (calc L ((M (ci K)) (gadd V x y))
+                = L (gadd V ((M (ci K)) x) ((M (ci K)) y))  by (((fst (fst s)) (ci K)) x) y in el V
+                = L ((M (ci K)) x) + L ((M (ci K)) y)       by ((fst l) ((M (ci K)) x)) ((M (ci K)) y))
+          = im K ((complexFrom K V M L) x) + im K ((complexFrom K V M L) y)
+              by group_neg_add Group (L ((M (ci K)) x)) (L ((M (ci K)) y)))))
+    (fn (c : ComplexPairs K) (x : el V) =>
+      (cpair_eq K (L ((M c) x)) (-L ((M (ci K)) ((M c) x)))
+        (re K c * re K ((complexFrom K V M L) x) + (-(im K c * im K ((complexFrom K V M L) x))))
+        (re K c * im K ((complexFrom K V M L) x) + im K c * re K ((complexFrom K V M L) x))
+        (calc L ((M c) x)
+          = re K c * L x + im K c * L ((M (ci K)) x)                        by real_of_multiple K V M s L l c x
+          = re K c * re K ((complexFrom K V M L) x) + (-(im K c * im K ((complexFrom K V M L) x)))
+              by (calc re K c * L x + im K c * L ((M (ci K)) x)
+                = L ((M (ci K)) x) * im K c + L x * re K c
+                    by (calc re K c * L x + im K c * L ((M (ci K)) x)
+                      = L x * re K c + L ((M (ci K)) x) * im K c
+                          by (calc re K c * L x + im K c * L ((M (ci K)) x)
+                            = L x * re K c + im K c * L ((M (ci K)) x)  by rmul_comm Ring (re K c) (L x)
+                            = L x * re K c + L ((M (ci K)) x) * im K c
+                                by rmul_comm Ring (im K c) (L ((M (ci K)) x)))
+                      = L ((M (ci K)) x) * im K c + L x * re K c
+                          by gcomm Group (L x * re K c) (L ((M (ci K)) x) * im K c))
+                = re K c * L x + (-(im K c * (-L ((M (ci K)) x))))
+                    by sym (calc re K c * L x + (-(im K c * (-L ((M (ci K)) x))))
+                      = L x * re K c + L ((M (ci K)) x) * im K c
+                          by (calc re K c * L x + (-(im K c * (-L ((M (ci K)) x))))
+                            = L x * re K c + (-(im K c * (-L ((M (ci K)) x))))  by rmul_comm Ring (re K c) (L x)
+                            = L x * re K c + L ((M (ci K)) x) * im K c
+                                by (calc -(im K c * (-L ((M (ci K)) x)))
+                                  = -(-(L ((M (ci K)) x) * im K c))
+                                      by (calc im K c * (-L ((M (ci K)) x))
+                                        = -(im K c * L ((M (ci K)) x))
+                                            by ring_mul_neg Ring (im K c) (L ((M (ci K)) x))
+                                        = -(L ((M (ci K)) x) * im K c)
+                                            by rmul_comm Ring (im K c) (L ((M (ci K)) x)))
+                                  = L ((M (ci K)) x) * im K c
+                                      by group_neg_neg Group (L ((M (ci K)) x) * im K c)))
+                      = L ((M (ci K)) x) * im K c + L x * re K c
+                          by gcomm Group (L x * re K c) (L ((M (ci K)) x) * im K c))))
+        (calc -L ((M (ci K)) ((M c) x))
+          = -(re K c * L ((M (ci K)) x) + im K c * ((-1) * L x))
+              by (calc L ((M (ci K)) ((M c) x))
+                = L ((M c) ((M (ci K)) x))                                        by i_moves K V M s c x in el V
+                = re K c * L ((M (ci K)) x) + im K c * L ((M (ci K)) ((M (ci K)) x))
+                    by real_of_multiple K V M s L l c ((M (ci K)) x)
+                = re K c * L ((M (ci K)) x) + im K c * ((-1) * L x)
+                    by (eq_trans (el Group) (L ((M (ci K)) ((M (ci K)) x))) (L ((M (cof K (-1))) x))
+                      ((-1) * L x)
+                      (eq_map (el V) Scalar (z. L z) ((M (ci K)) ((M (ci K)) x)) ((M (cof K (-1))) x)
+                        (i_twice K V M s x))
+                      (((snd l) (-1)) x)) in el Group)
+          = re K c * im K ((complexFrom K V M L) x) + im K c * re K ((complexFrom K V M L) x)
+              by (calc -(re K c * L ((M (ci K)) x) + im K c * ((-1) * L x))
+                = -(L ((M (ci K)) x) * re K c) + L x * im K c
+                    by (calc -(re K c * L ((M (ci K)) x) + im K c * ((-1) * L x))
+                      = -(L ((M (ci K)) x) * re K c + (-(L x * im K c)))
+                          by (calc re K c * L ((M (ci K)) x) + im K c * ((-1) * L x)
+                            = L ((M (ci K)) x) * re K c + im K c * ((-1) * L x)
+                                by rmul_comm Ring (re K c) (L ((M (ci K)) x))
+                            = L ((M (ci K)) x) * re K c + (-(L x * im K c))
+                                by (calc im K c * ((-1) * L x)
+                                  = im K c * (-L x)
+                                      by (calc (-1) * L x
+                                        = -(1 * L x)  by ring_neg_mul Ring 1 (L x)
+                                        = -L x        by rone_left Ring (L x))
+                                  = -(im K c * L x)  by ring_mul_neg Ring (im K c) (L x)
+                                  = -(L x * im K c)  by rmul_comm Ring (im K c) (L x)))
+                      = -(L ((M (ci K)) x) * re K c) + (-(-(L x * im K c)))
+                          by group_neg_add Group (L ((M (ci K)) x) * re K c) (-(L x * im K c))
+                      = -(L ((M (ci K)) x) * re K c) + L x * im K c          by group_neg_neg Group (L x * im K c))
+                = re K c * (-L ((M (ci K)) x)) + im K c * L x
+                    by sym (calc re K c * (-L ((M (ci K)) x)) + im K c * L x
+                      = -(L ((M (ci K)) x) * re K c) + im K c * L x
+                          by (calc re K c * (-L ((M (ci K)) x))
+                            = -(re K c * L ((M (ci K)) x))  by ring_mul_neg Ring (re K c) (L ((M (ci K)) x))
+                            = -(L ((M (ci K)) x) * re K c)  by rmul_comm Ring (re K c) (L ((M (ci K)) x)))
+                      = -(L ((M (ci K)) x) * re K c) + L x * im K c  by rmul_comm Ring (im K c) (L x))))))) ;
+Schema real_of_i_times (z : ComplexPairs K) : Id (ComplexPairs K) (cpair K (re K z) (-re K (cmul K (ci K) z))) z :=
+  (cpair_eq K (re K z) (-re K (cmul K (ci K) z)) (re K z) (im K z) (refl (re K z))
+    (calc -(0 * re K z + (-(1 * im K z)))
+      = -(-im K z)
+          by (calc 0 * re K z + (-(1 * im K z))
+            = 0 + (-im K z)
+                by (calc 0 * re K z + (-(1 * im K z))
+                  = 0 + (-(1 * im K z))  by ring_zero_mul Ring (re K z)
+                  = 0 + (-im K z)
+                      by eq_map Scalar Scalar (z. -z) (1 * im K z) (im K z) (rone_left Ring (im K z)) at -(1 * im K z))
+            = -im K z        by gzero_left Group (-im K z))
+      = im K z      by group_neg_neg Group (im K z))) ;
+
+# ---- the complex theorem of Hahn and Banach ----
+
+# U has 0, sums and multiples by complex numbers.
+# Example: the multiples c (1, i) in C^2.
+# Counterexample: the vectors of C^2 with real coordinates, as i (1, 0) is none of them.
+abbrevFm IsComplexSubspace (V : AbelianGroup) (M : Scaling (ComplexGroup K) V) (U : (Pi (x : el V) -> prop)) :=
+  (Both (U (gzero V))
+    (Both
+      (Forall (x y : el V) (h : U x) (k : U y) -> U (gadd V x y))
+      (Forall (c : ComplexPairs K) (x : el V) (h : U x) -> U ((M c) x)))) ;
+
+# T keeps sums and complex multiples of the vectors of U; outside U nothing is said.
+# Example: in C^2, U = the vectors (x1, 0) and T(x) = x1 + conj(x2).
+# Counterexample: the same U with T(x) = conj(x1).
+abbrevFm IsComplexOnSubspace (V : AbelianGroup) (M : Scaling (ComplexGroup K) V) (U : (Pi (x : el V) -> prop))
+    (T : (Pi (x : el V) -> ComplexPairs K)) :=
+  (Both
+    (Forall (x y : el V) (h : U x) (k : U y) -> Id (ComplexPairs K) (T (gadd V x y)) (cadd K (T x) (T y)))
+    (Forall (c : ComplexPairs K) (x : el V) (h : U x) -> Id (ComplexPairs K) (T ((M c) x)) (cmul K c (T x)))) ;
+Schema real_subspace (V : AbelianGroup) (M : Scaling (ComplexGroup K) V) (U : (Pi (x : el V) -> prop))
+    (u : IsComplexSubspace K V M U) : IsSubspaceOf K V (c. x. (M (cof K c)) x) U :=
+  (both (U (gzero V))
+    (Both
+      (Forall (x y : el V) (h : U x) (k : U y) -> U (gadd V x y))
+      (Forall (c : Scalar) (x : el V) (h : U x) -> U ((M (cof K c)) x)))
+    (fst u)
+    (both
+      (Forall (x y : el V) (h : U x) (k : U y) -> U (gadd V x y))
+      (Forall (c : Scalar) (x : el V) (h : U x) -> U ((M (cof K c)) x))
+      (fst (snd u))
+      (fn (c : Scalar) (x : el V) (h : U x) => (((snd (snd u)) (cof K c)) x) h))) ;
+Schema same_real_part (z w : ComplexPairs K) (e : Id (ComplexPairs K) z w) : re K z = re K w :=
+  eq_map (ComplexPairs K) Scalar (z. fst z) z w e ;
+Schema real_on_subspace (V : AbelianGroup) (M : Scaling (ComplexGroup K) V) (U : (Pi (x : el V) -> prop))
+    (T : (Pi (x : el V) -> ComplexPairs K)) (t : IsComplexOnSubspace K V M U T)
+    : IsLinearOnSubspace K V (c. x. (M (cof K c)) x) U (x. re K (T x)) :=
+  (both
+    (Forall (x y : el V) (h : U x) (k : U y) -> re K (T (gadd V x y)) = re K (T x) + re K (T y))
+    (Forall (c : Scalar) (x : el V) (h : U x) -> re K (T ((M (cof K c)) x)) = c * re K (T x))
+    (fn (x y : el V) (h : U x) (k : U y) =>
+      same_real_part K (T (gadd V x y)) (cadd K (T x) (T y)) (((((fst t) x) y) h) k))
+    (fn (c : Scalar) (x : el V) (h : U x) =>
+      (calc re K (T ((M (cof K c)) x))
+        = re K (cmul K (cof K c) (T x))
+            by same_real_part K (T ((M (cof K c)) x)) (cmul K (cof K c) (T x)) ((((snd t) (cof K c)) x) h)
+            at re K (T ((M (cof K c)) x))
+        = c * re K (T x)
+            by (calc c * re K (T x) + (-(0 * im K (T x)))
+              = re K (T x) * c
+                  by (calc c * re K (T x) + (-(0 * im K (T x)))
+                    = re K (T x) * c + 0
+                        by (calc c * re K (T x) + (-(0 * im K (T x)))
+                          = re K (T x) * c + (-(0 * im K (T x)))  by rmul_comm Ring c (re K (T x))
+                          = re K (T x) * c + 0
+                              by (calc -(0 * im K (T x))
+                                = -0  by ring_zero_mul Ring (im K (T x))
+                                = 0   by group_neg_zero Group))
+                    = re K (T x) * c      by group_zero_right Group (re K (T x) * c))
+              = c * re K (T x)  by sym rmul_comm Ring c (re K (T x)))))) ;
+Schema complex_from_agrees (V : AbelianGroup) (M : Scaling (ComplexGroup K) V) (U : (Pi (x : el V) -> prop))
+    (u : IsComplexSubspace K V M U) (T : (Pi (x : el V) -> ComplexPairs K)) (t : IsComplexOnSubspace K V M U T)
+    (L : (Pi (x : el V) -> Scalar)) (a : (Forall (x : el V) (h : U x) -> L x = re K (T x))) (x : el V) (h : U x)
+    : Id (ComplexPairs K) ((complexFrom K V M L) x) (T x) :=
+  (eq_trans (ComplexPairs K) ((complexFrom K V M L) x)
+    (cpair K (re K (T x)) (-re K (cmul K (ci K) (T x))))
+    (T x)
+    (cpair_eq K (L x) (-L ((M (ci K)) x)) (re K (T x)) (-re K (cmul K (ci K) (T x))) ((a x) h)
+      (eq_map Scalar Scalar (z. -z) (L ((M (ci K)) x)) (re K (cmul K (ci K) (T x)))
+        (calc L ((M (ci K)) x)
+          = re K (T ((M (ci K)) x))     by (a ((M (ci K)) x)) ((((snd (snd u)) (ci K)) x) h)
+          = re K (cmul K (ci K) (T x))
+              by same_real_part K (T ((M (ci K)) x)) (cmul K (ci K) (T x)) ((((snd t) (ci K)) x) h)
+              at re K (T ((M (ci K)) x)))))
+    (real_of_i_times K (T x))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema hahn_banach_complex (complete : SupremumLaw K) (V : AbelianGroup) (zorn : ZornLaw (GraphOn K V))
+    (uc : UniqueChoice (el V) Scalar) (M : Scaling (ComplexGroup K) V) (s : ComplexSpace K V M)
+    (p(x : el V) : Scalar) (sub : IsSublinear K V (c. x. (M (cof K c)) x) (x. p x)) (U : (Pi (x : el V) -> prop))
+    (u : IsComplexSubspace K V M U) (t : (Pi (x : el V) -> ComplexPairs K)) (h : IsComplexOnSubspace K V M U t)
+    (b : (Forall (x : el V) (i : U x) -> re K (t x) <= p x))
+    : (Exists (T : (Pi (x : el V) -> ComplexPairs K)) * Both (IsComplexFunctional K V M T) (Both (Forall (x : el V) -> re K (T x) <= p x) (Forall (x : el V) (i : U x) -> Id (ComplexPairs K) (T x) (t x)))) :=
+  (exists_elim
+    (L. j. (exists_intro
+        (T. (Both (IsComplexFunctional K V M T)
+            (Both
+              (Forall (x : el V) -> re K (T x) <= p x)
+              (Forall (x : el V) (i : U x) -> Id (ComplexPairs K) (T x) (t x)))))
+        (complexFrom K V M L)
+        (both
+          (IsComplexFunctional K V M (complexFrom K V M L))
+          (Both
+            (Forall (x : el V) -> re K ((complexFrom K V M L) x) <= p x)
+            (Forall (x : el V) (i : U x) -> Id (ComplexPairs K) ((complexFrom K V M L) x) (t x)))
+          (complex_from_linear K V M s L (fst j))
+          (both
+            (Forall (x : el V) -> re K ((complexFrom K V M L) x) <= p x)
+            (Forall (x : el V) (i : U x) -> Id (ComplexPairs K) ((complexFrom K V M L) x) (t x))
+            (fst (snd j))
+            (fn (x : el V) (i : U x) => complex_from_agrees K V M U u t h L (snd (snd j)) x i)))))
+    (hahn_banach em K complete V zorn uc (c. x. (M (cof K c)) x) (real_space K V M s) (x. p x) sub U
+      (x. re K (t x))
+      (real_subspace K V M U u)
+      (real_on_subspace K V M U t h)
+      b)) ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# ---- bounds ----
+
+Schema any_sums (m : ScalingOn Z E) (l : ComplexScaling Z E m) (c : Complex) (x y : Vec E)
+    : (m c) (x +_E y) =_E (m c) x +_E (m c) y := (((fst (fst l)) c) x) y ;
+Schema any_by_sums (m : ScalingOn Z E) (l : ComplexScaling Z E m) (c d : Complex) (x : Vec E)
+    : (m (c +_Z d)) x =_E (m c) x +_E (m d) x := (((snd (fst l)) c) d) x ;
+Schema any_by_products (m : ScalingOn Z E) (l : ComplexScaling Z E m) (c d : Complex) (x : Vec E)
+    : (m (c *_Z d)) x =_E (m c) ((m d) x) := (((fst (snd l)) c) d) x ;
+Schema any_by_reals (m : ScalingOn Z E) (l : ComplexScaling Z E m) (r : Scalar) (x : Vec E)
+    : (m (complex r)) x =_E r x := ((fst (snd (snd l))) r) x ;
+Schema any_norms (m : ScalingOn Z E) (l : ComplexScaling Z E m) (c : Complex) (x : Vec E)
+    : |(m c) x|_E * |(m c) x|_E = sqabs c * (|x|_E * |x|_E) := ((snd (snd (snd l))) c) x ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema scaling_sums (M : Scaling (ComplexGroup K) (vecs E)) (l : ComplexScaling (ComplexNumbers K) E M)
+    (c : ComplexPairs K) (x y : Vec E) : (M c) (x +_E y) =_E (M c) x +_E (M c) y :=
+  any_sums (ComplexNumbers K) E M l c x y ;
+Schema scaling_by_sums (M : Scaling (ComplexGroup K) (vecs E)) (l : ComplexScaling (ComplexNumbers K) E M)
+    (c d : ComplexPairs K) (x : Vec E) : (M (cadd K c d)) x =_E (M c) x +_E (M d) x :=
+  any_by_sums (ComplexNumbers K) E M l c d x ;
+Schema scaling_by_products (M : Scaling (ComplexGroup K) (vecs E)) (l : ComplexScaling (ComplexNumbers K) E M)
+    (c d : ComplexPairs K) (x : Vec E) : (M (cmul K c d)) x =_E (M c) ((M d) x) :=
+  any_by_products (ComplexNumbers K) E M l c d x ;
+Schema scaling_by_reals (M : Scaling (ComplexGroup K) (vecs E)) (l : ComplexScaling (ComplexNumbers K) E M)
+    (r : Scalar) (x : Vec E) : (M (cof K r)) x =_E r x := any_by_reals (ComplexNumbers K) E M l r x ;
+Schema scaling_norms (M : Scaling (ComplexGroup K) (vecs E)) (l : ComplexScaling (ComplexNumbers K) E M)
+    (c : ComplexPairs K) (x : Vec E) : |(M c) x|_E * |(M c) x|_E = csquare K c * (|x|_E * |x|_E) :=
+  any_norms (ComplexNumbers K) E M l c x ;
+Schema space_of_scaling (M : Scaling (ComplexGroup K) (vecs E)) (l : ComplexScaling (ComplexNumbers K) E M)
+    : ComplexSpace K (vecs E) M :=
+  (both
+    (Both
+      (Forall (c : ComplexPairs K) (x y : Vec E) -> (M c) (x +_E y) =_E (M c) x +_E (M c) y)
+      (Forall (c d : ComplexPairs K) (x : Vec E) -> (M (cadd K c d)) x =_E (M c) x +_E (M d) x))
+    (Both
+      (Forall (c d : ComplexPairs K) (x : Vec E) -> (M (cmul K c d)) x =_E (M c) ((M d) x))
+      (Forall (x : Vec E) -> (M (cof K 1)) x =_E x))
+    (both
+      (Forall (c : ComplexPairs K) (x y : Vec E) -> (M c) (x +_E y) =_E (M c) x +_E (M c) y)
+      (Forall (c d : ComplexPairs K) (x : Vec E) -> (M (cadd K c d)) x =_E (M c) x +_E (M d) x)
+      (fn (c : ComplexPairs K) (x y : Vec E) => scaling_sums K E M l c x y)
+      (fn (c d : ComplexPairs K) (x : Vec E) => scaling_by_sums K E M l c d x))
+    (both
+      (Forall (c d : ComplexPairs K) (x : Vec E) -> (M (cmul K c d)) x =_E (M c) ((M d) x))
+      (Forall (x : Vec E) -> (M (cof K 1)) x =_E x)
+      (fn (c d : ComplexPairs K) (x : Vec E) => scaling_by_products K E M l c d x)
+      (fn (x : Vec E) =>
+        (calc (M (cof K 1)) x
+          =_E 1 x  by scaling_by_reals K E M l 1 x
+          =_E x        by one_scaled K E x)))) ;
+
+# |T x|^2 <= (B |x|)^2 for all x; T takes the vectors of E to complex numbers.
+# Example: T(x) = 3 i x on C with B = 3.
+# Counterexample: the same T with B = 2.
+abbrevFm ComplexBound (T : (Pi (x : Vec E) -> ComplexPairs K)) (B : Scalar) :=
+  (Forall (x : Vec E) -> csquare K (T x) <= B * |x|_E * (B * |x|_E)) ;
+
+# T is complex linear and has the bound B.
+# Example: T(x) = 3 i x on C with B = 3.
+# Counterexample: T(x) = conj(x) on C, which has the bound 1, but is not complex linear.
+abbrevFm ComplexBounded (M : ScalingOn (ComplexNumbers K) E) (T : (Pi (x : Vec E) -> ComplexPairs K)) (B : Scalar) :=
+  Both (IsComplexFunctional K (vecs E) M T) (ComplexBound K E T B) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema part_below_square (z : ComplexPairs K) (b : Scalar) (b0 : 0 <= b) (h : csquare K z <= b * b)
+    : |re K z| <= b :=
+  (fabs_le_of_square K (re K z) b b0
+    (fle_trans K (re K z * re K z) (re K z * re K z + im K z * im K z) (b * b)
+      (fle_add_nonneg K (re K z * re K z) (im K z * im K z) (fsquare_nonneg K (im K z)))
+      h)) ;
+Schema undo_left (t : Scalar) (n : t ≠ 0) (a : Scalar) : inv t * (t * a) = a :=
+  calc inv t * (t * a)
+    = inv t * t * a  by sym rmul_assoc Ring (inv t) t a
+    = 1 * a          by eq_map (el Group) (el Group) (z. z * a) (inv t * t) 1 (finv_left K t n) at inv t * t * a
+    = a              by rone_left Ring a ;
+Schema cancel_positive_left (t : Scalar) (p : 0 < t) (a b : Scalar) (h : t * a <= t * b) : a <= b :=
+  (fle_eq K (inv t * (t * a)) a (inv t * (t * b)) b (undo_left K t (fpos_ne_zero K t p) a)
+    (undo_left K t (fpos_ne_zero K t p) b)
+    (fmul_le K (t * a) (t * b) (inv t) (fst (finv_pos K t p)) h)) ;
+Schema square_from_product (q : Scalar) (q0 : 0 <= q) (t : Scalar) (t0 : 0 <= t) (h : q * q <= q * t) : q <= t :=
+  (or_elim (q = 0) (q ≠ 0) (q <= t)
+    (e. fle_eq K 0 q t t (eq_sym Scalar q 0 e) (refl t) t0)
+    (n. cancel_positive_left K q (both (0 <= q) (0 ≠ q) q0 (fn (e : 0 = q) => n (eq_sym Scalar 0 q e))) q t h)
+    (feq_or_ne K q 0)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema bound_of_real_bound (M : Scaling (ComplexGroup K) (vecs E)) (l : ComplexScaling (ComplexNumbers K) E M)
+    (T : (Pi (x : Vec E) -> ComplexPairs K)) (t : IsComplexFunctional K (vecs E) M T) (B : Scalar) (B0 : 0 <= B)
+    (h : (Forall (x : Vec E) -> re K (T x) <= B * |x|_E)) : ComplexBound K E T B :=
+  (fn (x : Vec E) =>
+    ((fn (q0 : 0 <= csquare K (T x)) => (fn (n0 : 0 <= B * |x|_E) => square_from_product K (csquare K (T x)) q0 (B * |x|_E * (B * |x|_E)) (fmul_nonneg K (B * |x|_E) (B * |x|_E) n0 n0) (fle_eq K (csquare K (T x) * csquare K (T x)) (csquare K (T x) * csquare K (T x)) (B * |(M (cconj K (T x))) x|_E * (B * |(M (cconj K (T x))) x|_E)) (csquare K (T x) * (B * |x|_E * (B * |x|_E))) (refl (csquare K (T x) * csquare K (T x))) (calc B * |(M (cconj K (T x))) x|_E * (B * |(M (cconj K (T x))) x|_E) = B * B * (|(M (cconj K (T x))) x|_E * |(M (cconj K (T x))) x|_E) by (calc B * |(M (cconj K (T x))) x|_E * (B * |(M (cconj K (T x))) x|_E) = |(M (cconj K (T x))) x|_E * (|(M (cconj K (T x))) x|_E * (B * B)) by (calc B * |(M (cconj K (T x))) x|_E * (B * |(M (cconj K (T x))) x|_E) = |(M (cconj K (T x))) x|_E * B * (|(M (cconj K (T x))) x|_E * B) by (calc B * |(M (cconj K (T x))) x|_E * (B * |(M (cconj K (T x))) x|_E) = |(M (cconj K (T x))) x|_E * B * (B * |(M (cconj K (T x))) x|_E) by rmul_comm Ring B (|(M (cconj K (T x))) x|_E) = |(M (cconj K (T x))) x|_E * B * (|(M (cconj K (T x))) x|_E * B) by rmul_comm Ring B (|(M (cconj K (T x))) x|_E)) = |(M (cconj K (T x))) x|_E * (B * (|(M (cconj K (T x))) x|_E * B)) by rmul_assoc Ring (|(M (cconj K (T x))) x|_E) B (|(M (cconj K (T x))) x|_E * B) = |(M (cconj K (T x))) x|_E * (|(M (cconj K (T x))) x|_E * (B * B)) by ring_mul_left_comm Ring B (|(M (cconj K (T x))) x|_E) B) = B * B * (|(M (cconj K (T x))) x|_E * |(M (cconj K (T x))) x|_E) by sym (calc B * B * (|(M (cconj K (T x))) x|_E * |(M (cconj K (T x))) x|_E) = B * (B * (|(M (cconj K (T x))) x|_E * |(M (cconj K (T x))) x|_E)) by rmul_assoc Ring B B (|(M (cconj K (T x))) x|_E * |(M (cconj K (T x))) x|_E) = B * (|(M (cconj K (T x))) x|_E * (|(M (cconj K (T x))) x|_E * B)) by (calc B * (|(M (cconj K (T x))) x|_E * |(M (cconj K (T x))) x|_E) = |(M (cconj K (T x))) x|_E * (B * |(M (cconj K (T x))) x|_E) by ring_mul_left_comm Ring B (|(M (cconj K (T x))) x|_E) (|(M (cconj K (T x))) x|_E) = |(M (cconj K (T x))) x|_E * (|(M (cconj K (T x))) x|_E * B) by rmul_comm Ring B (|(M (cconj K (T x))) x|_E)) = |(M (cconj K (T x))) x|_E * (B * (|(M (cconj K (T x))) x|_E * B)) by ring_mul_left_comm Ring B (|(M (cconj K (T x))) x|_E) (|(M (cconj K (T x))) x|_E * B) = |(M (cconj K (T x))) x|_E * (|(M (cconj K (T x))) x|_E * (B * B)) by ring_mul_left_comm Ring B (|(M (cconj K (T x))) x|_E) B)) = B * B * (csquare K (cconj K (T x)) * (|x|_E * |x|_E)) by eq_map (el Group) (el Group) (z. B * B * z) (|(M (cconj K (T x))) x|_E * |(M (cconj K (T x))) x|_E) (csquare K (cconj K (T x)) * (|x|_E * |x|_E)) (scaling_norms K E M l (cconj K (T x)) x) at B * B * (|(M (cconj K (T x))) x|_E * |(M (cconj K (T x))) x|_E) = csquare K (T x) * (B * |x|_E * (B * |x|_E)) by (calc B * B * ((re K (T x) * re K (T x) + (-im K (T x)) * (-im K (T x))) * (|x|_E * |x|_E)) = im K (T x) * (im K (T x) * (|x|_E * (|x|_E * (B * B)))) + |x|_E * (|x|_E * (re K (T x) * (re K (T x) * (B * B)))) by (calc B * B * ((re K (T x) * re K (T x) + (-im K (T x)) * (-im K (T x))) * (|x|_E * |x|_E)) = B * B * (im K (T x) * (im K (T x) * (|x|_E * |x|_E)) + |x|_E * (|x|_E * (re K (T x) * re K (T x)))) by (calc (re K (T x) * re K (T x) + (-im K (T x)) * (-im K (T x))) * (|x|_E * |x|_E) = (im K (T x) * im K (T x) + re K (T x) * re K (T x)) * (|x|_E * |x|_E) by (calc re K (T x) * re K (T x) + (-im K (T x)) * (-im K (T x)) = re K (T x) * re K (T x) + im K (T x) * im K (T x) by ring_neg_mul_neg Ring (im K (T x)) (im K (T x)) = im K (T x) * im K (T x) + re K (T x) * re K (T x) by gcomm Group (re K (T x) * re K (T x)) (im K (T x) * im K (T x))) = im K (T x) * im K (T x) * (|x|_E * |x|_E) + re K (T x) * re K (T x) * (|x|_E * |x|_E) by ring_distrib_right Ring (im K (T x) * im K (T x)) (re K (T x) * re K (T x)) (|x|_E * |x|_E) = im K (T x) * (im K (T x) * (|x|_E * |x|_E)) + re K (T x) * re K (T x) * (|x|_E * |x|_E) by rmul_assoc Ring (im K (T x)) (im K (T x)) (|x|_E * |x|_E) = im K (T x) * (im K (T x) * (|x|_E * |x|_E)) + |x|_E * (|x|_E * (re K (T x) * re K (T x))) by (calc re K (T x) * re K (T x) * (|x|_E * |x|_E) = re K (T x) * (re K (T x) * (|x|_E * |x|_E)) by rmul_assoc Ring (re K (T x)) (re K (T x)) (|x|_E * |x|_E) = re K (T x) * (|x|_E * (|x|_E * re K (T x))) by (calc re K (T x) * (|x|_E * |x|_E) = |x|_E * (re K (T x) * |x|_E) by ring_mul_left_comm Ring (re K (T x)) (|x|_E) (|x|_E) = |x|_E * (|x|_E * re K (T x)) by rmul_comm Ring (re K (T x)) (|x|_E)) = |x|_E * (re K (T x) * (|x|_E * re K (T x))) by ring_mul_left_comm Ring (re K (T x)) (|x|_E) (|x|_E * re K (T x)) = |x|_E * (|x|_E * (re K (T x) * re K (T x))) by ring_mul_left_comm Ring (re K (T x)) (|x|_E) (re K (T x)))) = B * B * (im K (T x) * (im K (T x) * (|x|_E * |x|_E))) + B * B * (|x|_E * (|x|_E * (re K (T x) * re K (T x)))) by rdistrib Ring (B * B) (im K (T x) * (im K (T x) * (|x|_E * |x|_E))) (|x|_E * (|x|_E * (re K (T x) * re K (T x)))) = im K (T x) * (im K (T x) * (|x|_E * (|x|_E * (B * B)))) + B * B * (|x|_E * (|x|_E * (re K (T x) * re K (T x)))) by (calc B * B * (im K (T x) * (im K (T x) * (|x|_E * |x|_E))) = B * (B * (im K (T x) * (im K (T x) * (|x|_E * |x|_E)))) by rmul_assoc Ring B B (im K (T x) * (im K (T x) * (|x|_E * |x|_E))) = B * (im K (T x) * (im K (T x) * (|x|_E * (|x|_E * B)))) by (calc B * (im K (T x) * (im K (T x) * (|x|_E * |x|_E))) = im K (T x) * (B * (im K (T x) * (|x|_E * |x|_E))) by ring_mul_left_comm Ring B (im K (T x)) (im K (T x) * (|x|_E * |x|_E)) = im K (T x) * (im K (T x) * (|x|_E * (|x|_E * B))) by (calc B * (im K (T x) * (|x|_E * |x|_E)) = im K (T x) * (B * (|x|_E * |x|_E)) by ring_mul_left_comm Ring B (im K (T x)) (|x|_E * |x|_E) = im K (T x) * (|x|_E * (|x|_E * B)) by (calc B * (|x|_E * |x|_E) = |x|_E * (B * |x|_E) by ring_mul_left_comm Ring B (|x|_E) (|x|_E) = |x|_E * (|x|_E * B) by rmul_comm Ring B (|x|_E)))) = im K (T x) * (B * (im K (T x) * (|x|_E * (|x|_E * B)))) by ring_mul_left_comm Ring B (im K (T x)) (im K (T x) * (|x|_E * (|x|_E * B))) = im K (T x) * (im K (T x) * (|x|_E * (|x|_E * (B * B)))) by (calc B * (im K (T x) * (|x|_E * (|x|_E * B))) = im K (T x) * (B * (|x|_E * (|x|_E * B))) by ring_mul_left_comm Ring B (im K (T x)) (|x|_E * (|x|_E * B)) = im K (T x) * (|x|_E * (|x|_E * (B * B))) by (calc B * (|x|_E * (|x|_E * B)) = |x|_E * (B * (|x|_E * B)) by ring_mul_left_comm Ring B (|x|_E) (|x|_E * B) = |x|_E * (|x|_E * (B * B)) by ring_mul_left_comm Ring B (|x|_E) B))) = im K (T x) * (im K (T x) * (|x|_E * (|x|_E * (B * B)))) + |x|_E * (|x|_E * (re K (T x) * (re K (T x) * (B * B)))) by (calc B * B * (|x|_E * (|x|_E * (re K (T x) * re K (T x)))) = B * (B * (|x|_E * (|x|_E * (re K (T x) * re K (T x))))) by rmul_assoc Ring B B (|x|_E * (|x|_E * (re K (T x) * re K (T x)))) = B * (|x|_E * (|x|_E * (re K (T x) * (re K (T x) * B)))) by (calc B * (|x|_E * (|x|_E * (re K (T x) * re K (T x)))) = |x|_E * (B * (|x|_E * (re K (T x) * re K (T x)))) by ring_mul_left_comm Ring B (|x|_E) (|x|_E * (re K (T x) * re K (T x))) = |x|_E * (|x|_E * (re K (T x) * (re K (T x) * B))) by (calc B * (|x|_E * (re K (T x) * re K (T x))) = |x|_E * (B * (re K (T x) * re K (T x))) by ring_mul_left_comm Ring B (|x|_E) (re K (T x) * re K (T x)) = |x|_E * (re K (T x) * (re K (T x) * B)) by (calc B * (re K (T x) * re K (T x)) = re K (T x) * (B * re K (T x)) by ring_mul_left_comm Ring B (re K (T x)) (re K (T x)) = re K (T x) * (re K (T x) * B) by rmul_comm Ring B (re K (T x))))) = |x|_E * (B * (|x|_E * (re K (T x) * (re K (T x) * B)))) by ring_mul_left_comm Ring B (|x|_E) (|x|_E * (re K (T x) * (re K (T x) * B))) = |x|_E * (|x|_E * (re K (T x) * (re K (T x) * (B * B)))) by (calc B * (|x|_E * (re K (T x) * (re K (T x) * B))) = |x|_E * (B * (re K (T x) * (re K (T x) * B))) by ring_mul_left_comm Ring B (|x|_E) (re K (T x) * (re K (T x) * B)) = |x|_E * (re K (T x) * (re K (T x) * (B * B))) by (calc B * (re K (T x) * (re K (T x) * B)) = re K (T x) * (B * (re K (T x) * B)) by ring_mul_left_comm Ring B (re K (T x)) (re K (T x) * B) = re K (T x) * (re K (T x) * (B * B)) by ring_mul_left_comm Ring B (re K (T x)) B)))) = (re K (T x) * re K (T x) + im K (T x) * im K (T x)) * (B * |x|_E * (B * |x|_E)) by sym (calc (re K (T x) * re K (T x) + im K (T x) * im K (T x)) * (B * |x|_E * (B * |x|_E)) = (im K (T x) * im K (T x) + re K (T x) * re K (T x)) * (|x|_E * (|x|_E * (B * B))) by (calc (re K (T x) * re K (T x) + im K (T x) * im K (T x)) * (B * |x|_E * (B * |x|_E)) = (im K (T x) * im K (T x) + re K (T x) * re K (T x)) * (B * |x|_E * (B * |x|_E)) by gcomm Group (re K (T x) * re K (T x)) (im K (T x) * im K (T x)) = (im K (T x) * im K (T x) + re K (T x) * re K (T x)) * (|x|_E * (|x|_E * (B * B))) by (calc B * |x|_E * (B * |x|_E) = |x|_E * B * (|x|_E * B) by (calc B * |x|_E * (B * |x|_E) = |x|_E * B * (B * |x|_E) by rmul_comm Ring B (|x|_E) = |x|_E * B * (|x|_E * B) by rmul_comm Ring B (|x|_E)) = |x|_E * (B * (|x|_E * B)) by rmul_assoc Ring (|x|_E) B (|x|_E * B) = |x|_E * (|x|_E * (B * B)) by ring_mul_left_comm Ring B (|x|_E) B)) = im K (T x) * im K (T x) * (|x|_E * (|x|_E * (B * B))) + re K (T x) * re K (T x) * (|x|_E * (|x|_E * (B * B))) by ring_distrib_right Ring (im K (T x) * im K (T x)) (re K (T x) * re K (T x)) (|x|_E * (|x|_E * (B * B))) = im K (T x) * (im K (T x) * (|x|_E * (|x|_E * (B * B)))) + re K (T x) * re K (T x) * (|x|_E * (|x|_E * (B * B))) by rmul_assoc Ring (im K (T x)) (im K (T x)) (|x|_E * (|x|_E * (B * B))) = im K (T x) * (im K (T x) * (|x|_E * (|x|_E * (B * B)))) + |x|_E * (|x|_E * (re K (T x) * (re K (T x) * (B * B)))) by (calc re K (T x) * re K (T x) * (|x|_E * (|x|_E * (B * B))) = re K (T x) * (re K (T x) * (|x|_E * (|x|_E * (B * B)))) by rmul_assoc Ring (re K (T x)) (re K (T x)) (|x|_E * (|x|_E * (B * B))) = re K (T x) * (|x|_E * (|x|_E * (re K (T x) * (B * B)))) by (calc re K (T x) * (|x|_E * (|x|_E * (B * B))) = |x|_E * (re K (T x) * (|x|_E * (B * B))) by ring_mul_left_comm Ring (re K (T x)) (|x|_E) (|x|_E * (B * B)) = |x|_E * (|x|_E * (re K (T x) * (B * B))) by ring_mul_left_comm Ring (re K (T x)) (|x|_E) (B * B)) = |x|_E * (re K (T x) * (|x|_E * (re K (T x) * (B * B)))) by ring_mul_left_comm Ring (re K (T x)) (|x|_E) (|x|_E * (re K (T x) * (B * B))) = |x|_E * (|x|_E * (re K (T x) * (re K (T x) * (B * B)))) by ring_mul_left_comm Ring (re K (T x)) (|x|_E) (re K (T x) * (B * B)))))) ((fn (g : csquare K (T x) <= B * |(M (cconj K (T x))) x|_E) => fsquare_le K (csquare K (T x)) (B * |(M (cconj K (T x))) x|_E) q0 g) (fle_eq K (re K (T ((M (cconj K (T x))) x))) (csquare K (T x)) (B * |(M (cconj K (T x))) x|_E) (B * |(M (cconj K (T x))) x|_E) (calc re K (T ((M (cconj K (T x))) x)) = re K (cmul K (cconj K (T x)) (T x)) by same_real_part K (T ((M (cconj K (T x))) x)) (cmul K (cconj K (T x)) (T x)) (((snd t) (cconj K (T x))) x) at re K (T ((M (cconj K (T x))) x)) = csquare K (T x) by (calc re K (T x) * re K (T x) + (-((-im K (T x)) * im K (T x))) = im K (T x) * im K (T x) + re K (T x) * re K (T x) by (calc re K (T x) * re K (T x) + (-((-im K (T x)) * im K (T x))) = re K (T x) * re K (T x) + im K (T x) * im K (T x) by (calc -((-im K (T x)) * im K (T x)) = -(-(im K (T x) * im K (T x))) by ring_neg_mul Ring (im K (T x)) (im K (T x)) = im K (T x) * im K (T x) by group_neg_neg Group (im K (T x) * im K (T x))) = im K (T x) * im K (T x) + re K (T x) * re K (T x) by gcomm Group (re K (T x) * re K (T x)) (im K (T x) * im K (T x))) = re K (T x) * re K (T x) + im K (T x) * im K (T x) by sym gcomm Group (re K (T x) * re K (T x)) (im K (T x) * im K (T x)))) (refl (B * |(M (cconj K (T x))) x|_E)) (h ((M (cconj K (T x))) x)))))) (fmul_nonneg K B (|x|_E) B0 (norm_nonneg K E x)))
+      (csquare_nonneg K (T x)))) ;
+
+# ---- the normed version and the corollaries ----
+
+Schema complex_norm_sublinear (M : Scaling (ComplexGroup K) (vecs E)) (l : ComplexScaling (ComplexNumbers K) E M)
+    (B : Scalar) (B0 : 0 <= B) : IsSublinear K (vecs E) (c. x. (M (cof K c)) x) (x. B * |x|_E) :=
+  (both
+    (Forall (x y : Vec E) -> B * |x +_E y|_E <= B * |x|_E + B * |y|_E)
+    (Forall (c : Scalar) (h : 0 <= c) (x : Vec E) -> B * |(M (cof K c)) x|_E = c * (B * |x|_E))
+    (fst (norm_sublinear K E B B0))
+    (fn (c : Scalar) (c0 : 0 <= c) (x : Vec E) =>
+      (calc B * |(M (cof K c)) x|_E
+        = B * |c x|_E
+            by (eq_map (el Group) (el Group) (z. B * z) (|(M (cof K c)) x|_E) (|c x|_E)
+              (norm_eq K E ((M (cof K c)) x) (c x) (scaling_by_reals K E M l c x)))
+            at B * |(M (cof K c)) x|_E
+        = c * (B * |x|_E)  by (((snd (norm_sublinear K E B B0)) c) c0) x))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema hahn_banach_complex_normed (complete : SupremumLaw K) (E : NormedSpace K)
+    (zorn : ZornLaw (GraphOn K (vecs E))) (uc : UniqueChoice (Vec E) Scalar) (M : Scaling (ComplexGroup K) (vecs E))
+    (l : ComplexScaling (ComplexNumbers K) E M) (U : (Pi (x : Vec E) -> prop))
+    (u : IsComplexSubspace K (vecs E) M U) (t : (Pi (x : Vec E) -> ComplexPairs K))
+    (h : IsComplexOnSubspace K (vecs E) M U t) (B : Scalar) (B0 : 0 <= B)
+    (b : (Forall (x : Vec E) (i : U x) -> csquare K (t x) <= B * |x|_E * (B * |x|_E)))
+    : (Exists (T : (Pi (x : Vec E) -> ComplexPairs K)) * Both (ComplexBounded K E M T B) (Forall (x : Vec E) (i : U x) -> Id (ComplexPairs K) (T x) (t x))) :=
+  (exists_elim
+    (T. j. (exists_intro
+        (T. Both (ComplexBounded K E M T B) (Forall (x : Vec E) (i : U x) -> Id (ComplexPairs K) (T x) (t x)))
+        T
+        (both (ComplexBounded K E M T B)
+          (Forall (x : Vec E) (i : U x) -> Id (ComplexPairs K) (T x) (t x))
+          (both (IsComplexFunctional K (vecs E) M T) (ComplexBound K E T B) (fst j)
+            (bound_of_real_bound K E M l T (fst j) B B0 (fst (snd j))))
+          (snd (snd j)))))
+    (hahn_banach_complex em K complete (vecs E) zorn uc M (space_of_scaling K E M l) (x. B * |x|_E)
+      (complex_norm_sublinear K E M l B B0)
+      U
+      u
+      t
+      h
+      (fn (x : Vec E) (i : U x) =>
+        (fle_trans K (re K (t x)) (|re K (t x)|) (B * |x|_E) (fle_abs K (re K (t x)))
+          (part_below_square K (t x) (B * |x|_E) (fmul_nonneg K B (|x|_E) B0 (norm_nonneg K E x)) ((b x) i)))))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema complex_from_bounded (M : Scaling (ComplexGroup K) (vecs E)) (l : ComplexScaling (ComplexNumbers K) E M)
+    (L : Functional K E) (B : Scalar) (B0 : 0 <= B) (b : BoundedFunctional K E L B)
+    : ComplexBounded K E M (complexFrom K (vecs E) M L) B :=
+  ((fn (t : IsComplexFunctional K (vecs E) M (complexFrom K (vecs E) M L)) => both (IsComplexFunctional K (vecs E) M (complexFrom K (vecs E) M L)) (ComplexBound K E (complexFrom K (vecs E) M L) B) t (bound_of_real_bound K E M l (complexFrom K (vecs E) M L) t B B0 (fn (x : Vec E) => fle_trans K (re K ((complexFrom K (vecs E) M L) x)) (|L x|) (B * |x|_E) (fle_abs K (L x)) ((snd b) x))))
+    (complex_from_linear K (vecs E) M (space_of_scaling K E M l) L
+      (both
+        (Forall (x y : Vec E) -> L (x +_E y) = L x + L y)
+        (Forall (c : Scalar) (x : Vec E) -> L ((M (cof K c)) x) = c * L x)
+        (fst (fst b))
+        (fn (c : Scalar) (x : Vec E) =>
+          (calc L ((M (cof K c)) x)
+            = L (c x)  by scaling_by_reals K E M l c x in Vec E
+            = c * L x      by ((snd (fst b)) c) x))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema only_real_part (z : ComplexPairs K) (a : Scalar) (e : re K z = a) (h : csquare K z <= 1 * a * (1 * a))
+    : Id (ComplexPairs K) z (cof K a) :=
+  (cpair_eq K (re K z) (im K z) a 0 e
+    (fabs_definite K (im K z)
+      (fle_antisym K (|im K z|) 0
+        (fabs_le_of_square K (im K z) 0 (fle_refl K 0)
+          (fle_add_cancel K (im K z * im K z) (0 * 0) (a * a)
+            (fle_eq K (re K z * re K z + im K z * im K z) (im K z * im K z + a * a) (1 * a * (1 * a))
+              (0 * 0 + a * a)
+              (calc re K z * re K z + im K z * im K z
+                = a * a + im K z * im K z
+                    by eq_map (el Group) Scalar (y. y * y + im K z * im K z) (re K z) a e at re K z * re K z + im K z * im K z
+                = im K z * im K z + a * a  by gcomm Group (a * a) (im K z * im K z))
+              (calc 1 * a * (1 * a)
+                = a * a
+                    by (calc 1 * a * (1 * a)
+                      = a * (1 * a)  by rone_left Ring a
+                      = a * a        by rone_left Ring a)
+                = 0 * 0 + a * a
+                    by sym (calc 0 * 0 + a * a
+                      = 0 + a * a  by ring_zero_mul Ring 0
+                      = a * a      by gzero_left Group (a * a)))
+              h)))
+        (fabs_nonneg K (im K z))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema norming_complex_functional (complete : SupremumLaw K) (E : NormedSpace K)
+    (zorn : ZornLaw (GraphOn K (vecs E))) (uc : UniqueChoice (Vec E) Scalar) (M : Scaling (ComplexGroup K) (vecs E))
+    (l : ComplexScaling (ComplexNumbers K) E M) (w : Vec E)
+    : (Exists (T : (Pi (x : Vec E) -> ComplexPairs K)) * Both (ComplexBounded K E M T 1) (Id (ComplexPairs K) (T w) (cof K (|w|_E)))) :=
+  (exists_elim
+    (L. j. ((fn (b : ComplexBounded K E M (complexFrom K (vecs E) M L) 1) => exists_intro (T. Both (ComplexBounded K E M T 1) (Id (ComplexPairs K) (T w) (cof K (|w|_E)))) (complexFrom K (vecs E) M L) (both (ComplexBounded K E M (complexFrom K (vecs E) M L) 1) (Id (ComplexPairs K) ((complexFrom K (vecs E) M L) w) (cof K (|w|_E))) b (only_real_part K ((complexFrom K (vecs E) M L) w) (|w|_E) (snd j) ((snd b) w))))
+        (complex_from_bounded K E M l L 1 (fst (fzero_lt_one K)) (fst j))))
+    (norming_functional em K complete E zorn uc w)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema complex_is_real_subspace (M : Scaling (ComplexGroup K) (vecs E)) (l : ComplexScaling (ComplexNumbers K) E M)
+    (U : (Pi (x : Vec E) -> prop)) (u : IsComplexSubspace K (vecs E) M U) : IsVectorSubspace K E U :=
+  (both (U 0_E)
+    (Both
+      (Forall (x y : Vec E) (h : U x) (k : U y) -> U (x +_E y))
+      (Forall (c : Scalar) (x : Vec E) (h : U x) -> U (c x)))
+    (fst u)
+    (both
+      (Forall (x y : Vec E) (h : U x) (k : U y) -> U (x +_E y))
+      (Forall (c : Scalar) (x : Vec E) (h : U x) -> U (c x))
+      (fst (snd u))
+      (fn (c : Scalar) (x : Vec E) (h : U x) =>
+        (transport (Vec E) (z. U z) ((M (cof K c)) x) (c x) (scaling_by_reals K E M l c x)
+          ((((snd (snd u)) (cof K c)) x) h))))) ;
+
+# T(x) = 0 for each x of the set U.
+# Example: in C^2, U = the vectors (x1, 0) and T(x) = x2.
+# Counterexample: the same U with T(x) = x1.
+abbrevFm ZeroOnSet (U : (Pi (x : Vec E) -> prop)) (T : (Pi (x : Vec E) -> ComplexPairs K)) :=
+  (Forall (x : Vec E) (i : U x) -> Id (ComplexPairs K) (T x) (cof K 0)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema complex_functional_off_subspace (complete : SupremumLaw K) (E : NormedSpace K)
+    (zorn : ZornLaw (GraphOn K (vecs E))) (uc : UniqueChoice (Vec E) Scalar) (M : Scaling (ComplexGroup K) (vecs E))
+    (l : ComplexScaling (ComplexNumbers K) E M) (U : (Pi (x : Vec E) -> prop))
+    (u : IsComplexSubspace K (vecs E) M U) (w : Vec E) (h : HasNormBall K E (fn (x : Vec E) => Not (U x)) w)
+    : (Exists (T : (Pi (x : Vec E) -> ComplexPairs K)) * Both (ComplexBounded K E M T 1) (Both (ZeroOnSet K E U T) (Not (Id (ComplexPairs K) (T w) (cof K 0))))) :=
+  (exists_elim
+    (L. j. (exists_intro
+        (T. (Both (ComplexBounded K E M T 1)
+            (Both (ZeroOnSet K E U T) (Not (Id (ComplexPairs K) (T w) (cof K 0))))))
+        (complexFrom K (vecs E) M L)
+        (both
+          (ComplexBounded K E M (complexFrom K (vecs E) M L) 1)
+          (Both
+            (ZeroOnSet K E U (complexFrom K (vecs E) M L))
+            (Not (Id (ComplexPairs K) ((complexFrom K (vecs E) M L) w) (cof K 0))))
+          (complex_from_bounded K E M l L 1 (fst (fzero_lt_one K)) (fst j))
+          (both
+            (ZeroOnSet K E U (complexFrom K (vecs E) M L))
+            (Not (Id (ComplexPairs K) ((complexFrom K (vecs E) M L) w) (cof K 0)))
+            (fn (x : Vec E) (i : U x) =>
+              (cpair_eq K (L x) (-L ((M (ci K)) x)) 0 0 (((fst (snd j)) x) i)
+                (calc -L ((M (ci K)) x)
+                  = -0  by ((fst (snd j)) ((M (ci K)) x)) ((((snd (snd u)) (ci K)) x) i)
+                  = 0   by group_neg_zero Group)))
+            (fn (e : Id (ComplexPairs K) ((complexFrom K (vecs E) M L) w) (cof K 0)) =>
+              (snd (snd j)) (same_real_part K ((complexFrom K (vecs E) M L) w) (cof K 0) e))))))
+    (functional_off_subspace em K complete E zorn uc U (complex_is_real_subspace K E M l U u) w h)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# A bounded complex functional T that is 0 on U is 0 everywhere. For a complex subspace U this says that U is dense.
+# Example: the finite sequences in the complex l^2.
+# Counterexample: in C^2, U = the vectors (x1, 0), for T(x) = x2.
+abbrevFm OnlyComplexZeroVanishes (M : Scaling (ComplexGroup K) (vecs E)) (U : (Pi (x : Vec E) -> prop)) :=
+  (Forall (T : (Pi (x : Vec E) -> ComplexPairs K)) (B : Scalar) (B0 : 0 <= B) (b : ComplexBounded K E M T B) (z : ZeroOnSet K E U T) (x : Vec E) ->
+    Id (ComplexPairs K) (T x) (cof K 0)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema complex_dense (complete : SupremumLaw K) (E : NormedSpace K) (zorn : ZornLaw (GraphOn K (vecs E)))
+    (uc : UniqueChoice (Vec E) Scalar) (M : Scaling (ComplexGroup K) (vecs E))
+    (l : ComplexScaling (ComplexNumbers K) E M) (U : (Pi (x : Vec E) -> prop))
+    (u : IsComplexSubspace K (vecs E) M U) (o : OnlyComplexZeroVanishes K E M U) : IsDense K E U :=
+  (fn (w : Vec E) (e : Scalar) (p : 0 < e) =>
+    (by_contradiction em
+      (Exists (u : Vec E) * Both (U u) (IsNear K E e u w))
+      (n. (exists_elim
+          (T. j. (snd (snd j)) ((((((o T) 1) (fst (fzero_lt_one K))) (fst j)) (fst (snd j))) w))
+          (complex_functional_off_subspace em K complete E zorn uc M l U u w
+            (exists_intro
+              (e. Both (0 < e) (Within (Vec E) (normBall K E w e) (fn (x : Vec E) => Not (U x))))
+              e
+              (both (0 < e)
+                (Within (Vec E) (normBall K E w e) (fn (x : Vec E) => Not (U x)))
+                p
+                (fn (x : Vec E) (b : (normBall K E w e) x) (i : U x) =>
+                  (n
+                    (exists_intro (u. Both (U u) (IsNear K E e u w)) x
+                      (both (U x) (IsNear K E e x w) i (fst b)))))))))))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema real_part_bounded (M : Scaling (ComplexGroup K) (vecs E)) (l : ComplexScaling (ComplexNumbers K) E M)
+    (T : (Pi (x : Vec E) -> ComplexPairs K)) (B : Scalar) (B0 : 0 <= B) (b : ComplexBounded K E M T B)
+    : BoundedFunctional K E (realPart K (vecs E) T) B :=
+  (both
+    (IsLinear K E (fieldNormed K) (realPart K (vecs E) T))
+    (BoundedBy K E (fieldNormed K) (realPart K (vecs E) T) B)
+    (both
+      (Forall (x y : Vec E) ->
+        (Id (Vec (fieldNormed K)) ((realPart K (vecs E) T) (x +_E y))
+          (gadd (vecs (fieldNormed K)) ((realPart K (vecs E) T) x) ((realPart K (vecs E) T) y))))
+      (Forall (c : Scalar) (x : Vec E) ->
+        (Id (Vec (fieldNormed K)) ((realPart K (vecs E) T) (c x))
+          (scaled (fieldNormed K) c ((realPart K (vecs E) T) x))))
+      (fn (x y : Vec E) => same_real_part K (T (x +_E y)) (cadd K (T x) (T y)) (((fst (fst b)) x) y))
+      (fn (c : Scalar) (x : Vec E) =>
+        (eq_trans (Vec (fieldNormed K)) ((realPart K (vecs E) T) (c x)) (re K (cmul K (cof K c) (T x)))
+          (scaled (fieldNormed K) c ((realPart K (vecs E) T) x))
+          (same_real_part K (T (c x)) (cmul K (cof K c) (T x))
+            (eq_trans (ComplexPairs K) (T (c x)) (T ((M (cof K c)) x)) (cmul K (cof K c) (T x))
+              (eq_map (Vec E) (ComplexPairs K) (z. T z) (c x) ((M (cof K c)) x)
+                (eq_sym (Vec E) ((M (cof K c)) x) (c x) (scaling_by_reals K E M l c x)))
+              (((snd (fst b)) (cof K c)) x)))
+          (calc c * re K (T x) + (-(0 * im K (T x)))
+            = re K (T x) * c
+                by (calc c * re K (T x) + (-(0 * im K (T x)))
+                  = re K (T x) * c + 0
+                      by (calc c * re K (T x) + (-(0 * im K (T x)))
+                        = re K (T x) * c + (-(0 * im K (T x)))  by rmul_comm Ring c (re K (T x))
+                        = re K (T x) * c + 0
+                            by (calc -(0 * im K (T x))
+                              = -0  by ring_zero_mul Ring (im K (T x))
+                              = 0   by group_neg_zero Group))
+                  = re K (T x) * c      by group_zero_right Group (re K (T x) * c))
+            = c * re K (T x)  by sym rmul_comm Ring c (re K (T x))))))
+    (fn (x : Vec E) =>
+      part_below_square K (T x) (B * |x|_E) (fmul_nonneg K B (|x|_E) B0 (norm_nonneg K E x)) ((snd b) x))) ;
+Schema complex_vanish_on_dense (M : Scaling (ComplexGroup K) (vecs E)) (l : ComplexScaling (ComplexNumbers K) E M)
+    (U : (Pi (x : Vec E) -> prop)) (h : IsDense K E U) : OnlyComplexZeroVanishes K E M U :=
+  (fn (T : (Pi (x : Vec E) -> ComplexPairs K)) (B : Scalar) (B0 : 0 <= B) (b : ComplexBounded K E M T B) (z : ZeroOnSet K E U T) (x : Vec E) =>
+    ((fn (o : (Forall (x : Vec E) -> re K (T x) = 0)) => eq_trans (ComplexPairs K) (T x) (cpair K (re K (T x)) (-re K (cmul K (ci K) (T x)))) (cof K 0) (eq_sym (ComplexPairs K) (cpair K (re K (T x)) (-re K (cmul K (ci K) (T x)))) (T x) (real_of_i_times K (T x))) (cpair_eq K (re K (T x)) (-re K (cmul K (ci K) (T x))) 0 0 (o x) (calc -re K (cmul K (ci K) (T x)) = -0 by (calc re K (cmul K (ci K) (T x)) = re K (T ((M (ci K)) x)) by sym same_real_part K (T ((M (ci K)) x)) (cmul K (ci K) (T x)) (((snd (fst b)) (ci K)) x) at re K (cmul K (ci K) (T x)) = 0 by o ((M (ci K)) x)) = 0 by group_neg_zero Group)))
+      (((((functionals_vanish_on_dense K E U h) (realPart K (vecs E) T)) B)
+         (real_part_bounded K E M l T B B0 b))
+        (fn (y : Vec E) (i : U y) => same_real_part K (T y) (cof K 0) ((z y) i))))) ;
+
+End ;

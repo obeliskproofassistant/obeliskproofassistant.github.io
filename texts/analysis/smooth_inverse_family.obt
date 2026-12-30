@@ -1,0 +1,363 @@
+# texts/analysis/smooth_inverse_family.obt
+# If the linear maps A(x) of E depend smoothly on x and each has an inverse J(x), then the inverses depend smoothly on x (smooth_inverse_family).
+#
+# How to read the names:
+#   H, W                    x runs through the open set W of the space H
+#   A x, J x                a linear map of E and its inverse; "smooth" means that x -> A(x) v is smooth for each v
+#   pairedMap A             (x, v) -> (x, A(x) v), with the inverse (x, w) -> (x, J(x) w)
+#   pairedField M, backField M J   the derivative of pairedMap, if M is the derivative of (x, v) -> A(x) v, and the inverse of that derivative
+#
+# [WHY] The theorem on the class of an inverse map (inverse_class.obt) is about maps, not families. It is used for pairedMap. It asks that the inverse is
+# continuous: J(x) w - J(a) w is bounded by 2 b |A(x) u - A(a) u| with u = J(a) w and a bound b of J(a), as soon as A(x) is near A(a) (inverse_values_near).
+# Premises: that H and E are like spaces of finite dimension (FiniteLike, true for K^n).
+use "regular_near.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# For each x in W the maps A(x) and J(x) of E are inverse to each other.
+# Example: W the numbers x > 0, A(x)(v) = x v and J(x)(w) = w/x.
+# Counterexample: the same A with W = R, for each J: A(0) = 0 has no inverse.
+abbrevFm InverseFamily (H E : NormedSpace K) (W : Sets (Vec H)) (A J : MapField K H E E) :=
+  (Forall (x : Vec H) (p : W x) -> InverseMaps K E E (A x) (J x)) ;
+Schema inverse_family_linear (H E : NormedSpace K) (W : Sets (Vec H)) (A J : MapField K H E E)
+    (l : AllLinear K H E E W A) (i : (Forall (x : Vec H) (p : W x) -> InverseMaps K E E (A x) (J x)))
+    : AllLinear K H E E W J :=
+  (fn (x : Vec H) (p : W x) => inverse_linear K E E (A x) (J x) ((l x) p) ((i x) p)) ;
+Schema cancelled_factor (b : Scalar) (b0 : 0 < b) (e : Scalar) : b * (inv b * e) = e :=
+  calc b * (inv b * e)
+    = b * inv b * e
+        by (calc b * (inv b * e)
+          = inv b * (b * e)  by ring_mul_left_comm Ring b (inv b) e
+          = b * inv b * e
+              by sym (calc b * inv b * e
+                = inv b * b * e    by rmul_comm Ring b (inv b)
+                = inv b * (b * e)  by rmul_assoc Ring (inv b) b e))
+    = 1 * e
+        by eq_map (el Group) (el Group) (z. z * e) (b * inv b) 1 (finv_right K b (fpos_ne_zero K b b0))
+        at b * inv b * e
+    = e              by rone_left Ring e ;
+Schema inverse_close (H E : NormedSpace K) (W : Sets (Vec H)) (A J : MapField K H E E) (l : AllLinear K H E E W A)
+    (i : (Forall (x : Vec H) (p : W x) -> InverseMaps K E E (A x) (J x))) (a : Vec H) (pa : W a) (w : Vec E)
+    (b : Scalar) (b0 : 0 < b) (j : BoundedBy K E E (J a) b) (e : Scalar) (x : Vec H) (p : W x)
+    (n : BoundedBy K E E (mapDifference K E E (A x) (A a)) (inv b * half))
+    (m : |(A x) ((J a) w) -_E (A a) ((J a) w)|_E < inv (b + b) * e) : |(J x) w -_E (J a) w|_E < e :=
+  ((fn (d0 : 0 < b + b) => fle_lt_trans K (|(J x) w -_E (J a) w|_E) ((b + b) * |(A x) ((J a) w) -_E (A a) ((J a) w)|_E) e (inverse_values_near K E E (A a) (J a) ((i a) pa) (A x) ((l x) p) (J x) ((i x) p) b b0 j (inv b * half) (fle_eq K half (b * (inv b * half)) half half (eq_sym Scalar (b * (inv b * half)) half (cancelled_factor K b b0 half)) (refl half) (fle_refl K half)) n w) (transport Scalar (z. (b + b) * |(A x) ((J a) w) -_E (A a) ((J a) w)|_E < z) ((b + b) * (inv (b + b) * e)) e (cancelled_factor K (b + b) d0 e) (fmul_lt_left K (|(A x) ((J a) w) -_E (A a) ((J a) w)|_E) (inv (b + b) * e) (b + b) d0 m)))
+    (fdouble_pos K b b0)) ;
+Schema inverse_family_continuous (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E)
+    (W : Sets (Vec H)) (o : IsNormOpen K H W) (A J : MapField K H E E) (l : AllLinear K H E E W A)
+    (i : (Forall (x : Vec H) (p : W x) -> InverseMaps K E E (A x) (J x)))
+    (c : (Forall (v : Vec E) -> ContinuousOn K H E W (along K H E E A v))) (w : Vec E)
+    : ContinuousOn K H E W (along K H E E J w) :=
+  (fn (a : Vec H) (pa : W a) (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (b. j. (exists_elim
+          (d1. h1. (exists_elim
+              (d2. h2. (exists_elim
+                  (d3. h3. (exists_elim
+                      (m. t. (exists_elim
+                          (m'. t'. (exists_intro
+                              (d. Both (0 < d) (NormWithin K H E (along K H E E J w) a e d))
+                              m'
+                              (both (0 < m')
+                                (NormWithin K H E (along K H E E J w) a e m')
+                                (fst t')
+                                (fn (x : Vec H) (n : |x -_H a|_H < m') =>
+                                  ((fn (n1 : |x -_H a|_H < m) => (fn (px : W x) => inverse_close K H E W A J l i a pa w b (fst j) (snd j) e x px ((((snd h1) x) px) (flt_le_trans K (|x -_H a|_H) m d1 n1 (fst (snd t)))) (((snd h2) x) (flt_le_trans K (|x -_H a|_H) m d2 n1 (snd (snd t))))) (((snd h3) x) (flt_le_trans K (|x -_H a|_H) m' d3 n (snd (snd t')))))
+                                    (flt_le_trans K (|x -_H a|_H) m' m n (fst (snd t'))))))))
+                          (smaller_above K m d3 0 (fst t) (fst h3))))
+                      (smaller_above K d1 d2 0 (fst h1) (fst h2))))
+                  ((o a) pa)))
+              (((((c ((J a) w)) a) pa) (inv (b + b) * e))
+                (fmul_pos K (inv (b + b)) e (finv_pos K (b + b) (fdouble_pos K b (fst j))) e0))))
+          (((uniform_difference K H E E W A l a pa ((((fst hE) H) E) W) (fn (v : Vec E) => ((c v) a) pa))
+             (inv b * half))
+            (fmul_pos K (inv b) half (finv_pos K b (fst j)) (fhalf_pos K)))))
+      ((((fst (snd hE)) E) (J a)) (inverse_linear K E E (A a) (J a) ((l a) pa) ((i a) pa))))) ;
+
+# ---- (x, v) -> (x, A(x) v) ----
+
+# The map (x, v) -> (x, A(x)(v)).
+# Example: A(x)(v) = x v: (x, v) -> (x, x v).
+abbrevTerm pairedMap (H E : NormedSpace K) (A : MapField K H E E)
+    : Fun K (normedProduct K H E) (normedProduct K H E) :=
+  pairMap K (normedProduct K H E) H E (firstMap K H E) (evaluated K H E E A) ;
+
+# The map (x, v) -> (x, N(x, v)).
+# Example: N(x, v) = 5 x + 2 v: (1, 2) -> (1, 9).
+abbrevTerm overFirst (H E : NormedSpace K) (N : Fun K (normedProduct K H E) E)
+    : Fun K (normedProduct K H E) (normedProduct K H E) :=
+  pairMap K (normedProduct K H E) H E (firstMap K H E) N ;
+
+# The map (x, w) -> I(w - N(x, 0)). If N is linear and I is the inverse of v -> N(0, v), then v = I(w - N(x, 0)) solves N(x, v) = w.
+# Example: N(x, v) = 5 x + 2 v and I(w) = w/2: (1, 9) -> 2.
+abbrevTerm solveSecond (H E : NormedSpace K) (N : Fun K (normedProduct K H E) E) (I : Fun K E E)
+    : Fun K (normedProduct K H E) E := (fn (y : PairOf K H E) => I (snd y -_E N (vpair K H E (fst y) 0_E))) ;
+
+# At each point q the map (x, v) -> (x, M(q)(x, v)). With M the derivative of (x, v) -> A(x)(v), it is the derivative of pairedMap.
+# Example: A(x)(v) = x v: at (a, b) the map (x, v) -> (x, b x + a v).
+abbrevTerm pairedField (H E : NormedSpace K) (M : MapField K (normedProduct K H E) (normedProduct K H E) E)
+    : MapField K (normedProduct K H E) (normedProduct K H E) (normedProduct K H E) :=
+  (fn (q : PairOf K H E) => overFirst K H E (M q)) ;
+
+# At each point (y, w) the inverse of pairedField at the point (y, J(y)(w)). It is the derivative of (y, w) -> (y, J(y)(w)).
+# Example: A(x)(v) = x v and J(x)(w) = w/x on x > 0: at (2, 6) the map (p, q) -> (p, (q - 3 p)/2).
+abbrevTerm backField (H E : NormedSpace K) (M : MapField K (normedProduct K H E) (normedProduct K H E) E)
+    (J : MapField K H E E) : MapField K (normedProduct K H E) (normedProduct K H E) (normedProduct K H E) :=
+  (fn (q : PairOf K H E) => overFirst K H E (solveSecond K H E (M ((pairedMap K H E J) q)) (J (fst q)))) ;
+Schema parts_in_product (H E : NormedSpace K) (p : Vec H) (y : Vec E)
+    : Id (PairOf K H E) (vpair K H E p y) (vpair K H E (p +_H 0_H) (0_E +_E y)) :=
+  (eq_map2 (Vec H) (Vec E) (PairOf K H E) (a. b. vpair K H E a b) p (p +_H 0_H) y (0_E +_E y)
+    (eq_sym (Vec H) (p +_H 0_H) p (group_zero_right (vecs H) p))
+    (eq_sym (Vec E) (0_E +_E y) y (gzero_left (vecs E) y))) ;
+Schema total_of_family (H E : NormedSpace K) (A : MapField K H E E) (x : Vec H) (v : Vec E)
+    (l : IsLinear K E E (A x)) (N : Fun K (normedProduct K H E) E)
+    (n : IsDerivative K (normedProduct K H E) E (evaluated K H E E A) (vpair K H E x v) N)
+    (b : Bounded K (normedProduct K H E) E N) (p : Vec H) (y : Vec E)
+    : N (vpair K H E p y) =_E N (vpair K H E p 0_E) +_E (A x) y :=
+  calc N (vpair K H E p y)
+    =_E N (vpair K H E (p +_H 0_H) (0_E +_E y))          by parts_in_product K H E p y in Vec (normedProduct K H E)
+    =_E N (vpair K H E p 0_E) +_E N (vpair K H E 0_H y)  by ((fst (fst n)) (vpair K H E p 0_E)) (vpair K H E 0_H y)
+    =_E N (vpair K H E p 0_E) +_E (A x) y                by evaluated_on_second K H E E A x l v N n b y ;
+
+End ;
+
+Schema undo_right (G : AbelianGroup) (m : (el G)) (s : (el G)) : (Id (el G) (gadd G m (gadd G s (gneg G m))) s) :=
+  (eq_trans (el G) (gadd G m (gadd G s (gneg G m))) (gadd G m (gadd G (gneg G m) s)) s (eq_map (el G) (el G) (z. (gadd G m z)) (gadd G s (gneg G m)) (gadd G (gneg G m) s) (gcomm G s (gneg G m))) (group_add_neg_cancel G m s)) ;
+Schema undo_left (G : AbelianGroup) (m : (el G)) (s : (el G)) : (Id (el G) (gadd G (gadd G m s) (gneg G m)) s) :=
+  (eq_trans (el G) (gadd G (gadd G m s) (gneg G m)) (gadd G m (gadd G s (gneg G m))) s (gassoc G m s (gneg G m)) (eq_trans (el G) (gadd G m (gadd G s (gneg G m))) (gadd G m (gadd G (gneg G m) s)) s (eq_map (el G) (el G) (z. (gadd G m z)) (gadd G s (gneg G m)) (gadd G (gneg G m) s) (gcomm G s (gneg G m))) (group_add_neg_cancel G m s))) ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema same_vpair (H E : NormedSpace K) (p : Vec H) (y y' : Vec E) (e : y =_E y')
+    : Id (PairOf K H E) (vpair K H E p y) (vpair K H E p y') :=
+  eq_map (Vec E) (PairOf K H E) (z. vpair K H E p z) y y' e ;
+Schema back_right (H E : NormedSpace K) (A : MapField K H E E) (x : Vec H) (v : Vec E) (l : IsLinear K E E (A x))
+    (I : Fun K E E) (i : InverseMaps K E E (A x) I) (N : Fun K (normedProduct K H E) E)
+    (n : IsDerivative K (normedProduct K H E) E (evaluated K H E E A) (vpair K H E x v) N)
+    (b : Bounded K (normedProduct K H E) E N) (p : Vec H) (s : Vec E)
+    : N (vpair K H E p (I (s -_E N (vpair K H E p 0_E)))) =_E s :=
+  calc N (vpair K H E p (I (s -_E N (vpair K H E p 0_E))))
+    =_E N (vpair K H E p 0_E) +_E (A x) (I (s -_E N (vpair K H E p 0_E)))
+        by total_of_family K H E A x v l N n b p (I (s -_E N (vpair K H E p 0_E)))
+    =_E N (vpair K H E p 0_E) +_E (s -_E N (vpair K H E p 0_E))       by (fst i) (s -_E N (vpair K H E p 0_E))
+    =_E s
+        by undo_right (vecs E) (N (vpair K H E p 0_E)) s ;
+Schema back_left (H E : NormedSpace K) (A : MapField K H E E) (x : Vec H) (v : Vec E) (l : IsLinear K E E (A x))
+    (I : Fun K E E) (i : InverseMaps K E E (A x) I) (N : Fun K (normedProduct K H E) E)
+    (n : IsDerivative K (normedProduct K H E) E (evaluated K H E E A) (vpair K H E x v) N)
+    (b : Bounded K (normedProduct K H E) E N) (p : Vec H) (y : Vec E)
+    : I (N (vpair K H E p y) -_E N (vpair K H E p 0_E)) =_E y :=
+  calc I (N (vpair K H E p y) -_E N (vpair K H E p 0_E))
+    =_E I (N (vpair K H E p 0_E) +_E (A x) y -_E N (vpair K H E p 0_E))  by total_of_family K H E A x v l N n b p y
+    =_E I ((A x) y)
+        by undo_left (vecs E) (N (vpair K H E p 0_E)) ((A x) y)
+    =_E y                                                             by (snd i) y ;
+Schema same_after_pair (H E : NormedSpace K) (q : PairOf K H E) (y : Vec E) (e : y =_E snd q)
+    : Id (PairOf K H E) (vpair K H E (fst q) y) q := same_vpair K H E (fst q) y (snd q) e ;
+
+# For each q = (x, v) with x in W, g(q) has its first part in W too, and f(g(q)) = q.
+# Example: W the numbers x > 0, f(x, v) = (x, x v) and g(x, w) = (x, w/x).
+# Counterexample: the same with W = R, where w/0 is 0: f(g(0, 1)) = (0, 0).
+abbrevFm RoundOn (H E : NormedSpace K) (W : Sets (Vec H)) (f g : Fun K (normedProduct K H E) (normedProduct K H E)) :=
+  (Forall (q : PairOf K H E) (p : W (fst q)) -> Both (W (fst (g q))) (Id (PairOf K H E) (f (g q)) q)) ;
+Schema over_first_at (H E : NormedSpace K) (W : Sets (Vec H)) (N T : Fun K (normedProduct K H E) E)
+    (y : PairOf K H E) (p : W (fst y)) (e : N (vpair K H E (fst y) (T y)) =_E snd y)
+    : Both (W (fst ((overFirst K H E T) y))) (Id (PairOf K H E) ((overFirst K H E N) ((overFirst K H E T) y)) y) :=
+  (both (W (fst y))
+    (Id (PairOf K H E) (vpair K H E (fst y) (N (vpair K H E (fst y) (T y)))) y)
+    p
+    (same_after_pair K H E y (N (vpair K H E (fst y) (T y))) e)) ;
+Schema over_first_on (H E : NormedSpace K) (W : Sets (Vec H)) (N T : Fun K (normedProduct K H E) E)
+    (e : (Forall (y : PairOf K H E) (p : W (fst y)) -> N (vpair K H E (fst y) (T y)) =_E snd y))
+    : RoundOn K H E W (overFirst K H E N) (overFirst K H E T) :=
+  (fn (y : PairOf K H E) (p : W (fst y)) => over_first_at K H E W N T y p ((e y) p)) ;
+Schema paired_round_map (H E : NormedSpace K) (W : Sets (Vec H)) (A J : MapField K H E E)
+    (i : (Forall (x : Vec H) (p : W x) (w : Vec E) -> (A x) ((J x) w) =_E w))
+    : RoundOn K H E W (pairedMap K H E A) (pairedMap K H E J) :=
+  (over_first_on K H E W (evaluated K H E E A) (evaluated K H E E J)
+    (fn (y : PairOf K H E) (p : W (fst y)) => ((i (fst y)) p) (snd y))) ;
+Schema round_both (H E : NormedSpace K) (W : Sets (Vec H)) (f g : Fun K (normedProduct K H E) (normedProduct K H E))
+    (r : RoundOn K H E W f g) (r' : RoundOn K H E W g f)
+    : InverseOn K (normedProduct K H E) (normedProduct K H E) (cylinder K H E W) (cylinder K H E W) f g :=
+  (both
+    (Forall (y : Vec (normedProduct K H E)) (v : (cylinder K H E W) y) ->
+      Both ((cylinder K H E W) (g y)) (Id (Vec (normedProduct K H E)) (f (g y)) y))
+    (Forall (x : Vec (normedProduct K H E)) (w : (cylinder K H E W) x) ->
+      Both ((cylinder K H E W) (f x)) (Id (Vec (normedProduct K H E)) (g (f x)) x))
+    r
+    r') ;
+Schema family_inverts (H E : NormedSpace K) (W : Sets (Vec H)) (A J : MapField K H E E)
+    (i : (Forall (x : Vec H) (p : W x) -> InverseMaps K E E (A x) (J x))) (x : Vec H) (p : W x) (w : Vec E)
+    : (A x) ((J x) w) =_E w := (fst ((i x) p)) w ;
+Schema family_inverts_back (H E : NormedSpace K) (W : Sets (Vec H)) (A J : MapField K H E E)
+    (i : (Forall (x : Vec H) (p : W x) -> InverseMaps K E E (A x) (J x))) (x : Vec H) (p : W x) (w : Vec E)
+    : (J x) ((A x) w) =_E w := (snd ((i x) p)) w ;
+Schema paired_inverse (H E : NormedSpace K) (W : Sets (Vec H)) (A J : MapField K H E E)
+    (i : (Forall (x : Vec H) (p : W x) -> InverseMaps K E E (A x) (J x)))
+    : InverseOn K (normedProduct K H E) (normedProduct K H E) (cylinder K H E W) (cylinder K H E W) (pairedMap K H E A) (pairedMap K H E J) :=
+  (round_both K H E W (pairedMap K H E A) (pairedMap K H E J)
+    (paired_round_map K H E W A J
+      (fn (x : Vec H) (p : W x) (w : Vec E) => family_inverts K H E W A J i x p w))
+    (paired_round_map K H E W J A
+      (fn (x : Vec H) (p : W x) (w : Vec E) => family_inverts_back K H E W A J i x p w))) ;
+Schema over_first_round (H E : NormedSpace K) (N T : Fun K (normedProduct K H E) E)
+    (e : (Forall (y : PairOf K H E) -> N (vpair K H E (fst y) (T y)) =_E snd y)) (y : PairOf K H E)
+    : Id (PairOf K H E) ((overFirst K H E N) ((overFirst K H E T) y)) y :=
+  same_after_pair K H E y (N (vpair K H E (fst y) (T y))) (e y) ;
+Schema over_first_inverse (H E : NormedSpace K) (N T : Fun K (normedProduct K H E) E)
+    (e : (Forall (y : PairOf K H E) -> N (vpair K H E (fst y) (T y)) =_E snd y))
+    (e' : (Forall (y : PairOf K H E) -> T (vpair K H E (fst y) (N y)) =_E snd y))
+    : InverseMaps K (normedProduct K H E) (normedProduct K H E) (overFirst K H E N) (overFirst K H E T) :=
+  (both
+    (Forall (w : Vec (normedProduct K H E)) ->
+      Id (Vec (normedProduct K H E)) ((overFirst K H E N) ((overFirst K H E T) w)) w)
+    (Forall (v : Vec (normedProduct K H E)) ->
+      Id (Vec (normedProduct K H E)) ((overFirst K H E T) ((overFirst K H E N) v)) v)
+    (fn (y : Vec (normedProduct K H E)) => over_first_round K H E N T e y)
+    (fn (y : Vec (normedProduct K H E)) => over_first_round K H E T N e' y)) ;
+Schema fields_round (H E : NormedSpace K) (A : MapField K H E E) (x : Vec H) (v : Vec E) (l : IsLinear K E E (A x))
+    (I : Fun K E E) (i : InverseMaps K E E (A x) I) (N : Fun K (normedProduct K H E) E)
+    (n : IsDerivative K (normedProduct K H E) E (evaluated K H E E A) (vpair K H E x v) N)
+    (b : Bounded K (normedProduct K H E) E N)
+    : InverseMaps K (normedProduct K H E) (normedProduct K H E) (overFirst K H E N) (overFirst K H E (solveSecond K H E N I)) :=
+  (over_first_inverse K H E N (solveSecond K H E N I)
+    (fn (y : PairOf K H E) => back_right K H E A x v l I i N n b (fst y) (snd y))
+    (fn (y : PairOf K H E) => back_left K H E A x v l I i N n b (fst y) (snd y))) ;
+Schema paired_inverse_at (H E : NormedSpace K) (W : Sets (Vec H)) (A J : MapField K H E E)
+    (l : AllLinear K H E E W A) (i : (Forall (x : Vec H) (p : W x) -> InverseMaps K E E (A x) (J x)))
+    (M : MapField K (normedProduct K H E) (normedProduct K H E) E)
+    (d : IsDerivativeField K (normedProduct K H E) E (cylinder K H E W) (evaluated K H E E A) M) (x : Vec H)
+    (p : W x) (w : Vec E)
+    : InverseMaps K (normedProduct K H E) (normedProduct K H E) (overFirst K H E (M (vpair K H E x ((J x) w)))) (overFirst K H E (solveSecond K H E (M (vpair K H E x ((J x) w))) (J x))) :=
+  (fields_round K H E A x ((J x) w) ((l x) p) (J x) ((i x) p) (M (vpair K H E x ((J x) w)))
+    (fst ((d (vpair K H E x ((J x) w))) p))
+    (snd ((d (vpair K H E x ((J x) w))) p))) ;
+Schema paired_inverse_fields (H E : NormedSpace K) (W : Sets (Vec H)) (A J : MapField K H E E)
+    (l : AllLinear K H E E W A) (i : (Forall (x : Vec H) (p : W x) -> InverseMaps K E E (A x) (J x)))
+    (M : MapField K (normedProduct K H E) (normedProduct K H E) E)
+    (d : IsDerivativeField K (normedProduct K H E) E (cylinder K H E W) (evaluated K H E E A) M)
+    : InverseFields K (normedProduct K H E) (normedProduct K H E) (cylinder K H E W) (pairedMap K H E J) (pairedField K H E M) (backField K H E M J) :=
+  (fn (q : Vec (normedProduct K H E)) (p : (cylinder K H E W) q) =>
+    paired_inverse_at K H E W A J l i M d (fst q) p (snd q)) ;
+Schema paired_field (H E : NormedSpace K) (W : Sets (Vec H)) (A : MapField K H E E)
+    (M : MapField K (normedProduct K H E) (normedProduct K H E) E)
+    (d : IsDerivativeField K (normedProduct K H E) E (cylinder K H E W) (evaluated K H E E A) M)
+    : IsDerivativeField K (normedProduct K H E) (normedProduct K H E) (cylinder K H E W) (pairedMap K H E A) (pairedField K H E M) :=
+  (pair_field K (normedProduct K H E) H E (cylinder K H E W) (firstMap K H E) (evaluated K H E E A)
+    (fn (q : PairOf K H E) => firstMap K H E)
+    M
+    (linear_field K (normedProduct K H E) H (cylinder K H E W) (firstMap K H E) (first_bounded_linear K H E))
+    d) ;
+Schema family_class (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E) (W : Sets (Vec H))
+    (o : IsNormOpen K H W) (A : MapField K H E E) (l : AllLinear K H E E W A) (k : Nat)
+    (s : (Forall (v : Vec E) -> IsC K H E W k (along K H E E A v)))
+    : IsC K (normedProduct K H E) (normedProduct K H E) (cylinder K H E W) k (pairedMap K H E A) :=
+  (class_pair K (normedProduct K H E) H E (cylinder K H E W) k (firstMap K H E) (evaluated K H E E A)
+    (class_linear K (normedProduct K H E) H (cylinder K H E W) k (firstMap K H E)
+      (first_bounded_linear K H E))
+    (evaluated_class K H E E (snd (snd hH)) (snd (snd hE)) W o k A l s)) ;
+Schema paired_continuous (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E) (W : Sets (Vec H))
+    (o : IsNormOpen K H W) (A J : MapField K H E E) (l : AllLinear K H E E W A)
+    (i : (Forall (x : Vec H) (p : W x) -> InverseMaps K E E (A x) (J x)))
+    (s : (Forall (v : Vec E) -> IsSmooth K H E W (along K H E E A v)))
+    : ContinuousOn K (normedProduct K H E) (normedProduct K H E) (cylinder K H E W) (pairedMap K H E J) :=
+  (family_class K H E hH hE W o J (inverse_family_linear K H E W A J l i) zero
+    (fn (v : Vec E) => inverse_family_continuous K H E hH hE W o A J l i (fn (u : Vec E) => (s u) zero) v)) ;
+Schema paired_regular (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E) (W : Sets (Vec H))
+    (o : IsNormOpen K H W) (A J : MapField K H E E) (l : AllLinear K H E E W A)
+    (i : (Forall (x : Vec H) (p : W x) -> InverseMaps K E E (A x) (J x)))
+    (s : (Forall (v : Vec E) -> IsSmooth K H E W (along K H E E A v)))
+    (M : MapField K (normedProduct K H E) (normedProduct K H E) E)
+    (d : IsDerivativeField K (normedProduct K H E) E (cylinder K H E W) (evaluated K H E E A) M)
+    : RegularInverse K (normedProduct K H E) (normedProduct K H E) (cylinder K H E W) (cylinder K H E W) (pairedMap K H E A) (pairedMap K H E J) (pairedField K H E M) (backField K H E M J) :=
+  (regular_inverse K (normedProduct K H E) (normedProduct K H E) (cylinder K H E W) (cylinder K H E W)
+    (pairedMap K H E A)
+    (pairedMap K H E J)
+    (pairedField K H E M)
+    (backField K H E M J)
+    (cylinder_open K H E W o)
+    (cylinder_open K H E W o)
+    (paired_inverse K H E W A J i)
+    (paired_continuous K H E hH hE W o A J l i s)
+    (paired_field K H E W A M d)
+    (paired_inverse_fields K H E W A J l i M d)) ;
+Schema paired_smooth (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E) (W : Sets (Vec H))
+    (o : IsNormOpen K H W) (A J : MapField K H E E) (l : AllLinear K H E E W A)
+    (i : (Forall (x : Vec H) (p : W x) -> InverseMaps K E E (A x) (J x)))
+    (s : (Forall (v : Vec E) -> IsSmooth K H E W (along K H E E A v)))
+    : IsSmooth K (normedProduct K H E) (normedProduct K H E) (cylinder K H E W) (pairedMap K H E J) :=
+  (exists_elim
+    (M. m. (smooth_inverse K (normedProduct K H E) (normedProduct K H E) (cylinder K H E W) (cylinder K H E W)
+        (pairedMap K H E A)
+        (pairedMap K H E J)
+        (pairedField K H E M)
+        (backField K H E M J)
+        (paired_regular K H E hH hE W o A J l i s M (fst m))
+        (finite_like_product K H E hH hE)
+        (finite_like_product K H E hH hE)
+        (fn (k : Nat) => family_class K H E hH hE W o A l k (fn (v : Vec E) => (s v) k))))
+    (class_field K (normedProduct K H E) E (cylinder K H E W) (evaluated K H E E A)
+      (evaluated_class K H E E (snd (snd hH)) (snd (snd hE)) W o one A l (fn (v : Vec E) => (s v) one)))) ;
+Schema second_part_class (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E) (W : Sets (Vec H))
+    (o : IsNormOpen K H W) (k : Nat) (f : Fun K (normedProduct K H E) (normedProduct K H E))
+    (h : IsC K (normedProduct K H E) (normedProduct K H E) (cylinder K H E W) k f) (w : Vec E)
+    : IsC K H (normedProduct K H E) W k (fn (x : Vec H) => f (vpair K H E x w)) :=
+  (class_compose K H (normedProduct K H E) (normedProduct K H E) W (cylinder K H E W)
+    (((((snd (snd (finite_like_product K H E hH hE))) H) (normedProduct K H E)) W) o)
+    k
+    f
+    (withSecondPoint K H E w)
+    (fn (x : Vec H) (p : W x) => p)
+    h
+    (class_pair K H H E W k (identityMap K H) (constantMap K H E w)
+      (class_linear K H H W k (identityMap K H) (identity_bounded_linear K H))
+      (class_constant K H E W k w))) ;
+Schema second_of_class (H E : NormedSpace K) (W : Sets (Vec H)) (k : Nat) (g : Fun K H (normedProduct K H E))
+    (h : IsC K H (normedProduct K H E) W k g) : IsC K H E W k (fn (x : Vec H) => snd (g x)) :=
+  class_linear_after K H (normedProduct K H E) E W k (secondMap K H E) (second_bounded_linear K H E) g h ;
+Schema second_part_of (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E) (W : Sets (Vec H))
+    (o : IsNormOpen K H W) (k : Nat) (f : Fun K (normedProduct K H E) (normedProduct K H E))
+    (h : IsC K (normedProduct K H E) (normedProduct K H E) (cylinder K H E W) k f) (w : Vec E)
+    : IsC K H E W k (fn (x : Vec H) => snd (f (vpair K H E x w))) :=
+  (second_of_class K H E W k (fn (x : Vec H) => f (vpair K H E x w))
+    (second_part_class K H E hH hE W o k f h w)) ;
+
+# The map x -> N(x, w), for a fixed w.
+# Example: N(x, v) = x v and w = 3: x -> 3 x.
+abbrevTerm valuesAt (H E : NormedSpace K) (N : Fun K (normedProduct K H E) E) (w : Vec E) : Fun K H E :=
+  (fn (x : Vec H) => N (vpair K H E x w)) ;
+
+# The map x -> (the second part of f(x, w)), for a fixed w.
+# Example: f(x, v) = (x, x v) and w = 3: x -> 3 x.
+abbrevTerm secondsAt (H E : NormedSpace K) (f : Fun K (normedProduct K H E) (normedProduct K H E)) (w : Vec E)
+    : Fun K H E := (fn (x : Vec H) => snd (f (vpair K H E x w))) ;
+Schema seconds_of_over (H E : NormedSpace K) (N : Fun K (normedProduct K H E) E) (w : Vec E)
+    : Id (Fun K H E) (secondsAt K H E (overFirst K H E N) w) (valuesAt K H E N w) :=
+  refl (valuesAt K H E N w) ;
+Schema values_of_family (H E : NormedSpace K) (J : MapField K H E E) (w : Vec E)
+    : Id (Fun K H E) (valuesAt K H E (evaluated K H E E J) w) (along K H E E J w) := refl (along K H E E J w) ;
+Schema values_class (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E) (W : Sets (Vec H))
+    (o : IsNormOpen K H W) (k : Nat) (N : Fun K (normedProduct K H E) E)
+    (h : IsC K (normedProduct K H E) (normedProduct K H E) (cylinder K H E W) k (overFirst K H E N)) (w : Vec E)
+    : IsC K H E W k (valuesAt K H E N w) :=
+  (transport (Fun K H E) (z. IsC K H E W k z) (secondsAt K H E (overFirst K H E N) w) (valuesAt K H E N w)
+    (seconds_of_over K H E N w)
+    (second_part_of K H E hH hE W o k (overFirst K H E N) h w)) ;
+Schema class_of_same_map (H E : NormedSpace K) (W : Sets (Vec H)) (k : Nat) (f g : Fun K H E)
+    (e : Id (Fun K H E) f g) (h : IsC K H E W k f) : IsC K H E W k g :=
+  transport (Fun K H E) (z. IsC K H E W k z) f g e h ;
+Schema smooth_inverse_family (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E) (W : Sets (Vec H))
+    (o : IsNormOpen K H W) (A J : MapField K H E E) (l : AllLinear K H E E W A)
+    (i : (Forall (x : Vec H) (p : W x) -> InverseMaps K E E (A x) (J x)))
+    (s : (Forall (v : Vec E) -> IsSmooth K H E W (along K H E E A v))) (w : Vec E)
+    : IsSmooth K H E W (along K H E E J w) :=
+  (fn (k : Nat) =>
+    (class_of_same_map K H E W k
+      (valuesAt K H E (evaluated K H E E J) w)
+      (along K H E E J w)
+      (values_of_family K H E J w)
+      (values_class K H E hH hE W o k (evaluated K H E E J) ((paired_smooth K H E hH hE W o A J l i s) k) w))) ;
+
+End ;

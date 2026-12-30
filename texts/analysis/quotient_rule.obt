@@ -1,5 +1,5 @@
 # texts/analysis/quotient_rule.obt
-# The derivative of 1/x and the quotient rule, for every ordered field K: if f and g have the derivatives c and d at a and g(a) /= 0, then
+# The derivative of 1/x and the quotient rule, for every ordered field K: if f and g have the derivatives c and d at a and g(a) ≠ 0, then
 #   (f/g)'(a) = (c g(a) - f(a) d) / g(a)^2.
 #
 # f/g is the function f(y) (g(y))^(-1). g may be 0 at other points: the rules do not say what 0^(-1) is, and the theorem does not depend on it.
@@ -17,165 +17,232 @@ Schema limit_near_same (T : TopSpace) (S : TopSpace) (D : (Sets (pt T))) (P : (S
       (fn (x : (pt T)) => (fn (k : ((meet (pt T) P (sentInto T S D f V)) x)) => (fn (d : (D x)) => (transport (pt S) (y. (V y)) (f x) (g x) (e x (fst k) d) ((snd k) d)))))
       (near_meet T a P (sentInto T S D f V) near (((h V) o) v)))))) ;
 
+Section (K : OrderedField) ;
+open field_signs K ;
+let x - y := (rsub R x y) ;
+
 # ---- 1/y for y near b ----
 
-# |b|/2
-abbrevTerm halfAbs (K : OrderedField) (b : (rel (ring K))) : (rel (ring K)) := (rmul (ring K) (fhalf K) (fabs K b)) ;
-Schema half_abs_pos (K : OrderedField) (b : (rel (ring K))) (n : (Nonzero K b)) : (flt K (rzero (ring K)) (halfAbs K b)) := (fhalf_of_pos K (fabs K b) (fabs_pos K b n)) ;
+# |b|/2, a distance around b ≠ 0 in which no number is 0.
+# Example: b = -4 gives 2: for |y + 4| < 2 one has y < -2.
+abbrevTerm halfAbs (b : F) : F := half * |b| ;
+Schema half_abs_pos (b : F) (n : Nonzero K b) : 0 < halfAbs K b := fhalf_of_pos K (|b|) (fabs_pos K b n) ;
 
 # |y - b| < |b|/2 gives |b|/2 <= |y|
-Schema near_abs (K : OrderedField) (b : (rel (ring K))) (y : (rel (ring K))) (h : ((ball K b (halfAbs K b)) y)) : (fle K (halfAbs K b) (fabs K y)) :=
-  (fle_add_cancel K (halfAbs K b) (fabs K y) (halfAbs K b)
-    (fle_eq K (fabs K b) (radd (ring K) (halfAbs K b) (halfAbs K b)) (radd (ring K) (fabs K y) (halfAbs K b)) (radd (ring K) (fabs K y) (halfAbs K b)) (eq_sym (rel (ring K)) (radd (ring K) (halfAbs K b) (halfAbs K b)) (fabs K b) (fhalf_sum K (fabs K b))) (refl (radd (ring K) (fabs K y) (halfAbs K b)))
-      (fle_trans K (fabs K b) (radd (ring K) (fabs K y) (fabs K (rsub (ring K) y b))) (radd (ring K) (fabs K y) (halfAbs K b))
-        (fle_eq K (fabs K (radd (ring K) y (rneg (ring K) (rsub (ring K) y b)))) (fabs K b) (radd (ring K) (fabs K y) (fabs K (rneg (ring K) (rsub (ring K) y b)))) (radd (ring K) (fabs K y) (fabs K (rsub (ring K) y b)))
-          (eq_map (rel (ring K)) (rel (ring K)) (t. (fabs K t)) (radd (ring K) y (rneg (ring K) (rsub (ring K) y b))) b (eq_trans (rel (ring K)) (radd (ring K) y (rneg (ring K) (rsub (ring K) y b))) (radd (ring K) y (rsub (ring K) b y)) b
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (radd (ring K) y t)) (rneg (ring K) (rsub (ring K) y b)) (rsub (ring K) b y) (group_neg_sub (additive (ring K)) y b))
-      (group_add_sub (additive (ring K)) y b)))
-          (eq_map (rel (ring K)) (rel (ring K)) (t. (radd (ring K) (fabs K y) t)) (fabs K (rneg (ring K) (rsub (ring K) y b))) (fabs K (rsub (ring K) y b)) (fabs_neg K (rsub (ring K) y b)))
-          (fabs_triangle K y (rneg (ring K) (rsub (ring K) y b))))
-        (fle_add_both K (fabs K y) (fabs K y) (fabs K (rsub (ring K) y b)) (halfAbs K b) (fle_refl K (fabs K y)) (fst h))))) ;
+Schema near_abs (b y : F) (h : (ball K b (halfAbs K b)) y) : halfAbs K b <= |y| :=
+  (fle_add_cancel K (halfAbs K b) (|y|) (halfAbs K b)
+    (fle_eq K (|b|) (halfAbs K b + halfAbs K b) (|y| + halfAbs K b) (|y| + halfAbs K b)
+      (eq_sym F (halfAbs K b + halfAbs K b) (|b|) (fhalf_sum K (|b|)))
+      (refl (|y| + halfAbs K b))
+      (fle_trans K (|b|) (|y| + |y - b|) (|y| + halfAbs K b)
+        (fle_eq K (|y + (-(y - b))|) (|b|) (|y| + | -(y - b)|) (|y| + |y - b|)
+          (eq_map F F (t. |t|) (y + (-(y - b))) b
+            (calc y + (-(y - b))
+              = y + (b - y)  by group_neg_sub G y b
+              = b            by group_add_sub G y b))
+          (eq_map F F (t. |y| + t) (| -(y - b)|) (|y - b|) (fabs_neg K (y - b)))
+          (fabs_triangle K y (-(y - b))))
+        (fle_add_both K (|y|) (|y|) (|y - b|) (halfAbs K b) (fle_refl K (|y|)) (fst h))))) ;
 
-# 0 < m <= |y| gives y /= 0 and |1/y| <= 1/m
-Schema nonzero_of_abs (K : OrderedField) (m : (rel (ring K))) (y : (rel (ring K))) (h : (flt K (rzero (ring K)) m)) (k : (fle K m (fabs K y))) : (Nonzero K y) :=
-  (fn (e : (Id (rel (ring K)) y (rzero (ring K)))) => (flt_not_le K (rzero (ring K)) m h
-    (fle_eq K m m (fabs K y) (rzero (ring K)) (refl m) (eq_trans (rel (ring K)) (fabs K y) (fabs K (rzero (ring K))) (rzero (ring K))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (fabs K t)) y (rzero (ring K)) e)
-      (fabs_zero K)) k))) ;
+# 0 < m <= |y| gives y ≠ 0 and |1/y| <= 1/m
+Schema nonzero_of_abs (m y : F) (h : 0 < m) (k : m <= |y|) : Nonzero K y :=
+  (fn (e : y = 0) =>
+    (flt_not_le K 0 m h
+      (fle_eq K m m (|y|) 0 (refl m)
+        (calc |y|
+          = |0|  by e
+          = 0    by fabs_zero K)
+        k))) ;
 
-Schema inverse_bounded (K : OrderedField) (m : (rel (ring K))) (y : (rel (ring K))) (h : (flt K (rzero (ring K)) m)) (k : (fle K m (fabs K y))) (n : (Nonzero K y)) : (fle K (fabs K (finv K y)) (finv K m)) :=
-  (fle_eq K (rmul (ring K) (finv K m) (rmul (ring K) m (fabs K (finv K y)))) (fabs K (finv K y)) (rmul (ring K) (finv K m) (rone (ring K))) (finv K m)
-    (eq_trans (rel (ring K)) (rmul (ring K) (finv K m) (rmul (ring K) m (fabs K (finv K y)))) (rmul (ring K) (rmul (ring K) (finv K m) m) (fabs K (finv K y))) (fabs K (finv K y))
-      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K m) m) (fabs K (finv K y))) (rmul (ring K) (finv K m) (rmul (ring K) m (fabs K (finv K y)))) (rmul_assoc (ring K) (finv K m) m (fabs K (finv K y))))
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K m) m) (fabs K (finv K y))) (rmul (ring K) (rone (ring K)) (fabs K (finv K y))) (fabs K (finv K y))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t (fabs K (finv K y)))) (rmul (ring K) (finv K m) m) (rone (ring K)) (finv_left K m (fpos_ne_zero K m h)))
-      (rone_left (ring K) (fabs K (finv K y)))))
-    (ring_one_right (ring K) (finv K m))
-    (fmul_le K (rmul (ring K) m (fabs K (finv K y))) (rone (ring K)) (finv K m) (fst (finv_pos K m h))
-      (fle_eq K (rmul (ring K) m (fabs K (finv K y))) (rmul (ring K) m (fabs K (finv K y))) (rmul (ring K) (fabs K y) (fabs K (finv K y))) (rone (ring K)) (refl (rmul (ring K) m (fabs K (finv K y))))
-        (eq_trans (rel (ring K)) (rmul (ring K) (fabs K y) (fabs K (finv K y))) (fabs K (rmul (ring K) y (finv K y))) (rone (ring K))
-      (eq_sym (rel (ring K)) (fabs K (rmul (ring K) y (finv K y))) (rmul (ring K) (fabs K y) (fabs K (finv K y))) (fabs_mul K y (finv K y)))
-      (eq_trans (rel (ring K)) (fabs K (rmul (ring K) y (finv K y))) (fabs K (rone (ring K))) (rone (ring K))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (fabs K t)) (rmul (ring K) y (finv K y)) (rone (ring K)) (finv_right K y n))
-      (fabs_of_nonneg K (rone (ring K)) (fst (fzero_lt_one K)))))
-        (fmul_le_both K m (fabs K y) (fabs K (finv K y)) (fabs K (finv K y)) (fst h) k (fabs_nonneg K (finv K y)) (fle_refl K (fabs K (finv K y))))))) ;
+Schema inverse_bounded (m y : F) (h : 0 < m) (k : m <= |y|) (n : Nonzero K y) : |inv y| <= inv m :=
+  (fle_eq K (inv m * (m * |inv y|)) (|inv y|) (inv m * 1) (inv m)
+    (calc inv m * (m * |inv y|)
+      = inv m * m * |inv y|  by sym rmul_assoc R (inv m) m (|inv y|)
+      = 1 * |inv y|          by finv_left K m (fpos_ne_zero K m h)
+      = |inv y|              by rone_left R (|inv y|))
+    (ring_one_right R (inv m))
+    (fmul_le K (m * |inv y|) 1 (inv m) (fst (finv_pos K m h))
+      (fle_eq K (m * |inv y|) (m * |inv y|) (|y| * |inv y|) 1 (refl (m * |inv y|))
+        (calc |y| * |inv y|
+          = |y * inv y|  by sym fabs_mul K y (inv y)
+          = |1|          by finv_right K y n
+          = 1            by fabs_of_nonneg K 1 (fst (fzero_lt_one K)))
+        (fmul_le_both K m (|y|) (|inv y|) (|inv y|) (fst h) k (fabs_nonneg K (inv y)) (fle_refl K (|inv y|)))))) ;
 
-# 1/y - 1/b = -(1/y)(1/b) (y - b)
-abbrevTerm inverseSlope (K : OrderedField) (b : (rel (ring K))) (y : (rel (ring K))) : (rel (ring K)) := (rneg (ring K) (rmul (ring K) (finv K y) (finv K b))) ;
-Schema inverse_difference (K : OrderedField) (b : (rel (ring K))) (y : (rel (ring K))) (k : (Nonzero K b)) (n : (Nonzero K y)) : (Id (rel (ring K)) (rsub (ring K) (finv K y) (finv K b)) (rmul (ring K) (inverseSlope K b y) (rsub (ring K) y b))) :=
-  (eq_sym (rel (ring K)) (rmul (ring K) (rneg (ring K) (rmul (ring K) (finv K y) (finv K b))) (rsub (ring K) y b)) (rsub (ring K) (finv K y) (finv K b)) (eq_trans (rel (ring K)) (rmul (ring K) (rneg (ring K) (rmul (ring K) (finv K y) (finv K b))) (rsub (ring K) y b)) (rneg (ring K) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) (rsub (ring K) y b))) (rsub (ring K) (finv K y) (finv K b))
-      (ring_neg_mul (ring K) (rmul (ring K) (finv K y) (finv K b)) (rsub (ring K) y b))
-      (eq_trans (rel (ring K)) (rneg (ring K) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) (rsub (ring K) y b))) (rneg (ring K) (rsub (ring K) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) y) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) b))) (rsub (ring K) (finv K y) (finv K b))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rneg (ring K) t)) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) (rsub (ring K) y b)) (rsub (ring K) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) y) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) b)) (ring_mul_sub (ring K) (rmul (ring K) (finv K y) (finv K b)) y b))
-      (eq_trans (rel (ring K)) (rneg (ring K) (rsub (ring K) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) y) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) b))) (rneg (ring K) (rsub (ring K) (finv K b) (finv K y))) (rsub (ring K) (finv K y) (finv K b))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rneg (ring K) t)) (rsub (ring K) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) y) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) b)) (rsub (ring K) (finv K b) (finv K y)) (group_add_eq (additive (ring K)) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) y) (finv K b) (rneg (ring K) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) b)) (rneg (ring K) (finv K y)) (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) y) (rmul (ring K) y (rmul (ring K) (finv K y) (finv K b))) (finv K b)
-      (rmul_comm (ring K) (rmul (ring K) (finv K y) (finv K b)) y)
-      (eq_trans (rel (ring K)) (rmul (ring K) y (rmul (ring K) (finv K y) (finv K b))) (rmul (ring K) (rmul (ring K) y (finv K y)) (finv K b)) (finv K b)
-      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) y (finv K y)) (finv K b)) (rmul (ring K) y (rmul (ring K) (finv K y) (finv K b))) (rmul_assoc (ring K) y (finv K y) (finv K b)))
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) y (finv K y)) (finv K b)) (rmul (ring K) (rone (ring K)) (finv K b)) (finv K b)
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t (finv K b))) (rmul (ring K) y (finv K y)) (rone (ring K)) (finv_right K y n))
-      (rone_left (ring K) (finv K b))))) (eq_map (rel (ring K)) (rel (ring K)) (t. (rneg (ring K) t)) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) b) (finv K y) (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K y) (finv K b)) b) (rmul (ring K) (finv K y) (rmul (ring K) (finv K b) b)) (finv K y)
-      (rmul_assoc (ring K) (finv K y) (finv K b) b)
-      (eq_trans (rel (ring K)) (rmul (ring K) (finv K y) (rmul (ring K) (finv K b) b)) (rmul (ring K) (finv K y) (rone (ring K))) (finv K y)
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) (finv K y) t)) (rmul (ring K) (finv K b) b) (rone (ring K)) (finv_left K b k))
-      (ring_one_right (ring K) (finv K y)))))))
-      (group_neg_sub (additive (ring K)) (finv K b) (finv K y)))))) ;
+# -(1/y)(1/b), the slope of the function 1/x between b and y: 1/y - 1/b = -(1/y)(1/b) (y - b).
+# Example: b = 1 and y = 2: -1/2, and 1/2 - 1 = -1/2 * 1.
+abbrevTerm inverseSlope (b y : F) : F := -(inv y * inv b) ;
+Schema inverse_difference (b y : F) (k : Nonzero K b) (n : Nonzero K y)
+    : inv y - inv b = inverseSlope K b y * (y - b) :=
+  (eq_sym F ((-(inv y * inv b)) * (y - b)) (inv y - inv b)
+    (calc (-(inv y * inv b)) * (y - b)
+      = -(inv y * inv b * (y - b))                by ring_neg_mul R (inv y * inv b) (y - b)
+      = -(inv y * inv b * y - inv y * inv b * b)  by ring_mul_sub R (inv y * inv b) y b
+      = -(inv b - inv y)
+          by (group_add_eq G (inv y * inv b * y) (inv b) (-(inv y * inv b * b)) (-inv y)
+            (calc inv y * inv b * y
+              = y * (inv y * inv b)  by rmul_comm R (inv y * inv b) y
+              = y * inv y * inv b    by sym rmul_assoc R y (inv y) (inv b)
+              = 1 * inv b            by finv_right K y n
+              = inv b                by rone_left R (inv b))
+            (eq_map F F (t. -t) (inv y * inv b * b) (inv y)
+              (calc inv y * inv b * b
+                = inv y * (inv b * b)  by rmul_assoc R (inv y) (inv b) b
+                = inv y * 1            by finv_left K b k
+                = inv y                by ring_one_right R (inv y))))
+      = inv y - inv b                             by group_neg_sub G (inv b) (inv y))) ;
 
-# ---- 1/x is continuous at b /= 0 ----
+# ---- 1/x is continuous at b ≠ 0 ----
 
-abbrevTerm inverseMap (K : OrderedField) : (FieldMap K) := (fn (y : (rel (ring K))) => (finv K y)) ;
-# the bound of |inverseSlope| for |y - b| < |b|/2
-abbrevTerm inverseBound (K : OrderedField) (b : (rel (ring K))) : (rel (ring K)) := (rmul (ring K) (finv K (halfAbs K b)) (fabs K (finv K b))) ;
-Schema inverse_bound_pos (K : OrderedField) (b : (rel (ring K))) (n : (Nonzero K b)) : (flt K (rzero (ring K)) (inverseBound K b)) :=
-  (fmul_pos K (finv K (halfAbs K b)) (fabs K (finv K b)) (finv_pos K (halfAbs K b) (half_abs_pos K b n)) (fabs_pos K (finv K b) (finv_ne_zero K b n))) ;
+# The function y -> 1/y on the ordered field K. For y = 0 the law of the inverse says nothing about its value.
+# Example: 4 goes to 1/4.
+abbrevTerm inverseMap : FieldMap K := (fn (y : F) => inv y) ;
 
-Schema near_nonzero (K : OrderedField) (b : (rel (ring K))) (n : (Nonzero K b)) (y : (rel (ring K))) (h : ((ball K b (halfAbs K b)) y)) : (Nonzero K y) :=
-  (nonzero_of_abs K (halfAbs K b) y (half_abs_pos K b n) (near_abs K b y h)) ;
+# (2/|b|) (1/|b|), a bound for the size of the slope of 1/x between b and y, for |y - b| < |b|/2.
+# Example: b = 2: 1/2. For y between 1 and 3 the slope 1/(2 y) is at most 1/2.
+abbrevTerm inverseBound (b : F) : F := inv (halfAbs K b) * |inv b| ;
+Schema inverse_bound_pos (b : F) (n : Nonzero K b) : 0 < inverseBound K b :=
+  (fmul_pos K (inv (halfAbs K b)) (|inv b|)
+    (finv_pos K (halfAbs K b) (half_abs_pos K b n))
+    (fabs_pos K (inv b) (finv_ne_zero K b n))) ;
 
-Schema inverse_slope_bounded (K : OrderedField) (b : (rel (ring K))) (n : (Nonzero K b)) (y : (rel (ring K))) (h : ((ball K b (halfAbs K b)) y)) : (fle K (fabs K (inverseSlope K b y)) (inverseBound K b)) :=
-  (fle_eq K (rmul (ring K) (fabs K (finv K y)) (fabs K (finv K b))) (fabs K (inverseSlope K b y)) (inverseBound K b) (inverseBound K b)
-    (eq_trans (rel (ring K)) (rmul (ring K) (fabs K (finv K y)) (fabs K (finv K b))) (fabs K (rmul (ring K) (finv K y) (finv K b))) (fabs K (inverseSlope K b y))
-      (eq_sym (rel (ring K)) (fabs K (rmul (ring K) (finv K y) (finv K b))) (rmul (ring K) (fabs K (finv K y)) (fabs K (finv K b))) (fabs_mul K (finv K y) (finv K b)))
-      (eq_sym (rel (ring K)) (fabs K (rneg (ring K) (rmul (ring K) (finv K y) (finv K b)))) (fabs K (rmul (ring K) (finv K y) (finv K b))) (fabs_neg K (rmul (ring K) (finv K y) (finv K b)))))
+Schema near_nonzero (b : F) (n : Nonzero K b) (y : F) (h : (ball K b (halfAbs K b)) y) : Nonzero K y :=
+  nonzero_of_abs K (halfAbs K b) y (half_abs_pos K b n) (near_abs K b y h) ;
+
+Schema inverse_slope_bounded (b : F) (n : Nonzero K b) (y : F) (h : (ball K b (halfAbs K b)) y)
+    : |inverseSlope K b y| <= inverseBound K b :=
+  (fle_eq K (|inv y| * |inv b|) (|inverseSlope K b y|) (inverseBound K b) (inverseBound K b)
+    (calc |inv y| * |inv b|
+      = |inv y * inv b|       by sym fabs_mul K (inv y) (inv b)
+      = |inverseSlope K b y|
+          by eq_sym F (| -(inv y * inv b)|) (|inv y * inv b|) (fabs_neg K (inv y * inv b)) at |inv y * inv b|)
     (refl (inverseBound K b))
-    (fmul_le_both K (fabs K (finv K y)) (finv K (halfAbs K b)) (fabs K (finv K b)) (fabs K (finv K b)) (fabs_nonneg K (finv K y)) (inverse_bounded K (halfAbs K b) y (half_abs_pos K b n) (near_abs K b y h) (near_nonzero K b n y h)) (fabs_nonneg K (finv K b)) (fle_refl K (fabs K (finv K b))))) ;
+    (fmul_le_both K (|inv y|) (inv (halfAbs K b)) (|inv b|) (|inv b|) (fabs_nonneg K (inv y))
+      (inverse_bounded K (halfAbs K b) y (half_abs_pos K b n) (near_abs K b y h) (near_nonzero K b n y h))
+      (fabs_nonneg K (inv b))
+      (fle_refl K (|inv b|)))) ;
 
 # |y - b| < |b|/2 and |y - b| < e/C give |1/y - 1/b| < e
-Schema inverse_near (K : OrderedField) (b : (rel (ring K))) (n : (Nonzero K b)) (e : (rel (ring K))) (y : (rel (ring K))) (h : ((ball K b (halfAbs K b)) y)) (k : ((ball K b (rmul (ring K) (finv K (inverseBound K b)) e)) y))
-    : ((ball K (finv K b) e) (finv K y)) :=
-  (flt_eq K (fabs K (rmul (ring K) (inverseSlope K b y) (rsub (ring K) y b))) (fabs K (rsub (ring K) (finv K y) (finv K b))) e e
-    (eq_map (rel (ring K)) (rel (ring K)) (t. (fabs K t)) (rmul (ring K) (inverseSlope K b y) (rsub (ring K) y b)) (rsub (ring K) (finv K y) (finv K b)) (eq_sym (rel (ring K)) (rsub (ring K) (finv K y) (finv K b)) (rmul (ring K) (inverseSlope K b y) (rsub (ring K) y b)) (inverse_difference K b y n (near_nonzero K b n y h)))) (refl e)
-    (product_small K (inverseSlope K b y) (rsub (ring K) y b) (inverseBound K b) e (inverse_bound_pos K b n) (inverse_slope_bounded K b n y h) k)) ;
+Schema inverse_near (b : F) (n : Nonzero K b) (e y : F) (h : (ball K b (halfAbs K b)) y)
+    (k : (ball K b (inv (inverseBound K b) * e)) y) : (ball K (inv b) e) (inv y) :=
+  (flt_eq K (|inverseSlope K b y * (y - b)|) (|inv y - inv b|) e e
+    (eq_map F F (t. |t|) (inverseSlope K b y * (y - b)) (inv y - inv b)
+      (eq_sym F (inv y - inv b) (inverseSlope K b y * (y - b))
+        (inverse_difference K b y n (near_nonzero K b n y h))))
+    (refl e)
+    (product_small K (inverseSlope K b y) (y - b) (inverseBound K b) e (inverse_bound_pos K b n)
+      (inverse_slope_bounded K b n y h)
+      k)) ;
 
-Schema continuous_inverse (K : OrderedField) (b : (rel (ring K))) (n : (Nonzero K b)) : (ContinuousAt (orderSpace K) (orderSpace K) (inverseMap K) b) :=
-  (limit_from_balls K (wholeSet (rel (ring K))) (inverseMap K) b (finv K b) (fn (e : (rel (ring K))) => (fn (h : (flt K (rzero (ring K)) e)) => (exists_elim (d. i.
-    (exists_intro (d. (Both (flt K (rzero (ring K)) d) (WithinBall K (wholeSet (rel (ring K))) (inverseMap K) b (finv K b) e d))) d
-      (both (flt K (rzero (ring K)) d) (WithinBall K (wholeSet (rel (ring K))) (inverseMap K) b (finv K b) e d) (fst i)
-        (fn (y : (rel (ring K))) => (fn (s : ((wholeSet (rel (ring K))) y)) => (fn (m : (flt K (distance K b y) d)) =>
-          (inverse_near K b n e y (flt_le_trans K (distance K b y) d (halfAbs K b) m (fst (snd i))) (flt_le_trans K (distance K b y) d (rmul (ring K) (finv K (inverseBound K b)) e) m (snd (snd i))))))))))
-    (smaller_above K (halfAbs K b) (rmul (ring K) (finv K (inverseBound K b)) e) (rzero (ring K)) (half_abs_pos K b n) (fquotient_pos K (inverseBound K b) e (inverse_bound_pos K b n) h)))))) ;
+Schema continuous_inverse (b : F) (n : Nonzero K b) : ContinuousAt (orderSpace K) (orderSpace K) (inverseMap K) b :=
+  (limit_from_balls K (wholeSet F) (inverseMap K) b (inv b)
+    (fn (e : F) (h : 0 < e) =>
+      (exists_elim
+        (d. i. (exists_intro
+            (d. Both (0 < d) (WithinBall K (wholeSet F) (inverseMap K) b (inv b) e d))
+            d
+            (both (0 < d)
+              (WithinBall K (wholeSet F) (inverseMap K) b (inv b) e d)
+              (fst i)
+              (fn (y : F) (s : (wholeSet F) y) (m : distance K b y < d) =>
+                (inverse_near K b n e y
+                  (flt_le_trans K (distance K b y) d (halfAbs K b) m (fst (snd i)))
+                  (flt_le_trans K (distance K b y) d (inv (inverseBound K b) * e) m (snd (snd i))))))))
+        (smaller_above K (halfAbs K b) (inv (inverseBound K b) * e) 0 (half_abs_pos K b n)
+          (fquotient_pos K (inverseBound K b) e (inverse_bound_pos K b n) h))))) ;
 
 # ---- the derivative of 1/x ----
 
-# -(1/b)^2
-abbrevTerm inverseDerivative (K : OrderedField) (b : (rel (ring K))) : (rel (ring K)) := (inverseSlope K b b) ;
-Schema derivative_inverse (K : OrderedField) (b : (rel (ring K))) (n : (Nonzero K b)) : (HasDerivative K (inverseMap K) b (inverseDerivative K b)) :=
+# -(1/b)^2, the derivative of 1/x at b ≠ 0.
+# Example: b = 2: -1/4.
+abbrevTerm inverseDerivative (b : F) : F := inverseSlope K b b ;
+Schema derivative_inverse (b : F) (n : Nonzero K b) : HasDerivative K (inverseMap K) b (inverseDerivative K b) :=
   (derivative_from_limit K (inverseMap K) b (inverseDerivative K b)
-    (limit_near_same (orderSpace K) (orderSpace K) (away (rel (ring K)) b) (ball K b (halfAbs K b)) (fn (y : (rel (ring K))) => (inverseSlope K b y)) (differenceQuotient K (inverseMap K) b) b (inverseDerivative K b)
-      (near_open (orderSpace K) b (ball K b (halfAbs K b)) (ball_open K b (halfAbs K b)) (ball_center K b (halfAbs K b) (half_abs_pos K b n)))
-      (y. h. m. (fquotient_of_product K (rsub (ring K) (finv K y) (finv K b)) (inverseSlope K b y) (rsub (ring K) y b) (fsub_ne_zero K y b m) (inverse_difference K b y n (near_nonzero K b n y h))))
-      (limit_negation (orderSpace K) K (away (rel (ring K)) b) (productOf (orderSpace K) K (inverseMap K) (fn (y : (rel (ring K))) => (finv K b))) b (rmul (ring K) (finv K b) (finv K b))
-        (limit_product (orderSpace K) K (away (rel (ring K)) b) (inverseMap K) (fn (y : (rel (ring K))) => (finv K b)) b (finv K b) (finv K b)
-          (continuous_at_limit (orderSpace K) (orderSpace K) (inverseMap K) b (continuous_inverse K b n)) (limit_constant (orderSpace K) (orderSpace K) (away (rel (ring K)) b) b (finv K b)))))) ;
+    (limit_near_same (orderSpace K) (orderSpace K) (away F b) (ball K b (halfAbs K b))
+      (fn (y : F) => inverseSlope K b y)
+      (differenceQuotient K (inverseMap K) b)
+      b
+      (inverseDerivative K b)
+      (near_open (orderSpace K) b (ball K b (halfAbs K b)) (ball_open K b (halfAbs K b))
+        (ball_center K b (halfAbs K b) (half_abs_pos K b n)))
+      (y. h. m. (fquotient_of_product K (inv y - inv b) (inverseSlope K b y) (y - b) (fsub_ne_zero K y b m)
+          (inverse_difference K b y n (near_nonzero K b n y h))))
+      (limit_negation (orderSpace K) K (away F b)
+        (productOf (orderSpace K) K (inverseMap K) (fn (y : F) => inv b))
+        b
+        (inv b * inv b)
+        (limit_product (orderSpace K) K (away F b) (inverseMap K) (fn (y : F) => inv b) b (inv b) (inv b)
+          (continuous_at_limit (orderSpace K) (orderSpace K) (inverseMap K) b (continuous_inverse K b n))
+          (limit_constant (orderSpace K) (orderSpace K) (away F b) b (inv b)))))) ;
 
 # ---- the quotient rule ----
 
 # r s = 1 gives (r d) s = d
-Schema unit_product (K : OrderedField) (r : (rel (ring K))) (s : (rel (ring K))) (d : (rel (ring K))) (e : (Id (rel (ring K)) (rmul (ring K) r s) (rone (ring K)))) : (Id (rel (ring K)) (rmul (ring K) (rmul (ring K) r d) s) d) :=
-  (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) r d) s) (rmul (ring K) r (rmul (ring K) d s)) d
-      (rmul_assoc (ring K) r d s)
-      (eq_trans (rel (ring K)) (rmul (ring K) r (rmul (ring K) d s)) (rmul (ring K) r (rmul (ring K) s d)) d
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) r t)) (rmul (ring K) d s) (rmul (ring K) s d) (rmul_comm (ring K) d s))
-      (eq_trans (rel (ring K)) (rmul (ring K) r (rmul (ring K) s d)) (rmul (ring K) (rmul (ring K) r s) d) d
-      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) r s) d) (rmul (ring K) r (rmul (ring K) s d)) (rmul_assoc (ring K) r s d))
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) r s) d) (rmul (ring K) (rone (ring K)) d) d
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t d)) (rmul (ring K) r s) (rone (ring K)) e)
-      (rone_left (ring K) d))))) ;
-Schema inverse_square (K : OrderedField) (z : (rel (ring K))) (n : (Nonzero K z)) : (Id (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K z) (finv K z)) (rsquare (ring K) z)) (rone (ring K))) :=
-  (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K z) (finv K z)) (rsquare (ring K) z)) (rmul (ring K) (rmul (ring K) (finv K z) z) (rmul (ring K) (finv K z) z)) (rone (ring K))
-      (ring_mul_medial (ring K) (finv K z) (finv K z) z z)
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K z) z) (rmul (ring K) (finv K z) z)) (rmul (ring K) (rone (ring K)) (rone (ring K))) (rone (ring K))
-      (ring_mul_eq (ring K) (rmul (ring K) (finv K z) z) (rone (ring K)) (rmul (ring K) (finv K z) z) (rone (ring K)) (finv_left K z n) (finv_left K z n))
-      (rone_left (ring K) (rone (ring K))))) ;
+Schema unit_product (r s d : F) (e : r * s = 1) : r * d * s = d :=
+  calc r * d * s
+    = r * (d * s)  by rmul_assoc R r d s
+    = r * (s * d)  by rmul_comm R d s
+    = r * s * d    by sym rmul_assoc R r s d
+    = 1 * d        by e
+    = d            by rone_left R d ;
+Schema inverse_square (z : F) (n : Nonzero K z) : inv z * inv z * rsquare R z = 1 :=
+  calc inv z * inv z * rsquare R z
+    = inv z * z * (inv z * z)  by ring_mul_medial R (inv z) (inv z) z z
+    = 1 * 1                    by ring_mul_eq R (inv z * z) 1 (inv z * z) 1 (finv_left K z n) (finv_left K z n)
+    = 1                        by rone_left R 1 ;
 
-# (c z - x d)/z^2, for x = f(a) and z = g(a)
-abbrevTerm quotientDerivative (K : OrderedField) (x : (rel (ring K))) (z : (rel (ring K))) (c : (rel (ring K))) (d : (rel (ring K))) : (rel (ring K)) := (fquot K (rsub (ring K) (rmul (ring K) c z) (rmul (ring K) x d)) (rsquare (ring K) z)) ;
+# (c z - x d)/z^2, the derivative of f/g at a, for x = f(a), z = g(a), c = f'(a) and d = g'(a).
+# Example: f(y) = y, g(y) = y + 1 and a = 1: x = 1, z = 2 and c = d = 1 give 1/4.
+abbrevTerm quotientDerivative (x z c d : F) : F := fquot K (c * z - x * d) (rsquare R z) ;
 # the product rule for f and 1/g gives this value
-Schema quotient_derivative_value (K : OrderedField) (x : (rel (ring K))) (z : (rel (ring K))) (c : (rel (ring K))) (d : (rel (ring K))) (n : (Nonzero K z))
-    : (Id (rel (ring K)) (radd (ring K) (rmul (ring K) x (rmul (ring K) (inverseDerivative K z) d)) (rmul (ring K) (finv K z) c)) (quotientDerivative K x z c d)) :=
-  (fquotient_of_product K (rsub (ring K) (rmul (ring K) c z) (rmul (ring K) x d)) (radd (ring K) (rmul (ring K) x (rmul (ring K) (inverseDerivative K z) d)) (rmul (ring K) (finv K z) c)) (rsquare (ring K) z) (fmul_ne_zero K z z n n)
-    (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) (rmul (ring K) x (rmul (ring K) (inverseDerivative K z) d)) (rmul (ring K) (finv K z) c)) (rsquare (ring K) z)) (rsub (ring K) (rmul (ring K) c z) (rmul (ring K) x d)) (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) (rmul (ring K) x (rmul (ring K) (inverseDerivative K z) d)) (rmul (ring K) (finv K z) c)) (rsquare (ring K) z)) (radd (ring K) (rmul (ring K) (rmul (ring K) x (rmul (ring K) (inverseDerivative K z) d)) (rsquare (ring K) z)) (rmul (ring K) (rmul (ring K) (finv K z) c) (rsquare (ring K) z))) (rsub (ring K) (rmul (ring K) c z) (rmul (ring K) x d))
-      (ring_distrib_right (ring K) (rmul (ring K) x (rmul (ring K) (inverseDerivative K z) d)) (rmul (ring K) (finv K z) c) (rsquare (ring K) z))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rmul (ring K) x (rmul (ring K) (inverseDerivative K z) d)) (rsquare (ring K) z)) (rmul (ring K) (rmul (ring K) (finv K z) c) (rsquare (ring K) z))) (radd (ring K) (rneg (ring K) (rmul (ring K) x d)) (rmul (ring K) c z)) (rsub (ring K) (rmul (ring K) c z) (rmul (ring K) x d))
-      (group_add_eq (additive (ring K)) (rmul (ring K) (rmul (ring K) x (rmul (ring K) (inverseDerivative K z) d)) (rsquare (ring K) z)) (rneg (ring K) (rmul (ring K) x d)) (rmul (ring K) (rmul (ring K) (finv K z) c) (rsquare (ring K) z)) (rmul (ring K) c z) (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) x (rmul (ring K) (inverseDerivative K z) d)) (rsquare (ring K) z)) (rmul (ring K) x (rmul (ring K) (rmul (ring K) (inverseDerivative K z) d) (rsquare (ring K) z))) (rneg (ring K) (rmul (ring K) x d))
-      (rmul_assoc (ring K) x (rmul (ring K) (inverseDerivative K z) d) (rsquare (ring K) z))
-      (eq_trans (rel (ring K)) (rmul (ring K) x (rmul (ring K) (rmul (ring K) (inverseDerivative K z) d) (rsquare (ring K) z))) (rmul (ring K) x (rmul (ring K) (rneg (ring K) (rmul (ring K) (rmul (ring K) (finv K z) (finv K z)) d)) (rsquare (ring K) z))) (rneg (ring K) (rmul (ring K) x d))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) x (rmul (ring K) t (rsquare (ring K) z)))) (rmul (ring K) (inverseDerivative K z) d) (rneg (ring K) (rmul (ring K) (rmul (ring K) (finv K z) (finv K z)) d)) (ring_neg_mul (ring K) (rmul (ring K) (finv K z) (finv K z)) d))
-      (eq_trans (rel (ring K)) (rmul (ring K) x (rmul (ring K) (rneg (ring K) (rmul (ring K) (rmul (ring K) (finv K z) (finv K z)) d)) (rsquare (ring K) z))) (rmul (ring K) x (rneg (ring K) (rmul (ring K) (rmul (ring K) (rmul (ring K) (finv K z) (finv K z)) d) (rsquare (ring K) z)))) (rneg (ring K) (rmul (ring K) x d))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) x t)) (rmul (ring K) (rneg (ring K) (rmul (ring K) (rmul (ring K) (finv K z) (finv K z)) d)) (rsquare (ring K) z)) (rneg (ring K) (rmul (ring K) (rmul (ring K) (rmul (ring K) (finv K z) (finv K z)) d) (rsquare (ring K) z))) (ring_neg_mul (ring K) (rmul (ring K) (rmul (ring K) (finv K z) (finv K z)) d) (rsquare (ring K) z)))
-      (eq_trans (rel (ring K)) (rmul (ring K) x (rneg (ring K) (rmul (ring K) (rmul (ring K) (rmul (ring K) (finv K z) (finv K z)) d) (rsquare (ring K) z)))) (rmul (ring K) x (rneg (ring K) d)) (rneg (ring K) (rmul (ring K) x d))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) x (rneg (ring K) t))) (rmul (ring K) (rmul (ring K) (rmul (ring K) (finv K z) (finv K z)) d) (rsquare (ring K) z)) d (unit_product K (rmul (ring K) (finv K z) (finv K z)) (rsquare (ring K) z) d (inverse_square K z n)))
-      (ring_mul_neg (ring K) x d))))) (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K z) c) (rsquare (ring K) z)) (rmul (ring K) (rmul (ring K) (finv K z) z) (rmul (ring K) c z)) (rmul (ring K) c z)
-      (ring_mul_medial (ring K) (finv K z) c z z)
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K z) z) (rmul (ring K) c z)) (rmul (ring K) (rone (ring K)) (rmul (ring K) c z)) (rmul (ring K) c z)
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t (rmul (ring K) c z))) (rmul (ring K) (finv K z) z) (rone (ring K)) (finv_left K z n))
-      (rone_left (ring K) (rmul (ring K) c z)))))
-      (gcomm (additive (ring K)) (rneg (ring K) (rmul (ring K) x d)) (rmul (ring K) c z)))))) ;
+Schema quotient_derivative_value (x z c d : F) (n : Nonzero K z)
+    : x * (inverseDerivative K z * d) + inv z * c = quotientDerivative K x z c d :=
+  (fquotient_of_product K (c * z - x * d)
+    (x * (inverseDerivative K z * d) + inv z * c)
+    (rsquare R z)
+    (fmul_ne_zero K z z n n)
+    (eq_sym F
+      ((x * (inverseDerivative K z * d) + inv z * c) * rsquare R z)
+      (c * z - x * d)
+      (calc (x * (inverseDerivative K z * d) + inv z * c) * rsquare R z
+        = x * (inverseDerivative K z * d) * rsquare R z + inv z * c * rsquare R z
+            by ring_distrib_right R (x * (inverseDerivative K z * d)) (inv z * c) (rsquare R z)
+        = -(x * d) + c * z
+            by (group_add_eq G
+              (x * (inverseDerivative K z * d) * rsquare R z)
+              (-(x * d))
+              (inv z * c * rsquare R z)
+              (c * z)
+              (calc x * (inverseDerivative K z * d) * rsquare R z
+                = x * (inverseDerivative K z * d * rsquare R z)
+                    by rmul_assoc R x (inverseDerivative K z * d) (rsquare R z)
+                = x * ((-(inv z * inv z * d)) * rsquare R z)     by ring_neg_mul R (inv z * inv z) d
+                = x * (-(inv z * inv z * d * rsquare R z))       by ring_neg_mul R (inv z * inv z * d) (rsquare R z)
+                = x * (-d)
+                    by unit_product K (inv z * inv z) (rsquare R z) d (inverse_square K z n)
+                = -(x * d)                                       by ring_mul_neg R x d)
+              (calc inv z * c * rsquare R z
+                = inv z * z * (c * z)  by ring_mul_medial R (inv z) c z z
+                = 1 * (c * z)          by finv_left K z n
+                = c * z                by rone_left R (c * z)))
+        = c * z - x * d                                                   by gcomm G (-(x * d)) (c * z)))) ;
 
-abbrevTerm quotientOf (K : OrderedField) (f : (FieldMap K)) (g : (FieldMap K)) : (FieldMap K) := (fn (y : (rel (ring K))) => (fquot K (f y) (g y))) ;
-Schema derivative_quotient (K : OrderedField) (f : (FieldMap K)) (g : (FieldMap K)) (a : (rel (ring K))) (c : (rel (ring K))) (d : (rel (ring K)))
-    (h : (HasDerivative K f a c)) (k : (HasDerivative K g a d)) (n : (Nonzero K (g a))) : (HasDerivative K (quotientOf K f g) a (quotientDerivative K (f a) (g a) c d)) :=
-  (transport (rel (ring K)) (t. (HasDerivative K (quotientOf K f g) a t)) (radd (ring K) (rmul (ring K) (f a) (rmul (ring K) (inverseDerivative K (g a)) d)) (rmul (ring K) (finv K (g a)) c)) (quotientDerivative K (f a) (g a) c d)
+# The function y -> f(y)/g(y) on the ordered field K. Where g(y) = 0 nothing is said about its value.
+# Example: f(y) = y and g(y) = y + 1: 1 goes to 1/2.
+abbrevTerm quotientOf (f g : FieldMap K) : FieldMap K := (fn (y : F) => fquot K (f y) (g y)) ;
+Schema derivative_quotient (f g : FieldMap K) (a c d : F) (h : HasDerivative K f a c) (k : HasDerivative K g a d)
+    (n : Nonzero K (g a)) : HasDerivative K (quotientOf K f g) a (quotientDerivative K (f a) (g a) c d) :=
+  (transport F
+    (t. HasDerivative K (quotientOf K f g) a t)
+    (f a * (inverseDerivative K (g a) * d) + inv (g a) * c)
+    (quotientDerivative K (f a) (g a) c d)
     (quotient_derivative_value K (f a) (g a) c d n)
-    (derivative_product K f (compose (orderSpace K) (orderSpace K) (orderSpace K) (inverseMap K) g) a c (rmul (ring K) (inverseDerivative K (g a)) d) h
+    (derivative_product K f
+      (compose (orderSpace K) (orderSpace K) (orderSpace K) (inverseMap K) g)
+      a
+      c
+      (inverseDerivative K (g a) * d)
+      h
       (derivative_chain K (inverseMap K) g a (inverseDerivative K (g a)) d (derivative_inverse K (g a) n) k))) ;
+
+End ;

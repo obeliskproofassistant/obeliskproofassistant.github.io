@@ -5,23 +5,54 @@
 # normed_eta. Both files take the laws from normed_space_laws.obt. No other file uses this one: both declare the same names.
 use "normed_space_laws.obt";
 
-# the parts of the record from one field on, the last first
+# The type of the multiples c x of the vectors x by the numbers c, as one function.
+# Example: R^2 with c (x, y) = (c x, c y).
 abbrevType ScaleMap (K : OrderedField) (V : AbelianGroup) := (Pi (c : (rel (ring K))) -> (Pi (x : (el V)) -> (el V))) ;
+
+# The type of the functions from the vectors to the numbers, as the norm.
+# Example: (x, y) -> |x| + |y| on R^2.
 abbrevType NormMap (K : OrderedField) (V : AbelianGroup) := (Pi (x : (el V)) -> (rel (ring K))) ;
+
+# The records of a norm and a proof of the laws, for a given group and given multiples: the last part of a normed space.
+# Example: V = R^2: the norm |x| + |y| and the proof.
 abbrevType NormedFromNorm (K : OrderedField) (V : AbelianGroup) (s : (ScaleMap K V)) :=
   (Sigma (n : (NormMap K V)) * (NormLaws K V (c. x. ((s c) x)) (x. (n x)))) ;
+
+# The records of the multiples, a norm and a proof of the laws, for a given group.
+# Example: V = R^2: c (x, y) = (c x, c y), the norm |x| + |y| and the proof.
 abbrevType NormedFromScale (K : OrderedField) (V : AbelianGroup) := (Sigma (s : (ScaleMap K V)) * (NormedFromNorm K V s)) ;
+
+# The type of the normed spaces over K: the records of an abelian group of vectors, the multiples, a norm and a proof of the laws.
+# Example: R^2 with the norm |x| + |y|.
 abbrevType NormedSpace (K : OrderedField) := (Sigma (V : AbelianGroup) * (NormedFromScale K V)) ;
 
-# the projections. In the block the field is found from the type of E; here it is an argument
+# The abelian group of the vectors of E: the first part of the record. In the block of normed_space.obt the field K is found from the type of E; here it
+# is an argument.
+# Example: E = R^2: the pairs with their sum.
 abbrevTerm vecs (K : OrderedField) (E : (NormedSpace K)) : AbelianGroup := (fst E) ;
+
+# The multiples of E as one function.
+# Example: E = R^2: c -> ((x, y) -> (c x, c y)).
 abbrevTerm scaleOf (K : OrderedField) (E : (NormedSpace K)) : (ScaleMap K (vecs K E)) := (fst (snd E)) ;
+
+# The multiple c x of the vector x of E.
+# Example: 3 (1, 2) = (3, 6) in R^2.
 abbrevTerm scaled (K : OrderedField) (E : (NormedSpace K)) (c : (rel (ring K))) (x : (el (vecs K E))) : (el (vecs K E)) := (((scaleOf K E) c) x) ;
+
+# The norm of E as one function.
+# Example: E = R^2: (x, y) -> |x| + |y|.
 abbrevTerm normOf (K : OrderedField) (E : (NormedSpace K)) : (NormMap K (vecs K E)) := (fst (snd (snd E))) ;
+
+# The norm |x| of the vector x of E.
+# Example: |(3, -4)| = 7 in R^2 with |x| + |y|.
 abbrevTerm norm (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs K E))) : (rel (ring K)) := ((normOf K E) x) ;
+
+# The proof that E has the laws of a normed space: the last part of the record.
+# Example: for R^2 it proves |x + y| <= |x| + |y| and the other laws.
 abbrevPrf norm_laws (K : OrderedField) (E : (NormedSpace K)) : (NormLaws K (vecs K E) (c. x. (scaled K E c x)) (x. (norm K E x))) := (snd (snd (snd E))) ;
 
-# the constructor
+# The constructor: the normed space with the vectors V, the multiples scale, the norm nrm and the proof laws.
+# Example: R^2 with |x| + |y|.
 abbrevTerm mkNormedSpace (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm)) : (NormedSpace K) :=
   (pair (V. (NormedFromScale K V)) V
     (pair (s. (NormedFromNorm K V s)) (fn (c : (rel (ring K))) => (fn (x : (el V)) => (scale c x)))
@@ -37,10 +68,14 @@ Schema norm_mk (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) 
 Schema norm_laws_mk (K : OrderedField) (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm))
     : (Id (NormLaws K V scale nrm) (snd (snd (snd (mkNormedSpace K V scale nrm laws)))) laws) := (refl laws) ;
 
-# the uniqueness rule: a pair is the pair of its projections (the uniqueness rule of Sigma), for each part of the record
+# The record r, written as the pair of its two parts: a norm and the proof of the laws. By the uniqueness rule of Sigma it is r.
+# Example: r = (the norm |x| + |y|, proof) for R^2.
 abbrevTerm normPart (K : OrderedField) (V : AbelianGroup) (s : (ScaleMap K V)) (r : (NormedFromNorm K V s)) : (NormedFromNorm K V s) :=
   (pair (n. (NormLaws K V (c. x. ((s c) x)) (x. (n x)))) (fst r) (snd r)) ;
 Schema norm_part_eta (K : OrderedField) (V : AbelianGroup) (s : (ScaleMap K V)) (r : (NormedFromNorm K V s)) : (Id (NormedFromNorm K V s) (normPart K V s r) r) := (refl r) ;
+
+# The record with the multiples of r, followed by the record t.
+# Example: r = (multiples, norm, proof) and t = (norm, proof) for R^2: r again.
 abbrevTerm scaleThen (K : OrderedField) (V : AbelianGroup) (r : (NormedFromScale K V)) (t : (NormedFromNorm K V (fst r))) : (NormedFromScale K V) :=
   (pair (s. (NormedFromNorm K V s)) (fst r) t) ;
 Schema scale_part_eta (K : OrderedField) (V : AbelianGroup) (r : (NormedFromScale K V))
@@ -48,6 +83,9 @@ Schema scale_part_eta (K : OrderedField) (V : AbelianGroup) (r : (NormedFromScal
   (eq_trans (NormedFromScale K V) (scaleThen K V r (normPart K V (fst r) (snd r))) (scaleThen K V r (snd r)) r
     (eq_map (NormedFromNorm K V (fst r)) (NormedFromScale K V) (t. (scaleThen K V r t)) (normPart K V (fst r) (snd r)) (snd r) (norm_part_eta K V (fst r) (snd r)))
     (refl r)) ;
+
+# The normed space with the vectors of E, followed by the record t.
+# Example: E = R^2 and t = (multiples, norm, proof): E again.
 abbrevTerm groupThen (K : OrderedField) (E : (NormedSpace K)) (t : (NormedFromScale K (vecs K E))) : (NormedSpace K) :=
   (pair (V. (NormedFromScale K V)) (vecs K E) t) ;
 # (snd (snd (snd E))) is the proof (norm_laws K E): the name of a proof is not unfolded

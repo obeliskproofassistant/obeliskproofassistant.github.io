@@ -15,252 +15,675 @@
 # So the domain of g in the composition is a space on which linear maps are given by finitely many values (AppliesTo).
 use "map_pair.obt";
 
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
+
 # ---- the classes ----
 
 # [WHY] The parts of the recursion have names, as in partial_derivative.obt: the type checker gives up on the unfolded forms.
-abbrevTerm MapPredicate (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) : (LargeType 0) := (Pi (f : (Fun K E F)) -> prop) ;
-abbrevTerm MapField (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) : (LargeType 0) := (Pi (x : (el (vecs E))) -> (Fun K F G)) ;
-abbrevFm IsDerivativeField (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (f : (Fun K E F)) (D : (MapField K E E F)) := (Forall (x : (el (vecs E))) -> (Forall (w : (W x)) -> (Both (IsDerivative K E F f x (D x)) (Bounded K E F (D x))))) ;
-# continuous at the points of W
-abbrevFm ContinuousOn (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (f : (Fun K E F)) := (Forall (x : (el (vecs E))) -> (Forall (w : (W x)) -> (NormContinuousAt K E F f x))) ;
-# x |-> A(x)(v)
-abbrevTerm along (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E F G)) (v : (el (vecs F))) : (Fun K E G) := (fn (x : (el (vecs E))) => ((A x) v)) ;
-abbrevFm AlongAll (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (P : (MapPredicate K E G)) (A : (MapField K E F G)) := (Forall (v : (el (vecs F))) -> (P (along K E F G A v))) ;
-abbrevFm NextClass (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (P : (MapPredicate K E F)) (f : (Fun K E F)) := (Exists (D : (MapField K E E F)) * (Both (IsDerivativeField K E F W f D) (AlongAll K E E F P D))) ;
-abbrevTerm classC (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) : (MapPredicate K E F) :=
-  (nat_rec (j. (MapPredicate K E F)) (fn (f : (Fun K E F)) => (ContinuousOn K E F W f)) (j. P. (fn (f : (Fun K E F)) => (NextClass K E F W P f))) k) ;
-abbrevFm IsC (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (f : (Fun K E F)) := ((classC K E F W k) f) ;
-abbrevFm IsSmooth (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (f : (Fun K E F)) := (Forall (k : Nat) -> (IsC K E F W k f)) ;
+# Example: (f is continuous at 0), as a property of the maps f from R to R.
+abbrevTerm MapPredicate : Large := (Pi (f : Fun K E F) -> prop) ;
 
-Schema class_next (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (f : (Fun K E F)) (D : (MapField K E E F)) (d : (IsDerivativeField K E F W f D)) (a : (AlongAll K E E F (classC K E F W k) D)) : (IsC K E F W (succ k) f) :=
-  (exists_intro (D. (Both (IsDerivativeField K E F W f D) (AlongAll K E E F (classC K E F W k) D))) D (both (IsDerivativeField K E F W f D) (AlongAll K E E F (classC K E F W k) D) d a)) ;
+# The type of the functions A that give each vector x of E a map A(x) from F to G, for example the derivatives of a map at all its points.
+# Example: A(x)(v) = 2 x v on R, the derivatives of x -> x^2.
+abbrevTerm MapField (G : NormedSpace K) : Large := (Pi (x : Vec E) -> Fun K F G) ;
 
-Schema derivative_field_continuous (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (f : (Fun K E F)) (D : (MapField K E E F)) (d : (IsDerivativeField K E F W f D)) : (ContinuousOn K E F W f) :=
-  (fn (a : (el (vecs E))) => (fn (w : (W a)) => (map_derivative_continuous K E F f a (D a) (fst ((d a) w)) (snd ((d a) w))))) ;
+# At each point x of the set W the map D(x) is the derivative of f, and it is bounded.
+# Example: f(x) = x^2 and D(x)(v) = 2 x v on R.
+# Counterexample: f(x) = |x| on R: no D has this property, as f has no derivative at 0.
+abbrevFm IsDerivativeField (W : Sets (Vec E)) (f : Fun K E F) (D : MapField K E E F) :=
+  (Forall (x : Vec E) (w : W x) -> Both (IsDerivative K E F f x (D x)) (Bounded K E F (D x))) ;
 
-# C^(k+1) implies C^k
-abbrevFm Lowers (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) := (Forall (f : (Fun K E F)) -> (Forall (h : (IsC K E F W (succ k) f)) -> (IsC K E F W k f))) ;
-Schema lowers_zero (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) : (Lowers K E F W 0) := (fn (f : (Fun K E F)) => (fn (h : (IsC K E F W 1 f)) => (exists_elim (D. i. (derivative_field_continuous K E F W f D (fst i))) h))) ;
-Schema lowers_next (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (r : (Lowers K E F W k)) : (Lowers K E F W (succ k)) :=
-  (fn (f : (Fun K E F)) => (fn (h : (IsC K E F W (succ (succ k)) f)) => (exists_elim (D. i. (class_next K E F W k f D (fst i) (fn (v : (el (vecs E))) => ((r (along K E E F D v)) ((snd i) v))))) h))) ;
-Schema class_lower (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (f : (Fun K E F)) (h : (IsC K E F W (succ k) f)) : (IsC K E F W k f) := (((nat_rec (j. (Lowers K E F W j)) (lowers_zero K E F W) (j. r. (lowers_next K E F W j r)) k) f) h) ;
+# f is continuous at each point of the set W, as a map on all of E.
+# Example: f(x) = 1/x with f(0) = 0, on the numbers x > 0.
+# Counterexample: f(x) = 1 for 0 <= x <= 1 and 0 elsewhere, with W the numbers 0 <= x <= 1: the values outside of W count at the point 0.
+abbrevFm ContinuousOn (W : Sets (Vec E)) (f : Fun K E F) :=
+  (Forall (x : Vec E) (w : W x) -> NormContinuousAt K E F f x) ;
+
+# The map x -> A(x)(v) for a fixed vector v.
+# Example: A(x)(v) = 2 x v and v = 3: the map x -> 6 x.
+abbrevTerm along (G : NormedSpace K) (A : MapField K E F G) (v : Vec F) : Fun K E G :=
+  (fn (x : Vec E) => (A x) v) ;
+
+# For each fixed vector v the map x -> A(x)(v) has the property P.
+# Example: A(x)(v) = 2 x v and P continuity: each map x -> 2 x v is continuous.
+abbrevFm AlongAll (G : NormedSpace K) (P : MapPredicate K E G) (A : MapField K E F G) :=
+  (Forall (v : Vec F) -> P (along K E F G A v)) ;
+
+# f has a bounded derivative D(x) at each point x of W, and for each v the map x -> D(x)(v) has the property P. If P means C^k, this is C^(k+1).
+# Example: P is continuity on R and f(x) = x^2: D(x)(v) = 2 x v is continuous in x.
+# Counterexample: f(x) = |x| on R, for each P.
+abbrevFm NextClass (W : Sets (Vec E)) (P : MapPredicate K E F) (f : Fun K E F) :=
+  (Exists (D : MapField K E E F) * Both (IsDerivativeField K E F W f D) (AlongAll K E E F P D)) ;
+
+# The property (to be of class C^k on W), by recursion on k: continuity on W for k = 0, and NextClass of the property before for k + 1.
+# Example: x -> x |x| is C^1 on R, with the derivative 2 |x|.
+# Counterexample: it is not C^2, as 2 |x| has no derivative at 0.
+abbrevTerm classC (W : Sets (Vec E)) (k : Nat) : MapPredicate K E F :=
+  (nat_rec (j. MapPredicate K E F)
+    (fn (f : Fun K E F) => ContinuousOn K E F W f)
+    (j. P. (fn (f : Fun K E F) => NextClass K E F W P f))
+    k) ;
+
+# The map f is of class C^k on the set W: it is k times differentiable there, and the k-th derivatives are continuous.
+# Example: each polynomial on R, for each k.
+# Counterexample: |x| for k = 1 and W = R; it is C^1 on the numbers x > 0.
+abbrevFm IsC (W : Sets (Vec E)) (k : Nat) (f : Fun K E F) := (classC K E F W k) f ;
+
+# f is of class C^k on W for each k.
+# Example: each polynomial on R.
+# Counterexample: x -> x |x| on R, which is only C^1.
+abbrevFm IsSmooth (W : Sets (Vec E)) (f : Fun K E F) := (Forall (k : Nat) -> IsC K E F W k f) ;
+
+Schema class_next (W : Sets (Vec E)) (k : Nat) (f : Fun K E F) (D : MapField K E E F)
+    (d : IsDerivativeField K E F W f D) (a : AlongAll K E E F (classC K E F W k) D) : IsC K E F W (succ k) f :=
+  (exists_intro
+    (D. Both (IsDerivativeField K E F W f D) (AlongAll K E E F (classC K E F W k) D))
+    D
+    (both (IsDerivativeField K E F W f D) (AlongAll K E E F (classC K E F W k) D) d a)) ;
+
+Schema derivative_field_continuous (W : Sets (Vec E)) (f : Fun K E F) (D : MapField K E E F)
+    (d : IsDerivativeField K E F W f D) : ContinuousOn K E F W f :=
+  (fn (a : Vec E) (w : W a) => map_derivative_continuous K E F f a (D a) (fst ((d a) w)) (snd ((d a) w))) ;
+
+# Each map from E to F of class C^(k+1) on W is of class C^k on W. It is proved for each k.
+# Example: k = 0: a differentiable map is continuous.
+abbrevFm Lowers (W : Sets (Vec E)) (k : Nat) :=
+  (Forall (f : Fun K E F) (h : IsC K E F W (succ k) f) -> IsC K E F W k f) ;
+Schema lowers_zero (W : Sets (Vec E)) : Lowers K E F W zero :=
+  (fn (f : Fun K E F) (h : IsC K E F W one f) =>
+    exists_elim (D. i. derivative_field_continuous K E F W f D (fst i)) h) ;
+Schema lowers_next (W : Sets (Vec E)) (k : Nat) (r : Lowers K E F W k) : Lowers K E F W (succ k) :=
+  (fn (f : Fun K E F) (h : IsC K E F W (succ (succ k)) f) =>
+    (exists_elim
+      (D. i. class_next K E F W k f D (fst i) (fn (v : Vec E) => (r (along K E E F D v)) ((snd i) v)))
+      h)) ;
+Schema class_lower (W : Sets (Vec E)) (k : Nat) (f : Fun K E F) (h : IsC K E F W (succ k) f) : IsC K E F W k f :=
+  ((nat_rec (j. Lowers K E F W j) (lowers_zero K E F W) (j. r. lowers_next K E F W j r) k) f) h ;
 
 # a map with the values of a C^k map is C^k
-Schema class_same (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (k : Nat) (f : (Fun K E F)) (g : (Fun K E F)) (same : (SameOn K E F W f g)) (h : (IsC K E F W k f)) : (IsC K E F W k g) :=
-  ((nat_rec (j. (Forall (h : (IsC K E F W j f)) -> (IsC K E F W j g)))
-    (fn (h : (IsC K E F W 0 f)) => (fn (a : (el (vecs E))) => (fn (w : (W a)) => (continuous_same K E F W o f g same a w ((h a) w)))))
-    (j. r. (fn (h : (IsC K E F W (succ j) f)) => (exists_elim (D. i. (class_next K E F W j g D
-      (fn (x : (el (vecs E))) => (fn (w : (W x)) => (both (IsDerivative K E F g x (D x)) (Bounded K E F (D x)) (derivative_same K E F W o f g same x w (D x) (fst (((fst i) x) w))) (snd (((fst i) x) w))))) (snd i))) h))) k) h) ;
+Schema class_same (W : Sets (Vec E)) (o : IsNormOpen K E W) (k : Nat) (f g : Fun K E F) (same : SameOn K E F W f g)
+    (h : IsC K E F W k f) : IsC K E F W k g :=
+  ((nat_rec
+     (j. (Forall (h : IsC K E F W j f) -> IsC K E F W j g))
+     (fn (h : IsC K E F W zero f) (a : Vec E) (w : W a) => continuous_same K E F W o f g same a w ((h a) w))
+     (j. r. (fn (h : IsC K E F W (succ j) f) =>
+         (exists_elim
+           (D. i. (class_next K E F W j g D
+               (fn (x : Vec E) (w : W x) =>
+                 (both (IsDerivative K E F g x (D x)) (Bounded K E F (D x))
+                   (derivative_same K E F W o f g same x w (D x) (fst (((fst i) x) w)))
+                   (snd (((fst i) x) w))))
+               (snd i)))
+           h)))
+     k)
+    h) ;
 
 # ---- constants and linear maps ----
 
-abbrevTerm constantMap (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (b : (el (vecs F))) : (Fun K E F) := (fn (x : (el (vecs E))) => b) ;
-abbrevFm ConstantsAre (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) := (Forall (b : (el (vecs F))) -> (IsC K E F W k (constantMap K E F b))) ;
-Schema constants_next (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (r : (ConstantsAre K E F W k)) : (ConstantsAre K E F W (succ k)) :=
-  (fn (b : (el (vecs F))) => (class_next K E F W k (constantMap K E F b) (fn (x : (el (vecs E))) => (zeroMap K E F))
-    (fn (x : (el (vecs E))) => (fn (w : (W x)) => (both (IsDerivative K E F (constantMap K E F b) x (zeroMap K E F)) (Bounded K E F (zeroMap K E F)) (map_derivative_constant K E F b x) (zero_bounded K E F))))
-    (fn (v : (el (vecs E))) => (r (gzero (vecs F)))))) ;
-Schema class_constant (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (b : (el (vecs F))) : (IsC K E F W k (constantMap K E F b)) :=
-  ((nat_rec (j. (ConstantsAre K E F W j)) (fn (b : (el (vecs F))) => (fn (a : (el (vecs E))) => (fn (w : (W a)) => ((constant_continuous K E F b) a)))) (j. r. (constants_next K E F W j r)) k) b) ;
+# The map from E to F with the same value b everywhere.
+# Example: b = 5: x -> 5.
+abbrevTerm constantMap (b : Vec F) : Fun K E F := (fn (x : Vec E) => b) ;
 
-abbrevFm BoundedLinear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) := (Both (IsLinear K E F L) (Bounded K E F L)) ;
-Schema class_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (L : (Fun K E F)) (h : (BoundedLinear K E F L)) : (IsC K E F W k L) :=
-  (nat_rec (j. (IsC K E F W j L)) (fn (a : (el (vecs E))) => (fn (w : (W a)) => ((linear_continuous K E F L (fst h) (snd h)) a)))
-    (j. r. (class_next K E F W j L (fn (x : (el (vecs E))) => L) (fn (x : (el (vecs E))) => (fn (w : (W x)) => (both (IsDerivative K E F L x L) (Bounded K E F L) (map_derivative_linear K E F L (fst h) x) (snd h)))) (fn (v : (el (vecs E))) => (class_constant K E F W j (L v))))) k) ;
+# All constant maps from E to F are of class C^k on W. It is proved for each k.
+# Example: x -> 5 on R has the derivative 0 everywhere, which is constant again.
+abbrevFm ConstantsAre (W : Sets (Vec E)) (k : Nat) :=
+  (Forall (b : Vec F) -> IsC K E F W k (constantMap K E F b)) ;
+Schema constants_next (W : Sets (Vec E)) (k : Nat) (r : ConstantsAre K E F W k) : ConstantsAre K E F W (succ k) :=
+  (fn (b : Vec F) =>
+    (class_next K E F W k (constantMap K E F b) (fn (x : Vec E) => zeroMap K E F)
+      (fn (x : Vec E) (w : W x) =>
+        (both
+          (IsDerivative K E F (constantMap K E F b) x (zeroMap K E F))
+          (Bounded K E F (zeroMap K E F))
+          (map_derivative_constant K E F b x)
+          (zero_bounded K E F)))
+      (fn (v : Vec E) => r 0_F))) ;
+Schema class_constant (W : Sets (Vec E)) (k : Nat) (b : Vec F) : IsC K E F W k (constantMap K E F b) :=
+  ((nat_rec (j. ConstantsAre K E F W j)
+     (fn (b : Vec F) (a : Vec E) (w : W a) => (constant_continuous K E F b) a)
+     (j. r. constants_next K E F W j r)
+     k)
+    b) ;
+
+# L is linear, and |L(x)| <= C |x| for some number C and all x.
+# Example: L(x, y) = 2 x + 3 y on R^2 with |x| + |y|, and C = 3.
+# Counterexample: L(x) = x + 1, which is not linear.
+abbrevFm BoundedLinear (L : Fun K E F) := Both (IsLinear K E F L) (Bounded K E F L) ;
+Schema class_linear (W : Sets (Vec E)) (k : Nat) (L : Fun K E F) (h : BoundedLinear K E F L) : IsC K E F W k L :=
+  (nat_rec (j. IsC K E F W j L)
+    (fn (a : Vec E) (w : W a) => (linear_continuous K E F L (fst h) (snd h)) a)
+    (j. r. (class_next K E F W j L (fn (x : Vec E) => L)
+        (fn (x : Vec E) (w : W x) =>
+          (both (IsDerivative K E F L x L) (Bounded K E F L)
+            (map_derivative_linear K E F L (fst h) x)
+            (snd h)))
+        (fn (v : Vec E) => class_constant K E F W j (L v))))
+    k) ;
 
 # ---- a bounded linear map after a C^k map ----
 
-abbrevFm LinearAfter (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (M : (Fun K F G)) (k : Nat) := (Forall (f : (Fun K E F)) -> (Forall (h : (IsC K E F W k f)) -> (IsC K E G W k (mapAfter K E F G M f)))) ;
-Schema linear_after_zero (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (M : (Fun K F G)) (b : (BoundedLinear K F G M)) : (LinearAfter K E F G W M 0) :=
-  (fn (f : (Fun K E F)) => (fn (h : (IsC K E F W 0 f)) => (fn (a : (el (vecs E))) => (fn (w : (W a)) => (continuous_after K E F G M f a ((linear_continuous K F G M (fst b) (snd b)) (f a)) ((h a) w)))))) ;
-abbrevTerm fieldAfter (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (M : (MapField K E F G)) (D : (MapField K E E F)) : (MapField K E E G) := (fn (x : (el (vecs E))) => (mapAfter K E F G (M x) (D x))) ;
-Schema linear_after_field (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (M : (Fun K F G)) (b : (BoundedLinear K F G M)) (f : (Fun K E F)) (D : (MapField K E E F)) (d : (IsDerivativeField K E F W f D)) : (IsDerivativeField K E G W (mapAfter K E F G M f) (fieldAfter K E F G (fn (x : (el (vecs E))) => M) D)) :=
-  (fn (x : (el (vecs E))) => (fn (w : (W x)) => (both (IsDerivative K E G (mapAfter K E F G M f) x (mapAfter K E F G M (D x))) (Bounded K E G (mapAfter K E F G M (D x)))
-    (map_derivative_chain K E F G M f x M (D x) (map_derivative_linear K F G M (fst b) (f x)) (fst ((d x) w)) (snd b) (snd ((d x) w))) (bounded_after K E F G M (D x) (snd b) (snd ((d x) w)))))) ;
-Schema linear_after_next (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (M : (Fun K F G)) (b : (BoundedLinear K F G M)) (k : Nat) (r : (LinearAfter K E F G W M k)) : (LinearAfter K E F G W M (succ k)) :=
-  (fn (f : (Fun K E F)) => (fn (h : (IsC K E F W (succ k) f)) => (exists_elim (D. i.
-    (class_next K E G W k (mapAfter K E F G M f) (fieldAfter K E F G (fn (x : (el (vecs E))) => M) D) (linear_after_field K E F G W M b f D (fst i)) (fn (v : (el (vecs E))) => ((r (along K E E F D v)) ((snd i) v))))) h))) ;
-Schema class_linear_after (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (M : (Fun K F G)) (b : (BoundedLinear K F G M)) (f : (Fun K E F)) (h : (IsC K E F W k f)) : (IsC K E G W k (mapAfter K E F G M f)) :=
-  (((nat_rec (j. (LinearAfter K E F G W M j)) (linear_after_zero K E F G W M b) (j. r. (linear_after_next K E F G W M b j r)) k) f) h) ;
+# For each map f of class C^k on W, x -> M(f(x)) is of class C^k on W. It is proved for bounded linear maps M.
+# Example: M(y) = 2 y.
+# Counterexample: M(y) = |y| for k = 1 and W = R: f(x) = x is C^1, but |x| is not.
+abbrevFm LinearAfter (G : NormedSpace K) (W : Sets (Vec E)) (M : Fun K F G) (k : Nat) :=
+  (Forall (f : Fun K E F) (h : IsC K E F W k f) -> IsC K E G W k (mapAfter K E F G M f)) ;
+Schema linear_after_zero (G : NormedSpace K) (W : Sets (Vec E)) (M : Fun K F G) (b : BoundedLinear K F G M)
+    : LinearAfter K E F G W M zero :=
+  (fn (f : Fun K E F) (h : IsC K E F W zero f) (a : Vec E) (w : W a) =>
+    continuous_after K E F G M f a ((linear_continuous K F G M (fst b) (snd b)) (f a)) ((h a) w)) ;
+
+# At each point x the map M(x) after D(x). With M(x) the derivative of g at f(x), this is the chain rule for x -> g(f(x)).
+# Example: f(x) = x^3 and g(y) = y^2: D(x)(v) = 3 x^2 v and M(x)(v) = 2 x^3 v give v -> 6 x^5 v.
+abbrevTerm fieldAfter (G : NormedSpace K) (M : MapField K E F G) (D : MapField K E E F) : MapField K E E G :=
+  (fn (x : Vec E) => mapAfter K E F G (M x) (D x)) ;
+Schema linear_after_field (G : NormedSpace K) (W : Sets (Vec E)) (M : Fun K F G) (b : BoundedLinear K F G M)
+    (f : Fun K E F) (D : MapField K E E F) (d : IsDerivativeField K E F W f D)
+    : IsDerivativeField K E G W (mapAfter K E F G M f) (fieldAfter K E F G (fn (x : Vec E) => M) D) :=
+  (fn (x : Vec E) (w : W x) =>
+    (both
+      (IsDerivative K E G (mapAfter K E F G M f) x (mapAfter K E F G M (D x)))
+      (Bounded K E G (mapAfter K E F G M (D x)))
+      (map_derivative_chain K E F G M f x M (D x)
+        (map_derivative_linear K F G M (fst b) (f x))
+        (fst ((d x) w))
+        (snd b)
+        (snd ((d x) w)))
+      (bounded_after K E F G M (D x) (snd b) (snd ((d x) w))))) ;
+Schema linear_after_next (G : NormedSpace K) (W : Sets (Vec E)) (M : Fun K F G) (b : BoundedLinear K F G M)
+    (k : Nat) (r : LinearAfter K E F G W M k) : LinearAfter K E F G W M (succ k) :=
+  (fn (f : Fun K E F) (h : IsC K E F W (succ k) f) =>
+    (exists_elim
+      (D. i. (class_next K E G W k (mapAfter K E F G M f)
+          (fieldAfter K E F G (fn (x : Vec E) => M) D)
+          (linear_after_field K E F G W M b f D (fst i))
+          (fn (v : Vec E) => (r (along K E E F D v)) ((snd i) v))))
+      h)) ;
+Schema class_linear_after (G : NormedSpace K) (W : Sets (Vec E)) (k : Nat) (M : Fun K F G)
+    (b : BoundedLinear K F G M) (f : Fun K E F) (h : IsC K E F W k f) : IsC K E G W k (mapAfter K E F G M f) :=
+  (((nat_rec (j. LinearAfter K E F G W M j) (linear_after_zero K E F G W M b)
+      (j. r. linear_after_next K E F G W M b j r)
+      k)
+     f)
+    h) ;
 
 # ---- pairs and sums ----
 
-abbrevFm PairsAre (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) := (Forall (f : (Fun K E F)) -> (Forall (g : (Fun K E G)) -> (Forall (h : (IsC K E F W k f)) -> (Forall (l : (IsC K E G W k g)) -> (IsC K E (normedProduct K F G) W k (pairMap K E F G f g)))))) ;
-Schema pairs_zero (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) : (PairsAre K E F G W 0) :=
-  (fn (f : (Fun K E F)) => (fn (g : (Fun K E G)) => (fn (h : (IsC K E F W 0 f)) => (fn (l : (IsC K E G W 0 g)) => (fn (a : (el (vecs E))) => (fn (w : (W a)) => (pair_continuous K E F G f g a ((h a) w) ((l a) w)))))))) ;
-abbrevTerm pairField (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (D : (MapField K E E F)) (D' : (MapField K E E G)) : (MapField K E E (normedProduct K F G)) := (fn (x : (el (vecs E))) => (pairMap K E F G (D x) (D' x))) ;
-Schema pair_field (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (f : (Fun K E F)) (g : (Fun K E G)) (D : (MapField K E E F)) (D' : (MapField K E E G)) (d : (IsDerivativeField K E F W f D)) (d' : (IsDerivativeField K E G W g D'))
-    : (IsDerivativeField K E (normedProduct K F G) W (pairMap K E F G f g) (pairField K E F G D D')) :=
-  (fn (x : (el (vecs E))) => (fn (w : (W x)) => (both (IsDerivative K E (normedProduct K F G) (pairMap K E F G f g) x (pairMap K E F G (D x) (D' x))) (Bounded K E (normedProduct K F G) (pairMap K E F G (D x) (D' x)))
-    (pair_derivative K E F G f g x (D x) (D' x) (fst ((d x) w)) (fst ((d' x) w))) (pair_bounded K E F G (D x) (D' x) (snd ((d x) w)) (snd ((d' x) w)))))) ;
-Schema pairs_next (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (r : (PairsAre K E F G W k)) : (PairsAre K E F G W (succ k)) :=
-  (fn (f : (Fun K E F)) => (fn (g : (Fun K E G)) => (fn (h : (IsC K E F W (succ k) f)) => (fn (l : (IsC K E G W (succ k) g)) => (exists_elim (D. i. (exists_elim (D'. j.
-    (class_next K E (normedProduct K F G) W k (pairMap K E F G f g) (pairField K E F G D D') (pair_field K E F G W f g D D' (fst i) (fst j))
-      (fn (v : (el (vecs E))) => ((((r (along K E E F D v)) (along K E E G D' v)) ((snd i) v)) ((snd j) v))))) l)) h))))) ;
-Schema class_pair (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (f : (Fun K E F)) (g : (Fun K E G)) (h : (IsC K E F W k f)) (l : (IsC K E G W k g)) : (IsC K E (normedProduct K F G) W k (pairMap K E F G f g)) :=
-  (((((nat_rec (j. (PairsAre K E F G W j)) (pairs_zero K E F G W) (j. r. (pairs_next K E F G W j r)) k) f) g) h) l) ;
+# If f and g are of class C^k on W, then x -> (f(x), g(x)) is too. It is proved for each k.
+# Example: x -> (x, x^2) from R to R^2.
+abbrevFm PairsAre (G : NormedSpace K) (W : Sets (Vec E)) (k : Nat) :=
+  (Forall (f : Fun K E F) (g : Fun K E G) (h : IsC K E F W k f) (l : IsC K E G W k g) ->
+    IsC K E (normedProduct K F G) W k (pairMap K E F G f g)) ;
+Schema pairs_zero (G : NormedSpace K) (W : Sets (Vec E)) : PairsAre K E F G W zero :=
+  (fn (f : Fun K E F) (g : Fun K E G) (h : IsC K E F W zero f) (l : IsC K E G W zero g) (a : Vec E) (w : W a) =>
+    pair_continuous K E F G f g a ((h a) w) ((l a) w)) ;
 
-Schema class_sum (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (f : (Fun K E F)) (g : (Fun K E F)) (h : (IsC K E F W k f)) (l : (IsC K E F W k g)) : (IsC K E F W k (mapSum K E F f g)) :=
-  (class_linear_after K E (normedProduct K F F) F W k (addMap K F) (both (IsLinear K (normedProduct K F F) F (addMap K F)) (Bounded K (normedProduct K F F) F (addMap K F)) (add_linear K F) (add_bounded K F))
-    (pairMap K E F F f g) (class_pair K E F F W k f g h l)) ;
+# At each point x the map v -> (D(x)(v), D'(x)(v)).
+# Example: D(x)(v) = v and D'(x)(v) = 2 x v: v -> (v, 2 x v), the derivative of x -> (x, x^2).
+abbrevTerm pairField (G : NormedSpace K) (D : MapField K E E F) (D' : MapField K E E G)
+    : MapField K E E (normedProduct K F G) := (fn (x : Vec E) => pairMap K E F G (D x) (D' x)) ;
+Schema pair_field (G : NormedSpace K) (W : Sets (Vec E)) (f : Fun K E F) (g : Fun K E G) (D : MapField K E E F)
+    (D' : MapField K E E G) (d : IsDerivativeField K E F W f D) (d' : IsDerivativeField K E G W g D')
+    : IsDerivativeField K E (normedProduct K F G) W (pairMap K E F G f g) (pairField K E F G D D') :=
+  (fn (x : Vec E) (w : W x) =>
+    (both
+      (IsDerivative K E (normedProduct K F G) (pairMap K E F G f g) x (pairMap K E F G (D x) (D' x)))
+      (Bounded K E (normedProduct K F G) (pairMap K E F G (D x) (D' x)))
+      (pair_derivative K E F G f g x (D x) (D' x) (fst ((d x) w)) (fst ((d' x) w)))
+      (pair_bounded K E F G (D x) (D' x) (snd ((d x) w)) (snd ((d' x) w))))) ;
+Schema pairs_next (G : NormedSpace K) (W : Sets (Vec E)) (k : Nat) (r : PairsAre K E F G W k)
+    : PairsAre K E F G W (succ k) :=
+  (fn (f : Fun K E F) (g : Fun K E G) (h : IsC K E F W (succ k) f) (l : IsC K E G W (succ k) g) =>
+    (exists_elim
+      (D. i. (exists_elim
+          (D'. j. (class_next K E (normedProduct K F G) W k (pairMap K E F G f g) (pairField K E F G D D')
+              (pair_field K E F G W f g D D' (fst i) (fst j))
+              (fn (v : Vec E) => (((r (along K E E F D v)) (along K E E G D' v)) ((snd i) v)) ((snd j) v))))
+          l))
+      h)) ;
+Schema class_pair (G : NormedSpace K) (W : Sets (Vec E)) (k : Nat) (f : Fun K E F) (g : Fun K E G)
+    (h : IsC K E F W k f) (l : IsC K E G W k g) : IsC K E (normedProduct K F G) W k (pairMap K E F G f g) :=
+  (((((nat_rec (j. PairsAre K E F G W j) (pairs_zero K E F G W) (j. r. pairs_next K E F G W j r) k) f) g) h)
+    l) ;
 
-Schema first_bounded_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) : (BoundedLinear K (normedProduct K E F) E (firstMap K E F)) :=
-  (both (IsLinear K (normedProduct K E F) E (firstMap K E F)) (Bounded K (normedProduct K E F) E (firstMap K E F)) (first_linear K E F) (first_bounded K E F)) ;
-Schema second_bounded_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) : (BoundedLinear K (normedProduct K E F) F (secondMap K E F)) :=
-  (both (IsLinear K (normedProduct K E F) F (secondMap K E F)) (Bounded K (normedProduct K E F) F (secondMap K E F)) (second_linear K E F) (second_bounded K E F)) ;
+Schema class_sum (W : Sets (Vec E)) (k : Nat) (f g : Fun K E F) (h : IsC K E F W k f) (l : IsC K E F W k g)
+    : IsC K E F W k (mapSum K E F f g) :=
+  (class_linear_after K E (normedProduct K F F) F W k (addMap K F)
+    (both
+      (IsLinear K (normedProduct K F F) F (addMap K F))
+      (Bounded K (normedProduct K F F) F (addMap K F))
+      (add_linear K F)
+      (add_bounded K F))
+    (pairMap K E F F f g)
+    (class_pair K E F F W k f g h l)) ;
+
+Schema first_bounded_linear : BoundedLinear K (normedProduct K E F) E (firstMap K E F) :=
+  (both
+    (IsLinear K (normedProduct K E F) E (firstMap K E F))
+    (Bounded K (normedProduct K E F) E (firstMap K E F))
+    (first_linear K E F)
+    (first_bounded K E F)) ;
+Schema second_bounded_linear : BoundedLinear K (normedProduct K E F) F (secondMap K E F) :=
+  (both
+    (IsLinear K (normedProduct K E F) F (secondMap K E F))
+    (Bounded K (normedProduct K E F) F (secondMap K E F))
+    (second_linear K E F)
+    (second_bounded K E F)) ;
 
 # ---- products s(x) f(x) ----
 
-abbrevFm TimesAre (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) := (Forall (s : (Fun K E (fieldNormed K))) -> (Forall (f : (Fun K E F)) -> (Forall (h : (IsC K E (fieldNormed K) W k s)) -> (Forall (l : (IsC K E F W k f)) -> (IsC K E F W k (timesMap K E F s f)))))) ;
-Schema times_zero (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) : (TimesAre K E F W 0) :=
-  (fn (s : (Fun K E (fieldNormed K))) => (fn (f : (Fun K E F)) => (fn (h : (IsC K E (fieldNormed K) W 0 s)) => (fn (l : (IsC K E F W 0 f)) => (fn (a : (el (vecs E))) => (fn (w : (W a)) => (times_continuous K E F s f a ((h a) w) ((l a) w)))))))) ;
-abbrevTerm fieldTimes (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (s : (Fun K E (fieldNormed K))) (f : (Fun K E F)) (S : (MapField K E E (fieldNormed K))) (D : (MapField K E E F)) : (MapField K E E F) := (fn (x : (el (vecs E))) => (timesDerivative K E F s f x (S x) (D x))) ;
-Schema times_field (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (s : (Fun K E (fieldNormed K))) (f : (Fun K E F)) (S : (MapField K E E (fieldNormed K))) (D : (MapField K E E F)) (d : (IsDerivativeField K E (fieldNormed K) W s S)) (d' : (IsDerivativeField K E F W f D))
-    : (IsDerivativeField K E F W (timesMap K E F s f) (fieldTimes K E F s f S D)) :=
-  (fn (x : (el (vecs E))) => (fn (w : (W x)) => (both (IsDerivative K E F (timesMap K E F s f) x (timesDerivative K E F s f x (S x) (D x))) (Bounded K E F (timesDerivative K E F s f x (S x) (D x)))
-    (times_derivative K E F s f x (S x) (D x) (fst ((d x) w)) (fst ((d' x) w)) (snd ((d x) w)) (snd ((d' x) w))) (times_derivative_bounded K E F s f x (S x) (D x) (snd ((d x) w)) (snd ((d' x) w)))))) ;
+# If the function s with values in K and the map f are of class C^k on W, then x -> s(x) f(x) is too. It is proved for each k.
+# Example: s(x) = x and f(x) = (1, x): x -> (x, x^2).
+abbrevFm TimesAre (W : Sets (Vec E)) (k : Nat) :=
+  (Forall (s : Fun K E (fieldNormed K)) (f : Fun K E F) (h : IsC K E (fieldNormed K) W k s) (l : IsC K E F W k f) ->
+    IsC K E F W k (timesMap K E F s f)) ;
+Schema times_zero (W : Sets (Vec E)) : TimesAre K E F W zero :=
+  (fn (s : Fun K E (fieldNormed K)) (f : Fun K E F) (h : IsC K E (fieldNormed K) W zero s) (l : IsC K E F W zero f) (a : Vec E) (w : W a) =>
+    times_continuous K E F s f a ((h a) w) ((l a) w)) ;
+
+# At each point x the derivative v -> S(x)(v) f(x) + s(x) D(x)(v) of the product s f, from the derivatives S of s and D of f.
+# Example: s(x) = x and f(x) = x^2: v -> v x^2 + x (2 x v) = 3 x^2 v.
+abbrevTerm fieldTimes (s : Fun K E (fieldNormed K)) (f : Fun K E F) (S : MapField K E E (fieldNormed K))
+    (D : MapField K E E F) : MapField K E E F := (fn (x : Vec E) => timesDerivative K E F s f x (S x) (D x)) ;
+Schema times_field (W : Sets (Vec E)) (s : Fun K E (fieldNormed K)) (f : Fun K E F)
+    (S : MapField K E E (fieldNormed K)) (D : MapField K E E F) (d : IsDerivativeField K E (fieldNormed K) W s S)
+    (d' : IsDerivativeField K E F W f D)
+    : IsDerivativeField K E F W (timesMap K E F s f) (fieldTimes K E F s f S D) :=
+  (fn (x : Vec E) (w : W x) =>
+    (both
+      (IsDerivative K E F (timesMap K E F s f) x (timesDerivative K E F s f x (S x) (D x)))
+      (Bounded K E F (timesDerivative K E F s f x (S x) (D x)))
+      (times_derivative K E F s f x (S x) (D x) (fst ((d x) w)) (fst ((d' x) w)) (snd ((d x) w))
+        (snd ((d' x) w)))
+      (times_derivative_bounded K E F s f x (S x) (D x) (snd ((d x) w)) (snd ((d' x) w))))) ;
 # x |-> S(x)(v) f(x) + s(x) D(x)(v)
-Schema times_along (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (r : (TimesAre K E F W k)) (s : (Fun K E (fieldNormed K))) (f : (Fun K E F)) (h : (IsC K E (fieldNormed K) W k s)) (l : (IsC K E F W k f)) (S : (Fun K E (fieldNormed K))) (D : (Fun K E F)) (h' : (IsC K E (fieldNormed K) W k S)) (l' : (IsC K E F W k D))
-    : (IsC K E F W k (mapSum K E F (timesMap K E F S f) (timesMap K E F s D))) :=
-  (class_sum K E F W k (timesMap K E F S f) (timesMap K E F s D) ((((r S) f) h') l) ((((r s) D) h) l')) ;
-Schema times_next (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (r : (TimesAre K E F W k)) : (TimesAre K E F W (succ k)) :=
-  (fn (s : (Fun K E (fieldNormed K))) => (fn (f : (Fun K E F)) => (fn (h : (IsC K E (fieldNormed K) W (succ k) s)) => (fn (l : (IsC K E F W (succ k) f)) => (exists_elim (S. i. (exists_elim (D. j.
-    (class_next K E F W k (timesMap K E F s f) (fieldTimes K E F s f S D) (times_field K E F W s f S D (fst i) (fst j))
-      (fn (v : (el (vecs E))) => (times_along K E F W k r s f (class_lower K E (fieldNormed K) W k s h) (class_lower K E F W k f l) (along K E E (fieldNormed K) S v) (along K E E F D v) ((snd i) v) ((snd j) v))))) l)) h))))) ;
-Schema class_times (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (s : (Fun K E (fieldNormed K))) (f : (Fun K E F)) (h : (IsC K E (fieldNormed K) W k s)) (l : (IsC K E F W k f)) : (IsC K E F W k (timesMap K E F s f)) :=
-  (((((nat_rec (j. (TimesAre K E F W j)) (times_zero K E F W) (j. r. (times_next K E F W j r)) k) s) f) h) l) ;
+Schema times_along (W : Sets (Vec E)) (k : Nat) (r : TimesAre K E F W k) (s : Fun K E (fieldNormed K))
+    (f : Fun K E F) (h : IsC K E (fieldNormed K) W k s) (l : IsC K E F W k f) (S : Fun K E (fieldNormed K))
+    (D : Fun K E F) (h' : IsC K E (fieldNormed K) W k S) (l' : IsC K E F W k D)
+    : IsC K E F W k (mapSum K E F (timesMap K E F S f) (timesMap K E F s D)) :=
+  class_sum K E F W k (timesMap K E F S f) (timesMap K E F s D) ((((r S) f) h') l) ((((r s) D) h) l') ;
+Schema times_next (W : Sets (Vec E)) (k : Nat) (r : TimesAre K E F W k) : TimesAre K E F W (succ k) :=
+  (fn (s : Fun K E (fieldNormed K)) (f : Fun K E F) (h : IsC K E (fieldNormed K) W (succ k) s) (l : IsC K E F W (succ k) f) =>
+    (exists_elim
+      (S. i. (exists_elim
+          (D. j. (class_next K E F W k (timesMap K E F s f) (fieldTimes K E F s f S D)
+              (times_field K E F W s f S D (fst i) (fst j))
+              (fn (v : Vec E) =>
+                (times_along K E F W k r s f
+                  (class_lower K E (fieldNormed K) W k s h)
+                  (class_lower K E F W k f l)
+                  (along K E E (fieldNormed K) S v)
+                  (along K E E F D v)
+                  ((snd i) v)
+                  ((snd j) v)))))
+          l))
+      h)) ;
+Schema class_times (W : Sets (Vec E)) (k : Nat) (s : Fun K E (fieldNormed K)) (f : Fun K E F)
+    (h : IsC K E (fieldNormed K) W k s) (l : IsC K E F W k f) : IsC K E F W k (timesMap K E F s f) :=
+  ((((nat_rec (j. TimesAre K E F W j) (times_zero K E F W) (j. r. times_next K E F W j r) k) s) f) h) l ;
 
 # ---- x |-> A(x)(u(x)) for linear maps A(x) : F -> G ----
 
-abbrevTerm applyTo (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E F G)) (u : (Fun K E F)) : (Fun K E G) := (fn (x : (el (vecs E))) => ((A x) (u x))) ;
-abbrevFm AllLinear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (MapField K E F G)) := (Forall (x : (el (vecs E))) -> (Forall (w : (W x)) -> (IsLinear K F G (A x)))) ;
-# if all x |-> A(x)(v) are C^k, and u is, then x |-> A(x)(u(x)) is C^k
-abbrevFm AppliesAt (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (A : (MapField K E F G)) :=
-  (Forall (l : (AllLinear K E F G W A)) -> (Forall (c : (AlongAll K E F G (classC K E G W k) A)) -> (Forall (u : (Fun K E F)) -> (Forall (h : (IsC K E F W k u)) -> (IsC K E G W k (applyTo K E F G A u)))))) ;
-abbrevFm AppliesTo (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) := (Forall (A : (MapField K E F G)) -> (AppliesAt K E F G W k A)) ;
+# The map x -> A(x)(u(x)).
+# Example: A(x)(v) = x v and u(x) = x^2: x -> x^3.
+abbrevTerm applyTo (G : NormedSpace K) (A : MapField K E F G) (u : Fun K E F) : Fun K E G :=
+  (fn (x : Vec E) => (A x) (u x)) ;
 
-Schema applies_zero (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (k : Nat) : (AppliesTo K E (zeroNormed K) G W k) :=
-  (fn (A : (MapField K E (zeroNormed K) G)) => (fn (l : (AllLinear K E (zeroNormed K) G W A)) => (fn (c : (AlongAll K E (zeroNormed K) G (classC K E G W k) A)) => (fn (u : (Fun K E (zeroNormed K))) => (fn (h : (IsC K E (zeroNormed K) W k u)) =>
-    (class_same K E G W o k (along K E (zeroNormed K) G A (nil False)) (applyTo K E (zeroNormed K) G A u) (fn (x : (el (vecs E))) => (fn (w : (W x)) => (eq_map OnePoint (el (vecs G)) (z. ((A x) z)) (nil False) (u x) (one_point_eq (nil False) (u x))))) (c (nil False)))))))) ;
+# At each point x of W the map A(x) is linear.
+# Example: A(x)(v) = x v.
+# Counterexample: A(x)(v) = x + v on R.
+abbrevFm AllLinear (G : NormedSpace K) (W : Sets (Vec E)) (A : MapField K E F G) :=
+  (Forall (x : Vec E) (w : W x) -> IsLinear K F G (A x)) ;
+
+# If the maps A(x) are linear for x in W, x -> A(x)(v) is C^k on W for each v, and u is C^k on W, then x -> A(x)(u(x)) is C^k on W.
+# Example: A(x)(v) = x v and u(x) = x^2: x -> x^3.
+abbrevFm AppliesAt (G : NormedSpace K) (W : Sets (Vec E)) (k : Nat) (A : MapField K E F G) :=
+  (Forall (l : AllLinear K E F G W A) (c : AlongAll K E F G (classC K E G W k) A) (u : Fun K E F) (h : IsC K E F W k u) ->
+    IsC K E G W k (applyTo K E F G A u)) ;
+
+# The property AppliesAt for all maps A(x) from F to G. It is proved for F = K^n and W open.
+# Example: F = R^2 and A(x)(v1, v2) = x v1 + x^2 v2.
+# Counterexample: k = 0 and F the sequences with finitely many terms that are not 0, with the largest absolute value as norm. Let A(0) = 0 and A(1/n)(v)
+# = n^2 v_n, linear in x between these points. Then x -> A(x)(v) is continuous for each v. The map u with u(0) = 0 and u(1/n) = 1/n in the place n,
+# linear between them, is continuous too. But A(1/n)(u(1/n)) = n.
+abbrevFm AppliesTo (G : NormedSpace K) (W : Sets (Vec E)) (k : Nat) :=
+  (Forall (A : MapField K E F G) -> AppliesAt K E F G W k A) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema applies_zero (E G : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (k : Nat)
+    : AppliesTo K E (zeroNormed K) G W k :=
+  (fn (A : MapField K E (zeroNormed K) G) (l : AllLinear K E (zeroNormed K) G W A) (c : AlongAll K E (zeroNormed K) G (classC K E G W k) A) (u : Fun K E (zeroNormed K)) (h : IsC K E (zeroNormed K) W k u) =>
+    (class_same K E G W o k
+      (along K E (zeroNormed K) G A (nil False))
+      (applyTo K E (zeroNormed K) G A u)
+      (fn (x : Vec E) (w : W x) =>
+        eq_map OnePoint (Vec G) (z. (A x) z) (nil False) (u x) (one_point_eq (nil False) (u x)))
+      (c (nil False)))) ;
 
 # A(x)(t) = t A(x)(1)
-Schema applies_field (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (k : Nat) : (AppliesTo K E (fieldNormed K) G W k) :=
-  (fn (A : (MapField K E (fieldNormed K) G)) => (fn (l : (AllLinear K E (fieldNormed K) G W A)) => (fn (c : (AlongAll K E (fieldNormed K) G (classC K E G W k) A)) => (fn (u : (Fun K E (fieldNormed K))) => (fn (h : (IsC K E (fieldNormed K) W k u)) =>
-    (class_same K E G W o k (timesMap K E G u (along K E (fieldNormed K) G A (rone (ring K)))) (applyTo K E (fieldNormed K) G A u)
-      (fn (x : (el (vecs E))) => (fn (w : (W x)) => (eq_sym (el (vecs G)) ((A x) (u x)) (scaled G (u x) ((A x) (rone (ring K)))) (linear_at_one K G (A x) ((l x) w) (u x))))) (class_times K E G W k u (along K E (fieldNormed K) G A (rone (ring K))) h (c (rone (ring K)))))))))) ;
+Schema applies_field (E G : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (k : Nat)
+    : AppliesTo K E (fieldNormed K) G W k :=
+  (fn (A : MapField K E (fieldNormed K) G) (l : AllLinear K E (fieldNormed K) G W A) (c : AlongAll K E (fieldNormed K) G (classC K E G W k) A) (u : Fun K E (fieldNormed K)) (h : IsC K E (fieldNormed K) W k u) =>
+    (class_same K E G W o k
+      (timesMap K E G u (along K E (fieldNormed K) G A 1))
+      (applyTo K E (fieldNormed K) G A u)
+      (fn (x : Vec E) (w : W x) =>
+        eq_sym (Vec G) ((A x) (u x)) (u x \Scaling_G (A x) 1) (linear_at_one K G (A x) ((l x) w) (u x)))
+      (class_times K E G W k u (along K E (fieldNormed K) G A 1) h (c 1)))) ;
 
-# A(x)(y, z) = A(x)(y, 0) + A(x)(0, z)
-abbrevTerm fieldOnFirst (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E (normedProduct K F H) G)) : (MapField K E F G) := (fn (x : (el (vecs E))) => (fn (y : (el (vecs F))) => ((A x) (vpair K F H y (gzero (vecs H)))))) ;
-abbrevTerm fieldOnSecond (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E (normedProduct K F H) G)) : (MapField K E H G) := (fn (x : (el (vecs E))) => (fn (z : (el (vecs H))) => ((A x) (vpair K F H (gzero (vecs F)) z)))) ;
-abbrevTerm firstPart (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (u : (Fun K E (normedProduct K F H))) : (Fun K E F) := (fn (x : (el (vecs E))) => (fst (u x))) ;
-abbrevTerm secondPart (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (u : (Fun K E (normedProduct K F H))) : (Fun K E H) := (fn (x : (el (vecs E))) => (snd (u x))) ;
-Schema class_first (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (u : (Fun K E (normedProduct K F H))) (h : (IsC K E (normedProduct K F H) W k u)) : (IsC K E F W k (firstPart K E F H u)) :=
-  (class_linear_after K E (normedProduct K F H) F W k (firstMap K F H) (first_bounded_linear K F H) u h) ;
-Schema class_second (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (W : (Sets (el (vecs E)))) (k : Nat) (u : (Fun K E (normedProduct K F H))) (h : (IsC K E (normedProduct K F H) W k u)) : (IsC K E H W k (secondPart K E F H u)) :=
-  (class_linear_after K E (normedProduct K F H) H W k (secondMap K F H) (second_bounded_linear K F H) u h) ;
-Schema all_linear_first (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (MapField K E (normedProduct K F H) G)) (l : (AllLinear K E (normedProduct K F H) G W A)) : (AllLinear K E F G W (fieldOnFirst K E F H G A)) :=
-  (fn (x : (el (vecs E))) => (fn (w : (W x)) => (linear_on_first K F H G (A x) (linear_on_pairs K F H G (A x) ((l x) w))))) ;
-Schema all_linear_second (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (MapField K E (normedProduct K F H) G)) (l : (AllLinear K E (normedProduct K F H) G W A)) : (AllLinear K E H G W (fieldOnSecond K E F H G A)) :=
-  (fn (x : (el (vecs E))) => (fn (w : (W x)) => (linear_on_second K F H G (A x) (linear_on_pairs K F H G (A x) ((l x) w))))) ;
-Schema along_first (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (P : (MapPredicate K E G)) (A : (MapField K E (normedProduct K F H) G)) (c : (AlongAll K E (normedProduct K F H) G P A)) : (AlongAll K E F G P (fieldOnFirst K E F H G A)) :=
-  (fn (v : (el (vecs F))) => (c (vpair K F H v (gzero (vecs H))))) ;
-Schema along_second (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (P : (MapPredicate K E G)) (A : (MapField K E (normedProduct K F H) G)) (c : (AlongAll K E (normedProduct K F H) G P A)) : (AlongAll K E H G P (fieldOnSecond K E F H G A)) :=
-  (fn (v : (el (vecs H))) => (c (vpair K F H (gzero (vecs F)) v))) ;
-abbrevTerm appliedParts (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E (normedProduct K F H) G)) (u : (Fun K E (normedProduct K F H))) : (Fun K E G) :=
-  (mapSum K E G (applyTo K E F G (fieldOnFirst K E F H G A) (firstPart K E F H u)) (applyTo K E H G (fieldOnSecond K E F H G A) (secondPart K E F H u))) ;
-Schema linear_parts (K : OrderedField) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (L : (Fun K (normedProduct K F H) G)) (h : (IsLinear K (normedProduct K F H) G L)) (p : (PairOf K F H)) : (Id (el (vecs G)) (gadd (vecs G) (L (vpair K F H (fst p) (gzero (vecs H)))) (L (vpair K F H (gzero (vecs F)) (snd p)))) (L p)) :=
-  (eq_sym (el (vecs G)) (L p) (gadd (vecs G) (L (vpair K F H (fst p) (gzero (vecs H)))) (L (vpair K F H (gzero (vecs F)) (snd p)))) (linear_split K F H G L (linear_on_pairs K F H G L h) p)) ;
-Schema applied_parts_at (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E (normedProduct K F H) G)) (u : (Fun K E (normedProduct K F H))) (x : (el (vecs E))) (l : (IsLinear K (normedProduct K F H) G (A x)))
-    : (Id (el (vecs G)) (gadd (vecs G) ((A x) (vpair K F H (fst (u x)) (gzero (vecs H)))) ((A x) (vpair K F H (gzero (vecs F)) (snd (u x))))) ((A x) (u x))) := (linear_parts K F H G (A x) l (u x)) ;
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
+
+# The maps y -> A(x)(y, 0): A(x) on the first part of F × H. For linear maps A(x)(y, z) = A(x)(y, 0) + A(x)(0, z).
+# Example: A(x)(y, z) = x y + 5 z: y -> x y.
+abbrevTerm fieldOnFirst (H G : NormedSpace K) (A : MapField K E (normedProduct K F H) G) : MapField K E F G :=
+  (fn (x : Vec E) (y : Vec F) => (A x) (vpair K F H y 0_H)) ;
+
+# The maps z -> A(x)(0, z): A(x) on the second part of F × H.
+# Example: A(x)(y, z) = x y + 5 z: z -> 5 z.
+abbrevTerm fieldOnSecond (H G : NormedSpace K) (A : MapField K E (normedProduct K F H) G) : MapField K E H G :=
+  (fn (x : Vec E) (z : Vec H) => (A x) (vpair K F H 0_F z)) ;
+
+# The first part of a map u with values in F × H.
+# Example: u(x) = (x, x^2): x -> x.
+abbrevTerm firstPart (H : NormedSpace K) (u : Fun K E (normedProduct K F H)) : Fun K E F :=
+  (fn (x : Vec E) => fst (u x)) ;
+
+# The second part of a map u with values in F × H.
+# Example: u(x) = (x, x^2): x -> x^2.
+abbrevTerm secondPart (H : NormedSpace K) (u : Fun K E (normedProduct K F H)) : Fun K E H :=
+  (fn (x : Vec E) => snd (u x)) ;
+Schema class_first (H : NormedSpace K) (W : Sets (Vec E)) (k : Nat) (u : Fun K E (normedProduct K F H))
+    (h : IsC K E (normedProduct K F H) W k u) : IsC K E F W k (firstPart K E F H u) :=
+  class_linear_after K E (normedProduct K F H) F W k (firstMap K F H) (first_bounded_linear K F H) u h ;
+Schema class_second (H : NormedSpace K) (W : Sets (Vec E)) (k : Nat) (u : Fun K E (normedProduct K F H))
+    (h : IsC K E (normedProduct K F H) W k u) : IsC K E H W k (secondPart K E F H u) :=
+  class_linear_after K E (normedProduct K F H) H W k (secondMap K F H) (second_bounded_linear K F H) u h ;
+Schema all_linear_first (H G : NormedSpace K) (W : Sets (Vec E)) (A : MapField K E (normedProduct K F H) G)
+    (l : AllLinear K E (normedProduct K F H) G W A) : AllLinear K E F G W (fieldOnFirst K E F H G A) :=
+  (fn (x : Vec E) (w : W x) => linear_on_first K F H G (A x) (linear_on_pairs K F H G (A x) ((l x) w))) ;
+Schema all_linear_second (H G : NormedSpace K) (W : Sets (Vec E)) (A : MapField K E (normedProduct K F H) G)
+    (l : AllLinear K E (normedProduct K F H) G W A) : AllLinear K E H G W (fieldOnSecond K E F H G A) :=
+  (fn (x : Vec E) (w : W x) => linear_on_second K F H G (A x) (linear_on_pairs K F H G (A x) ((l x) w))) ;
+Schema along_first (H G : NormedSpace K) (P : MapPredicate K E G) (A : MapField K E (normedProduct K F H) G)
+    (c : AlongAll K E (normedProduct K F H) G P A) : AlongAll K E F G P (fieldOnFirst K E F H G A) :=
+  (fn (v : Vec F) => c (vpair K F H v 0_H)) ;
+Schema along_second (H G : NormedSpace K) (P : MapPredicate K E G) (A : MapField K E (normedProduct K F H) G)
+    (c : AlongAll K E (normedProduct K F H) G P A) : AlongAll K E H G P (fieldOnSecond K E F H G A) :=
+  (fn (v : Vec H) => c (vpair K F H 0_F v)) ;
+
+# The map x -> A(x)(u1(x), 0) + A(x)(0, u2(x)), where u1 and u2 are the parts of u. For linear maps A(x) it is x -> A(x)(u(x)).
+# Example: A(x)(y, z) = x y + 5 z and u(x) = (x, x^2): x -> x^2 + 5 x^2.
+abbrevTerm appliedParts (H G : NormedSpace K) (A : MapField K E (normedProduct K F H) G)
+    (u : Fun K E (normedProduct K F H)) : Fun K E G :=
+  (mapSum K E G
+    (applyTo K E F G (fieldOnFirst K E F H G A) (firstPart K E F H u))
+    (applyTo K E H G (fieldOnSecond K E F H G A) (secondPart K E F H u))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema linear_parts (F H G : NormedSpace K) (L : Fun K (normedProduct K F H) G)
+    (h : IsLinear K (normedProduct K F H) G L) (p : PairOf K F H)
+    : L (vpair K F H (fst p) 0_H) +_G L (vpair K F H 0_F (snd p)) =_G L p :=
+  (eq_sym (Vec G) (L p)
+    (L (vpair K F H (fst p) 0_H) +_G L (vpair K F H 0_F (snd p)))
+    (linear_split K F H G L (linear_on_pairs K F H G L h) p)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema applied_parts_at (H G : NormedSpace K) (A : MapField K E (normedProduct K F H) G)
+    (u : Fun K E (normedProduct K F H)) (x : Vec E) (l : IsLinear K (normedProduct K F H) G (A x))
+    : (A x) (vpair K F H (fst (u x)) 0_H) +_G (A x) (vpair K F H 0_F (snd (u x))) =_G (A x) (u x) :=
+  linear_parts K F H G (A x) l (u x) ;
 # [WHY] One small step at a time: the type checker gives up on these values if it computes them together.
-Schema apply_value (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E F G)) (u : (Fun K E F)) (x : (el (vecs E))) : (Id (el (vecs G)) ((applyTo K E F G A u) x) ((A x) (u x))) := (refl ((A x) (u x))) ;
-Schema first_value (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E (normedProduct K F H) G)) (x : (el (vecs E))) (y : (el (vecs F))) : (Id (el (vecs G)) (((fieldOnFirst K E F H G A) x) y) ((A x) (vpair K F H y (gzero (vecs H))))) := (refl ((A x) (vpair K F H y (gzero (vecs H))))) ;
-Schema first_part_value (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E (normedProduct K F H) G)) (u : (Fun K E (normedProduct K F H))) (x : (el (vecs E))) : (Id (el (vecs G)) ((A x) (vpair K F H ((firstPart K E F H u) x) (gzero (vecs H)))) ((A x) (vpair K F H (fst (u x)) (gzero (vecs H))))) := (refl ((A x) (vpair K F H (fst (u x)) (gzero (vecs H))))) ;
-Schema applied_first (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E (normedProduct K F H) G)) (u : (Fun K E (normedProduct K F H))) (x : (el (vecs E)))
-    : (Id (el (vecs G)) ((applyTo K E F G (fieldOnFirst K E F H G A) (firstPart K E F H u)) x) ((A x) (vpair K F H (fst (u x)) (gzero (vecs H))))) :=
-  (eq_trans (el (vecs G)) ((applyTo K E F G (fieldOnFirst K E F H G A) (firstPart K E F H u)) x) (((fieldOnFirst K E F H G A) x) ((firstPart K E F H u) x)) ((A x) (vpair K F H (fst (u x)) (gzero (vecs H))))
-      (apply_value K E F G (fieldOnFirst K E F H G A) (firstPart K E F H u) x)
-      (eq_trans (el (vecs G)) (((fieldOnFirst K E F H G A) x) ((firstPart K E F H u) x)) ((A x) (vpair K F H ((firstPart K E F H u) x) (gzero (vecs H)))) ((A x) (vpair K F H (fst (u x)) (gzero (vecs H))))
-      (first_value K E F H G A x ((firstPart K E F H u) x))
-      (first_part_value K E F H G A u x))) ;
-Schema second_value (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E (normedProduct K F H) G)) (x : (el (vecs E))) (y : (el (vecs H))) : (Id (el (vecs G)) (((fieldOnSecond K E F H G A) x) y) ((A x) (vpair K F H (gzero (vecs F)) y))) := (refl ((A x) (vpair K F H (gzero (vecs F)) y))) ;
-Schema second_part_value (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E (normedProduct K F H) G)) (u : (Fun K E (normedProduct K F H))) (x : (el (vecs E))) : (Id (el (vecs G)) ((A x) (vpair K F H (gzero (vecs F)) ((secondPart K E F H u) x))) ((A x) (vpair K F H (gzero (vecs F)) (snd (u x))))) := (refl ((A x) (vpair K F H (gzero (vecs F)) (snd (u x))))) ;
-Schema applied_second (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E (normedProduct K F H) G)) (u : (Fun K E (normedProduct K F H))) (x : (el (vecs E)))
-    : (Id (el (vecs G)) ((applyTo K E H G (fieldOnSecond K E F H G A) (secondPart K E F H u)) x) ((A x) (vpair K F H (gzero (vecs F)) (snd (u x))))) :=
-  (eq_trans (el (vecs G)) ((applyTo K E H G (fieldOnSecond K E F H G A) (secondPart K E F H u)) x) (((fieldOnSecond K E F H G A) x) ((secondPart K E F H u) x)) ((A x) (vpair K F H (gzero (vecs F)) (snd (u x))))
-      (apply_value K E H G (fieldOnSecond K E F H G A) (secondPart K E F H u) x)
-      (eq_trans (el (vecs G)) (((fieldOnSecond K E F H G A) x) ((secondPart K E F H u) x)) ((A x) (vpair K F H (gzero (vecs F)) ((secondPart K E F H u) x))) ((A x) (vpair K F H (gzero (vecs F)) (snd (u x))))
-      (second_value K E F H G A x ((secondPart K E F H u) x))
-      (second_part_value K E F H G A u x))) ;
-Schema applied_parts (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (MapField K E (normedProduct K F H) G)) (l : (AllLinear K E (normedProduct K F H) G W A)) (u : (Fun K E (normedProduct K F H))) : (SameOn K E G W (appliedParts K E F H G A u) (applyTo K E (normedProduct K F H) G A u)) :=
-  (fn (x : (el (vecs E))) => (fn (w : (W x)) => (eq_trans (el (vecs G)) (gadd (vecs G) ((applyTo K E F G (fieldOnFirst K E F H G A) (firstPart K E F H u)) x) ((applyTo K E H G (fieldOnSecond K E F H G A) (secondPart K E F H u)) x))
-    (gadd (vecs G) ((A x) (vpair K F H (fst (u x)) (gzero (vecs H)))) ((A x) (vpair K F H (gzero (vecs F)) (snd (u x))))) ((A x) (u x))
-    (group_add_eq (vecs G) ((applyTo K E F G (fieldOnFirst K E F H G A) (firstPart K E F H u)) x) ((A x) (vpair K F H (fst (u x)) (gzero (vecs H)))) ((applyTo K E H G (fieldOnSecond K E F H G A) (secondPart K E F H u)) x) ((A x) (vpair K F H (gzero (vecs F)) (snd (u x))))
-      (applied_first K E F H G A u x) (applied_second K E F H G A u x))
-    (applied_parts_at K E F H G A u x ((l x) w))))) ;
-Schema applies_product_at (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (k : Nat) (i : (AppliesTo K E F G W k)) (j : (AppliesTo K E H G W k)) (A : (MapField K E (normedProduct K F H) G)) (l : (AllLinear K E (normedProduct K F H) G W A)) (c : (AlongAll K E (normedProduct K F H) G (classC K E G W k) A))
-    (u : (Fun K E (normedProduct K F H))) (h : (IsC K E F W k (firstPart K E F H u))) (h' : (IsC K E H W k (secondPart K E F H u))) : (IsC K E G W k (applyTo K E (normedProduct K F H) G A u)) :=
-  (class_same K E G W o k (appliedParts K E F H G A u) (applyTo K E (normedProduct K F H) G A u) (applied_parts K E F H G W A l u)
-    (class_sum K E G W k (applyTo K E F G (fieldOnFirst K E F H G A) (firstPart K E F H u)) (applyTo K E H G (fieldOnSecond K E F H G A) (secondPart K E F H u))
-      (((((i (fieldOnFirst K E F H G A)) (all_linear_first K E F H G W A l)) (along_first K E F H G (classC K E G W k) A c)) (firstPart K E F H u)) h)
-      (((((j (fieldOnSecond K E F H G A)) (all_linear_second K E F H G W A l)) (along_second K E F H G (classC K E G W k) A c)) (secondPart K E F H u)) h'))) ;
-Schema applies_product (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (k : Nat) (i : (AppliesTo K E F G W k)) (j : (AppliesTo K E H G W k)) : (AppliesTo K E (normedProduct K F H) G W k) :=
-  (fn (A : (MapField K E (normedProduct K F H) G)) => (fn (l : (AllLinear K E (normedProduct K F H) G W A)) => (fn (c : (AlongAll K E (normedProduct K F H) G (classC K E G W k) A)) =>
-    (fn (u : (Fun K E (normedProduct K F H))) => (fn (h : (IsC K E (normedProduct K F H) W k u)) => (applies_product_at K E F H G W o k i j A l c u (class_first K E F H W k u h) (class_second K E F H W k u h))))))) ;
+Schema apply_value (G : NormedSpace K) (A : MapField K E F G) (u : Fun K E F) (x : Vec E)
+    : (applyTo K E F G A u) x =_G (A x) (u x) := refl ((A x) (u x)) ;
+Schema first_value (H G : NormedSpace K) (A : MapField K E (normedProduct K F H) G) (x : Vec E) (y : Vec F)
+    : ((fieldOnFirst K E F H G A) x) y =_G (A x) (vpair K F H y 0_H) := refl ((A x) (vpair K F H y 0_H)) ;
+Schema first_part_value (H G : NormedSpace K) (A : MapField K E (normedProduct K F H) G)
+    (u : Fun K E (normedProduct K F H)) (x : Vec E)
+    : (A x) (vpair K F H ((firstPart K E F H u) x) 0_H) =_G (A x) (vpair K F H (fst (u x)) 0_H) :=
+  refl ((A x) (vpair K F H (fst (u x)) 0_H)) ;
+Schema applied_first (H G : NormedSpace K) (A : MapField K E (normedProduct K F H) G)
+    (u : Fun K E (normedProduct K F H)) (x : Vec E)
+    : (applyTo K E F G (fieldOnFirst K E F H G A) (firstPart K E F H u)) x =_G (A x) (vpair K F H (fst (u x)) 0_H) :=
+  calc (applyTo K E F G (fieldOnFirst K E F H G A) (firstPart K E F H u)) x
+    =_G ((fieldOnFirst K E F H G A) x) ((firstPart K E F H u) x)
+        by apply_value K E F G (fieldOnFirst K E F H G A) (firstPart K E F H u) x
+    =_G (A x) (vpair K F H ((firstPart K E F H u) x) 0_H)
+        by first_value K E F H G A x ((firstPart K E F H u) x)
+    =_G (A x) (vpair K F H (fst (u x)) 0_H)
+        by first_part_value K E F H G A u x at (A x) (vpair K F H ((firstPart K E F H u) x) 0_H) ;
+Schema second_value (H G : NormedSpace K) (A : MapField K E (normedProduct K F H) G) (x : Vec E) (y : Vec H)
+    : ((fieldOnSecond K E F H G A) x) y =_G (A x) (vpair K F H 0_F y) := refl ((A x) (vpair K F H 0_F y)) ;
+Schema second_part_value (H G : NormedSpace K) (A : MapField K E (normedProduct K F H) G)
+    (u : Fun K E (normedProduct K F H)) (x : Vec E)
+    : (A x) (vpair K F H 0_F ((secondPart K E F H u) x)) =_G (A x) (vpair K F H 0_F (snd (u x))) :=
+  refl ((A x) (vpair K F H 0_F (snd (u x)))) ;
+Schema applied_second (H G : NormedSpace K) (A : MapField K E (normedProduct K F H) G)
+    (u : Fun K E (normedProduct K F H)) (x : Vec E)
+    : (applyTo K E H G (fieldOnSecond K E F H G A) (secondPart K E F H u)) x =_G (A x) (vpair K F H 0_F (snd (u x))) :=
+  calc (applyTo K E H G (fieldOnSecond K E F H G A) (secondPart K E F H u)) x
+    =_G ((fieldOnSecond K E F H G A) x) ((secondPart K E F H u) x)
+        by apply_value K E H G (fieldOnSecond K E F H G A) (secondPart K E F H u) x
+    =_G (A x) (vpair K F H 0_F ((secondPart K E F H u) x))
+        by second_value K E F H G A x ((secondPart K E F H u) x)
+    =_G (A x) (vpair K F H 0_F (snd (u x)))
+        by second_part_value K E F H G A u x at (A x) (vpair K F H 0_F ((secondPart K E F H u) x)) ;
+Schema applied_parts (H G : NormedSpace K) (W : Sets (Vec E)) (A : MapField K E (normedProduct K F H) G)
+    (l : AllLinear K E (normedProduct K F H) G W A) (u : Fun K E (normedProduct K F H))
+    : SameOn K E G W (appliedParts K E F H G A u) (applyTo K E (normedProduct K F H) G A u) :=
+  (fn (x : Vec E) (w : W x) =>
+    (calc (applyTo K E F G (fieldOnFirst K E F H G A) (firstPart K E F H u)) x +_G (applyTo K E H G (fieldOnSecond K E F H G A) (secondPart K E F H u)) x
+      =_G (A x) (vpair K F H (fst (u x)) 0_H) +_G (A x) (vpair K F H 0_F (snd (u x)))
+          by (group_add_eq (vecs G)
+            ((applyTo K E F G (fieldOnFirst K E F H G A) (firstPart K E F H u)) x)
+            ((A x) (vpair K F H (fst (u x)) 0_H))
+            ((applyTo K E H G (fieldOnSecond K E F H G A) (secondPart K E F H u)) x)
+            ((A x) (vpair K F H 0_F (snd (u x))))
+            (applied_first K E F H G A u x)
+            (applied_second K E F H G A u x))
+      =_G (A x) (u x)
+          by applied_parts_at K E F H G A u x ((l x) w))) ;
+Schema applies_product_at (H G : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (k : Nat)
+    (i : AppliesTo K E F G W k) (j : AppliesTo K E H G W k) (A : MapField K E (normedProduct K F H) G)
+    (l : AllLinear K E (normedProduct K F H) G W A) (c : AlongAll K E (normedProduct K F H) G (classC K E G W k) A)
+    (u : Fun K E (normedProduct K F H)) (h : IsC K E F W k (firstPart K E F H u))
+    (h' : IsC K E H W k (secondPart K E F H u)) : IsC K E G W k (applyTo K E (normedProduct K F H) G A u) :=
+  (class_same K E G W o k (appliedParts K E F H G A u)
+    (applyTo K E (normedProduct K F H) G A u)
+    (applied_parts K E F H G W A l u)
+    (class_sum K E G W k
+      (applyTo K E F G (fieldOnFirst K E F H G A) (firstPart K E F H u))
+      (applyTo K E H G (fieldOnSecond K E F H G A) (secondPart K E F H u))
+      (((((i (fieldOnFirst K E F H G A)) (all_linear_first K E F H G W A l))
+          (along_first K E F H G (classC K E G W k) A c))
+         (firstPart K E F H u))
+        h)
+      (((((j (fieldOnSecond K E F H G A)) (all_linear_second K E F H G W A l))
+          (along_second K E F H G (classC K E G W k) A c))
+         (secondPart K E F H u))
+        h'))) ;
+Schema applies_product (H G : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (k : Nat)
+    (i : AppliesTo K E F G W k) (j : AppliesTo K E H G W k) : AppliesTo K E (normedProduct K F H) G W k :=
+  (fn (A : MapField K E (normedProduct K F H) G) (l : AllLinear K E (normedProduct K F H) G W A) (c : AlongAll K E (normedProduct K F H) G (classC K E G W k) A) (u : Fun K E (normedProduct K F H)) (h : IsC K E (normedProduct K F H) W k u) =>
+    (applies_product_at K E F H G W o k i j A l c u (class_first K E F H W k u h)
+      (class_second K E F H W k u h))) ;
 
-Schema applies_power (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (k : Nat) (m : Nat) : (AppliesTo K E (normedPower K m) G W k) :=
-  (nat_rec (j. (AppliesTo K E (normedPower K j) G W k)) (applies_zero K E G W o k) (j. r. (applies_product K E (normedPower K j) (fieldNormed K) G W o k r (applies_field K E G W o k))) m) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema applies_power (E G : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (k m : Nat)
+    : AppliesTo K E (normedPower K m) G W k :=
+  (nat_rec
+    (j. AppliesTo K E (normedPower K j) G W k)
+    (applies_zero K E G W o k)
+    (j. r. applies_product K E (normedPower K j) (fieldNormed K) G W o k r (applies_field K E G W o k))
+    m) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
 
 # ---- compositions ----
 
-# f maps W into W'
-abbrevFm MapsInto (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (W' : (Sets (el (vecs F)))) (f : (Fun K E F)) := (Forall (x : (el (vecs E))) -> (Forall (w : (W x)) -> (W' (f x)))) ;
-abbrevFm AppliesAll (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) := (Forall (k : Nat) -> (AppliesTo K E F G W k)) ;
-abbrevFm Composes (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (W' : (Sets (el (vecs F)))) (k : Nat) :=
-  (Forall (g : (Fun K F G)) -> (Forall (f : (Fun K E F)) -> (Forall (m : (MapsInto K E F W W' f)) -> (Forall (h : (IsC K F G W' k g)) -> (Forall (l : (IsC K E F W k f)) -> (IsC K E G W k (mapAfter K E F G g f))))))) ;
-Schema composes_zero (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (W' : (Sets (el (vecs F)))) : (Composes K E F G W W' 0) :=
-  (fn (g : (Fun K F G)) => (fn (f : (Fun K E F)) => (fn (m : (MapsInto K E F W W' f)) => (fn (h : (IsC K F G W' 0 g)) => (fn (l : (IsC K E F W 0 f)) =>
-    (fn (a : (el (vecs E))) => (fn (w : (W a)) => (continuous_after K E F G g f a ((h (f a)) ((m a) w)) ((l a) w))))))))) ;
-# x |-> D'(f(x)), for the derivatives D' of g
-abbrevTerm fieldAt (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (D' : (MapField K F F G)) (f : (Fun K E F)) : (MapField K E F G) := (fn (x : (el (vecs E))) => (D' (f x))) ;
-Schema chain_field (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (W' : (Sets (el (vecs F)))) (g : (Fun K F G)) (f : (Fun K E F)) (m : (MapsInto K E F W W' f)) (D' : (MapField K F F G)) (D : (MapField K E E F)) (d' : (IsDerivativeField K F G W' g D')) (d : (IsDerivativeField K E F W f D))
-    : (IsDerivativeField K E G W (mapAfter K E F G g f) (fieldAfter K E F G (fieldAt K E F G D' f) D)) :=
-  (fn (x : (el (vecs E))) => (fn (w : (W x)) => (both (IsDerivative K E G (mapAfter K E F G g f) x (mapAfter K E F G (D' (f x)) (D x))) (Bounded K E G (mapAfter K E F G (D' (f x)) (D x)))
-    (map_derivative_chain K E F G g f x (D' (f x)) (D x) (fst ((d' (f x)) ((m x) w))) (fst ((d x) w)) (snd ((d' (f x)) ((m x) w))) (snd ((d x) w))) (bounded_after K E F G (D' (f x)) (D x) (snd ((d' (f x)) ((m x) w))) (snd ((d x) w)))))) ;
-Schema composes_next (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (W' : (Sets (el (vecs F)))) (a : (AppliesAll K E F G W)) (k : Nat) (r : (Composes K E F G W W' k)) : (Composes K E F G W W' (succ k)) :=
-  (fn (g : (Fun K F G)) => (fn (f : (Fun K E F)) => (fn (m : (MapsInto K E F W W' f)) => (fn (h : (IsC K F G W' (succ k) g)) => (fn (l : (IsC K E F W (succ k) f)) => (exists_elim (D'. i. (exists_elim (D. j.
-    (class_next K E G W k (mapAfter K E F G g f) (fieldAfter K E F G (fieldAt K E F G D' f) D) (chain_field K E F G W W' g f m D' D (fst i) (fst j))
-      (fn (v : (el (vecs E))) => ((((((a k) (fieldAt K E F G D' f)) (fn (x : (el (vecs E))) => (fn (w : (W x)) => (fst (fst (((fst i) (f x)) ((m x) w)))))))
-        (fn (u : (el (vecs F))) => (((((r (along K F F G D' u)) f) m) ((snd i) u)) (class_lower K E F W k f l)))) (along K E E F D v)) ((snd j) v))))) l)) h)))))) ;
-Schema class_compose (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (W' : (Sets (el (vecs F)))) (a : (AppliesAll K E F G W)) (k : Nat) (g : (Fun K F G)) (f : (Fun K E F)) (m : (MapsInto K E F W W' f)) (h : (IsC K F G W' k g)) (l : (IsC K E F W k f)) : (IsC K E G W k (mapAfter K E F G g f)) :=
-  ((((((nat_rec (j. (Composes K E F G W W' j)) (composes_zero K E F G W W') (j. r. (composes_next K E F G W W' a j r)) k) g) f) m) h) l) ;
+# f maps each point of W to a point of W'.
+# Example: f(x) = 2 x, W the numbers 0 < x < 1 and W' the numbers 0 < y < 2.
+# Counterexample: f(x) = 3 x with the same sets, as f(0.9) = 2.7.
+abbrevFm MapsInto (W : Sets (Vec E)) (W' : Sets (Vec F)) (f : Fun K E F) :=
+  (Forall (x : Vec E) (w : W x) -> W' (f x)) ;
+
+# The property AppliesTo for each k.
+# Example: F = R^n and W an open set.
+abbrevFm AppliesAll (G : NormedSpace K) (W : Sets (Vec E)) := (Forall (k : Nat) -> AppliesTo K E F G W k) ;
+
+# If g is C^k on W', f is C^k on W and f maps W into W', then x -> g(f(x)) is C^k on W. It is proved for W open and F = K^m.
+# Example: f(x) = x^2 + 1 on R and g(y) = 1/y on the numbers y > 0: x -> 1/(x^2 + 1).
+abbrevFm Composes (G : NormedSpace K) (W : Sets (Vec E)) (W' : Sets (Vec F)) (k : Nat) :=
+  (Forall (g : Fun K F G) (f : Fun K E F) (m : MapsInto K E F W W' f) (h : IsC K F G W' k g) (l : IsC K E F W k f) ->
+    IsC K E G W k (mapAfter K E F G g f)) ;
+Schema composes_zero (G : NormedSpace K) (W : Sets (Vec E)) (W' : Sets (Vec F)) : Composes K E F G W W' zero :=
+  (fn (g : Fun K F G) (f : Fun K E F) (m : MapsInto K E F W W' f) (h : IsC K F G W' zero g) (l : IsC K E F W zero f) (a : Vec E) (w : W a) =>
+    continuous_after K E F G g f a ((h (f a)) ((m a) w)) ((l a) w)) ;
+
+# The maps x -> D'(f(x)). With the derivatives D' of g, D'(f(x)) is the derivative of g at the point f(x).
+# Example: g(y) = y^2 with D'(y)(v) = 2 y v, and f(x) = x^3: D'(f(x))(v) = 2 x^3 v.
+abbrevTerm fieldAt (G : NormedSpace K) (D' : MapField K F F G) (f : Fun K E F) : MapField K E F G :=
+  (fn (x : Vec E) => D' (f x)) ;
+Schema chain_field (G : NormedSpace K) (W : Sets (Vec E)) (W' : Sets (Vec F)) (g : Fun K F G) (f : Fun K E F)
+    (m : MapsInto K E F W W' f) (D' : MapField K F F G) (D : MapField K E E F)
+    (d' : IsDerivativeField K F G W' g D') (d : IsDerivativeField K E F W f D)
+    : IsDerivativeField K E G W (mapAfter K E F G g f) (fieldAfter K E F G (fieldAt K E F G D' f) D) :=
+  (fn (x : Vec E) (w : W x) =>
+    (both
+      (IsDerivative K E G (mapAfter K E F G g f) x (mapAfter K E F G (D' (f x)) (D x)))
+      (Bounded K E G (mapAfter K E F G (D' (f x)) (D x)))
+      (map_derivative_chain K E F G g f x (D' (f x)) (D x) (fst ((d' (f x)) ((m x) w))) (fst ((d x) w))
+        (snd ((d' (f x)) ((m x) w)))
+        (snd ((d x) w)))
+      (bounded_after K E F G (D' (f x)) (D x) (snd ((d' (f x)) ((m x) w))) (snd ((d x) w))))) ;
+Schema composes_next (G : NormedSpace K) (W : Sets (Vec E)) (W' : Sets (Vec F)) (a : AppliesAll K E F G W) (k : Nat)
+    (r : Composes K E F G W W' k) : Composes K E F G W W' (succ k) :=
+  (fn (g : Fun K F G) (f : Fun K E F) (m : MapsInto K E F W W' f) (h : IsC K F G W' (succ k) g) (l : IsC K E F W (succ k) f) =>
+    (exists_elim
+      (D'. i. (exists_elim
+          (D. j. (class_next K E G W k (mapAfter K E F G g f)
+              (fieldAfter K E F G (fieldAt K E F G D' f) D)
+              (chain_field K E F G W W' g f m D' D (fst i) (fst j))
+              (fn (v : Vec E) =>
+                ((((((a k) (fieldAt K E F G D' f))
+                     (fn (x : Vec E) (w : W x) => fst (fst (((fst i) (f x)) ((m x) w)))))
+                    (fn (u : Vec F) =>
+                      ((((r (along K F F G D' u)) f) m) ((snd i) u)) (class_lower K E F W k f l)))
+                   (along K E E F D v))
+                  ((snd j) v)))))
+          l))
+      h)) ;
+Schema class_compose (G : NormedSpace K) (W : Sets (Vec E)) (W' : Sets (Vec F)) (a : AppliesAll K E F G W) (k : Nat)
+    (g : Fun K F G) (f : Fun K E F) (m : MapsInto K E F W W' f) (h : IsC K F G W' k g) (l : IsC K E F W k f)
+    : IsC K E G W k (mapAfter K E F G g f) :=
+  ((((((nat_rec (j. Composes K E F G W W' j) (composes_zero K E F G W W')
+         (j. r. composes_next K E F G W W' a j r)
+         k)
+        g)
+       f)
+      m)
+     h)
+    l) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # the domain of g is in K^m, or in K
-Schema class_compose_power (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (n : Nat) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (W' : (Sets (el (vecs (normedPower K n))))) (k : Nat) (g : (Fun K (normedPower K n) G)) (f : (Fun K E (normedPower K n))) (m : (MapsInto K E (normedPower K n) W W' f))
-    (h : (IsC K (normedPower K n) G W' k g)) (l : (IsC K E (normedPower K n) W k f)) : (IsC K E G W k (mapAfter K E (normedPower K n) G g f)) :=
-  (class_compose K E (normedPower K n) G W W' (fn (j : Nat) => (applies_power K E G W o j n)) k g f m h l) ;
-Schema class_compose_field (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (W' : (Sets (rel (ring K)))) (k : Nat) (g : (Fun K (fieldNormed K) G)) (f : (Fun K E (fieldNormed K))) (m : (MapsInto K E (fieldNormed K) W W' f)) (h : (IsC K (fieldNormed K) G W' k g)) (l : (IsC K E (fieldNormed K) W k f)) : (IsC K E G W k (mapAfter K E (fieldNormed K) G g f)) :=
-  (class_compose K E (fieldNormed K) G W W' (fn (j : Nat) => (applies_field K E G W o j)) k g f m h l) ;
+Schema class_compose_power (E G : NormedSpace K) (n : Nat) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (W' : Sets (Vec (normedPower K n))) (k : Nat) (g : Fun K (normedPower K n) G) (f : Fun K E (normedPower K n))
+    (m : MapsInto K E (normedPower K n) W W' f) (h : IsC K (normedPower K n) G W' k g)
+    (l : IsC K E (normedPower K n) W k f) : IsC K E G W k (mapAfter K E (normedPower K n) G g f) :=
+  class_compose K E (normedPower K n) G W W' (fn (j : Nat) => applies_power K E G W o j n) k g f m h l ;
+Schema class_compose_field (E G : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (W' : Sets Scalar)
+    (k : Nat) (g : Fun K (fieldNormed K) G) (f : Fun K E (fieldNormed K)) (m : MapsInto K E (fieldNormed K) W W' f)
+    (h : IsC K (fieldNormed K) G W' k g) (l : IsC K E (fieldNormed K) W k f)
+    : IsC K E G W k (mapAfter K E (fieldNormed K) G g f) :=
+  class_compose K E (fieldNormed K) G W W' (fn (j : Nat) => applies_field K E G W o j) k g f m h l ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
 
 # ---- smooth maps ----
 
-Schema smooth_constant (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (b : (el (vecs F))) : (IsSmooth K E F W (constantMap K E F b)) := (fn (k : Nat) => (class_constant K E F W k b)) ;
-Schema smooth_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (L : (Fun K E F)) (h : (BoundedLinear K E F L)) : (IsSmooth K E F W L) := (fn (k : Nat) => (class_linear K E F W k L h)) ;
-Schema smooth_pair (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (f : (Fun K E F)) (g : (Fun K E G)) (h : (IsSmooth K E F W f)) (l : (IsSmooth K E G W g)) : (IsSmooth K E (normedProduct K F G) W (pairMap K E F G f g)) := (fn (k : Nat) => (class_pair K E F G W k f g (h k) (l k))) ;
-Schema smooth_sum (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (f : (Fun K E F)) (g : (Fun K E F)) (h : (IsSmooth K E F W f)) (l : (IsSmooth K E F W g)) : (IsSmooth K E F W (mapSum K E F f g)) := (fn (k : Nat) => (class_sum K E F W k f g (h k) (l k))) ;
-Schema smooth_times (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (s : (Fun K E (fieldNormed K))) (f : (Fun K E F)) (h : (IsSmooth K E (fieldNormed K) W s)) (l : (IsSmooth K E F W f)) : (IsSmooth K E F W (timesMap K E F s f)) := (fn (k : Nat) => (class_times K E F W k s f (h k) (l k))) ;
-Schema smooth_same (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (f : (Fun K E F)) (g : (Fun K E F)) (same : (SameOn K E F W f g)) (h : (IsSmooth K E F W f)) : (IsSmooth K E F W g) := (fn (k : Nat) => (class_same K E F W o k f g same (h k))) ;
-Schema smooth_compose_power (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (n : Nat) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (W' : (Sets (el (vecs (normedPower K n))))) (g : (Fun K (normedPower K n) G)) (f : (Fun K E (normedPower K n))) (m : (MapsInto K E (normedPower K n) W W' f))
-    (h : (IsSmooth K (normedPower K n) G W' g)) (l : (IsSmooth K E (normedPower K n) W f)) : (IsSmooth K E G W (mapAfter K E (normedPower K n) G g f)) :=
-  (fn (k : Nat) => (class_compose_power K E G n W o W' k g f m (h k) (l k))) ;
-Schema smooth_compose_field (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (W' : (Sets (rel (ring K)))) (g : (Fun K (fieldNormed K) G)) (f : (Fun K E (fieldNormed K))) (m : (MapsInto K E (fieldNormed K) W W' f)) (h : (IsSmooth K (fieldNormed K) G W' g)) (l : (IsSmooth K E (fieldNormed K) W f)) : (IsSmooth K E G W (mapAfter K E (fieldNormed K) G g f)) :=
-  (fn (k : Nat) => (class_compose_field K E G W o W' k g f m (h k) (l k))) ;
+Schema smooth_constant (W : Sets (Vec E)) (b : Vec F) : IsSmooth K E F W (constantMap K E F b) :=
+  (fn (k : Nat) => class_constant K E F W k b) ;
+Schema smooth_linear (W : Sets (Vec E)) (L : Fun K E F) (h : BoundedLinear K E F L) : IsSmooth K E F W L :=
+  (fn (k : Nat) => class_linear K E F W k L h) ;
+Schema smooth_pair (G : NormedSpace K) (W : Sets (Vec E)) (f : Fun K E F) (g : Fun K E G) (h : IsSmooth K E F W f)
+    (l : IsSmooth K E G W g) : IsSmooth K E (normedProduct K F G) W (pairMap K E F G f g) :=
+  (fn (k : Nat) => class_pair K E F G W k f g (h k) (l k)) ;
+Schema smooth_sum (W : Sets (Vec E)) (f g : Fun K E F) (h : IsSmooth K E F W f) (l : IsSmooth K E F W g)
+    : IsSmooth K E F W (mapSum K E F f g) := (fn (k : Nat) => class_sum K E F W k f g (h k) (l k)) ;
+Schema smooth_times (W : Sets (Vec E)) (s : Fun K E (fieldNormed K)) (f : Fun K E F)
+    (h : IsSmooth K E (fieldNormed K) W s) (l : IsSmooth K E F W f) : IsSmooth K E F W (timesMap K E F s f) :=
+  (fn (k : Nat) => class_times K E F W k s f (h k) (l k)) ;
+Schema smooth_same (W : Sets (Vec E)) (o : IsNormOpen K E W) (f g : Fun K E F) (same : SameOn K E F W f g)
+    (h : IsSmooth K E F W f) : IsSmooth K E F W g := (fn (k : Nat) => class_same K E F W o k f g same (h k)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema smooth_compose_power (E G : NormedSpace K) (n : Nat) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (W' : Sets (Vec (normedPower K n))) (g : Fun K (normedPower K n) G) (f : Fun K E (normedPower K n))
+    (m : MapsInto K E (normedPower K n) W W' f) (h : IsSmooth K (normedPower K n) G W' g)
+    (l : IsSmooth K E (normedPower K n) W f) : IsSmooth K E G W (mapAfter K E (normedPower K n) G g f) :=
+  (fn (k : Nat) => class_compose_power K E G n W o W' k g f m (h k) (l k)) ;
+Schema smooth_compose_field (E G : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (W' : Sets Scalar)
+    (g : Fun K (fieldNormed K) G) (f : Fun K E (fieldNormed K)) (m : MapsInto K E (fieldNormed K) W W' f)
+    (h : IsSmooth K (fieldNormed K) G W' g) (l : IsSmooth K E (fieldNormed K) W f)
+    : IsSmooth K E G W (mapAfter K E (fieldNormed K) G g f) :=
+  (fn (k : Nat) => class_compose_field K E G W o W' k g f m (h k) (l k)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
 
 # ---- smaller sets ----
 
-# what is C^k on V is C^k on each subset W
-abbrevFm Restricts (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) (k : Nat) := (Forall (f : (Fun K E F)) -> (Forall (h : (IsC K E F V k f)) -> (IsC K E F W k f))) ;
-Schema class_restrict (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) (s : (Within (el (vecs E)) W V)) (k : Nat) : (Restricts K E F W V k) :=
-  (nat_rec (j. (Restricts K E F W V j)) (fn (f : (Fun K E F)) => (fn (h : (IsC K E F V 0 f)) => (fn (a : (el (vecs E))) => (fn (w : (W a)) => ((h a) ((s a) w))))))
-    (j. r. (fn (f : (Fun K E F)) => (fn (h : (IsC K E F V (succ j) f)) => (exists_elim (D. i. (class_next K E F W j f D (fn (a : (el (vecs E))) => (fn (w : (W a)) => (((fst i) a) ((s a) w)))) (fn (v : (el (vecs E))) => ((r (along K E E F D v)) ((snd i) v))))) h)))) k) ;
-Schema smooth_restrict (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) (s : (Within (el (vecs E)) W V)) (f : (Fun K E F)) (h : (IsSmooth K E F V f)) : (IsSmooth K E F W f) := (fn (k : Nat) => (((class_restrict K E F W V s k) f) (h k))) ;
+# Each map of class C^k on V is of class C^k on W. It is proved for W a subset of V.
+# Example: V = R and W the numbers x > 0.
+# Counterexample: V the numbers x ≠ 0, W = R and k = 1: |x| is C^1 on V but not on W.
+abbrevFm Restricts (W V : Sets (Vec E)) (k : Nat) :=
+  (Forall (f : Fun K E F) (h : IsC K E F V k f) -> IsC K E F W k f) ;
+Schema class_restrict (W V : Sets (Vec E)) (s : Within (Vec E) W V) (k : Nat) : Restricts K E F W V k :=
+  (nat_rec (j. Restricts K E F W V j)
+    (fn (f : Fun K E F) (h : IsC K E F V zero f) (a : Vec E) (w : W a) => (h a) ((s a) w))
+    (j. r. (fn (f : Fun K E F) (h : IsC K E F V (succ j) f) =>
+        (exists_elim
+          (D. i. (class_next K E F W j f D
+              (fn (a : Vec E) (w : W a) => ((fst i) a) ((s a) w))
+              (fn (v : Vec E) => (r (along K E E F D v)) ((snd i) v))))
+          h)))
+    k) ;
+Schema smooth_restrict (W V : Sets (Vec E)) (s : Within (Vec E) W V) (f : Fun K E F) (h : IsSmooth K E F V f)
+    : IsSmooth K E F W f := (fn (k : Nat) => ((class_restrict K E F W V s k) f) (h k)) ;
+
+End ;

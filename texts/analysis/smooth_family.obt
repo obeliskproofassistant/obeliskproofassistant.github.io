@@ -1,0 +1,580 @@
+# texts/analysis/smooth_family.obt
+# A family A(u) of linear maps of E that depends smoothly on the time has bounds on each compact interval: |A(u) v| <= M |v| and
+# |A(t) v - A(s) v| <= N |v| |t - s| (smooth_family_tame). So the linear equation V' = A V can be solved on the whole interval (linear_transport.obt).
+#
+# How to read the names:
+#   SmoothFamily T A       on the open set T of times: A(u) is linear, and for each v the path u -> A(u) v is smooth
+#   TameTimes u d M N A    the bounds M and N hold for the times t and s with |t - u| < d and |s - u| < d
+#   HasBounds A s t        there are bounds on [s, t] (TameBetween)
+#
+# [WHY] The premise is about each v alone, but the bounds hold for all v together. The map (u, v) -> A(u) v is smooth on the product, so it has bounds on a small
+# ball around (u, 0), and a linear map with a bound on a ball has one everywhere (bounded_from_ball). interval_chain joins the bounds of short intervals.
+# Premises: em (excluded middle), complete (the law of the supremum), and that E is like a space of finite dimension (FiniteLike, true for K^n).
+use "smooth_flow.obt";
+use "regular_near.obt";
+use "linear_transport.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# At each time u in T the map A(u) is linear, and for each v the path u -> A(u)(v) is smooth on T.
+# Example: A(u)(v) = u^2 v and T = R.
+# Counterexample: A(u)(v) = |u| v and T = R.
+abbrevFm SmoothFamily (E : NormedSpace K) (T : Sets Scalar) (A : TimeMaps K E) :=
+  (Both (AllLinear K (fieldNormed K) E E T A)
+    (Forall (v : Vec E) -> IsSmooth K (fieldNormed K) E T (along K (fieldNormed K) E E A v))) ;
+
+# The map (x, v) -> (0, A(x)(v)) on H × E.
+# Example: A(x)(v) = x v: (2, 3) -> (0, 6).
+abbrevTerm evaluatedField (H E : NormedSpace K) (A : MapField K H E E)
+    : Fun K (normedProduct K H E) (normedProduct K H E) :=
+  pairMap K (normedProduct K H E) H E (constantMap K (normedProduct K H E) H 0_H) (evaluated K H E E A) ;
+
+# The map (u, v) -> (0, A(u)(v)) on K × E, for a family A over the times.
+# Example: A(u)(v) = u^2 v: (2, 3) -> (0, 12).
+abbrevTerm familyField (E : NormedSpace K) (A : TimeMaps K E)
+    : Fun K (normedProduct K (fieldNormed K) E) (normedProduct K (fieldNormed K) E) :=
+  evaluatedField K (fieldNormed K) E A ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema family_locally_tame (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (T : Sets Scalar)
+    (o : IsNormOpen K (fieldNormed K) T) (A : TimeMaps K E) (h : SmoothFamily K E T A)
+    : LocallyTame K (normedProduct K (fieldNormed K) E) (cylinder K (fieldNormed K) E T) (familyField K E A) :=
+  (class_tame em K (normedProduct K (fieldNormed K) E) complete
+    (fst (finite_like_product K (fieldNormed K) E (finite_like_field K) hE))
+    (cylinder K (fieldNormed K) E T)
+    (cylinder_open K (fieldNormed K) E T o)
+    (familyField K E A)
+    (class_pair K (normedProduct K (fieldNormed K) E) (fieldNormed K) E (cylinder K (fieldNormed K) E T) one
+      (constantMap K (normedProduct K (fieldNormed K) E) (fieldNormed K) (gzero (vecs (fieldNormed K))))
+      (evaluated K (fieldNormed K) E E A)
+      (class_constant K (normedProduct K (fieldNormed K) E) (fieldNormed K) (cylinder K (fieldNormed K) E T)
+        one
+        (gzero (vecs (fieldNormed K))))
+      (evaluated_class K (fieldNormed K) E E (snd (snd (finite_like_field K))) (snd (snd hE)) T o one A
+        (fst h)
+        (fn (v : Vec E) => ((snd h) v) one)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# For the times t and s nearer than d to u: A(t) is linear, |A(t)(v)| <= M |v|, and |A(t)(v) - A(s)(v)| <= N |v| |t - s|. The numbers M and N are not
+# negative.
+# Example: A(t)(v) = t v, u = 0, d = 1, M = 1 and N = 1.
+# Counterexample: the same with d = 2.
+abbrevFm TameTimes (E : NormedSpace K) (u d M N : Scalar) (A : TimeMaps K E) :=
+  (Both (Both (0 <= M) (0 <= N))
+    (Forall (t : Scalar) (n : |t - u| < d) ->
+      (Both (IsLinear K E E (A t))
+        (Both (BoundedBy K E E (A t) M)
+          (Forall (s : Scalar) (n' : |s - u| < d) (v : Vec E) ->
+            |(A t) v -_E (A s) v|_E <= N * |v|_E * |t - s|))))) ;
+Schema shared (h : Scalar) (h0 : 0 < h) (M : Scalar) : inv h * M * h = M :=
+  calc inv h * M * h
+    = h * inv h * M
+        by (calc inv h * M * h
+          = inv h * (M * h)  by rmul_assoc Ring (inv h) M h
+          = h * inv h * M
+              by sym (calc h * inv h * M
+                = inv h * h * M    by rmul_comm Ring h (inv h)
+                = inv h * (h * M)  by rmul_assoc Ring (inv h) h M
+                = inv h * (M * h)  by rmul_comm Ring h M))
+    = 1 * M
+        by eq_map (el Group) (el Group) (z. z * M) (h * inv h) 1 (finv_right K h (fpos_ne_zero K h h0))
+        at h * inv h * M
+    = M              by rone_left Ring M ;
+Schema shared_twice (h : Scalar) (h0 : 0 < h) (L d : Scalar) : L * d = inv h * L * d * h :=
+  (eq_sym Scalar (inv h * L * d * h) (L * d)
+    (calc inv h * L * d * h
+      = inv h * L * h * d
+          by (calc inv h * L * d * h
+            = inv h * (L * (d * h))
+                by (calc inv h * L * d * h
+                  = inv h * (L * d) * h    by rmul_assoc Ring (inv h) L d
+                  = inv h * (L * d * h)    by rmul_assoc Ring (inv h) (L * d) h
+                  = inv h * (L * (d * h))  by rmul_assoc Ring L d h)
+            = inv h * L * h * d
+                by sym (calc inv h * L * h * d
+                  = inv h * (L * h) * d    by rmul_assoc Ring (inv h) L h
+                  = inv h * (L * h * d)    by rmul_assoc Ring (inv h) (L * h) d
+                  = inv h * (L * (d * h))
+                      by (calc L * h * d
+                        = L * (h * d)  by rmul_assoc Ring L h d
+                        = L * (d * h)  by rmul_comm Ring h d)))
+      = L * d
+          by eq_map (el Group) (el Group) (z. z * d) (inv h * L * h) L (shared K h h0 L) at inv h * L * h * d)) ;
+Schema pairs_minus (H E : NormedSpace K) (t s : Vec H) (w w' : Vec E)
+    : Id (PairOf K H E) (nsub K (normedProduct K H E) (vpair K H E t w) (vpair K H E s w')) (vpair K H E (t -_H s) (w -_E w')) :=
+  refl (vpair K H E (t -_H s) (w -_E w')) ;
+Schema norm_of_two (H E : NormedSpace K) (t : Vec H) (w : Vec E)
+    : norm (normedProduct K H E) (vpair K H E t w) = |t|_H + |w|_E := refl (|t|_H + |w|_E) ;
+Schema distance_of_pairs (H E : NormedSpace K) (t s : Vec H) (w w' : Vec E)
+    : norm (normedProduct K H E) (nsub K (normedProduct K H E) (vpair K H E t w) (vpair K H E s w')) = |t -_H s|_H + |w -_E w'|_E :=
+  calc norm (normedProduct K H E) (nsub K (normedProduct K H E) (vpair K H E t w) (vpair K H E s w'))
+    = norm (normedProduct K H E) (vpair K H E (t -_H s) (w -_E w'))  by pairs_minus K H E t s w w' in PairOf K H E
+    = |t -_H s|_H + |w -_E w'|_E                                     by norm_of_two K H E (t -_H s) (w -_E w') ;
+Schema pair_close (H E : NormedSpace K) (u t : Vec H) (w w' : Vec E) (p q : Scalar) (n : |t -_H u|_H <= p)
+    (m : |w -_E w'|_E <= q)
+    : norm (normedProduct K H E) (nsub K (normedProduct K H E) (vpair K H E t w) (vpair K H E u w')) <= p + q :=
+  (fle_eq K (|t -_H u|_H + |w -_E w'|_E)
+    (norm (normedProduct K H E) (nsub K (normedProduct K H E) (vpair K H E t w) (vpair K H E u w')))
+    (p + q)
+    (p + q)
+    (eq_sym Scalar
+      (norm (normedProduct K H E) (nsub K (normedProduct K H E) (vpair K H E t w) (vpair K H E u w')))
+      (|t -_H u|_H + |w -_E w'|_E)
+      (distance_of_pairs K H E t u w w'))
+    (refl (p + q))
+    (fle_add_both K (|t -_H u|_H) p (|w -_E w'|_E) q n m)) ;
+Schema in_closed_ball (H E : NormedSpace K) (u : Vec H) (r : Scalar) (t : Vec H) (w : Vec E)
+    (n : |t -_H u|_H <= half * r) (m : |w|_E <= half * r)
+    : (closedBall K (normedProduct K H E) (vpair K H E u 0_E) r) (vpair K H E t w) :=
+  (fle_eq K
+    (norm (normedProduct K H E) (nsub K (normedProduct K H E) (vpair K H E t w) (vpair K H E u 0_E)))
+    (norm (normedProduct K H E) (nsub K (normedProduct K H E) (vpair K H E t w) (vpair K H E u 0_E)))
+    (half * r + half * r)
+    r
+    (refl (norm (normedProduct K H E) (nsub K (normedProduct K H E) (vpair K H E t w) (vpair K H E u 0_E))))
+    (fhalf_sum K r)
+    (pair_close K H E u t w 0_E (half * r) (half * r) n
+      (fle_eq K (|w|_E) (|w -_E 0_E|_E) (half * r) (half * r)
+        (eq_map (Vec E) Scalar (z. |z|_E) w (w -_E 0_E)
+          (eq_sym (Vec E) (w +_E (-_E 0_E)) w
+            (calc w +_E (-_E 0_E)
+              =_E w +_E 0_E  by group_neg_zero (vecs E)
+              =_E w          by group_zero_right (vecs E) w)))
+        (refl (half * r))
+        m))) ;
+Schema time_in_ball (E : NormedSpace K) (u r t : Scalar) (n : |t - u| < half * r) (w : Vec E)
+    (m : |w|_E <= half * r)
+    : (closedBall K (normedProduct K (fieldNormed K) E) (vpair K (fieldNormed K) E u 0_E) r) (vpair K (fieldNormed K) E t w) :=
+  in_closed_ball K (fieldNormed K) E u r t w (fst n) m ;
+Schema field_norm (H E : NormedSpace K) (A : MapField K H E E) (t : Vec H) (w : Vec E)
+    : norm (normedProduct K H E) ((evaluatedField K H E A) (vpair K H E t w)) = |(A t) w|_E :=
+  calc norm (normedProduct K H E) ((evaluatedField K H E A) (vpair K H E t w))
+    = |0_H|_H + |(A t) w|_E  by norm_of_two K H E 0_H ((A t) w)
+    = 0 + |(A t) w|_E        by norm_zero K H
+    = |(A t) w|_E            by gzero_left Group (|(A t) w|_E) ;
+Schema field_change (H E : NormedSpace K) (A : MapField K H E E) (t s : Vec H) (w : Vec E)
+    : norm (normedProduct K H E) (nsub K (normedProduct K H E) ((evaluatedField K H E A) (vpair K H E t w)) ((evaluatedField K H E A) (vpair K H E s w))) = |(A t) w -_E (A s) w|_E :=
+  calc norm (normedProduct K H E) (nsub K (normedProduct K H E) ((evaluatedField K H E A) (vpair K H E t w)) ((evaluatedField K H E A) (vpair K H E s w)))
+    = |0_H -_H 0_H|_H + |(A t) w -_E (A s) w|_E  by distance_of_pairs K H E 0_H 0_H ((A t) w) ((A s) w)
+    = 0 + |(A t) w -_E (A s) w|_E
+        by (calc |0_H -_H 0_H|_H
+          = |0_H|_H
+              by (calc 0_H +_H (-_H 0_H)
+                =_H 0_H +_H 0_H  by group_neg_zero (vecs H)
+                =_H 0_H          by gzero_left (vecs H) 0_H) in Vec H
+          = 0        by norm_zero K H)
+    = |(A t) w -_E (A s) w|_E                    by gzero_left Group (|(A t) w -_E (A s) w|_E) ;
+Schema same_second (H E : NormedSpace K) (t s : Vec H) (w : Vec E)
+    : norm (normedProduct K H E) (nsub K (normedProduct K H E) (vpair K H E t w) (vpair K H E s w)) = |t -_H s|_H :=
+  calc norm (normedProduct K H E) (nsub K (normedProduct K H E) (vpair K H E t w) (vpair K H E s w))
+    = |t -_H s|_H + |w -_E w|_E  by distance_of_pairs K H E t s w w
+    = |t -_H s|_H + 0
+        by (calc |w -_E w|_E
+          = |0_E|_E  by group_neg_right (vecs E) w in Vec E
+          = 0        by norm_zero K E)
+    = |t -_H s|_H                by group_zero_right Group (|t -_H s|_H) ;
+Schema field_value_below (H E : NormedSpace K) (A : MapField K H E E) (S : Sets (PairOf K H E)) (M L : Scalar)
+    (b : TameOn K (normedProduct K H E) (evaluatedField K H E A) S M L) (t : Vec H) (w : Vec E)
+    (i : S (vpair K H E t w)) : |(A t) w|_E <= M :=
+  (fle_eq K
+    (norm (normedProduct K H E) ((evaluatedField K H E A) (vpair K H E t w)))
+    (|(A t) w|_E)
+    M
+    M
+    (field_norm K H E A t w)
+    (refl M)
+    (((fst b) (vpair K H E t w)) i)) ;
+Schema change_below_field (H E : NormedSpace K) (A : MapField K H E E) (S : Sets (PairOf K H E)) (M L : Scalar)
+    (b : TameOn K (normedProduct K H E) (evaluatedField K H E A) S M L) (t s : Vec H) (w : Vec E)
+    (i : S (vpair K H E t w)) (j : S (vpair K H E s w)) : |(A t) w -_E (A s) w|_E <= L * |t -_H s|_H :=
+  (fle_eq K
+    (norm (normedProduct K H E)
+      (nsub K (normedProduct K H E)
+        ((evaluatedField K H E A) (vpair K H E t w))
+        ((evaluatedField K H E A) (vpair K H E s w))))
+    (|(A t) w -_E (A s) w|_E)
+    (L * norm (normedProduct K H E) (nsub K (normedProduct K H E) (vpair K H E t w) (vpair K H E s w)))
+    (L * |t -_H s|_H)
+    (field_change K H E A t s w)
+    (eq_map (el Group) (el Group) (z. L * z)
+      (norm (normedProduct K H E) (nsub K (normedProduct K H E) (vpair K H E t w) (vpair K H E s w)))
+      (|t -_H s|_H)
+      (same_second K H E t s w))
+    (((((snd b) (vpair K H E t w)) i) (vpair K H E s w)) j)) ;
+Schema family_value_bound (E : NormedSpace K) (T : Sets Scalar) (A : TimeMaps K E) (h : SmoothFamily K E T A)
+    (u r M L : Scalar)
+    (b : TameBall K (normedProduct K (fieldNormed K) E) (cylinder K (fieldNormed K) E T) (familyField K E A) (vpair K (fieldNormed K) E u 0_E) r M L)
+    (t : Scalar) (n : |t - u| < half * r) (w : Vec E) (m : |w|_E <= half * r) : |(A t) w|_E <= M :=
+  (field_value_below K (fieldNormed K) E A
+    (closedBall K (normedProduct K (fieldNormed K) E) (vpair K (fieldNormed K) E u 0_E) r)
+    M
+    L
+    (snd (snd b))
+    t
+    w
+    (time_in_ball K E u r t n w m)) ;
+Schema family_change_bound (E : NormedSpace K) (T : Sets Scalar) (A : TimeMaps K E) (h : SmoothFamily K E T A)
+    (u r M L : Scalar)
+    (b : TameBall K (normedProduct K (fieldNormed K) E) (cylinder K (fieldNormed K) E T) (familyField K E A) (vpair K (fieldNormed K) E u 0_E) r M L)
+    (t : Scalar) (n : |t - u| < half * r) (s : Scalar) (n' : |s - u| < half * r) (w : Vec E) (m : |w|_E <= half * r)
+    : |(A t) w -_E (A s) w|_E <= L * |t - s| :=
+  (change_below_field K (fieldNormed K) E A
+    (closedBall K (normedProduct K (fieldNormed K) E) (vpair K (fieldNormed K) E u 0_E) r)
+    M
+    L
+    (snd (snd b))
+    t
+    s
+    w
+    (time_in_ball K E u r t n w m)
+    (time_in_ball K E u r s n' w m)) ;
+Schema radius_pos_of (E : NormedSpace K) (T : Sets Scalar) (A : TimeMaps K E) (h : SmoothFamily K E T A)
+    (u r M L : Scalar)
+    (b : TameBall K (normedProduct K (fieldNormed K) E) (cylinder K (fieldNormed K) E T) (familyField K E A) (vpair K (fieldNormed K) E u 0_E) r M L)
+    : 0 < half * r := fhalf_of_pos K r (fst (fst b)) ;
+Schema time_inside (E : NormedSpace K) (T : Sets Scalar) (A : TimeMaps K E) (h : SmoothFamily K E T A)
+    (u r M L : Scalar)
+    (b : TameBall K (normedProduct K (fieldNormed K) E) (cylinder K (fieldNormed K) E T) (familyField K E A) (vpair K (fieldNormed K) E u 0_E) r M L)
+    (t : Scalar) (n : |t - u| < half * r) : T t :=
+  (((snd (fst b)) (vpair K (fieldNormed K) E t 0_E))
+    (time_in_ball K E u r t n 0_E
+      (fle_eq K 0 (|0_E|_E) (half * r) (half * r)
+        (eq_sym Scalar (|0_E|_E) 0 (norm_zero K E))
+        (refl (half * r))
+        (fst (radius_pos_of K E T A h u r M L b))))) ;
+Schema bounds_nonneg (E : NormedSpace K) (T : Sets Scalar) (A : TimeMaps K E) (h : SmoothFamily K E T A)
+    (u r M L : Scalar)
+    (b : TameBall K (normedProduct K (fieldNormed K) E) (cylinder K (fieldNormed K) E T) (familyField K E A) (vpair K (fieldNormed K) E u 0_E) r M L)
+    : Both (0 <= M) (0 <= L) := fst (snd b) ;
+Schema share_nonneg (E : NormedSpace K) (T : Sets Scalar) (A : TimeMaps K E) (h : SmoothFamily K E T A)
+    (u r M L : Scalar)
+    (b : TameBall K (normedProduct K (fieldNormed K) E) (cylinder K (fieldNormed K) E T) (familyField K E A) (vpair K (fieldNormed K) E u 0_E) r M L)
+    (c : Scalar) (c0 : 0 <= c) : 0 <= inv (half * r) * c :=
+  fmul_nonneg K (inv (half * r)) c (fst (finv_pos K (half * r) (radius_pos_of K E T A h u r M L b))) c0 ;
+Schema bound_from_share (E : NormedSpace K) (B : Fun K E E) (l : IsLinear K E E B) (h : Scalar) (h0 : 0 < h)
+    (M : Scalar) (M0 : 0 <= inv h * M) (g : (Forall (w : Vec E) (m : |w|_E <= h) -> |B w|_E <= M))
+    : BoundedBy K E E B (inv h * M) :=
+  (bounded_from_ball K E E B l h h0 (inv h * M) M0
+    (fn (w : Vec E) (m : |w|_E <= h) =>
+      (fle_eq K (|B w|_E) (|B w|_E) M (inv h * M * h) (refl (|B w|_E))
+        (eq_sym Scalar (inv h * M * h) M (shared K h h0 M))
+        ((g w) m)))) ;
+Schema change_from_share (E : NormedSpace K) (B : Fun K E E) (l : IsLinear K E E B) (h : Scalar) (h0 : 0 < h)
+    (L : Scalar) (L0 : 0 <= inv h * L) (d : Scalar) (d0 : 0 <= d)
+    (g : (Forall (w : Vec E) (m : |w|_E <= h) -> |B w|_E <= L * d)) (w : Vec E) : |B w|_E <= inv h * L * |w|_E * d :=
+  (fle_eq K (|B w|_E) (|B w|_E) (inv h * L * d * |w|_E) (inv h * L * |w|_E * d) (refl (|B w|_E))
+    (calc inv h * L * d * |w|_E
+      = inv h * (|w|_E * (L * d))
+          by (calc inv h * L * d * |w|_E
+            = inv h * (L * d) * |w|_E    by rmul_assoc Ring (inv h) L d
+            = inv h * (L * d * |w|_E)    by rmul_assoc Ring (inv h) (L * d) (|w|_E)
+            = inv h * (|w|_E * (L * d))
+                by (calc L * d * |w|_E
+                  = L * (d * |w|_E)  by rmul_assoc Ring L d (|w|_E)
+                  = L * (|w|_E * d)  by rmul_comm Ring d (|w|_E)
+                  = |w|_E * (L * d)  by ring_mul_left_comm Ring L (|w|_E) d))
+      = inv h * L * |w|_E * d
+          by sym (calc inv h * L * |w|_E * d
+            = inv h * (|w|_E * L) * d
+                by (calc inv h * L * |w|_E
+                  = inv h * (L * |w|_E)  by rmul_assoc Ring (inv h) L (|w|_E)
+                  = inv h * (|w|_E * L)  by rmul_comm Ring L (|w|_E))
+            = inv h * (|w|_E * L * d)    by rmul_assoc Ring (inv h) (|w|_E * L) d
+            = inv h * (|w|_E * (L * d))  by rmul_assoc Ring (|w|_E) L d))
+    ((bounded_from_ball K E E B l h h0 (inv h * L * d) (fmul_nonneg K (inv h * L) d L0 d0)
+       (fn (w : Vec E) (m : |w|_E <= h) =>
+         (fle_eq K (|B w|_E) (|B w|_E) (L * d) (inv h * L * d * h) (refl (|B w|_E))
+           (shared_twice K h h0 L d)
+           ((g w) m))))
+      w)) ;
+Schema linear_near (E : NormedSpace K) (T : Sets Scalar) (A : TimeMaps K E) (h : SmoothFamily K E T A)
+    (u r M L : Scalar)
+    (b : TameBall K (normedProduct K (fieldNormed K) E) (cylinder K (fieldNormed K) E T) (familyField K E A) (vpair K (fieldNormed K) E u 0_E) r M L)
+    (t : Scalar) (n : |t - u| < half * r) : IsLinear K E E (A t) :=
+  ((fst h) t) (time_inside K E T A h u r M L b t n) ;
+Schema bound_near (E : NormedSpace K) (T : Sets Scalar) (A : TimeMaps K E) (h : SmoothFamily K E T A)
+    (u r M L : Scalar)
+    (b : TameBall K (normedProduct K (fieldNormed K) E) (cylinder K (fieldNormed K) E T) (familyField K E A) (vpair K (fieldNormed K) E u 0_E) r M L)
+    (t : Scalar) (n : |t - u| < half * r) : BoundedBy K E E (A t) (inv (half * r) * M) :=
+  (bound_from_share K E (A t) (linear_near K E T A h u r M L b t n) (half * r)
+    (radius_pos_of K E T A h u r M L b)
+    M
+    (share_nonneg K E T A h u r M L b M (fst (bounds_nonneg K E T A h u r M L b)))
+    (fn (w : Vec E) (m : |w|_E <= half * r) => family_value_bound K E T A h u r M L b t n w m)) ;
+Schema change_near (E : NormedSpace K) (T : Sets Scalar) (A : TimeMaps K E) (h : SmoothFamily K E T A)
+    (u r M L : Scalar)
+    (b : TameBall K (normedProduct K (fieldNormed K) E) (cylinder K (fieldNormed K) E T) (familyField K E A) (vpair K (fieldNormed K) E u 0_E) r M L)
+    (t : Scalar) (n : |t - u| < half * r) (s : Scalar) (n' : |s - u| < half * r) (w : Vec E)
+    : |(A t) w -_E (A s) w|_E <= inv (half * r) * L * |w|_E * |t - s| :=
+  (change_from_share K E (mapDifference K E E (A t) (A s))
+    (difference_linear K E E (A t) (A s) (linear_near K E T A h u r M L b t n)
+      (linear_near K E T A h u r M L b s n'))
+    (half * r)
+    (radius_pos_of K E T A h u r M L b)
+    L
+    (share_nonneg K E T A h u r M L b L (snd (bounds_nonneg K E T A h u r M L b)))
+    (|t - s|)
+    (fabs_nonneg K (t - s))
+    (fn (w : Vec E) (m : |w|_E <= half * r) => family_change_bound K E T A h u r M L b t n s n' w m)
+    w) ;
+Schema tame_times (E : NormedSpace K) (T : Sets Scalar) (A : TimeMaps K E) (h : SmoothFamily K E T A)
+    (u r M L : Scalar)
+    (b : TameBall K (normedProduct K (fieldNormed K) E) (cylinder K (fieldNormed K) E T) (familyField K E A) (vpair K (fieldNormed K) E u 0_E) r M L)
+    : TameTimes K E u (half * r) (inv (half * r) * M) (inv (half * r) * L) A :=
+  (both
+    (Both (0 <= inv (half * r) * M) (0 <= inv (half * r) * L))
+    (Forall (t : Scalar) (n : |t - u| < half * r) ->
+      (Both (IsLinear K E E (A t))
+        (Both
+          (BoundedBy K E E (A t) (inv (half * r) * M))
+          (Forall (s : Scalar) (n' : |s - u| < half * r) (v : Vec E) ->
+            |(A t) v -_E (A s) v|_E <= inv (half * r) * L * |v|_E * |t - s|))))
+    (both (0 <= inv (half * r) * M) (0 <= inv (half * r) * L)
+      (share_nonneg K E T A h u r M L b M (fst (bounds_nonneg K E T A h u r M L b)))
+      (share_nonneg K E T A h u r M L b L (snd (bounds_nonneg K E T A h u r M L b))))
+    (fn (t : Scalar) (n : |t - u| < half * r) =>
+      (both (IsLinear K E E (A t))
+        (Both
+          (BoundedBy K E E (A t) (inv (half * r) * M))
+          (Forall (s : Scalar) (n' : |s - u| < half * r) (v : Vec E) ->
+            |(A t) v -_E (A s) v|_E <= inv (half * r) * L * |v|_E * |t - s|))
+        (linear_near K E T A h u r M L b t n)
+        (both
+          (BoundedBy K E E (A t) (inv (half * r) * M))
+          (Forall (s : Scalar) (n' : |s - u| < half * r) (v : Vec E) ->
+            |(A t) v -_E (A s) v|_E <= inv (half * r) * L * |v|_E * |t - s|)
+          (bound_near K E T A h u r M L b t n)
+          (fn (s : Scalar) (n' : |s - u| < half * r) (w : Vec E) =>
+            change_near K E T A h u r M L b t n s n' w))))) ;
+
+# ---- from short intervals to long ones ----
+
+# There are M and N for which A is tame on the times from s to t (TameBetween, linear_transport.obt).
+# Example: A(u)(v) = u^2 v, for all s and t.
+# Counterexample: A(u)(v) = v/u with A(0) = 0, for s = 0 and t = 1.
+abbrevFm HasBounds (E : NormedSpace K) (A : TimeMaps K E) (s t : Scalar) :=
+  (Exists (M N : Scalar) * TameBetween K E A s t M N) ;
+Schema has_bounds (E : NormedSpace K) (A : TimeMaps K E) (s t M N : Scalar) (h : TameBetween K E A s t M N)
+    : HasBounds K E A s t :=
+  (exists_intro
+    (M. (Exists (N : Scalar) * TameBetween K E A s t M N))
+    M
+    (exists_intro (N. TameBetween K E A s t M N) N h)) ;
+Schema time_between_near (u t d : Scalar) (h : |t - u| < d) (z : Scalar) (l : u <= z) (l' : z <= t) : |z - u| < d :=
+  (fle_lt_trans K (|z - u|) (|t + (-u)|) d
+    (fle_eq K (z - u) (|z - u|) (t + (-u)) (|t + (-u)|)
+      (eq_sym Scalar (|z - u|) (z - u) (fabs_of_nonneg K (z - u) (fsub_nonneg K u z l)))
+      (eq_sym Scalar (|t + (-u)|) (t + (-u))
+        (fabs_of_nonneg K (t + (-u)) (fsub_nonneg K u t (fle_trans K u z t l l'))))
+      (fle_add K z t (-u) l'))
+    h) ;
+Schema bounds_between (E : NormedSpace K) (A : TimeMaps K E) (u d M N : Scalar) (h : TameTimes K E u d M N A)
+    (p q : Scalar) (n : (Forall (z : Scalar) (i : p <= z) (j : z <= q) -> |z - u| < d)) : HasBounds K E A p q :=
+  (has_bounds K E A p q M N
+    (both (Both (0 <= M) (0 <= N))
+      (Forall (t : Scalar) (i : p <= t) (j : t <= q) ->
+        (Both (IsLinear K E E (A t))
+          (Both (BoundedBy K E E (A t) M)
+            (Forall (s : Scalar) (i' : p <= s) (j' : s <= q) (v : Vec E) ->
+              |(A t) v -_E (A s) v|_E <= N * |v|_E * |t - s|))))
+      (fst h)
+      (fn (t : Scalar) (i : p <= t) (j : t <= q) =>
+        (both (IsLinear K E E (A t))
+          (Both (BoundedBy K E E (A t) M)
+            (Forall (s : Scalar) (i' : p <= s) (j' : s <= q) (v : Vec E) ->
+              |(A t) v -_E (A s) v|_E <= N * |v|_E * |t - s|))
+          (fst (((snd h) t) (((n t) i) j)))
+          (both (BoundedBy K E E (A t) M)
+            (Forall (s : Scalar) (i' : p <= s) (j' : s <= q) (v : Vec E) ->
+              |(A t) v -_E (A s) v|_E <= N * |v|_E * |t - s|)
+            (fst (snd (((snd h) t) (((n t) i) j))))
+            (fn (s : Scalar) (i' : p <= s) (j' : s <= q) (w : Vec E) =>
+              (((snd (snd (((snd h) t) (((n t) i) j)))) s) (((n s) i') j')) w)))))) ;
+Schema distance_flip (s t : Scalar) : |t - s| = |s - t| := norm_sub_flip K (fieldNormed K) t s ;
+Schema distance_split (s m t : Scalar) (i : s <= m) (j : m <= t) : |t - m| + |m - s| = |t - s| :=
+  calc |t - m| + |m - s|
+    = t - m + (m - s)
+        by (eq_map2 Scalar Scalar Scalar (y. z. y + z) (|t - m|) (t - m) (|m - s|) (m - s)
+          (fabs_of_nonneg K (t - m) (fsub_nonneg K m t j))
+          (fabs_of_nonneg K (m - s) (fsub_nonneg K s m i)))
+    = t - s
+        by (calc t + (-m) + (m + (-s))
+          = -s + t
+              by (calc t + (-m) + (m + (-s))
+                = -m + t + (m + (-s))    by gcomm Group t (-m)
+                = -m + (t + (m + (-s)))  by gassoc Group (-m) t (m + (-s))
+                = -m + (m + (-s + t))
+                    by (calc t + (m + (-s))
+                      = m + (t + (-s))  by group_left_comm Group t m (-s)
+                      = m + (-s + t)    by gcomm Group t (-s))
+                = -s + t                 by group_neg_add_cancel Group m (-s + t))
+          = t + (-s)  by sym gcomm Group t (-s))
+    = |t - s|          by sym fabs_of_nonneg K (t - s) (fsub_nonneg K s t (fle_trans K s m t i j)) ;
+
+# |A(t)(v) - A(s)(v)| <= N |v| |t - s| for all v and two fixed times s and t.
+# Example: A(u)(v) = u^2 v, s = 0, t = 1 and N = 1.
+# Counterexample: the same with s = 1, t = 2 and N = 1.
+abbrevFm ChangeBelow (E : NormedSpace K) (A : TimeMaps K E) (N s t : Scalar) :=
+  (Forall (v : Vec E) -> |(A t) v -_E (A s) v|_E <= N * |v|_E * |t - s|) ;
+Schema change_flip (E : NormedSpace K) (A : TimeMaps K E) (N s t : Scalar) (h : ChangeBelow K E A N s t)
+    : ChangeBelow K E A N t s :=
+  (fn (v : Vec E) =>
+    (fle_eq K (|(A t) v -_E (A s) v|_E) (|(A s) v -_E (A t) v|_E) (N * |v|_E * |t - s|)
+      (N * |v|_E * |s - t|)
+      (norm_sub_flip K E ((A t) v) ((A s) v))
+      (eq_map (el Group) (el Group) (z. N * |v|_E * z) (|t - s|) (|s - t|) (distance_flip K s t))
+      (h v))) ;
+Schema change_more (E : NormedSpace K) (A : TimeMaps K E) (N N' : Scalar) (l : N <= N') (s t : Scalar)
+    (h : ChangeBelow K E A N s t) : ChangeBelow K E A N' s t :=
+  (fn (v : Vec E) =>
+    (fle_trans K (|(A t) v -_E (A s) v|_E) (N * |v|_E * |t - s|) (N' * |v|_E * |t - s|) (h v)
+      (fmul_le_right K (N * |v|_E) (N' * |v|_E) (|t - s|) (fabs_nonneg K (t - s))
+        (fmul_le_right K N N' (|v|_E) (norm_nonneg K E v) l)))) ;
+Schema change_over (E : NormedSpace K) (A : TimeMaps K E) (N s m t : Scalar) (i : s <= m) (j : m <= t)
+    (h : ChangeBelow K E A N s m) (h' : ChangeBelow K E A N m t) : ChangeBelow K E A N s t :=
+  (fn (v : Vec E) =>
+    (fle_eq K (|(A t) v -_E (A s) v|_E) (|(A t) v -_E (A s) v|_E)
+      (N * |v|_E * |t - m| + N * |v|_E * |m - s|)
+      (N * |v|_E * |t - s|)
+      (refl (|(A t) v -_E (A s) v|_E))
+      (calc N * |v|_E * |t - m| + N * |v|_E * |m - s|
+        = N * |v|_E * (|t - m| + |m - s|)
+            by (calc N * |v|_E * |t - m| + N * |v|_E * |m - s|
+              = |m - s| * (|v|_E * N) + |t - m| * (|v|_E * N)
+                  by (calc N * |v|_E * |t - m| + N * |v|_E * |m - s|
+                    = |t - m| * (|v|_E * N) + |m - s| * (|v|_E * N)
+                        by (calc N * |v|_E * |t - m| + N * |v|_E * |m - s|
+                          = |t - m| * (|v|_E * N) + N * |v|_E * |m - s|
+                              by (calc N * |v|_E * |t - m|
+                                = |v|_E * N * |t - m|    by rmul_comm Ring N (|v|_E)
+                                = |v|_E * (N * |t - m|)  by rmul_assoc Ring (|v|_E) N (|t - m|)
+                                = |v|_E * (|t - m| * N)  by rmul_comm Ring N (|t - m|)
+                                = |t - m| * (|v|_E * N)  by ring_mul_left_comm Ring (|v|_E) (|t - m|) N)
+                          = |t - m| * (|v|_E * N) + |m - s| * (|v|_E * N)
+                              by (calc N * |v|_E * |m - s|
+                                = |v|_E * N * |m - s|    by rmul_comm Ring N (|v|_E)
+                                = |v|_E * (N * |m - s|)  by rmul_assoc Ring (|v|_E) N (|m - s|)
+                                = |v|_E * (|m - s| * N)  by rmul_comm Ring N (|m - s|)
+                                = |m - s| * (|v|_E * N)  by ring_mul_left_comm Ring (|v|_E) (|m - s|) N))
+                    = |m - s| * (|v|_E * N) + |t - m| * (|v|_E * N)
+                        by gcomm Group (|t - m| * (|v|_E * N)) (|m - s| * (|v|_E * N)))
+              = N * |v|_E * (|t - m| + |m - s|)
+                  by sym (calc N * |v|_E * (|t - m| + |m - s|)
+                    = |v|_E * N * (|m - s| + |t - m|)
+                        by (calc N * |v|_E * (|t - m| + |m - s|)
+                          = |v|_E * N * (|t - m| + |m - s|)  by rmul_comm Ring N (|v|_E)
+                          = |v|_E * N * (|m - s| + |t - m|)  by gcomm Group (|t - m|) (|m - s|))
+                    = |v|_E * N * |m - s| + |v|_E * N * |t - m|
+                        by rdistrib Ring (|v|_E * N) (|m - s|) (|t - m|)
+                    = |m - s| * (|v|_E * N) + |v|_E * N * |t - m|
+                        by (calc |v|_E * N * |m - s|
+                          = |v|_E * (N * |m - s|)  by rmul_assoc Ring (|v|_E) N (|m - s|)
+                          = |v|_E * (|m - s| * N)  by rmul_comm Ring N (|m - s|)
+                          = |m - s| * (|v|_E * N)  by ring_mul_left_comm Ring (|v|_E) (|m - s|) N)
+                    = |m - s| * (|v|_E * N) + |t - m| * (|v|_E * N)
+                        by (calc |v|_E * N * |t - m|
+                          = |v|_E * (N * |t - m|)  by rmul_assoc Ring (|v|_E) N (|t - m|)
+                          = |v|_E * (|t - m| * N)  by rmul_comm Ring N (|t - m|)
+                          = |t - m| * (|v|_E * N)  by ring_mul_left_comm Ring (|v|_E) (|t - m|) N)))
+        = N * |v|_E * |t - s|
+            by (eq_map (el Group) (el Group) (z. N * |v|_E * z) (|t - m| + |m - s|) (|t - s|)
+              (distance_split K s m t i j)) at N * |v|_E * (|t - m| + |m - s|))
+      (fle_trans K (|(A t) v -_E (A s) v|_E)
+        (|(A t) v -_E (A m) v|_E + |(A m) v -_E (A s) v|_E)
+        (N * |v|_E * |t - m| + N * |v|_E * |m - s|)
+        (fle_eq K
+          (|(A t) v -_E (A m) v +_E ((A m) v -_E (A s) v)|_E)
+          (|(A t) v -_E (A s) v|_E)
+          (|(A t) v -_E (A m) v|_E + |(A m) v -_E (A s) v|_E)
+          (|(A t) v -_E (A m) v|_E + |(A m) v -_E (A s) v|_E)
+          (eq_map (Vec E) Scalar (z. |z|_E)
+            ((A t) v -_E (A m) v +_E ((A m) v -_E (A s) v))
+            ((A t) v -_E (A s) v)
+            (calc (A t) v +_E (-_E (A m) v) +_E ((A m) v +_E (-_E (A s) v))
+              =_E -_E (A s) v +_E (A t) v
+                  by (calc (A t) v +_E (-_E (A m) v) +_E ((A m) v +_E (-_E (A s) v))
+                    =_E -_E (A m) v +_E (A t) v +_E ((A m) v +_E (-_E (A s) v))
+                        by gcomm (vecs E) ((A t) v) (-_E (A m) v)
+                    =_E -_E (A m) v +_E ((A t) v +_E ((A m) v +_E (-_E (A s) v)))
+                        by gassoc (vecs E) (-_E (A m) v) ((A t) v) ((A m) v +_E (-_E (A s) v))
+                    =_E -_E (A m) v +_E ((A m) v +_E (-_E (A s) v +_E (A t) v))
+                        by (calc (A t) v +_E ((A m) v +_E (-_E (A s) v))
+                          =_E (A m) v +_E ((A t) v +_E (-_E (A s) v))
+                              by group_left_comm (vecs E) ((A t) v) ((A m) v) (-_E (A s) v)
+                          =_E (A m) v +_E (-_E (A s) v +_E (A t) v)    by gcomm (vecs E) ((A t) v) (-_E (A s) v))
+                    =_E -_E (A s) v +_E (A t) v
+                        by group_neg_add_cancel (vecs E) ((A m) v) (-_E (A s) v +_E (A t) v))
+              =_E (A t) v +_E (-_E (A s) v)  by sym gcomm (vecs E) ((A t) v) (-_E (A s) v)))
+          (refl (|(A t) v -_E (A m) v|_E + |(A m) v -_E (A s) v|_E))
+          (norm_triangle K E ((A t) v -_E (A m) v) ((A m) v -_E (A s) v)))
+        (fle_add_both K (|(A t) v -_E (A m) v|_E) (N * |v|_E * |t - m|) (|(A m) v -_E (A s) v|_E)
+          (N * |v|_E * |m - s|)
+          (h' v)
+          (h v))))) ;
+Schema change_in (E : NormedSpace K) (A : TimeMaps K E) (p q M N : Scalar) (h : TameBetween K E A p q M N)
+    (s : Scalar) (i : p <= s) (j : s <= q) (t : Scalar) (i' : p <= t) (j' : t <= q) : ChangeBelow K E A N s t :=
+  (((snd (snd ((((snd h) t) i') j'))) s) i) j ;
+Schema tame_joined (E : NormedSpace K) (A : TimeMaps K E) (p m q M N : Scalar) (h : TameBetween K E A p m M N)
+    (M' N' : Scalar) (h' : TameBetween K E A m q M' N') (pm : p <= m) (mq : m <= q)
+    : TameBetween K E A p q (M + M') (N + N') :=
+  ((fn (l1 : M <= M + M') => (fn (l2 : M' <= M + M') => (fn (n1 : N <= N + N') => (fn (n2 : N' <= N + N') => (fn (c1 : (Forall (s : Scalar) (i : p <= s) (j : s <= m) (t : Scalar) (i' : p <= t) (j' : t <= m) -> ChangeBelow K E A (N + N') s t)) => (fn (c2 : (Forall (s : Scalar) (i : m <= s) (j : s <= q) (t : Scalar) (i' : m <= t) (j' : t <= q) -> ChangeBelow K E A (N + N') s t)) => (fn (over : (Forall (s : Scalar) (i : p <= s) (j : s <= m) (t : Scalar) (i' : m <= t) (j' : t <= q) -> ChangeBelow K E A (N + N') s t)) => both (Both (0 <= M + M') (0 <= N + N')) (Forall (t : Scalar) (i : p <= t) (j : t <= q) -> Both (IsLinear K E E (A t)) (Both (BoundedBy K E E (A t) (M + M')) (Forall (s : Scalar) (i' : p <= s) (j' : s <= q) (v : Vec E) -> |(A t) v -_E (A s) v|_E <= (N + N') * |v|_E * |t - s|))) (both (0 <= M + M') (0 <= N + N') (fadd_nonneg K M M' (fst (fst h)) (fst (fst h'))) (fadd_nonneg K N N' (snd (fst h)) (snd (fst h')))) (fn (t : Scalar) (i : p <= t) (j : t <= q) => or_elim (t <= m) (m <= t) (Both (IsLinear K E E (A t)) (Both (BoundedBy K E E (A t) (M + M')) (Forall (s : Scalar) (i' : p <= s) (j' : s <= q) (v : Vec E) -> |(A t) v -_E (A s) v|_E <= (N + N') * |v|_E * |t - s|))) (l. both (IsLinear K E E (A t)) (Both (BoundedBy K E E (A t) (M + M')) (Forall (s : Scalar) (i' : p <= s) (j' : s <= q) (v : Vec E) -> |(A t) v -_E (A s) v|_E <= (N + N') * |v|_E * |t - s|)) (fst ((((snd h) t) i) l)) (both (BoundedBy K E E (A t) (M + M')) (Forall (s : Scalar) (i' : p <= s) (j' : s <= q) (v : Vec E) -> |(A t) v -_E (A s) v|_E <= (N + N') * |v|_E * |t - s|) (fn (w : Vec E) => fle_trans K (|(A t) w|_E) (M * |w|_E) ((M + M') * |w|_E) ((fst (snd ((((snd h) t) i) l))) w) (fmul_le_right K M (M + M') (|w|_E) (norm_nonneg K E w) l1)) (fn (s : Scalar) (i' : p <= s) (j' : s <= q) => or_elim (s <= m) (m <= s) (Forall (v : Vec E) -> |(A t) v -_E (A s) v|_E <= (N + N') * |v|_E * |t - s|) (e. (((((c1 s) i') e) t) i) l) (e. change_flip K E A (N + N') t s ((((((over t) i) l) s) e) j')) (fle_total K s m)))) (l. both (IsLinear K E E (A t)) (Both (BoundedBy K E E (A t) (M + M')) (Forall (s : Scalar) (i' : p <= s) (j' : s <= q) (v : Vec E) -> |(A t) v -_E (A s) v|_E <= (N + N') * |v|_E * |t - s|)) (fst ((((snd h') t) l) j)) (both (BoundedBy K E E (A t) (M + M')) (Forall (s : Scalar) (i' : p <= s) (j' : s <= q) (v : Vec E) -> |(A t) v -_E (A s) v|_E <= (N + N') * |v|_E * |t - s|) (fn (w : Vec E) => fle_trans K (|(A t) w|_E) (M' * |w|_E) ((M + M') * |w|_E) ((fst (snd ((((snd h') t) l) j))) w) (fmul_le_right K M' (M + M') (|w|_E) (norm_nonneg K E w) l2)) (fn (s : Scalar) (i' : p <= s) (j' : s <= q) => or_elim (s <= m) (m <= s) (Forall (v : Vec E) -> |(A t) v -_E (A s) v|_E <= (N + N') * |v|_E * |t - s|) (e. (((((over s) i') e) t) l) j) (e. (((((c2 s) e) j') t) l) j) (fle_total K s m)))) (fle_total K t m))) (fn (s : Scalar) (i : p <= s) (j : s <= m) (t : Scalar) (i' : m <= t) (j' : t <= q) => change_over K E A (N + N') s m t j i' ((((((c1 s) i) j) m) pm) (fle_refl K m)) ((((((c2 m) (fle_refl K m)) mq) t) i') j'))) (fn (s : Scalar) (i : m <= s) (j : s <= q) (t : Scalar) (i' : m <= t) (j' : t <= q) => change_more K E A N' (N + N') n2 s t (change_in K E A m q M' N' h' s i j t i' j'))) (fn (s : Scalar) (i : p <= s) (j : s <= m) (t : Scalar) (i' : p <= t) (j' : t <= m) => change_more K E A N (N + N') n1 s t (change_in K E A p m M N h s i j t i' j'))) (fle_eq K (gadd Group (gzero Group) N') N' (N + N') (N + N') (gzero_left Group N') (refl (N + N')) (fle_add K (gzero Group) N N' (snd (fst h))))) (fle_add_nonneg K N N' (snd (fst h')))) (fle_eq K (gadd Group (gzero Group) M') M' (M + M') (M + M') (gzero_left Group M') (refl (M + M')) (fle_add K (gzero Group) M M' (fst (fst h)))))
+    (fle_add_nonneg K M M' (fst (fst h')))) ;
+
+# s <= t, and A has bounds on the times from s to t.
+# Example: A(u)(v) = u^2 v, s = 0 and t = 1.
+abbrevFm OrderedBounds (E : NormedSpace K) (A : TimeMaps K E) (s t : Scalar) :=
+  Both (s <= t) (HasBounds K E A s t) ;
+Schema bounds_transitive (E : NormedSpace K) (A : TimeMaps K E)
+    : TransitiveRelation K (s. t. OrderedBounds K E A s t) :=
+  (fn (r s t : Scalar) (h : OrderedBounds K E A r s) (h' : OrderedBounds K E A s t) =>
+    (both (r <= t) (HasBounds K E A r t) (fle_trans K r s t (fst h) (fst h'))
+      (exists_elim
+        (M. a1. (exists_elim
+            (N. a2. (exists_elim
+                (M'. b1. (exists_elim
+                    (N'. b2. (has_bounds K E A r t (M + M') (N + N')
+                        (tame_joined K E A r s t M N a2 M' N' b2 (fst h) (fst h'))))
+                    b1))
+                (snd h')))
+            a1))
+        (snd h)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+# the bounds on a compact interval
+Schema smooth_family_tame (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (T : Sets Scalar)
+    (o : IsNormOpen K (fieldNormed K) T) (A : TimeMaps K E) (h : SmoothFamily K E T A) (a b : Scalar) (ab : a <= b)
+    (inside : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> T u)) : HasBounds K E A a b :=
+  (snd
+    (interval_chain em K complete (s. t. OrderedBounds K E A s t) a b ab (bounds_transitive K E A)
+      (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+        (exists_elim
+          (r. b1. (exists_elim
+              (M. b2. (exists_elim
+                  (L. b3. (exists_intro
+                      (d. Both (0 < d) (RelatedWithin K (s. t. OrderedBounds K E A s t) u d))
+                      (half * r)
+                      (both (0 < half * r)
+                        (RelatedWithin K (s. t. OrderedBounds K E A s t) u (half * r))
+                        (radius_pos_of K E T A h u r M L b3)
+                        (fn (t : Scalar) (n : |t - u| < half * r) =>
+                          ((fn (g : TameTimes K E u (half * r) (inv (half * r) * M) (inv (half * r) * L) A) => both (Forall (l : u <= t) -> OrderedBounds K E A u t) (Forall (l : t <= u) -> OrderedBounds K E A t u) (fn (l : u <= t) => both (u <= t) (HasBounds K E A u t) l (bounds_between K E A u (half * r) (inv (half * r) * M) (inv (half * r) * L) g u t (fn (z : Scalar) (e : u <= z) (e' : z <= t) => time_between_near K u t (half * r) n z e e'))) (fn (l : t <= u) => both (t <= u) (HasBounds K E A t u) l (bounds_between K E A u (half * r) (inv (half * r) * M) (inv (half * r) * L) g t u (fn (z : Scalar) (e : t <= z) (e' : z <= u) => between_near_below K u t (half * r) n z e e'))))
+                            (tame_times K E T A h u r M L b3))))))
+                  b2))
+              b1))
+          (((family_locally_tame em K complete E hE T o A h) (vpair K (fieldNormed K) E u 0_E))
+            (((inside u) i) j)))))) ;
+
+End ;

@@ -10,18 +10,32 @@ use "product.obt";
 
 # ---- the walk through the pairs of numbers ----
 
+# The type of the pairs (i, j) of natural numbers.
+# Example: (0, 0) and (2, 5).
 abbrevTerm NatPair : (LargeType 0) := (Sigma (i : Nat) * Nat) ;
+
+# The pair (i, j) of the natural numbers i and j.
+# Example: i = 2 and j = 5: (2, 5).
 abbrevTerm natPair (i : Nat) (j : Nat) : NatPair := (pair (i. Nat) i j) ;
+
+# The pair after p in the walk through all pairs of natural numbers: (i, j + 1) after (i + 1, j), and (j + 1, 0) after (0, j).
+# Example: after (2, 0) comes (1, 1), then (0, 2), then (3, 0).
 abbrevTerm nextPair (p : NatPair) : NatPair :=
   (nat_rec (i. NatPair) (natPair (succ (snd p)) 0) (i. h. (natPair i (succ (snd p)))) (fst p)) ;
-# the pair after n steps from (0, 0)
+
+# The pair after n steps of the walk from (0, 0), with nextPair at each step.
+# Example: the walk begins (0, 0), (1, 0), (0, 1), (2, 0), (1, 1), (0, 2), so walk(4) = (1, 1).
 abbrevTerm walk (n : Nat) : NatPair := (nat_rec (k. NatPair) (natPair 0 0) (k. p. (nextPair p)) n) ;
+
+# The walk reaches the pair p after some number n of steps.
+# Example: p = (0, 1), after 2 steps. A theorem says that each pair is reached.
 abbrevFm Reached (p : NatPair) := (Exists (n : Nat) * (Id NatPair (walk n) p)) ;
 
 Schema reached_next (p : NatPair) (h : (Reached p)) : (Reached (nextPair p)) :=
   (exists_elim (n. e. (exists_intro (n. (Id NatPair (walk n) (nextPair p))) (succ n) (eq_map NatPair NatPair (q. (nextPair q)) (walk n) p e))) h) ;
 
-# i + j, by recursion on j: i + (j + 1) = (i + 1) + j
+# slide(j, i) = i + j, by recursion on j: i + 0 = i and i + (j + 1) = (i + 1) + j. It is the number of the diagonal of the pair (i, j) in the walk.
+# Example: slide(2, 1) = 3.
 abbrevTerm slide (j : Nat) : (Pi (i : Nat) -> Nat) := (nat_rec (k. (Pi (i : Nat) -> Nat)) (fn (i : Nat) => i) (k. s. (fn (i : Nat) => (s (succ i)))) j) ;
 
 Schema slide_succ (j : Nat) : (Forall (i : Nat) -> (Id Nat ((slide j) (succ i)) (succ ((slide j) i)))) :=
@@ -58,9 +72,13 @@ Schema countable_two_numbers (X : (LargeType 0)) (S : (Sets X)) (e : (Pi (n : Na
         (transport NatPair (p. (((e (fst p)) (snd p)) x)) (natPair n m) (walk k) (eq_sym NatPair (walk k) (natPair n m) r) h)))
       (reached_pair n m))) i)) (all x s)))) ;
 
-# the values f(x) for x in S, and f(x, y) for x in S and y in S'
+# The set of the values f(x) for the x in S, for a function f from X to Z.
+# Example: f(x) = x^2 and S the real numbers from -1 to 2: the numbers from 0 to 4.
 abbrevTerm values (X : (LargeType 0)) (Z : (LargeType 0)) (f(x : X) : Z) (S : (Sets X)) : (Sets Z) :=
   (fn (z : Z) => (Exists (x : X) * (Both (S x) (Id Z (f x) z)))) ;
+
+# The set of the values f(x, y) for x in S and y in S', for a function f of two arguments with values in Z.
+# Example: f(x, y) = x + y, S = {0, 1} and S' = {0, 10}: 0, 1, 10 and 11.
 abbrevTerm values2 (X : (LargeType 0)) (Y : (LargeType 0)) (Z : (LargeType 0)) (f(x : X) (y : Y) : Z) (S : (Sets X)) (S' : (Sets Y)) : (Sets Z) :=
   (fn (z : Z) => (Exists (x : X) * (Both (S x) ((values Y Z (y. (f x y)) S') z)))) ;
 
@@ -109,7 +127,9 @@ Schema countable_basis (T : TopSpace) (B : (Sets (Sets (pt T)))) (c : (Countable
         (fn (V : (Sets (pt T))) => (fn (b : (B V)) => (o V b)))
         (fn (U : (Sets (pt T))) => (fn (i : (Open T U)) => (fn (x : (pt T)) => (fn (h : (U x)) => (fine U i x h)))))))) ;
 
-# the boxes U x V for U in B and V in C
+# The boxes U × V with U in the system B of sets of T and V in the system C of sets of S. If B and C are bases of the spaces, the boxes are a basis of
+# the product.
+# Example: B and C the open intervals of the real line: the open rectangles of the plane.
 abbrevTerm basicBoxes (T : TopSpace) (S : TopSpace) (B : (Sets (Sets (pt T)))) (C : (Sets (Sets (pt S)))) : (Sets (Sets (Pairs T S))) :=
   (values2 (Sets (pt T)) (Sets (pt S)) (Sets (Pairs T S)) (U. V. (box T S U V)) B C) ;
 
@@ -136,7 +156,8 @@ Schema countable_basis_power (T : TopSpace) (b : (CountableBasis T)) (n : Nat) :
       (countable_injection OnePoint (wholeSet OnePoint) (x. 0) (x. y. e. (eq_trans OnePoint x (nil False) y (eq_sym OnePoint (nil False) x (one_point x)) (one_point y)))))
     (k. h. (countable_basis_product (power T k) T h b)) n) ;
 
-# the points of the subspace on A that lie in U
+# The points of the subspace on A that lie in U, for a set U of points of T.
+# Example: T the real line, A the x with 0 <= x <= 1 and U the x with x > 1/2: the x with 1/2 < x <= 1.
 abbrevTerm traceOf (T : TopSpace) (A : (Sets (pt T))) (U : (Sets (pt T))) : (Sets (Points T A)) := (fn (s : (Points T A)) => (U (fst s))) ;
 
 Schema countable_basis_subspace (T : TopSpace) (A : (Sets (pt T))) (b : (CountableBasis T)) : (CountableBasis (subspace T A)) :=

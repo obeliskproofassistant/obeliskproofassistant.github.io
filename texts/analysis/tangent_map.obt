@@ -10,52 +10,192 @@ use "linear_families.obt";
 use "complete_spaces.obt";
 use "from_partials.obt";
 
-abbrevTerm cylinder (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) : (Sets (PairOf K E F)) := (fn (p : (PairOf K E F)) => (W (fst p))) ;
-Schema cylinder_open (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) : (IsNormOpen K (normedProduct K E F) (cylinder K E F W)) :=
-  (fn (p : (PairOf K E F)) => (fn (w : (W (fst p))) => (exists_elim (e. i. (has_norm_ball K (normedProduct K E F) (cylinder K E F W) p e (fst i) (fn (q : (PairOf K E F)) => (fn (n : (flt K (norm (normedProduct K E F) (nsub K (normedProduct K E F) q p)) e)) =>
-    (((snd i) (fst q)) (fle_lt_trans K (norm E (nsub K E (fst q) (fst p))) (norm (normedProduct K E F) (nsub K (normedProduct K E F) q p)) e (near_first K E F q p (norm (normedProduct K E F) (nsub K (normedProduct K E F) q p)) (fle_refl K (norm (normedProduct K E F) (nsub K (normedProduct K E F) q p)))) n)))))) ((o (fst p)) w)))) ;
+Section (K : OrderedField) ;
+open normed_signs K ;
 
-abbrevTerm evaluated (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E F G)) : (Fun K (normedProduct K E F) G) := (fn (p : (PairOf K E F)) => ((A (fst p)) (snd p))) ;
-abbrevTerm fieldOver (K : OrderedField) (H : (NormedSpace K)) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E F G)) (h : (Fun K H E)) : (MapField K H F G) := (fn (p : (el (vecs H))) => (A (h p))) ;
-Schema on_cylinder_along (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (hE : (AlwaysApplies K E)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (k : Nat) (A : (MapField K E F G)) (c : (AlongAll K E F G (classC K E G W k) A)) : (AlongAll K (normedProduct K E F) F G (classC K (normedProduct K E F) G (cylinder K E F W) k) (fieldOver K (normedProduct K E F) E F G A (firstMap K E F))) :=
-  (fn (v : (el (vecs F))) => (class_compose K (normedProduct K E F) E G (cylinder K E F W) W ((((hE (normedProduct K E F)) G) (cylinder K E F W)) (cylinder_open K E F W o)) k (along K E F G A v) (firstMap K E F) (fn (p : (PairOf K E F)) => (fn (w : (W (fst p))) => w)) (c v)
-    (class_linear K (normedProduct K E F) E (cylinder K E F W) k (firstMap K E F) (first_bounded_linear K E F)))) ;
-Schema evaluated_class (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (hE : (AlwaysApplies K E)) (hF : (AlwaysApplies K F)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (k : Nat) (A : (MapField K E F G)) (l : (AllLinear K E F G W A)) (c : (AlongAll K E F G (classC K E G W k) A)) : (IsC K (normedProduct K E F) G (cylinder K E F W) k (evaluated K E F G A)) :=
-  ((((((((((hF (normedProduct K E F)) G) (cylinder K E F W)) (cylinder_open K E F W o)) k) (fieldOver K (normedProduct K E F) E F G A (firstMap K E F))) (fn (p : (PairOf K E F)) => (fn (w : (W (fst p))) => ((l (fst p)) w)))) (on_cylinder_along K E F G hE W o k A c)) (secondMap K E F)) (class_linear K (normedProduct K E F) F (cylinder K E F W) k (secondMap K E F) (second_bounded_linear K E F))) ;
+# The set W × F of the pairs (x, v) with x in W and any vector v of F.
+# Example: W the numbers 0 < x < 1 and F = R: a vertical strip of the plane.
+abbrevTerm cylinder (E F : NormedSpace K) (W : Sets (Vec E)) : Sets (PairOf K E F) :=
+  (fn (p : PairOf K E F) => W (fst p)) ;
+Schema cylinder_open (E F : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    : IsNormOpen K (normedProduct K E F) (cylinder K E F W) :=
+  (fn (p : PairOf K E F) (w : W (fst p)) =>
+    (exists_elim
+      (e. i. (has_norm_ball K (normedProduct K E F) (cylinder K E F W) p e (fst i)
+          (fn (q : PairOf K E F) (n : norm (normedProduct K E F) (nsub K (normedProduct K E F) q p) < e) =>
+            (((snd i) (fst q))
+              (fle_lt_trans K (|fst q -_E fst p|_E)
+                (norm (normedProduct K E F) (nsub K (normedProduct K E F) q p))
+                e
+                (near_first K E F q p
+                  (norm (normedProduct K E F) (nsub K (normedProduct K E F) q p))
+                  (fle_refl K (norm (normedProduct K E F) (nsub K (normedProduct K E F) q p))))
+                n)))))
+      ((o (fst p)) w))) ;
+
+# The map (x, v) -> A(x)(v) on E × F.
+# Example: A(x)(v) = 2 x v on R: (x, v) -> 2 x v.
+abbrevTerm evaluated (E F G : NormedSpace K) (A : MapField K E F G) : Fun K (normedProduct K E F) G :=
+  (fn (p : PairOf K E F) => (A (fst p)) (snd p)) ;
+
+# The maps p -> A(h(p)): the family A over the points h(p).
+# Example: A(x)(v) = 2 x v and h(p) = p^2: A(h(p))(v) = 2 p^2 v.
+abbrevTerm fieldOver (H E F G : NormedSpace K) (A : MapField K E F G) (h : Fun K H E) : MapField K H F G :=
+  (fn (p : Vec H) => A (h p)) ;
+Schema on_cylinder_along (E F G : NormedSpace K) (hE : AlwaysApplies K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (k : Nat) (A : MapField K E F G) (c : AlongAll K E F G (classC K E G W k) A)
+    : AlongAll K (normedProduct K E F) F G (classC K (normedProduct K E F) G (cylinder K E F W) k) (fieldOver K (normedProduct K E F) E F G A (firstMap K E F)) :=
+  (fn (v : Vec F) =>
+    (class_compose K (normedProduct K E F) E G (cylinder K E F W) W
+      ((((hE (normedProduct K E F)) G) (cylinder K E F W)) (cylinder_open K E F W o))
+      k
+      (along K E F G A v)
+      (firstMap K E F)
+      (fn (p : PairOf K E F) (w : W (fst p)) => w)
+      (c v)
+      (class_linear K (normedProduct K E F) E (cylinder K E F W) k (firstMap K E F)
+        (first_bounded_linear K E F)))) ;
+Schema evaluated_class (E F G : NormedSpace K) (hE : AlwaysApplies K E) (hF : AlwaysApplies K F) (W : Sets (Vec E))
+    (o : IsNormOpen K E W) (k : Nat) (A : MapField K E F G) (l : AllLinear K E F G W A)
+    (c : AlongAll K E F G (classC K E G W k) A)
+    : IsC K (normedProduct K E F) G (cylinder K E F W) k (evaluated K E F G A) :=
+  ((((((((((hF (normedProduct K E F)) G) (cylinder K E F W)) (cylinder_open K E F W o)) k)
+        (fieldOver K (normedProduct K E F) E F G A (firstMap K E F)))
+       (fn (p : PairOf K E F) (w : W (fst p)) => (l (fst p)) w))
+      (on_cylinder_along K E F G hE W o k A c))
+     (secondMap K E F))
+    (class_linear K (normedProduct K E F) F (cylinder K E F W) k (secondMap K E F)
+      (second_bounded_linear K E F))) ;
 
 # ---- bounded linear maps and constants have derivatives ----
 
-Schema linear_field (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (L : (Fun K E F)) (b : (BoundedLinear K E F L)) : (IsDerivativeField K E F W L (fn (x : (el (vecs E))) => L)) :=
-  (fn (x : (el (vecs E))) => (fn (w : (W x)) => (both (IsDerivative K E F L x L) (Bounded K E F L) (map_derivative_linear K E F L (fst b) x) (snd b)))) ;
-Schema constant_field (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (b : (el (vecs F))) : (IsDerivativeField K E F W (constantMap K E F b) (fn (x : (el (vecs E))) => (zeroMap K E F))) :=
-  (fn (x : (el (vecs E))) => (fn (w : (W x)) => (both (IsDerivative K E F (constantMap K E F b) x (zeroMap K E F)) (Bounded K E F (zeroMap K E F)) (map_derivative_constant K E F b x) (zero_bounded K E F)))) ;
-abbrevTerm identityMap (K : OrderedField) (E : (NormedSpace K)) : (Fun K E E) := (fn (x : (el (vecs E))) => x) ;
-Schema identity_bounded_linear (K : OrderedField) (E : (NormedSpace K)) : (BoundedLinear K E E (identityMap K E)) :=
-  (both (IsLinear K E E (identityMap K E)) (Bounded K E E (identityMap K E)) (identity_linear K E) (bounded K E E (identityMap K E) (rone (ring K)) (fn (x : (el (vecs E))) => (fle_of_eq K (norm E x) (rmul (ring K) (rone (ring K)) (norm E x)) (eq_sym (rel (ring K)) (rmul (ring K) (rone (ring K)) (norm E x)) (norm E x) (rone_left (ring K) (norm E x))))))) ;
+Schema linear_field (E F : NormedSpace K) (W : Sets (Vec E)) (L : Fun K E F) (b : BoundedLinear K E F L)
+    : IsDerivativeField K E F W L (fn (x : Vec E) => L) :=
+  (fn (x : Vec E) (w : W x) =>
+    both (IsDerivative K E F L x L) (Bounded K E F L) (map_derivative_linear K E F L (fst b) x) (snd b)) ;
+Schema constant_field (E F : NormedSpace K) (W : Sets (Vec E)) (b : Vec F)
+    : IsDerivativeField K E F W (constantMap K E F b) (fn (x : Vec E) => zeroMap K E F) :=
+  (fn (x : Vec E) (w : W x) =>
+    (both
+      (IsDerivative K E F (constantMap K E F b) x (zeroMap K E F))
+      (Bounded K E F (zeroMap K E F))
+      (map_derivative_constant K E F b x)
+      (zero_bounded K E F))) ;
 
-# v |-> (x, v) and x |-> (x, v)
-abbrevTerm withFirstPoint (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (x : (el (vecs E))) : (Fun K F (normedProduct K E F)) := (pairMap K F E F (constantMap K F E x) (identityMap K F)) ;
-abbrevTerm withSecondPoint (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (v : (el (vecs F))) : (Fun K E (normedProduct K E F)) := (pairMap K E E F (identityMap K E) (constantMap K E F v)) ;
-abbrevTerm onFirstSlot (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) : (Fun K E (normedProduct K E F)) := (pairMap K E E F (identityMap K E) (zeroMap K E F)) ;
-abbrevTerm onSecondSlot (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) : (Fun K F (normedProduct K E F)) := (pairMap K F E F (zeroMap K F E) (identityMap K F)) ;
-Schema with_first_field (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs F)))) (x : (el (vecs E))) : (IsDerivativeField K F (normedProduct K E F) W (withFirstPoint K E F x) (fn (v : (el (vecs F))) => (onSecondSlot K E F))) :=
-  (pair_field K F E F W (constantMap K F E x) (identityMap K F) (fn (v : (el (vecs F))) => (zeroMap K F E)) (fn (v : (el (vecs F))) => (identityMap K F)) (constant_field K F E W x) (linear_field K F F W (identityMap K F) (identity_bounded_linear K F))) ;
-Schema with_second_field (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (v : (el (vecs F))) : (IsDerivativeField K E (normedProduct K E F) W (withSecondPoint K E F v) (fn (x : (el (vecs E))) => (onFirstSlot K E F))) :=
-  (pair_field K E E F W (identityMap K E) (constantMap K E F v) (fn (x : (el (vecs E))) => (identityMap K E)) (fn (x : (el (vecs E))) => (zeroMap K E F)) (linear_field K E E W (identityMap K E) (identity_bounded_linear K E)) (constant_field K E F W v)) ;
-Schema chain_on_second (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (g : (Fun K (normedProduct K E F) G)) (x : (el (vecs E))) (v : (el (vecs F))) (M : (Fun K (normedProduct K E F) G)) (d : (IsDerivative K (normedProduct K E F) G g ((withFirstPoint K E F x) v) M)) (b : (Bounded K (normedProduct K E F) G M)) : (IsDerivative K F G (mapAfter K F (normedProduct K E F) G g (withFirstPoint K E F x)) v (mapAfter K F (normedProduct K E F) G M (onSecondSlot K E F))) :=
-  (map_derivative_chain K F (normedProduct K E F) G g (withFirstPoint K E F x) v M (onSecondSlot K E F) d (fst (((with_first_field K E F (allPoints K F) x) v) (refl v))) b (snd (((with_first_field K E F (allPoints K F) x) v) (refl v)))) ;
-Schema evaluated_value (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E F G)) (x : (el (vecs E))) (v : (el (vecs F))) : (Id (el (vecs G)) ((mapAfter K F (normedProduct K E F) G (evaluated K E F G A) (withFirstPoint K E F x)) v) ((A x) v)) := (refl ((A x) v)) ;
-Schema second_slot_value (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (M : (Fun K (normedProduct K E F) G)) (z : (el (vecs F))) : (Id (el (vecs G)) ((mapAfter K F (normedProduct K E F) G M (onSecondSlot K E F)) z) (M (vpair K E F (gzero (vecs E)) z))) := (refl (M (vpair K E F (gzero (vecs E)) z))) ;
-Schema evaluated_on_second (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K E F G)) (x : (el (vecs E))) (l : (IsLinear K F G (A x))) (v : (el (vecs F))) (M : (Fun K (normedProduct K E F) G)) (d : (IsDerivative K (normedProduct K E F) G (evaluated K E F G A) ((withFirstPoint K E F x) v) M)) (b : (Bounded K (normedProduct K E F) G M)) (z : (el (vecs F))) : (Id (el (vecs G)) (M (vpair K E F (gzero (vecs E)) z)) ((A x) z)) :=
-  (eq_trans (el (vecs G)) (M (vpair K E F (gzero (vecs E)) z)) ((mapAfter K F (normedProduct K E F) G M (onSecondSlot K E F)) z) ((A x) z) (eq_sym (el (vecs G)) ((mapAfter K F (normedProduct K E F) G M (onSecondSlot K E F)) z) (M (vpair K E F (gzero (vecs E)) z)) (second_slot_value K E F G M z))
-    (map_derivative_unique K F G (A x) v (mapAfter K F (normedProduct K E F) G M (onSecondSlot K E F)) (A x)
-      (derivative_of_same K F G (mapAfter K F (normedProduct K E F) G (evaluated K E F G A) (withFirstPoint K E F x)) (A x) (y. (evaluated_value K E F G A x y)) v (mapAfter K F (normedProduct K E F) G M (onSecondSlot K E F)) (chain_on_second K E F G (evaluated K E F G A) x v M d b))
-      (map_derivative_linear K F G (A x) l v) z)) ;
+# The map x -> x on E.
+# Example: the vector (1, 2) goes to (1, 2).
+abbrevTerm identityMap (E : NormedSpace K) : Fun K E E := (fn (x : Vec E) => x) ;
+Schema identity_bounded_linear (E : NormedSpace K) : BoundedLinear K E E (identityMap K E) :=
+  (both (IsLinear K E E (identityMap K E)) (Bounded K E E (identityMap K E)) (identity_linear K E)
+    (bounded K E E (identityMap K E) 1
+      (fn (x : Vec E) =>
+        fle_of_eq K (|x|_E) (1 * |x|_E) (eq_sym Scalar (1 * |x|_E) (|x|_E) (rone_left Ring (|x|_E)))))) ;
+
+# The map v -> (x, v) for a fixed vector x.
+# Example: x = 3: v -> (3, v), a vertical line in the plane.
+abbrevTerm withFirstPoint (E F : NormedSpace K) (x : Vec E) : Fun K F (normedProduct K E F) :=
+  pairMap K F E F (constantMap K F E x) (identityMap K F) ;
+
+# The map x -> (x, v) for a fixed vector v.
+# Example: v = 3: x -> (x, 3), a horizontal line in the plane.
+abbrevTerm withSecondPoint (E F : NormedSpace K) (v : Vec F) : Fun K E (normedProduct K E F) :=
+  pairMap K E E F (identityMap K E) (constantMap K E F v) ;
+
+# The map x -> (x, 0) from E to E × F.
+# Example: 5 -> (5, 0).
+abbrevTerm onFirstSlot (E F : NormedSpace K) : Fun K E (normedProduct K E F) :=
+  pairMap K E E F (identityMap K E) (zeroMap K E F) ;
+
+# The map v -> (0, v) from F to E × F.
+# Example: 5 -> (0, 5).
+abbrevTerm onSecondSlot (E F : NormedSpace K) : Fun K F (normedProduct K E F) :=
+  pairMap K F E F (zeroMap K F E) (identityMap K F) ;
+Schema with_first_field (E F : NormedSpace K) (W : Sets (Vec F)) (x : Vec E)
+    : IsDerivativeField K F (normedProduct K E F) W (withFirstPoint K E F x) (fn (v : Vec F) => onSecondSlot K E F) :=
+  (pair_field K F E F W (constantMap K F E x) (identityMap K F) (fn (v : Vec F) => zeroMap K F E)
+    (fn (v : Vec F) => identityMap K F)
+    (constant_field K F E W x)
+    (linear_field K F F W (identityMap K F) (identity_bounded_linear K F))) ;
+Schema with_second_field (E F : NormedSpace K) (W : Sets (Vec E)) (v : Vec F)
+    : IsDerivativeField K E (normedProduct K E F) W (withSecondPoint K E F v) (fn (x : Vec E) => onFirstSlot K E F) :=
+  (pair_field K E E F W (identityMap K E) (constantMap K E F v) (fn (x : Vec E) => identityMap K E)
+    (fn (x : Vec E) => zeroMap K E F)
+    (linear_field K E E W (identityMap K E) (identity_bounded_linear K E))
+    (constant_field K E F W v)) ;
+Schema chain_on_second (E F G : NormedSpace K) (g : Fun K (normedProduct K E F) G) (x : Vec E) (v : Vec F)
+    (M : Fun K (normedProduct K E F) G)
+    (d : IsDerivative K (normedProduct K E F) G g ((withFirstPoint K E F x) v) M)
+    (b : Bounded K (normedProduct K E F) G M)
+    : IsDerivative K F G (mapAfter K F (normedProduct K E F) G g (withFirstPoint K E F x)) v (mapAfter K F (normedProduct K E F) G M (onSecondSlot K E F)) :=
+  (map_derivative_chain K F (normedProduct K E F) G g (withFirstPoint K E F x) v M (onSecondSlot K E F) d
+    (fst (((with_first_field K E F (allPoints K F) x) v) (refl v)))
+    b
+    (snd (((with_first_field K E F (allPoints K F) x) v) (refl v)))) ;
+Schema evaluated_value (E F G : NormedSpace K) (A : MapField K E F G) (x : Vec E) (v : Vec F)
+    : (mapAfter K F (normedProduct K E F) G (evaluated K E F G A) (withFirstPoint K E F x)) v =_G (A x) v :=
+  refl ((A x) v) ;
+Schema second_slot_value (E F G : NormedSpace K) (M : Fun K (normedProduct K E F) G) (z : Vec F)
+    : (mapAfter K F (normedProduct K E F) G M (onSecondSlot K E F)) z =_G M (vpair K E F 0_E z) :=
+  refl (M (vpair K E F 0_E z)) ;
+Schema evaluated_on_second (E F G : NormedSpace K) (A : MapField K E F G) (x : Vec E) (l : IsLinear K F G (A x))
+    (v : Vec F) (M : Fun K (normedProduct K E F) G)
+    (d : IsDerivative K (normedProduct K E F) G (evaluated K E F G A) ((withFirstPoint K E F x) v) M)
+    (b : Bounded K (normedProduct K E F) G M) (z : Vec F) : M (vpair K E F 0_E z) =_G (A x) z :=
+  calc M (vpair K E F 0_E z)
+    =_G (mapAfter K F (normedProduct K E F) G M (onSecondSlot K E F)) z  by sym second_slot_value K E F G M z
+    =_G (A x) z
+        by (map_derivative_unique K F G (A x) v
+          (mapAfter K F (normedProduct K E F) G M (onSecondSlot K E F))
+          (A x)
+          (derivative_of_same K F G
+            (mapAfter K F (normedProduct K E F) G (evaluated K E F G A) (withFirstPoint K E F x))
+            (A x)
+            (y. evaluated_value K E F G A x y)
+            v
+            (mapAfter K F (normedProduct K E F) G M (onSecondSlot K E F))
+            (chain_on_second K E F G (evaluated K E F G A) x v M d b))
+          (map_derivative_linear K F G (A x) l v)
+          z) ;
 
 # ---- the tangent map ----
 
-abbrevTerm tangentMap (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (D : (MapField K E E F)) : (Fun K (normedProduct K E E) (normedProduct K F F)) := (pairMap K (normedProduct K E E) F F (mapAfter K (normedProduct K E E) E F f (firstMap K E E)) (evaluated K E E F D)) ;
-abbrevTerm tangentField (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (D : (MapField K E E F)) (M : (MapField K (normedProduct K E E) (normedProduct K E E) F)) : (MapField K (normedProduct K E E) (normedProduct K E E) (normedProduct K F F)) := (pairField K (normedProduct K E E) F F (fieldAfter K (normedProduct K E E) E F (fieldAt K (normedProduct K E E) E F D (firstMap K E E)) (fn (p : (PairOf K E E)) => (firstMap K E E))) M) ;
-Schema tangent_field (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (f : (Fun K E F)) (D : (MapField K E E F)) (d : (IsDerivativeField K E F W f D)) (M : (MapField K (normedProduct K E E) (normedProduct K E E) F)) (m : (IsDerivativeField K (normedProduct K E E) F (cylinder K E E W) (evaluated K E E F D) M)) : (IsDerivativeField K (normedProduct K E E) (normedProduct K F F) (cylinder K E E W) (tangentMap K E F f D) (tangentField K E F D M)) :=
-  (pair_field K (normedProduct K E E) F F (cylinder K E E W) (mapAfter K (normedProduct K E E) E F f (firstMap K E E)) (evaluated K E E F D) (fieldAfter K (normedProduct K E E) E F (fieldAt K (normedProduct K E E) E F D (firstMap K E E)) (fn (p : (PairOf K E E)) => (firstMap K E E))) M
-    (chain_field K (normedProduct K E E) E F (cylinder K E E W) W f (firstMap K E E) (fn (p : (PairOf K E E)) => (fn (w : (W (fst p))) => w)) D (fn (p : (PairOf K E E)) => (firstMap K E E)) d (linear_field K (normedProduct K E E) E (cylinder K E E W) (firstMap K E E) (first_bounded_linear K E E))) m) ;
+# The map (x, v) -> (f(x), D(x)(v)), where D(x) is in use the derivative of f at x. It maps a point with a velocity to the image point with its
+# velocity.
+# Example: f(x) = x^2: (x, v) -> (x^2, 2 x v).
+abbrevTerm tangentMap (E F : NormedSpace K) (f : Fun K E F) (D : MapField K E E F)
+    : Fun K (normedProduct K E E) (normedProduct K F F) :=
+  (pairMap K (normedProduct K E E) F F
+    (mapAfter K (normedProduct K E E) E F f (firstMap K E E))
+    (evaluated K E E F D)) ;
+
+# At each point (x, v) the map (a, b) -> (D(x)(a), M(x, v)(a, b)). With M the derivative of (x, v) -> D(x)(v), it is the derivative of the tangent map.
+# Example: f(x) = x^2: M(x, v)(a, b) = 2 v a + 2 x b, and the map is (a, b) -> (2 x a, 2 v a + 2 x b).
+abbrevTerm tangentField (E F : NormedSpace K) (D : MapField K E E F)
+    (M : MapField K (normedProduct K E E) (normedProduct K E E) F)
+    : MapField K (normedProduct K E E) (normedProduct K E E) (normedProduct K F F) :=
+  (pairField K (normedProduct K E E) F F
+    (fieldAfter K (normedProduct K E E) E F
+      (fieldAt K (normedProduct K E E) E F D (firstMap K E E))
+      (fn (p : PairOf K E E) => firstMap K E E))
+    M) ;
+Schema tangent_field (E F : NormedSpace K) (W : Sets (Vec E)) (f : Fun K E F) (D : MapField K E E F)
+    (d : IsDerivativeField K E F W f D) (M : MapField K (normedProduct K E E) (normedProduct K E E) F)
+    (m : IsDerivativeField K (normedProduct K E E) F (cylinder K E E W) (evaluated K E E F D) M)
+    : IsDerivativeField K (normedProduct K E E) (normedProduct K F F) (cylinder K E E W) (tangentMap K E F f D) (tangentField K E F D M) :=
+  (pair_field K (normedProduct K E E) F F (cylinder K E E W)
+    (mapAfter K (normedProduct K E E) E F f (firstMap K E E))
+    (evaluated K E E F D)
+    (fieldAfter K (normedProduct K E E) E F
+      (fieldAt K (normedProduct K E E) E F D (firstMap K E E))
+      (fn (p : PairOf K E E) => firstMap K E E))
+    M
+    (chain_field K (normedProduct K E E) E F (cylinder K E E W) W f (firstMap K E E)
+      (fn (p : PairOf K E E) (w : W (fst p)) => w)
+      D
+      (fn (p : PairOf K E E) => firstMap K E E)
+      d
+      (linear_field K (normedProduct K E E) E (cylinder K E E W) (firstMap K E E)
+        (first_bounded_linear K E E)))
+    m) ;
+
+End ;

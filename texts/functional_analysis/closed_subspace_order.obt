@@ -12,176 +12,421 @@
 # How to read the other parameters: see limits.obt.
 use "projection_theorem.obt";
 
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
 # every x has a part in M
-abbrevFm HasParts (E : InnerProductSpace) (M : (Subset (vectors E))) := (Forall (x : (Vector E)) -> (Exists (u : (Vector E)) * (PartIn E M x u))) ;
-# (ii) P_V P_U = P_U and (iii) P_U P_V = P_U
-abbrevFm KeepsParts (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) :=
-  (Forall (x : (Vector E)) -> (Forall (u : (Vector E)) -> (Forall (w : (Vector E)) ->
-    (Forall (a : (PartIn E U x u)) -> (Forall (b : (PartIn E V u w)) -> (Id (Vector E) w u)))))) ;
-abbrevFm PartsOfParts (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) :=
-  (Forall (x : (Vector E)) -> (Forall (u : (Vector E)) -> (Forall (v : (Vector E)) -> (Forall (w : (Vector E)) ->
-    (Forall (a : (PartIn E U x u)) -> (Forall (b : (PartIn E V x v)) -> (Forall (c : (PartIn E U v w)) -> (Id (Vector E) w u)))))))) ;
+# M is a set of vectors of E. For a closed subspace of a Hilbert space it is the projection theorem.
+# Example: the first axis in R^2.
+# Counterexample: in l^2, M = the sequences with only finitely many terms other than 0: only 0 is orthogonal to M, so x = (1, 1/2, 1/4, ...) has no part
+# in M.
+abbrevFm HasParts (M : Subset (vectors E)) := (Forall (x : Vec) -> (Exists (u : Vec) * PartIn E M x u)) ;
+
+# (ii) P_V P_U = P_U, where P_U x is the part u of x in U, and w is the part of u in V.
+# Example: in R^3, U = the first axis and V = the plane x3 = 0.
+# Counterexample: U and V exchanged.
+abbrevFm KeepsParts (U V : Subset (vectors E)) :=
+  (Forall (x u w : Vec) (a : PartIn E U x u) (b : PartIn E V u w) -> w = u) ;
+
+# (iii) P_U P_V = P_U: the part in U of the part v in V is the part u of x in U.
+# Example: the same U and V as in KeepsParts.
+# Counterexample: U and V exchanged.
+abbrevFm PartsOfParts (U V : Subset (vectors E)) :=
+  (Forall (x u v w : Vec) (a : PartIn E U x u) (b : PartIn E V x v) (c : PartIn E U v w) -> w = u) ;
+
 # (iv) (P_V - P_U)^2 = P_V - P_U: here p is the part of P_V x - P_U x in V, and q the part in U
-abbrevFm DifferenceIdempotent (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) :=
-  (Forall (x : (Vector E)) -> (Forall (u : (Vector E)) -> (Forall (v : (Vector E)) -> (Forall (p : (Vector E)) -> (Forall (q : (Vector E)) ->
-    (Forall (a : (PartIn E U x u)) -> (Forall (b : (PartIn E V x v)) -> (Forall (c : (PartIn E V (vsub E v u) p)) -> (Forall (d : (PartIn E U (vsub E v u) q)) ->
-      (Id (Vector E) (vsub E p q) (vsub E v u))))))))))) ;
+# The arguments U and V are sets of vectors of E.
+# Example: the same U and V as in KeepsParts, where P_V - P_U is the projection onto the second axis.
+# Counterexample: U and V exchanged: the square of P_V - P_U is then minus this map.
+abbrevFm DifferenceIdempotent (U V : Subset (vectors E)) :=
+  (Forall (x u v p q : Vec) (a : PartIn E U x u) (b : PartIn E V x v) (c : PartIn E V (vsub E v u) p) (d : PartIn E U (vsub E v u) q) ->
+    vsub E p q = vsub E v u) ;
+
 # r is the real number <u, x>
-abbrevFm FormValue (E : InnerProductSpace) (u : (Vector E)) (x : (Vector E)) (r : (el (Rx E))) := (Id (el (Cx E)) (creal E r) (ip E u x)) ;
-# (v) <P_U x, x> <= <P_V x, x>: these are real numbers r and s; (vi) |P_U x|^2 <= |P_V x|^2
-abbrevFm FormsOrdered (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) :=
-  (Forall (x : (Vector E)) -> (Forall (u : (Vector E)) -> (Forall (v : (Vector E)) -> (Forall (r : (el (Rx E))) -> (Forall (s : (el (Rx E))) ->
-    (Forall (a : (PartIn E U x u)) -> (Forall (b : (PartIn E V x v)) ->
-      (Forall (h : (FormValue E u x r)) -> (Forall (k : (FormValue E v x s)) -> (le E r s)))))))))) ;
-abbrevFm SquaresOrdered (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) :=
-  (Forall (x : (Vector E)) -> (Forall (u : (Vector E)) -> (Forall (v : (Vector E)) ->
-    (Forall (a : (PartIn E U x u)) -> (Forall (b : (PartIn E V x v)) -> (le E (nsq E u) (nsq E v))))))) ;
+# u and x are vectors, r a real number.
+# Example: u = (1, 0) and x = (3, 4) in R^2 with r = 3.
+# Counterexample: u = 1 and x = i in C, where <u, x> = i is not real.
+abbrevFm FormValue (u x : Vec) (r : Real) := complex r =_C inner u x ;
+
+# (v) <P_U x, x> <= <P_V x, x>: these are the real numbers r and s.
+# Example: the same U and V as in KeepsParts.
+# Counterexample: U and V exchanged, for x = (0, 1, 0).
+abbrevFm FormsOrdered (U V : Subset (vectors E)) :=
+  (Forall (x u v : Vec) (r s : Real) (a : PartIn E U x u) (b : PartIn E V x v) (h : FormValue E u x r) (k : FormValue E v x s) ->
+    r <=_R s) ;
+
+# (vi) |P_U x|^2 <= |P_V x|^2.
+# Example: the same U and V as in KeepsParts.
+# Counterexample: U and V exchanged, for x = (0, 1, 0).
+abbrevFm SquaresOrdered (U V : Subset (vectors E)) :=
+  (Forall (x u v : Vec) (a : PartIn E U x u) (b : PartIn E V x v) -> sqnorm u <=_R sqnorm v) ;
 
 # ---- parts ----
 
 # 0 is orthogonal to M, and sums of vectors orthogonal to M are
-Schema zero_perp (E : InnerProductSpace) (M : (Subset (vectors E)))
-    : ((PerpOf E M) (gzero (vectors E))) :=
-  (fn (z : (Vector E)) => (fn (m : (M z)) => (group_hom_zero (vectors E) (Cx E) (r. (ip E r z)) (r. s. (ip_add_left E r s z)) ))) ;
+Schema zero_perp (M : Subset (vectors E)) : (PerpOf E M) 0 :=
+  (fn (z : Vec) (m : M z) => group_hom_zero (vectors E) C (r. inner r z) (r. s. ip_add_left E r s z)) ;
 
-Schema perp_sum (E : InnerProductSpace) (M : (Subset (vectors E))) (x : (Vector E)) (y : (Vector E)) (a : ((PerpOf E M) x)) (b : ((PerpOf E M) y))
-    : ((PerpOf E M) (gadd (vectors E) x y)) :=
-  (fn (z : (Vector E)) => (fn (m : (M z)) => (eq_trans (el (Cx E)) (ip E (gadd (vectors E) x y) z) (gadd (Cx E) (ip E x z) (ip E y z)) (gzero (Cx E)) (ip_add_left E x y z) (eq_trans (el (Cx E)) (gadd (Cx E) (ip E x z) (ip E y z)) (gadd (Cx E) (gzero (Cx E)) (ip E y z)) (gzero (Cx E)) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) h' (ip E y z))) (ip E x z) (gzero (Cx E)) ((a z) m)) (eq_trans (el (Cx E)) (gadd (Cx E) (gzero (Cx E)) (ip E y z)) (gadd (Cx E) (gzero (Cx E)) (gzero (Cx E))) (gzero (Cx E)) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) (gzero (Cx E)) h')) (ip E y z) (gzero (Cx E)) ((b z) m)) (gzero_left (additive (cf_ring (field_of E))) (gzero (Cx E)))))))) ;
+Schema perp_sum (M : Subset (vectors E)) (x y : Vec) (a : (PerpOf E M) x) (b : (PerpOf E M) y)
+    : (PerpOf E M) (x + y) :=
+  (fn (z : Vec) (m : M z) =>
+    (calc inner (x + y) z
+      =_C inner x z +_C inner y z  by ip_add_left E x y z
+      =_C 0_C +_C inner y z        by (a z) m
+      =_C 0_C +_C 0_C              by (b z) m
+      =_C 0_C                      by gzero_left (additive (cf_ring (field_of E))) 0_C)) ;
 
 # the part of u in M is u, if u is in M
-Schema part_of_member (E : InnerProductSpace) (M : (Subset (vectors E))) (u : (Vector E)) (m : (M u))
-    : (PartIn E M u u) :=
-  (both (M u) ((PerpOf E M) (vsub E u u)) m (transport (Vector E) (h'. ((PerpOf E M) h')) (gzero (vectors E)) (gadd (vectors E) u (gneg (vectors E) u)) (eq_sym (el (vectors E)) (gadd (vectors E) u (gneg (vectors E) u)) (gzero (vectors E)) (group_neg_right (vectors E) u)) (zero_perp E M))) ;
+Schema part_of_member (M : Subset (vectors E)) (u : Vec) (m : M u) : PartIn E M u u :=
+  (both (M u) ((PerpOf E M) (vsub E u u)) m
+    (transport Vec (h'. (PerpOf E M) h') 0 (u - u)
+      (eq_sym (el (vectors E)) (u - u) 0 (group_neg_right (vectors E) u))
+      (zero_perp E M))) ;
 
 # P_U P_V x = P_U x, if U is in V
-Schema part_in_smaller (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) (i : (Included (vectors E) U V)) (x : (Vector E)) (v : (Vector E)) (w : (Vector E)) (b : (PartIn E V x v)) (c : (PartIn E U v w))
-    : (PartIn E U x w) :=
-  (both (U w) ((PerpOf E U) (vsub E x w)) (fst c) (transport (Vector E) (h'. ((PerpOf E U) h')) (gadd (vectors E) (gadd (vectors E) x (gneg (vectors E) v)) (gadd (vectors E) v (gneg (vectors E) w))) (gadd (vectors E) x (gneg (vectors E) w)) (group_sub_split (vectors E) x v w) (perp_sum E U (vsub E x v) (vsub E v w) (((perp_antitone (vectors E) (Cx E) (form_of E) U V i) (vsub E x v)) (snd b)) (snd c)))) ;
+Schema part_in_smaller (U V : Subset (vectors E)) (i : Included (vectors E) U V) (x v w : Vec) (b : PartIn E V x v)
+    (c : PartIn E U v w) : PartIn E U x w :=
+  (both (U w) ((PerpOf E U) (vsub E x w)) (fst c)
+    (transport Vec (h'. (PerpOf E U) h') (x - v + (v - w)) (x - w) (group_sub_split (vectors E) x v w)
+      (perp_sum E U (vsub E x v) (vsub E v w)
+        (((perp_antitone (vectors E) C (form_of E) U V i) (vsub E x v)) (snd b))
+        (snd c)))) ;
 
 # |x|^2 = |u|^2 + |x - u|^2
-Schema part_square (E : InnerProductSpace) (M : (Subset (vectors E))) (x : (Vector E)) (u : (Vector E)) (a : (PartIn E M x u))
-    : (Id (el (Rx E)) (nsq E x) (gadd (Rx E) (nsq E u) (dsq E x u))) :=
-  (eq_trans (el (Rx E)) (nsq E x) (nsq E (gadd (vectors E) u (vsub E x u))) (gadd (Rx E) (nsq E u) (dsq E x u)) (eq_map (Vector E) (el (Rx E)) (h'. (nsq E h')) x (gadd (vectors E) u (vsub E x u)) (eq_sym (el (vectors E)) (gadd (vectors E) u (gadd (vectors E) x (gneg (vectors E) u))) x (group_add_sub (vectors E) u x))) (square_pythagoras E u (vsub E x u) (orthogonal_flip (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) (vsub E x u) u (((snd a) u) (fst a))))) ;
+Schema part_square (M : Subset (vectors E)) (x u : Vec) (a : PartIn E M x u) : sqnorm x =_R sqnorm u +_R dsq E x u :=
+  calc sqnorm x
+    =_R sqnorm (u + vsub E x u)  by eq_sym (el (vectors E)) (u + (x - u)) x (group_add_sub (vectors E) u x) in Vec
+    =_R sqnorm u +_R dsq E x u
+        by (square_pythagoras E u (vsub E x u)
+          (orthogonal_flip (vectors E) C (cf_conj (field_of E)) (scale_of E)
+            (RingMul (cf_ring (field_of E)))
+            (form_of E)
+            (fst (space_laws E))
+            (vsub E x u)
+            u
+            (((snd a) u) (fst a)))) ;
 
-Schema part_square_le (E : InnerProductSpace) (M : (Subset (vectors E))) (x : (Vector E)) (u : (Vector E)) (a : (PartIn E M x u))
-    : (le E (nsq E u) (nsq E x)) :=
-  (fle_eq (RealField E) (nsq E u) (nsq E u) (gadd (Rx E) (nsq E u) (dsq E x u)) (nsq E x) (refl (nsq E u)) (eq_sym (el (Rx E)) (nsq E x) (gadd (Rx E) (nsq E u) (dsq E x u)) (part_square E M x u a)) (fle_add_nonneg (RealField E) (nsq E u) (dsq E x u) (square_nonneg E (vsub E x u)))) ;
+Schema part_square_le (M : Subset (vectors E)) (x u : Vec) (a : PartIn E M x u) : sqnorm u <=_R sqnorm x :=
+  (fle_eq Reals (sqnorm u) (sqnorm u) (sqnorm u +_R dsq E x u) (sqnorm x) (refl (sqnorm u))
+    (eq_sym Real (sqnorm x) (sqnorm u +_R dsq E x u) (part_square E M x u a))
+    (fle_add_nonneg Reals (sqnorm u) (dsq E x u) (square_nonneg E (vsub E x u)))) ;
 
 # if |x|^2 <= |u|^2, then x = u
-Schema part_of_equal_square (E : InnerProductSpace) (M : (Subset (vectors E))) (x : (Vector E)) (u : (Vector E)) (a : (PartIn E M x u)) (h : (le E (nsq E x) (nsq E u)))
-    : (Id (Vector E) x u) :=
-  (dsq_definite E x u (fle_antisym (RealField E) (dsq E x u) (gzero (Rx E)) (fle_add_cancel (RealField E) (dsq E x u) (gzero (Rx E)) (nsq E u)
-    (fle_eq (RealField E) (nsq E x) (gadd (Rx E) (dsq E x u) (nsq E u)) (nsq E u) (gadd (Rx E) (gzero (Rx E)) (nsq E u))
-      (eq_trans (el (Rx E)) (nsq E x) (gadd (Rx E) (nsq E u) (dsq E x u)) (gadd (Rx E) (dsq E x u) (nsq E u)) (part_square E M x u a)
-      (gcomm (Rx E) (nsq E u) (dsq E x u)))
-      (eq_sym (el (Rx E)) (gadd (Rx E) (gzero (Rx E)) (nsq E u)) (nsq E u) (gzero_left (Rx E) (nsq E u))) h)) (square_nonneg E (vsub E x u)))) ;
+Schema part_of_equal_square (M : Subset (vectors E)) (x u : Vec) (a : PartIn E M x u) (h : sqnorm x <=_R sqnorm u)
+    : x = u :=
+  (dsq_definite E x u
+    (fle_antisym Reals (dsq E x u) 0_R
+      (fle_add_cancel Reals (dsq E x u) 0_R (sqnorm u)
+        (fle_eq Reals (sqnorm x) (dsq E x u +_R sqnorm u) (sqnorm u) (0_R +_R sqnorm u)
+          (calc sqnorm x
+            =_R sqnorm u +_R dsq E x u  by part_square E M x u a
+            =_R dsq E x u +_R sqnorm u  by gcomm R (sqnorm u) (dsq E x u))
+          (eq_sym Real (0_R +_R sqnorm u) (sqnorm u) (gzero_left R (sqnorm u)))
+          h))
+      (square_nonneg E (vsub E x u)))) ;
 
 # <u, x> = |u|^2
-Schema part_form (E : InnerProductSpace) (M : (Subset (vectors E))) (x : (Vector E)) (u : (Vector E)) (a : (PartIn E M x u))
-    : (Id (el (Cx E)) (creal E (nsq E u)) (ip E u x)) :=
-  (eq_sym (el (Cx E)) (ip E u x) (creal E (nsq E u)) (eq_trans (el (Cx E)) (ip E u x) (ip E u (gadd (vectors E) u (vsub E x u))) (creal E (nsq E u)) (eq_map (Vector E) (el (Cx E)) (h'. (ip E u h')) x (gadd (vectors E) u (vsub E x u)) (eq_sym (el (vectors E)) (gadd (vectors E) u (gadd (vectors E) x (gneg (vectors E) u))) x (group_add_sub (vectors E) u x))) (eq_trans (el (Cx E)) (ip E u (gadd (vectors E) u (vsub E x u))) (gadd (Cx E) (ip E u u) (ip E u (vsub E x u))) (creal E (nsq E u)) (ip_add_right E u u (vsub E x u)) (eq_trans (el (Cx E)) (gadd (Cx E) (ip E u u) (ip E u (vsub E x u))) (gadd (Cx E) (ip E u u) (gzero (Cx E))) (creal E (nsq E u)) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gadd (Cx E) (ip E u u) h')) (ip E u (vsub E x u)) (gzero (Cx E)) (orthogonal_flip (vectors E) (Cx E) (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) (vsub E x u) u (((snd a) u) (fst a)))) (eq_trans (el (Cx E)) (gadd (Cx E) (ip E u u) (gzero (Cx E))) (ip E u u) (creal E (nsq E u)) (group_zero_right (additive (cf_ring (field_of E))) (ip E u u)) (eq_sym (el (Cx E)) (creal E (nsq E u)) (ip E u u) (square_real E u))))))) ;
+Schema part_form (M : Subset (vectors E)) (x u : Vec) (a : PartIn E M x u) : complex (sqnorm u) =_C inner u x :=
+  (eq_sym Complex (inner u x) (complex (sqnorm u))
+    (calc inner u x
+      =_C inner u (u + vsub E x u)
+          by (eq_map Vec Complex (h'. inner u h') x (u + vsub E x u)
+            (eq_sym (el (vectors E)) (u + (x - u)) x (group_add_sub (vectors E) u x))) at inner u x
+      =_C inner u u +_C inner u (vsub E x u)  by ip_add_right E u u (vsub E x u)
+      =_C inner u u +_C 0_C
+          by (eq_map Complex Complex (h'. inner u u +_C h') (inner u (vsub E x u)) 0_C
+            (orthogonal_flip (vectors E) C (cf_conj (field_of E)) (scale_of E)
+              (RingMul (cf_ring (field_of E)))
+              (form_of E)
+              (fst (space_laws E))
+              (vsub E x u)
+              u
+              (((snd a) u) (fst a)))) at inner u u +_C inner u (vsub E x u)
+      =_C inner u u                           by group_zero_right (additive (cf_ring (field_of E))) (inner u u)
+      =_C complex (sqnorm u)                  by sym square_real E u)) ;
 
 # ---- the circle ----
 
 # (i) => (ii)
-Schema order_keeps (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) (t : (SubspaceOf E V)) (i : (Included (vectors E) U V))
-    : (KeepsParts E U V) :=
-  (fn (x : (Vector E)) => (fn (u : (Vector E)) => (fn (w : (Vector E)) => (fn (a : (PartIn E U x u)) => (fn (b : (PartIn E V u w)) => (part_unique E V t u u w (part_of_member E V u ((i u) (fst a))) b)))))) ;
+Schema order_keeps (U V : Subset (vectors E)) (t : SubspaceOf E V) (i : Included (vectors E) U V)
+    : KeepsParts E U V :=
+  (fn (x u w : Vec) (a : PartIn E U x u) (b : PartIn E V u w) =>
+    part_unique E V t u u w (part_of_member E V u ((i u) (fst a))) b) ;
 
 # (ii) => (i)
-Schema keeps_included (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) (p : (HasParts E V)) (k : (KeepsParts E U V))
-    : (Included (vectors E) U V) :=
-  (fn (x : (Vector E)) => (fn (m : (U x)) => (exists_elim (w. b. (transport (Vector E) (h'. (V h')) w x (((((k x) x) w) (part_of_member E U x m)) b) (fst b))) (p x)))) ;
+Schema keeps_included (U V : Subset (vectors E)) (p : HasParts E V) (k : KeepsParts E U V)
+    : Included (vectors E) U V :=
+  (fn (x : Vec) (m : U x) =>
+    (exists_elim
+      (w. b. transport Vec (h'. V h') w x (((((k x) x) w) (part_of_member E U x m)) b) (fst b))
+      (p x))) ;
 
 # (i) => (iii)
-Schema order_parts (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) (s : (SubspaceOf E U)) (i : (Included (vectors E) U V))
-    : (PartsOfParts E U V) :=
-  (fn (x : (Vector E)) => (fn (u : (Vector E)) => (fn (v : (Vector E)) => (fn (w : (Vector E)) => (fn (a : (PartIn E U x u)) => (fn (b : (PartIn E V x v)) => (fn (c : (PartIn E U v w)) => (part_unique E U s x u w a (part_in_smaller E U V i x v w b c))))))))) ;
+Schema order_parts (U V : Subset (vectors E)) (s : SubspaceOf E U) (i : Included (vectors E) U V)
+    : PartsOfParts E U V :=
+  (fn (x u v w : Vec) (a : PartIn E U x u) (b : PartIn E V x v) (c : PartIn E U v w) =>
+    part_unique E U s x u w a (part_in_smaller E U V i x v w b c)) ;
 
 # (iii) => (vi)
-Schema parts_squares (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) (p : (HasParts E U)) (k : (PartsOfParts E U V))
-    : (SquaresOrdered E U V) :=
-  (fn (x : (Vector E)) => (fn (u : (Vector E)) => (fn (v : (Vector E)) => (fn (a : (PartIn E U x u)) => (fn (b : (PartIn E V x v)) => (exists_elim (w. c. (transport (Vector E) (h'. (le E (nsq E h') (nsq E v))) w u (((((((k x) u) v) w) a) b) c) (part_square_le E U v w c))) (p v))))))) ;
+Schema parts_squares (U V : Subset (vectors E)) (p : HasParts E U) (k : PartsOfParts E U V) : SquaresOrdered E U V :=
+  (fn (x u v : Vec) (a : PartIn E U x u) (b : PartIn E V x v) =>
+    (exists_elim
+      (w. c. (transport Vec (h'. sqnorm h' <=_R sqnorm v) w u (((((((k x) u) v) w) a) b) c)
+          (part_square_le E U v w c)))
+      (p v))) ;
 
 # (vi) => (v)
-Schema squares_forms (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) (k : (SquaresOrdered E U V))
-    : (FormsOrdered E U V) :=
-  (fn (x : (Vector E)) => (fn (u : (Vector E)) => (fn (v : (Vector E)) => (fn (r : (el (Rx E))) => (fn (s : (el (Rx E))) => (fn (a : (PartIn E U x u)) => (fn (b : (PartIn E V x v)) => (fn (h : (Id (el (Cx E)) (creal E r) (ip E u x))) => (fn (k0 : (Id (el (Cx E)) (creal E s) (ip E v x))) => (fle_eq (RealField E) (nsq E u) r (nsq E v) s (creal_injective E (nsq E u) r (eq_trans (el (Cx E)) (creal E (nsq E u)) (ip E u x) (creal E r) (part_form E U x u a) (eq_sym (el (Cx E)) (creal E r) (ip E u x) h))) (creal_injective E (nsq E v) s (eq_trans (el (Cx E)) (creal E (nsq E v)) (ip E v x) (creal E s) (part_form E V x v b) (eq_sym (el (Cx E)) (creal E s) (ip E v x) k0))) (((((k x) u) v) a) b))))))))))) ;
+Schema squares_forms (U V : Subset (vectors E)) (k : SquaresOrdered E U V) : FormsOrdered E U V :=
+  (fn (x u v : Vec) (r s : Real) (a : PartIn E U x u) (b : PartIn E V x v) (h : complex r =_C inner u x) (k0 : complex s =_C inner v x) =>
+    (fle_eq Reals (sqnorm u) r (sqnorm v) s
+      (creal_injective E (sqnorm u) r
+        (calc complex (sqnorm u)
+          =_C inner u x  by part_form E U x u a
+          =_C complex r  by sym h))
+      (creal_injective E (sqnorm v) s
+        (calc complex (sqnorm v)
+          =_C inner v x  by part_form E V x v b
+          =_C complex s  by sym k0))
+      (((((k x) u) v) a) b))) ;
 
 # (v) => (vi)
-Schema forms_squares (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) (k : (FormsOrdered E U V))
-    : (SquaresOrdered E U V) :=
-  (fn (x : (Vector E)) => (fn (u : (Vector E)) => (fn (v : (Vector E)) => (fn (a : (PartIn E U x u)) => (fn (b : (PartIn E V x v)) => (((((((((k x) u) v) (nsq E u)) (nsq E v)) a) b) (part_form E U x u a)) (part_form E V x v b))))))) ;
+Schema forms_squares (U V : Subset (vectors E)) (k : FormsOrdered E U V) : SquaresOrdered E U V :=
+  (fn (x u v : Vec) (a : PartIn E U x u) (b : PartIn E V x v) =>
+    ((((((((k x) u) v) (sqnorm u)) (sqnorm v)) a) b) (part_form E U x u a)) (part_form E V x v b)) ;
 
 # (vi) => (i)
-Schema squares_included (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) (p : (HasParts E V)) (k : (SquaresOrdered E U V))
-    : (Included (vectors E) U V) :=
-  (fn (x : (Vector E)) => (fn (m : (U x)) => (exists_elim (w. b. (transport (Vector E) (h'. (V h')) w x (eq_sym (Vector E) x w (part_of_equal_square E V x w b (((((k x) x) w) (part_of_member E U x m)) b))) (fst b))) (p x)))) ;
+Schema squares_included (U V : Subset (vectors E)) (p : HasParts E V) (k : SquaresOrdered E U V)
+    : Included (vectors E) U V :=
+  (fn (x : Vec) (m : U x) =>
+    (exists_elim
+      (w. b. (transport Vec (h'. V h') w x
+          (eq_sym Vec x w (part_of_equal_square E V x w b (((((k x) x) w) (part_of_member E U x m)) b)))
+          (fst b)))
+      (p x))) ;
 
 # (iv): v - u is in V, and orthogonal to U
-Schema perp_neg (E : InnerProductSpace) (M : (Subset (vectors E))) (x : (Vector E)) (a : ((PerpOf E M) x))
-    : ((PerpOf E M) (gneg (vectors E) x)) :=
-  (fn (z : (Vector E)) => (fn (m : (M z)) => (eq_trans (el (Cx E)) (ip E (gneg (vectors E) x) z) (gneg (Cx E) (ip E x z)) (gzero (Cx E)) (group_hom_neg (vectors E) (Cx E) (r. (ip E r z)) (r. s. (ip_add_left E r s z)) x) (eq_trans (el (Cx E)) (gneg (Cx E) (ip E x z)) (gneg (Cx E) (gzero (Cx E))) (gzero (Cx E)) (eq_map (el (Cx E)) (el (Cx E)) (h'. (gneg (Cx E) h')) (ip E x z) (gzero (Cx E)) ((a z) m)) ((ring_neg_zero (cf_ring (field_of E)))))))) ;
+Schema perp_neg (M : Subset (vectors E)) (x : Vec) (a : (PerpOf E M) x) : (PerpOf E M) (-x) :=
+  (fn (z : Vec) (m : M z) =>
+    (calc inner (-x) z
+      =_C -_C inner x z  by group_hom_neg (vectors E) C (r. inner r z) (r. s. ip_add_left E r s z) x
+      =_C -_C 0_C        by (a z) m
+      =_C 0_C            by ring_neg_zero (cf_ring (field_of E)))) ;
 
-Schema difference_perp (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) (i : (Included (vectors E) U V)) (x : (Vector E)) (u : (Vector E)) (v : (Vector E)) (a : (PartIn E U x u)) (b : (PartIn E V x v))
-    : ((PerpOf E U) (vsub E v u)) :=
-  (transport (Vector E) (h'. ((PerpOf E U) h')) (gadd (vectors E) (gadd (vectors E) x (gneg (vectors E) u)) (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) v)))) (gadd (vectors E) v (gneg (vectors E) u)) (group_sub_cancel_left (vectors E) x u v) (perp_sum E U (vsub E x u) (gneg (vectors E) (vsub E x v)) (snd a) (perp_neg E U (vsub E x v) (((perp_antitone (vectors E) (Cx E) (form_of E) U V i) (vsub E x v)) (snd b))))) ;
+Schema difference_perp (U V : Subset (vectors E)) (i : Included (vectors E) U V) (x u v : Vec) (a : PartIn E U x u)
+    (b : PartIn E V x v) : (PerpOf E U) (vsub E v u) :=
+  (transport Vec (h'. (PerpOf E U) h') (x - u - (x - v)) (v - u)
+    (group_sub_cancel_left (vectors E) x u v)
+    (perp_sum E U (vsub E x u) (-vsub E x v) (snd a)
+      (perp_neg E U (vsub E x v) (((perp_antitone (vectors E) C (form_of E) U V i) (vsub E x v)) (snd b))))) ;
 
 # (i) => (iv)
-Schema order_difference (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) (s : (SubspaceOf E U)) (t : (SubspaceOf E V)) (i : (Included (vectors E) U V))
-    : (DifferenceIdempotent E U V) :=
-  (fn (x : (Vector E)) => (fn (u : (Vector E)) => (fn (v : (Vector E)) => (fn (p : (Vector E)) => (fn (q : (Vector E)) => (fn (a : (PartIn E U x u)) => (fn (b : (PartIn E V x v)) => (fn (c : (PartIn E V (vsub E v u) p)) => (fn (d : (PartIn E U (vsub E v u) q)) => (eq_trans (Vector E) (vsub E p q) (vsub E (vsub E v u) q) (vsub E v u) (eq_map (Vector E) (Vector E) (h'. (vsub E h' q)) p (vsub E v u) (part_unique E V t (vsub E v u) (vsub E v u) p (part_of_member E V (vsub E v u) (((((fst (snd t)) v) u) (fst b)) ((i u) (fst a)))) c)) (eq_trans (Vector E) (vsub E (vsub E v u) q) (vsub E (vsub E v u) (gzero (vectors E))) (vsub E v u) (eq_map (Vector E) (Vector E) (h'. (vsub E (vsub E v u) h')) q (gzero (vectors E)) (part_unique E U s (vsub E v u) (gzero (vectors E)) q (both (U (gzero (vectors E))) ((PerpOf E U) (vsub E (vsub E v u) (gzero (vectors E)))) (fst s) (transport (Vector E) (h'. ((PerpOf E U) h')) (gadd (vectors E) v (gneg (vectors E) u)) (gadd (vectors E) (gadd (vectors E) v (gneg (vectors E) u)) (gneg (vectors E) (gzero (vectors E)))) (eq_trans (el (vectors E)) (gadd (vectors E) v (gneg (vectors E) u)) (gadd (vectors E) (gneg (vectors E) u) v) (gadd (vectors E) (gadd (vectors E) v (gneg (vectors E) u)) (gneg (vectors E) (gzero (vectors E)))) (gcomm (vectors E) v (gneg (vectors E) u)) (eq_sym (el (vectors E)) (gadd (vectors E) (gadd (vectors E) v (gneg (vectors E) u)) (gneg (vectors E) (gzero (vectors E)))) (gadd (vectors E) (gneg (vectors E) u) v) (eq_trans (el (vectors E)) (gadd (vectors E) (gadd (vectors E) v (gneg (vectors E) u)) (gneg (vectors E) (gzero (vectors E)))) (gadd (vectors E) (gadd (vectors E) (gneg (vectors E) u) v) (gzero (vectors E))) (gadd (vectors E) (gneg (vectors E) u) v) (eq_map2 (el (vectors E)) (el (vectors E)) (el (vectors E)) (h'. k'. (gadd (vectors E) h' k')) (gadd (vectors E) v (gneg (vectors E) u)) (gadd (vectors E) (gneg (vectors E) u) v) (gneg (vectors E) (gzero (vectors E))) (gzero (vectors E)) (gcomm (vectors E) v (gneg (vectors E) u)) ((group_neg_zero (vectors E)))) (group_zero_right (vectors E) (gadd (vectors E) (gneg (vectors E) u) v))))) (difference_perp E U V i x u v a b))) d)) (eq_trans (el (vectors E)) (gadd (vectors E) (gadd (vectors E) v (gneg (vectors E) u)) (gneg (vectors E) (gzero (vectors E)))) (gadd (vectors E) (gneg (vectors E) u) v) (gadd (vectors E) v (gneg (vectors E) u)) (eq_trans (el (vectors E)) (gadd (vectors E) (gadd (vectors E) v (gneg (vectors E) u)) (gneg (vectors E) (gzero (vectors E)))) (gadd (vectors E) (gadd (vectors E) (gneg (vectors E) u) v) (gzero (vectors E))) (gadd (vectors E) (gneg (vectors E) u) v) (eq_map2 (el (vectors E)) (el (vectors E)) (el (vectors E)) (h'. k'. (gadd (vectors E) h' k')) (gadd (vectors E) v (gneg (vectors E) u)) (gadd (vectors E) (gneg (vectors E) u) v) (gneg (vectors E) (gzero (vectors E))) (gzero (vectors E)) (gcomm (vectors E) v (gneg (vectors E) u)) ((group_neg_zero (vectors E)))) (group_zero_right (vectors E) (gadd (vectors E) (gneg (vectors E) u) v))) (gcomm (vectors E) (gneg (vectors E) u) v))))))))))))) ;
+Schema order_difference (U V : Subset (vectors E)) (s : SubspaceOf E U) (t : SubspaceOf E V)
+    (i : Included (vectors E) U V) : DifferenceIdempotent E U V :=
+  (fn (x u v p q : Vec) (a : PartIn E U x u) (b : PartIn E V x v) (c : PartIn E V (vsub E v u) p) (d : PartIn E U (vsub E v u) q) =>
+    (calc vsub E p q
+      = vsub E (vsub E v u) q
+          by (part_unique E V t (vsub E v u) (vsub E v u) p
+            (part_of_member E V (vsub E v u) (((((fst (snd t)) v) u) (fst b)) ((i u) (fst a))))
+            c)
+      = vsub E (vsub E v u) 0
+          by (eq_map Vec Vec (h'. vsub E (vsub E v u) h') q 0
+            (part_unique E U s (vsub E v u) 0 q
+              (both (U 0) ((PerpOf E U) (vsub E (vsub E v u) 0)) (fst s)
+                (transport Vec (h'. (PerpOf E U) h') (v - u) (v - u - 0)
+                  (eq_trans (el (vectors E)) (v - u) (-u + v) (v - u - 0) (gcomm (vectors E) v (-u))
+                    (eq_sym (el (vectors E)) (v - u - 0) (-u + v)
+                      (eq_trans (el (vectors E)) (v - u - 0) (-u + v + 0) (-u + v)
+                        (eq_map2 (el (vectors E)) (el (vectors E)) (el (vectors E)) (h'. k'. h' + k')
+                          (v - u)
+                          (-u + v)
+                          (-0)
+                          0
+                          (gcomm (vectors E) v (-u))
+                          (group_neg_zero (vectors E)))
+                        (group_zero_right (vectors E) (-u + v)))))
+                  (difference_perp E U V i x u v a b)))
+              d)) at vsub E (vsub E v u) q
+      = vsub E v u
+          by (eq_trans (el (vectors E)) (v - u - 0) (-u + v) (v - u)
+            (eq_trans (el (vectors E)) (v - u - 0) (-u + v + 0) (-u + v)
+              (eq_map2 (el (vectors E)) (el (vectors E)) (el (vectors E)) (h'. k'. h' + k') (v - u) (-u + v)
+                (-0)
+                0
+                (gcomm (vectors E) v (-u))
+                (group_neg_zero (vectors E)))
+              (group_zero_right (vectors E) (-u + v)))
+            (gcomm (vectors E) (-u) v)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
 
 # numbers with w <= v, x = v + r and v + w = 2 x + 2 r
-Schema freflected (K : OrderedField) (v : (rel (ring K))) (w : (rel (ring K))) (x : (rel (ring K))) (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) (h : (fle K w v))
-    (e : (Id (rel (ring K)) x (radd (ring K) v r))) (k : (Id (rel (ring K)) (radd (ring K) v w) (fdoubles K x r)))
-    : (fle K r (rzero (ring K))) :=
-  (fle_trans K r (radd (ring K) r r) (rzero (ring K)) (fle_add_nonneg K r r r0) (fle_trans K (radd (ring K) r r) (radd (ring K) (radd (ring K) r r) (radd (ring K) r r)) (rzero (ring K)) (fle_add_nonneg K (radd (ring K) r r) (radd (ring K) r r) (fadd_nonneg K r r r0 r0))
-    (fle_add_cancel K (radd (ring K) (radd (ring K) r r) (radd (ring K) r r)) (rzero (ring K)) (radd (ring K) v v) (fle_eq K (radd (ring K) v w) (radd (ring K) (radd (ring K) (radd (ring K) r r) (radd (ring K) r r)) (radd (ring K) v v)) (radd (ring K) v v) (radd (ring K) (rzero (ring K)) (radd (ring K) v v))
-      # v + w = 2 x + 2 r = (2 v + 2 r) + 2 r = 4 r + 2 v
-      (eq_trans (rel (ring K)) (radd (ring K) v w) (radd (ring K) (radd (ring K) x x) (radd (ring K) r r)) (radd (ring K) (radd (ring K) (radd (ring K) r r) (radd (ring K) r r)) (radd (ring K) v v)) k
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) x x) (radd (ring K) r r)) (radd (ring K) (radd (ring K) (radd (ring K) v v) (radd (ring K) r r)) (radd (ring K) r r)) (radd (ring K) (radd (ring K) (radd (ring K) r r) (radd (ring K) r r)) (radd (ring K) v v)) (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u (radd (ring K) r r))) (radd (ring K) x x) (radd (ring K) (radd (ring K) v v) (radd (ring K) r r)) (eq_trans (rel (ring K)) (radd (ring K) x x) (radd (ring K) (radd (ring K) v r) (radd (ring K) v r)) (radd (ring K) (radd (ring K) v v) (radd (ring K) r r)) (group_add_eq (additive (ring K)) x (radd (ring K) v r) x (radd (ring K) v r) e e)
-      (group_medial (additive (ring K)) v r v r)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (radd (ring K) v v) (radd (ring K) r r)) (radd (ring K) r r)) (radd (ring K) (radd (ring K) v v) (radd (ring K) (radd (ring K) r r) (radd (ring K) r r))) (radd (ring K) (radd (ring K) (radd (ring K) r r) (radd (ring K) r r)) (radd (ring K) v v)) (gassoc (additive (ring K)) (radd (ring K) v v) (radd (ring K) r r) (radd (ring K) r r))
-      (gcomm (additive (ring K)) (radd (ring K) v v) (radd (ring K) (radd (ring K) r r) (radd (ring K) r r))))))
-      (eq_sym (rel (ring K)) (radd (ring K) (rzero (ring K)) (radd (ring K) v v)) (radd (ring K) v v) (gzero_left (additive (ring K)) (radd (ring K) v v)))
-      (fle_add_both K v v w v (fle_refl K v) h))))) ;
+# In the proof: v + w = 2 x + 2 r = (2 v + 2 r) + 2 r = 4 r + 2 v
+Schema freflected (v w x r : Scalar) (r0 : 0 <= r) (h : w <= v) (e : x = v + r) (k : v + w = fdoubles K x r)
+    : r <= 0 :=
+  (fle_trans K r (r + r) 0 (fle_add_nonneg K r r r0)
+    (fle_trans K (r + r) (r + r + (r + r)) 0
+      (fle_add_nonneg K (r + r) (r + r) (fadd_nonneg K r r r0 r0))
+      (fle_add_cancel K (r + r + (r + r)) 0 (v + v)
+        (fle_eq K (v + w) (r + r + (r + r) + (v + v)) (v + v) (0 + (v + v))
+          (calc v + w
+            = x + x + (r + r)            by k
+            = v + v + (r + r) + (r + r)
+                by (calc x + x
+                  = v + r + (v + r)  by group_add_eq Group x (v + r) x (v + r) e e
+                  = v + v + (r + r)  by group_medial Group v r v r)
+            = v + v + (r + r + (r + r))  by gassoc Group (v + v) (r + r) (r + r)
+            = r + r + (r + r) + (v + v)  by gcomm Group (v + v) (r + r + (r + r)))
+          (eq_sym Scalar (0 + (v + v)) (v + v) (gzero_left Group (v + v)))
+          (fle_add_both K v v w v (fle_refl K v) h))))) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
 
 # if w = x + (x - v), then |w|^2 <= |v|^2 gives x = v, by the parallelogram law
-Schema reflected_part (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) (x : (Vector E)) (v : (Vector E)) (w : (Vector E)) (b : (PartIn E V x v)) (c : (PartIn E U v w)) (e : (Id (Vector E) w (gadd (vectors E) x (vsub E x v))))
-    : (le E (dsq E x v) (gzero (Rx E))) :=
-  (freflected (RealField E) (nsq E v) (nsq E w) (nsq E x) (dsq E x v) (square_nonneg E (vsub E x v)) (part_square_le E U v w c) (part_square E V x v b)
-    (eq_trans (el (Rx E)) (gadd (Rx E) (nsq E v) (nsq E w)) (gadd (Rx E) (nsq E (vsub E x (vsub E x v))) (nsq E (gadd (vectors E) x (vsub E x v)))) (gadd (Rx E) (gadd (Rx E) (nsq E x) (nsq E x)) (gadd (Rx E) (dsq E x v) (dsq E x v))) (eq_map2 (el (Rx E)) (el (Rx E)) (el (Rx E)) (r'. s'. (gadd (Rx E) r' s')) (nsq E v) (nsq E (vsub E x (vsub E x v))) (nsq E w) (nsq E (gadd (vectors E) x (vsub E x v))) (eq_map (Vector E) (el (Rx E)) (h'. (nsq E h')) v (vsub E x (vsub E x v)) (eq_sym (el (vectors E)) (gadd (vectors E) x (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) v)))) v (eq_trans (el (vectors E)) (gadd (vectors E) x (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) v)))) (gadd (vectors E) x (gadd (vectors E) v (gneg (vectors E) x))) v (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) x h')) (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) v))) (gadd (vectors E) v (gneg (vectors E) x)) (group_neg_sub (vectors E) x v)) (group_add_sub (vectors E) x v)))) (eq_map (Vector E) (el (Rx E)) (h'. (nsq E h')) w (gadd (vectors E) x (vsub E x v)) e)) (square_parallelogram E x (vsub E x v)))) ;
+Schema reflected_part (U V : Subset (vectors E)) (x v w : Vec) (b : PartIn E V x v) (c : PartIn E U v w)
+    (e : w = x + vsub E x v) : dsq E x v <=_R 0_R :=
+  (freflected Reals (sqnorm v) (sqnorm w) (sqnorm x) (dsq E x v) (square_nonneg E (vsub E x v))
+    (part_square_le E U v w c)
+    (part_square E V x v b)
+    (calc sqnorm v +_R sqnorm w
+      =_R sqnorm (vsub E x (vsub E x v)) +_R sqnorm (x + vsub E x v)
+          by (eq_map2 Real Real Real (r'. s'. r' +_R s') (sqnorm v) (sqnorm (vsub E x (vsub E x v))) (sqnorm w)
+            (sqnorm (x + vsub E x v))
+            (eq_map Vec Real (h'. sqnorm h') v (vsub E x (vsub E x v))
+              (eq_sym (el (vectors E)) (x - (x - v)) v
+                (eq_trans (el (vectors E)) (x - (x - v)) (x + (v - x)) v
+                  (eq_map (el (vectors E)) (el (vectors E)) (h'. x + h') (-(x - v)) (v - x)
+                    (group_neg_sub (vectors E) x v))
+                  (group_add_sub (vectors E) x v))))
+            (eq_map Vec Real (h'. sqnorm h') w (x + vsub E x v) e))
+      =_R sqnorm x +_R sqnorm x +_R (dsq E x v +_R dsq E x v)         by square_parallelogram E x (vsub E x v))) ;
 
 # (iv) => (i)
-Schema difference_included (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) (s : (SubspaceOf E U)) (t : (SubspaceOf E V)) (p : (HasParts E U)) (p' : (HasParts E V)) (k : (DifferenceIdempotent E U V))
-    : (Included (vectors E) U V) :=
-  (fn (x : (Vector E)) => (fn (m : (U x)) => (exists_elim (v. b. (exists_elim (w. c. (transport (Vector E) (h'. (V h')) v x (eq_sym (Vector E) x v (dsq_definite E x v (fle_antisym (RealField E) (dsq E x v) (gzero (Rx E)) (reflected_part E U V x v w b c (eq_trans (Vector E) w (gadd (vectors E) x (gneg (vectors E) (gadd (vectors E) (gzero (vectors E)) (gneg (vectors E) (gadd (vectors E) w (gneg (vectors E) x)))))) (gadd (vectors E) x (gadd (vectors E) x (gneg (vectors E) v))) (eq_sym (el (vectors E)) (gadd (vectors E) x (gneg (vectors E) (gadd (vectors E) (gzero (vectors E)) (gneg (vectors E) (gadd (vectors E) w (gneg (vectors E) x)))))) w (eq_trans (Vector E) (gadd (vectors E) x (gneg (vectors E) (gadd (vectors E) (gzero (vectors E)) (gneg (vectors E) (gadd (vectors E) w (gneg (vectors E) x)))))) (gadd (vectors E) x (gadd (vectors E) w (gneg (vectors E) x))) w
-      (eq_map (Vector E) (Vector E) (u. (gadd (vectors E) x u)) (gneg (vectors E) (gadd (vectors E) (gzero (vectors E)) (gneg (vectors E) (gadd (vectors E) w (gneg (vectors E) x))))) (gadd (vectors E) w (gneg (vectors E) x))
-      (eq_trans (Vector E) (gneg (vectors E) (gadd (vectors E) (gzero (vectors E)) (gneg (vectors E) (gadd (vectors E) w (gneg (vectors E) x))))) (gadd (vectors E) (gadd (vectors E) w (gneg (vectors E) x)) (gneg (vectors E) (gzero (vectors E)))) (gadd (vectors E) w (gneg (vectors E) x))
-      (group_neg_sub (vectors E) (gzero (vectors E)) (gadd (vectors E) w (gneg (vectors E) x)))
-      (eq_trans (Vector E) (gadd (vectors E) (gadd (vectors E) w (gneg (vectors E) x)) (gneg (vectors E) (gzero (vectors E)))) (gadd (vectors E) (gadd (vectors E) w (gneg (vectors E) x)) (gzero (vectors E))) (gadd (vectors E) w (gneg (vectors E) x))
-      (eq_map (Vector E) (Vector E) (u. (gadd (vectors E) (gadd (vectors E) w (gneg (vectors E) x)) u)) (gneg (vectors E) (gzero (vectors E))) (gzero (vectors E)) (group_neg_zero (vectors E)))
-      (group_zero_right (vectors E) (gadd (vectors E) w (gneg (vectors E) x))))))
-      (group_add_sub (vectors E) x w))) (eq_trans (Vector E) (gadd (vectors E) x (gneg (vectors E) (gadd (vectors E) (gzero (vectors E)) (gneg (vectors E) (gadd (vectors E) w (gneg (vectors E) x)))))) (gadd (vectors E) x (gneg (vectors E) (gadd (vectors E) v (gneg (vectors E) x)))) (gadd (vectors E) x (gadd (vectors E) x (gneg (vectors E) v))) (eq_map (Vector E) (Vector E) (h'. (vsub E x h')) (gadd (vectors E) (gzero (vectors E)) (gneg (vectors E) (gadd (vectors E) w (gneg (vectors E) x)))) (vsub E v x) (((((((((k x) x) v) (gzero (vectors E))) (vsub E w x)) (part_of_member E U x m)) b) (both (V (gzero (vectors E))) ((PerpOf E V) (vsub E (vsub E v x) (gzero (vectors E)))) (fst t) (transport (Vector E) (h'. ((PerpOf E V) h')) (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) v))) (gadd (vectors E) (gadd (vectors E) v (gneg (vectors E) x)) (gneg (vectors E) (gzero (vectors E)))) (eq_trans (el (vectors E)) (gneg (vectors E) (gadd (vectors E) x (gneg (vectors E) v))) (gadd (vectors E) v (gneg (vectors E) x)) (gadd (vectors E) (gadd (vectors E) v (gneg (vectors E) x)) (gneg (vectors E) (gzero (vectors E)))) (group_neg_sub (vectors E) x v) (eq_sym (el (vectors E)) (gadd (vectors E) (gadd (vectors E) v (gneg (vectors E) x)) (gneg (vectors E) (gzero (vectors E)))) (gadd (vectors E) v (gneg (vectors E) x)) (eq_trans (el (vectors E)) (gadd (vectors E) (gadd (vectors E) v (gneg (vectors E) x)) (gneg (vectors E) (gzero (vectors E)))) (gadd (vectors E) (gadd (vectors E) v (gneg (vectors E) x)) (gzero (vectors E))) (gadd (vectors E) v (gneg (vectors E) x)) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) (gadd (vectors E) v (gneg (vectors E) x)) h')) (gneg (vectors E) (gzero (vectors E))) (gzero (vectors E)) ((group_neg_zero (vectors E)))) (group_zero_right (vectors E) (gadd (vectors E) v (gneg (vectors E) x)))))) (perp_neg E V (vsub E x v) (snd b))))) (both (U (vsub E w x)) ((PerpOf E U) (vsub E (vsub E v x) (vsub E w x))) (((((fst (snd s)) w) x) (fst c)) m) (transport (Vector E) (h'. ((PerpOf E U) h')) (gadd (vectors E) v (gneg (vectors E) w)) (gadd (vectors E) (gadd (vectors E) v (gneg (vectors E) x)) (gneg (vectors E) (gadd (vectors E) w (gneg (vectors E) x)))) (eq_sym (el (vectors E)) (gadd (vectors E) (gadd (vectors E) v (gneg (vectors E) x)) (gneg (vectors E) (gadd (vectors E) w (gneg (vectors E) x)))) (gadd (vectors E) v (gneg (vectors E) w)) (group_sub_cancel_right (vectors E) v w x)) (snd c))))) (eq_map (el (vectors E)) (el (vectors E)) (h'. (gadd (vectors E) x h')) (gneg (vectors E) (gadd (vectors E) v (gneg (vectors E) x))) (gadd (vectors E) x (gneg (vectors E) v)) (group_neg_sub (vectors E) v x))))) (square_nonneg E (vsub E x v))))) (fst b))) (p v))) (p' x)))) ;
+Schema difference_included (U V : Subset (vectors E)) (s : SubspaceOf E U) (t : SubspaceOf E V) (p : HasParts E U)
+    (p' : HasParts E V) (k : DifferenceIdempotent E U V) : Included (vectors E) U V :=
+  (fn (x : Vec) (m : U x) =>
+    (exists_elim
+      (v. b. (exists_elim
+          (w. c. (transport Vec (h'. V h') v x
+              (eq_sym Vec x v
+                (dsq_definite E x v
+                  (fle_antisym Reals (dsq E x v) 0_R
+                    (reflected_part E U V x v w b c
+                      (calc w
+                        = x - (0 - (w - x))
+                            by (eq_sym (el (vectors E)) (x - (0 - (w - x))) w
+                              (calc x - (0 - (w - x))
+                                = x + (w - x)
+                                    by (calc -(0 - (w - x))
+                                      = w - x - 0  by group_neg_sub (vectors E) 0 (w - x)
+                                      = w - x + 0  by group_neg_zero (vectors E)
+                                      = w - x      by group_zero_right (vectors E) (w - x))
+                                = w            by group_add_sub (vectors E) x w))
+                        = x - (v - x)
+                            by (eq_map Vec Vec (h'. vsub E x h') (0 - (w - x)) (vsub E v x)
+                              (((((((((k x) x) v) 0) (vsub E w x)) (part_of_member E U x m)) b)
+                                 (both (V 0) ((PerpOf E V) (vsub E (vsub E v x) 0)) (fst t)
+                                   (transport Vec (h'. (PerpOf E V) h') (-(x - v)) (v - x - 0)
+                                     (eq_trans (el (vectors E)) (-(x - v)) (v - x) (v - x - 0)
+                                       (group_neg_sub (vectors E) x v)
+                                       (eq_sym (el (vectors E)) (v - x - 0) (v - x)
+                                         (eq_trans (el (vectors E)) (v - x - 0) (v - x + 0) (v - x)
+                                           (eq_map (el (vectors E)) (el (vectors E)) (h'. v - x + h') (-0) 0
+                                             (group_neg_zero (vectors E)))
+                                           (group_zero_right (vectors E) (v - x)))))
+                                     (perp_neg E V (vsub E x v) (snd b)))))
+                                (both (U (vsub E w x))
+                                  ((PerpOf E U) (vsub E (vsub E v x) (vsub E w x)))
+                                  (((((fst (snd s)) w) x) (fst c)) m)
+                                  (transport Vec (h'. (PerpOf E U) h') (v - w) (v - x - (w - x))
+                                    (eq_sym (el (vectors E)) (v - x - (w - x)) (v - w)
+                                      (group_sub_cancel_right (vectors E) v w x))
+                                    (snd c))))) at x - (0 - (w - x))
+                        = x + (x - v)
+                            by (eq_map (el (vectors E)) (el (vectors E)) (h'. x + h') (-(v - x)) (x - v)
+                              (group_neg_sub (vectors E) v x)) at x - (v - x)))
+                    (square_nonneg E (vsub E x v)))))
+              (fst b)))
+          (p v)))
+      (p' x))) ;
 
 # ---- Proposition 7.2.12 ----
 # (i) => (ii) => (iii) => (vi) => (v) => (iv) => (i)
-abbrevFm OrderCircle (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) :=
-  (Both (Forall (h : (Included (vectors E) U V)) -> (KeepsParts E U V)) (Both (Forall (h : (KeepsParts E U V)) -> (PartsOfParts E U V))
-    (Both (Forall (h : (PartsOfParts E U V)) -> (SquaresOrdered E U V)) (Both (Forall (h : (SquaresOrdered E U V)) -> (FormsOrdered E U V))
-      (Both (Forall (h : (FormsOrdered E U V)) -> (DifferenceIdempotent E U V)) (Forall (h : (DifferenceIdempotent E U V)) -> (Included (vectors E) U V))))))) ;
+# The six implications of the circle, for the sets U and V. So one of the statements gives all the others.
+# Example: it holds for any two closed subspaces of a Hilbert space.
+abbrevFm OrderCircle (U V : Subset (vectors E)) :=
+  (Both
+    (Forall (h : Included (vectors E) U V) -> KeepsParts E U V)
+    (Both
+      (Forall (h : KeepsParts E U V) -> PartsOfParts E U V)
+      (Both
+        (Forall (h : PartsOfParts E U V) -> SquaresOrdered E U V)
+        (Both
+          (Forall (h : SquaresOrdered E U V) -> FormsOrdered E U V)
+          (Both
+            (Forall (h : FormsOrdered E U V) -> DifferenceIdempotent E U V)
+            (Forall (h : DifferenceIdempotent E U V) -> Included (vectors E) U V)))))) ;
 
-Schema order_circle (E : InnerProductSpace) (U : (Subset (vectors E))) (V : (Subset (vectors E))) (s : (SubspaceOf E U)) (t : (SubspaceOf E V)) (p : (HasParts E U)) (p' : (HasParts E V))
-    : (OrderCircle E U V) :=
-  (both (Forall (h : (Included (vectors E) U V)) -> (KeepsParts E U V)) (Both (Forall (h : (KeepsParts E U V)) -> (PartsOfParts E U V)) (Both (Forall (h : (PartsOfParts E U V)) -> (SquaresOrdered E U V)) (Both (Forall (h : (SquaresOrdered E U V)) -> (FormsOrdered E U V)) (Both (Forall (h : (FormsOrdered E U V)) -> (DifferenceIdempotent E U V)) (Forall (h : (DifferenceIdempotent E U V)) -> (Included (vectors E) U V)))))) (fn (h : (Included (vectors E) U V)) => (order_keeps E U V t h)) 
-    (both (Forall (h : (KeepsParts E U V)) -> (PartsOfParts E U V)) (Both (Forall (h : (PartsOfParts E U V)) -> (SquaresOrdered E U V)) (Both (Forall (h : (SquaresOrdered E U V)) -> (FormsOrdered E U V)) (Both (Forall (h : (FormsOrdered E U V)) -> (DifferenceIdempotent E U V)) (Forall (h : (DifferenceIdempotent E U V)) -> (Included (vectors E) U V))))) (fn (h : (KeepsParts E U V)) => (order_parts E U V s (keeps_included E U V p' h))) 
-    (both (Forall (h : (PartsOfParts E U V)) -> (SquaresOrdered E U V)) (Both (Forall (h : (SquaresOrdered E U V)) -> (FormsOrdered E U V)) (Both (Forall (h : (FormsOrdered E U V)) -> (DifferenceIdempotent E U V)) (Forall (h : (DifferenceIdempotent E U V)) -> (Included (vectors E) U V)))) (fn (h : (PartsOfParts E U V)) => (parts_squares E U V p h)) 
-    (both (Forall (h : (SquaresOrdered E U V)) -> (FormsOrdered E U V)) (Both (Forall (h : (FormsOrdered E U V)) -> (DifferenceIdempotent E U V)) (Forall (h : (DifferenceIdempotent E U V)) -> (Included (vectors E) U V))) (fn (h : (SquaresOrdered E U V)) => (squares_forms E U V h)) 
-    (both (Forall (h : (FormsOrdered E U V)) -> (DifferenceIdempotent E U V)) (Forall (h : (DifferenceIdempotent E U V)) -> (Included (vectors E) U V)) (fn (h : (FormsOrdered E U V)) => (order_difference E U V s t (squares_included E U V p' (forms_squares E U V h)))) (fn (h : (DifferenceIdempotent E U V)) => (difference_included E U V s t p p' h))))))) ;
+Schema order_circle (U V : Subset (vectors E)) (s : SubspaceOf E U) (t : SubspaceOf E V) (p : HasParts E U)
+    (p' : HasParts E V) : OrderCircle E U V :=
+  (both
+    (Forall (h : Included (vectors E) U V) -> KeepsParts E U V)
+    (Both
+      (Forall (h : KeepsParts E U V) -> PartsOfParts E U V)
+      (Both
+        (Forall (h : PartsOfParts E U V) -> SquaresOrdered E U V)
+        (Both
+          (Forall (h : SquaresOrdered E U V) -> FormsOrdered E U V)
+          (Both
+            (Forall (h : FormsOrdered E U V) -> DifferenceIdempotent E U V)
+            (Forall (h : DifferenceIdempotent E U V) -> Included (vectors E) U V)))))
+    (fn (h : Included (vectors E) U V) => order_keeps E U V t h)
+    (both
+      (Forall (h : KeepsParts E U V) -> PartsOfParts E U V)
+      (Both
+        (Forall (h : PartsOfParts E U V) -> SquaresOrdered E U V)
+        (Both
+          (Forall (h : SquaresOrdered E U V) -> FormsOrdered E U V)
+          (Both
+            (Forall (h : FormsOrdered E U V) -> DifferenceIdempotent E U V)
+            (Forall (h : DifferenceIdempotent E U V) -> Included (vectors E) U V))))
+      (fn (h : KeepsParts E U V) => order_parts E U V s (keeps_included E U V p' h))
+      (both
+        (Forall (h : PartsOfParts E U V) -> SquaresOrdered E U V)
+        (Both
+          (Forall (h : SquaresOrdered E U V) -> FormsOrdered E U V)
+          (Both
+            (Forall (h : FormsOrdered E U V) -> DifferenceIdempotent E U V)
+            (Forall (h : DifferenceIdempotent E U V) -> Included (vectors E) U V)))
+        (fn (h : PartsOfParts E U V) => parts_squares E U V p h)
+        (both
+          (Forall (h : SquaresOrdered E U V) -> FormsOrdered E U V)
+          (Both
+            (Forall (h : FormsOrdered E U V) -> DifferenceIdempotent E U V)
+            (Forall (h : DifferenceIdempotent E U V) -> Included (vectors E) U V))
+          (fn (h : SquaresOrdered E U V) => squares_forms E U V h)
+          (both
+            (Forall (h : FormsOrdered E U V) -> DifferenceIdempotent E U V)
+            (Forall (h : DifferenceIdempotent E U V) -> Included (vectors E) U V)
+            (fn (h : FormsOrdered E U V) =>
+              order_difference E U V s t (squares_included E U V p' (forms_squares E U V h)))
+            (fn (h : DifferenceIdempotent E U V) => difference_included E U V s t p p' h)))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
 
 # Proposition 7.2.12
-Schema closed_subspace_order (em : ExcludedMiddle) (E : InnerProductSpace) (h : (HilbertSpace E)) (U : (Subset (vectors E))) (V : (Subset (vectors E))) (c : (ClosedSet E U)) (c' : (ClosedSet E V))
-    (s : (SubspaceOf E U)) (t : (SubspaceOf E V))
-    : (OrderCircle E U V) :=
-  (order_circle E U V s t (fn (x : (Vector E)) => (part_exists em E h U c s x)) (fn (x : (Vector E)) => (part_exists em E h V c' t x))) ;
+Schema closed_subspace_order (h : HilbertSpace E) (U V : Subset (vectors E)) (c : ClosedSet E U)
+    (c' : ClosedSet E V) (s : SubspaceOf E U) (t : SubspaceOf E V) : OrderCircle E U V :=
+  (order_circle E U V s t
+    (fn (x : Vec) => part_exists em E h U c s x)
+    (fn (x : Vec) => part_exists em E h V c' t x)) ;
+
+End ;

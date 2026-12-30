@@ -8,7 +8,12 @@ use "dense_embeddings.obt";
 
 # ---- the positive and the negative part in K ----
 
+# The positive part of q in the ordered field K: q if q >= 0, else 0.
+# Example: q = 3 gives 3, and q = -3 gives 0.
 abbrevTerm partPos (K : OrderedField) (q : (rel (ring K))) : (rel (ring K)) := (fmax K q (rzero (ring K))) ;
+
+# The negative part of q in the ordered field K: -q if q <= 0, else 0. So q is the positive part minus the negative part.
+# Example: q = 3 gives 0, and q = -3 gives 3.
 abbrevTerm partNeg (K : OrderedField) (q : (rel (ring K))) : (rel (ring K)) := (fmax K (rneg (ring K) q) (rzero (ring K))) ;
 
 Schema part_pos_nonneg (K : OrderedField) (q : (rel (ring K)))
@@ -37,13 +42,31 @@ Schema parts_difference (K : OrderedField) (q : (rel (ring K)))
 
 # ---- the facts about the map ----
 
+# b(c + d) = b(c) + b(d) for c >= 0 and d >= 0 in K. b is a map from K to M, and add the sum of M.
+# Example: b(c) the cut of c.
+# Counterexample: b(c) = c^2 with values in the real numbers, as b(1 + 1) = 4.
 abbrevFm SumsKept (K : OrderedField) (M : (LargeType 0)) (add(x : M) (y : M) : M) (b(q : (rel (ring K))) : M) :=
   (Forall (c : (rel (ring K))) -> (Forall (d : (rel (ring K))) -> (Forall (n : (fle K (rzero (ring K)) c)) -> (Forall (m : (fle K (rzero (ring K)) d)) -> (Id M (b (radd (ring K) c d)) (add (b c) (b d))))))) ;
+
+# b(c) is not zero if c > 0. b is a map from K to M.
+# Example: b(c) the cut of c.
+# Counterexample: the map b with b(c) = zero for all c.
 abbrevFm PositiveKept (K : OrderedField) (M : (LargeType 0)) (zero : M) (b(q : (rel (ring K))) : M) := (Forall (c : (rel (ring K))) -> (Forall (p : (flt K (rzero (ring K)) c)) -> (Not (Id M (b c) zero)))) ;
+
+# b(c d) = b(c) b(d) for c >= 0 and d >= 0 in K. mul is the product of M.
+# Example: b(c) the cut of c.
+# Counterexample: b(c) = 2 c with values in the real numbers, as b(1) = 2 and b(1) b(1) = 4.
 abbrevFm ProductsKept (K : OrderedField) (M : (LargeType 0)) (mul(x : M) (y : M) : M) (b(q : (rel (ring K))) : M) :=
   (Forall (c : (rel (ring K))) -> (Forall (d : (rel (ring K))) -> (Forall (n : (fle K (rzero (ring K)) c)) -> (Forall (m : (fle K (rzero (ring K)) d)) -> (Id M (b (rmul (ring K) c d)) (mul (b c) (b d))))))) ;
+
+# The map b from K to M keeps sums and products of elements >= 0, sends 0 to zero and 1 to one, and sends no positive element to zero.
+# Example: b(c) the cut of c.
 abbrevFm OperationsKept (K : OrderedField) (M : (LargeType 0)) (add(x : M) (y : M) : M) (mul(x : M) (y : M) : M) (zero : M) (one : M) (b(q : (rel (ring K))) : M) :=
   (Both (Both (SumsKept K M add b) (ProductsKept K M mul b)) (Both (Both (Id M (b (rzero (ring K))) zero) (Id M (b (rone (ring K))) one)) (PositiveKept K M zero b))) ;
+
+# OperationsKept for the operations of the structure G: the map b sends the elements >= 0 of K to numbers of G as an embedding does. Its values for
+# negative elements do not matter.
+# Example: K the rational numbers, G the cuts and b(q) the cut of q.
 abbrevFm EmbeddingFacts (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) :=
   (OperationsKept K (numCarrier G) (x. y. (numAdd G x y)) (x. y. (numMul G x y)) (numZero G) (numOne G) b) ;
 
@@ -64,10 +87,15 @@ Schema kept_mul (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) 
     : (Id (numCarrier G) (b (rmul (ring K) c d)) (numMul G (b c) (b d))) :=
   (((((snd (fst w)) c) d) n) m) ;
 
+# 0 <= c and 0 <= d in the ordered field K.
+# Example: c = 0 and d = 3.
+# Counterexample: c = 1 and d = -1.
 abbrevFm BothNonneg (K : OrderedField) (c : (rel (ring K))) (d : (rel (ring K))) := (Both (fle K (rzero (ring K)) c) (fle K (rzero (ring K)) d)) ;
 
 # ---- the embedding ----
 
+# The map from K to the differences of numbers of G that the map b gives: q goes to b(q) - 0 if q >= 0, and to 0 - b(-q) if q <= 0.
+# Example: b(q) the cut of q: -3 goes to the pair of the cuts of 0 and 3.
 abbrevTerm embed (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (q : (rel (ring K))) : (Difference G) := (differenceOf G (diffPair G (b (partPos K q)) (b (partNeg K q)))) ;
 
 # q = c - d goes to (b c) - (b d)
@@ -125,7 +153,8 @@ Schema embed_add (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumber
         (kept_add K G b w (partPos K p) (partPos K q) (part_pos_nonneg K p) (part_pos_nonneg K q)) (kept_add K G b w (partNeg K p) (partNeg K q) (part_neg_nonneg K p) (part_neg_nonneg K q)))
       (eq_sym (Difference G) (diffAdd G (embed K G b p) (embed K G b q)) (differenceOf G (diffPairAdd G (diffPair G (b (partPos K p)) (b (partNeg K p))) (diffPair G (b (partPos K q)) (b (partNeg K q))))) (rep_lifted_both (DifferencePair G) (d. e. (EqualDifference G d e)) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (difference_representatives irr G) (d. e. (diffPairAdd G d e)) (diff_pair_add_congruent G) (diffPair G (b (partPos K p)) (b (partNeg K p))) (diffPair G (b (partPos K q)) (b (partNeg K q))))))) ;
 
-# b (c e + d f) = (b c) (b e) + (b d) (b f)
+# b(c e + d f) = b(c) b(e) + b(d) b(f) in the structure G. It holds for elements >= 0 if b keeps sums and products.
+# Example: b(q) the cut of q, c = 1, d = 2, e = 3 and f = 4: both sides are the cut of 11.
 abbrevFm CrossKept (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (c : (rel (ring K))) (d : (rel (ring K))) (e : (rel (ring K))) (f : (rel (ring K))) := (Id (numCarrier G) (b (radd (ring K) (rmul (ring K) c e) (rmul (ring K) d f))) (numCrossSum G (b c) (b d) (b e) (b f))) ;
 
 Schema kept_cross (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) (c : (rel (ring K))) (d : (rel (ring K))) (e : (rel (ring K))) (f : (rel (ring K))) (n : (BothNonneg K c d)) (i : (BothNonneg K e f))
@@ -248,6 +277,7 @@ Schema embed_dense (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumb
 
 # [WHY] (field (completeDifferenceField irr G sup)) computes to (differenceField irr G). The type checker sees it here at once, for a variable G; for the
 # structure of the cuts it needs too much work.
+# Example: b(q) the cut of q: the rational numbers go into the field of the real numbers.
 abbrevTerm embedComplete (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (sup : (FamilySuprema (numCarrier G) (x. y. (numLe G x y)))) (q : (rel (ring K))) : (rel (ring (field (completeDifferenceField irr G sup)))) :=
   (embed K G b q) ;
 

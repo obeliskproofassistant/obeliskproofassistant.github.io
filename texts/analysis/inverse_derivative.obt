@@ -8,135 +8,411 @@
 use "linear_families.obt";
 use "fixed_point.obt";
 
+Section (K : OrderedField) ;
+open normed_signs K ;
+
 # ---- numbers ----
 
 # t <= b s', s' <= s + e t and b e <= 1/2 give t <= 2 b s
-Schema fabsorb (K : OrderedField) (b : (rel (ring K))) (e : (rel (ring K))) (s : (rel (ring K))) (s' : (rel (ring K))) (t : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (t0 : (fle K (rzero (ring K)) t)) (h : (fle K (rmul (ring K) b e) (fhalf K))) (i : (fle K t (rmul (ring K) b s'))) (j : (fle K s' (radd (ring K) s (rmul (ring K) e t)))) : (fle K t (rmul (ring K) (radd (ring K) b b) s)) :=
-  (fle_eq K t t (radd (ring K) (rmul (ring K) b s) (rmul (ring K) b s)) (rmul (ring K) (radd (ring K) b b) s) (refl t) (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) b b) s) (radd (ring K) (rmul (ring K) b s) (rmul (ring K) b s)) (ring_distrib_right (ring K) b b s))
-    (half_absorbed K t (rmul (ring K) b s) (fle_trans K t (rmul (ring K) b (radd (ring K) s (rmul (ring K) e t))) (radd (ring K) (rmul (ring K) b s) (rmul (ring K) (fhalf K) t)) (fle_trans K t (rmul (ring K) b s') (rmul (ring K) b (radd (ring K) s (rmul (ring K) e t))) i (fmul_le K s' (radd (ring K) s (rmul (ring K) e t)) b b0 j))
-      (fle_eq K (radd (ring K) (rmul (ring K) b s) (rmul (ring K) (rmul (ring K) b e) t)) (rmul (ring K) b (radd (ring K) s (rmul (ring K) e t))) (radd (ring K) (rmul (ring K) b s) (rmul (ring K) (fhalf K) t)) (radd (ring K) (rmul (ring K) b s) (rmul (ring K) (fhalf K) t))
-        (eq_sym (rel (ring K)) (rmul (ring K) b (radd (ring K) s (rmul (ring K) e t))) (radd (ring K) (rmul (ring K) b s) (rmul (ring K) (rmul (ring K) b e) t)) (eq_trans (rel (ring K)) (rmul (ring K) b (radd (ring K) s (rmul (ring K) e t))) (radd (ring K) (rmul (ring K) b s) (rmul (ring K) b (rmul (ring K) e t))) (radd (ring K) (rmul (ring K) b s) (rmul (ring K) (rmul (ring K) b e) t)) (rdistrib (ring K) b s (rmul (ring K) e t)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rmul (ring K) b s) z)) (rmul (ring K) b (rmul (ring K) e t)) (rmul (ring K) (rmul (ring K) b e) t) (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) b e) t) (rmul (ring K) b (rmul (ring K) e t)) (rmul_assoc (ring K) b e t)))))
-        (refl (radd (ring K) (rmul (ring K) b s) (rmul (ring K) (fhalf K) t))) (fle_add_both K (rmul (ring K) b s) (rmul (ring K) b s) (rmul (ring K) (rmul (ring K) b e) t) (rmul (ring K) (fhalf K) t) (fle_refl K (rmul (ring K) b s)) (fmul_le_right K (rmul (ring K) b e) (fhalf K) t t0 h)))))) ;
-# a positive e with c e = u, for c, u > 0
-abbrevTerm partOf (K : OrderedField) (c : (rel (ring K))) (u : (rel (ring K))) : (rel (ring K)) := (rmul (ring K) (finv K c) u) ;
-Schema part_below (K : OrderedField) (c : (rel (ring K))) (u : (rel (ring K))) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) c)) (h : (fle K e (partOf K c u))) : (fle K (rmul (ring K) c e) u) :=
-  (fle_eq K (rmul (ring K) c e) (rmul (ring K) c e) (rmul (ring K) c (partOf K c u)) u (refl (rmul (ring K) c e)) (fmul_quotient K c u p) (fmul_le K e (partOf K c u) c (fst p) h)) ;
-Schema fdouble_pos (K : OrderedField) (b : (rel (ring K))) (p : (flt K (rzero (ring K)) b)) : (flt K (rzero (ring K)) (radd (ring K) b b)) := (flt_le_trans K (rzero (ring K)) b (radd (ring K) b b) p (fle_add_nonneg K b b (fst p))) ;
+Schema fabsorb (b e s s' t : Scalar) (b0 : 0 <= b) (t0 : 0 <= t) (h : b * e <= half) (i : t <= b * s')
+    (j : s' <= s + e * t) : t <= (b + b) * s :=
+  (fle_eq K t t (b * s + b * s) ((b + b) * s) (refl t)
+    (eq_sym Scalar ((b + b) * s) (b * s + b * s) (ring_distrib_right Ring b b s))
+    (half_absorbed K t (b * s)
+      (fle_trans K t (b * (s + e * t)) (b * s + half * t)
+        (fle_trans K t (b * s') (b * (s + e * t)) i (fmul_le K s' (s + e * t) b b0 j))
+        (fle_eq K (b * s + b * e * t) (b * (s + e * t)) (b * s + half * t) (b * s + half * t)
+          (eq_sym Scalar (b * (s + e * t)) (b * s + b * e * t)
+            (calc b * (s + e * t)
+              = b * s + b * (e * t)  by rdistrib Ring b s (e * t)
+              = b * s + b * e * t    by sym rmul_assoc Ring b e t))
+          (refl (b * s + half * t))
+          (fle_add_both K (b * s) (b * s) (b * e * t) (half * t) (fle_refl K (b * s))
+            (fmul_le_right K (b * e) half t t0 h)))))) ;
+
+# The number u/c. For c, u > 0 it is a positive e with c e = u.
+# Example: c = 4 and u = 1: 1/4.
+abbrevTerm partOf (c u : Scalar) : Scalar := inv c * u ;
+Schema part_below (c u e : Scalar) (p : 0 < c) (h : e <= partOf K c u) : c * e <= u :=
+  (fle_eq K (c * e) (c * e) (c * partOf K c u) u (refl (c * e)) (fmul_quotient K c u p)
+    (fmul_le K e (partOf K c u) c (fst p) h)) ;
+Schema fdouble_pos (b : Scalar) (p : 0 < b) : 0 < b + b :=
+  flt_le_trans K 0 b (b + b) p (fle_add_nonneg K b b (fst p)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
 
 # ---- inverses of linear maps ----
 
-abbrevFm InverseMaps (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (J : (Fun K F E)) := (Both (Forall (w : (el (vecs F))) -> (Id (el (vecs F)) (L (J w)) w)) (Forall (v : (el (vecs E))) -> (Id (el (vecs E)) (J (L v)) v))) ;
-Schema inverse_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (J : (Fun K F E)) (l : (IsLinear K E F L)) (i : (InverseMaps K E F L J)) : (IsLinear K F E J) :=
-  (both (Forall (x : (el (vecs F))) -> (Forall (y : (el (vecs F))) -> (Id (el (vecs E)) (J (gadd (vecs F) x y)) (gadd (vecs E) (J x) (J y))))) (Forall (c : (rel (ring K))) -> (Forall (x : (el (vecs F))) -> (Id (el (vecs E)) (J (scaled F c x)) (scaled E c (J x)))))
-    (fn (x : (el (vecs F))) => (fn (y : (el (vecs F))) => (eq_trans (el (vecs E)) (J (gadd (vecs F) x y)) (J (L (gadd (vecs E) (J x) (J y)))) (gadd (vecs E) (J x) (J y))
-      (eq_map (el (vecs F)) (el (vecs E)) (z. (J z)) (gadd (vecs F) x y) (L (gadd (vecs E) (J x) (J y))) (eq_sym (el (vecs F)) (L (gadd (vecs E) (J x) (J y))) (gadd (vecs F) x y)
-        (eq_trans (el (vecs F)) (L (gadd (vecs E) (J x) (J y))) (gadd (vecs F) (L (J x)) (L (J y))) (gadd (vecs F) x y) (((fst l) (J x)) (J y)) (group_add_eq (vecs F) (L (J x)) x (L (J y)) y ((fst i) x) ((fst i) y)))))
-      ((snd i) (gadd (vecs E) (J x) (J y))))))
-    (fn (c : (rel (ring K))) => (fn (x : (el (vecs F))) => (eq_trans (el (vecs E)) (J (scaled F c x)) (J (L (scaled E c (J x)))) (scaled E c (J x))
-      (eq_map (el (vecs F)) (el (vecs E)) (z. (J z)) (scaled F c x) (L (scaled E c (J x))) (eq_sym (el (vecs F)) (L (scaled E c (J x))) (scaled F c x)
-        (eq_trans (el (vecs F)) (L (scaled E c (J x))) (scaled F c (L (J x))) (scaled F c x) (((snd l) c) (J x)) (eq_map (el (vecs F)) (el (vecs F)) (z. (scaled F c z)) (L (J x)) x ((fst i) x)))))
-      ((snd i) (scaled E c (J x))))))) ;
+# The maps L from E to F and J from F to E are inverse to each other: L(J(w)) = w and J(L(v)) = v.
+# Example: L(v) = 2 v and J(w) = w/2 on R.
+# Counterexample: L(v) = (v, 0) from R to R^2 and J(x, y) = x: J(L(v)) = v, but L(J(0, 1)) = (0, 0).
+abbrevFm InverseMaps (L : Fun K E F) (J : Fun K F E) :=
+  Both (Forall (w : Vec F) -> L (J w) =_F w) (Forall (v : Vec E) -> J (L v) =_E v) ;
+Schema inverse_linear (L : Fun K E F) (J : Fun K F E) (l : IsLinear K E F L) (i : InverseMaps K E F L J)
+    : IsLinear K F E J :=
+  (both
+    (Forall (x y : Vec F) -> J (x +_F y) =_E J x +_E J y)
+    (Forall (c : Scalar) (x : Vec F) -> J (c x) =_E c \Scaling_E J x)
+    (fn (x y : Vec F) =>
+      (calc J (x +_F y)
+        =_E J (L (J x +_E J y))
+            by sym (calc L (J x +_E J y)
+              =_F L (J x) +_F L (J y)  by ((fst l) (J x)) (J y)
+              =_F x +_F y              by group_add_eq (vecs F) (L (J x)) x (L (J y)) y ((fst i) x) ((fst i) y))
+            in Vec F
+        =_E J x +_E J y          by (snd i) (J x +_E J y)))
+    (fn (c : Scalar) (x : Vec F) =>
+      (calc J (c x)
+        =_E J (L (c \Scaling_E J x))
+            by sym (calc L (c \Scaling_E J x)
+              =_F c \Scaling_F L (J x)  by ((snd l) c) (J x)
+              =_F c x        by (fst i) x) in Vec F
+        =_E c \Scaling_E J x          by (snd i) (c \Scaling_E J x)))) ;
 # |v| <= b |L(v)|, if |J(w)| <= b |w|
-Schema inverse_lower (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (J : (Fun K F E)) (i : (InverseMaps K E F L J)) (b : (rel (ring K))) (h : (BoundedBy K F E J b)) (v : (el (vecs E))) : (fle K (norm E v) (rmul (ring K) b (norm F (L v)))) :=
-  (fle_eq K (norm E (J (L v))) (norm E v) (rmul (ring K) b (norm F (L v))) (rmul (ring K) b (norm F (L v))) (norm_eq K E (J (L v)) v ((snd i) v)) (refl (rmul (ring K) b (norm F (L v)))) (h (L v))) ;
+Schema inverse_lower (L : Fun K E F) (J : Fun K F E) (i : InverseMaps K E F L J) (b : Scalar)
+    (h : BoundedBy K F E J b) (v : Vec E) : |v|_E <= b * |L v|_F :=
+  (fle_eq K (|J (L v)|_E) (|v|_E) (b * |L v|_F) (b * |L v|_F) (norm_eq K E (J (L v)) v ((snd i) v))
+    (refl (b * |L v|_F))
+    (h (L v))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
 # |l| <= |u| + |u - l|
-Schema norm_from_difference (K : OrderedField) (F : (NormedSpace K)) (u : (el (vecs F))) (l : (el (vecs F))) : (fle K (norm F l) (radd (ring K) (norm F u) (norm F (nsub K F u l)))) :=
-  (fle_eq K (norm F (nsub K F u (nsub K F u l))) (norm F l) (radd (ring K) (norm F u) (norm F (nsub K F u l))) (radd (ring K) (norm F u) (norm F (nsub K F u l)))
-    (norm_eq K F (nsub K F u (nsub K F u l)) l (eq_trans (el (vecs F)) (nsub K F u (nsub K F u l)) (gadd (vecs F) u (nsub K F l u)) l (eq_map (el (vecs F)) (el (vecs F)) (z. (gadd (vecs F) u z)) (gneg (vecs F) (nsub K F u l)) (nsub K F l u) (group_neg_sub (vecs F) u l)) (group_add_sub (vecs F) u l)))
-    (refl (radd (ring K) (norm F u) (norm F (nsub K F u l)))) (norm_sub_le K F u (nsub K F u l))) ;
-Schema norm_sub_flip (K : OrderedField) (F : (NormedSpace K)) (u : (el (vecs F))) (l : (el (vecs F))) : (Id (rel (ring K)) (norm F (nsub K F u l)) (norm F (nsub K F l u))) :=
-  (eq_trans (rel (ring K)) (norm F (nsub K F u l)) (norm F (gneg (vecs F) (nsub K F u l))) (norm F (nsub K F l u)) (eq_sym (rel (ring K)) (norm F (gneg (vecs F) (nsub K F u l))) (norm F (nsub K F u l)) (norm_neg K F (nsub K F u l))) (norm_eq K F (gneg (vecs F) (nsub K F u l)) (nsub K F l u) (group_neg_sub (vecs F) u l))) ;
+Schema norm_from_difference (F : NormedSpace K) (u l : Vec F) : |l|_F <= |u|_F + |u -_F l|_F :=
+  (fle_eq K (|u -_F (u -_F l)|_F) (|l|_F) (|u|_F + |u -_F l|_F) (|u|_F + |u -_F l|_F)
+    (norm_eq K F (u -_F (u -_F l)) l
+      (calc u -_F (u -_F l)
+        =_F u +_F (l -_F u)
+            by eq_map (Vec F) (Vec F) (z. u +_F z) (-_F (u -_F l)) (l -_F u) (group_neg_sub (vecs F) u l)
+        =_F l                by group_add_sub (vecs F) u l))
+    (refl (|u|_F + |u -_F l|_F))
+    (norm_sub_le K F u (u -_F l))) ;
+Schema norm_sub_flip (F : NormedSpace K) (u l : Vec F) : |u -_F l|_F = |l -_F u|_F :=
+  calc |u -_F l|_F
+    = | -_F (u -_F l)|_F  by sym norm_neg K F (u -_F l) at |u -_F l|_F
+    = |l -_F u|_F
+        by norm_eq K F (-_F (u -_F l)) (l -_F u) (group_neg_sub (vecs F) u l) at | -_F (u -_F l)|_F ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
 
 # ---- the derivative of the inverse map ----
 
 # |h| <= 2 b |u| if |u - L(h)| <= e |h| and b e <= 1/2
-Schema inverse_growth (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (J : (Fun K F E)) (i : (InverseMaps K E F L J)) (b : (rel (ring K))) (p : (flt K (rzero (ring K)) b)) (j : (BoundedBy K F E J b)) (e : (rel (ring K))) (q : (fle K (rmul (ring K) b e) (fhalf K))) (u : (el (vecs F))) (h : (el (vecs E))) (r : (fle K (norm F (nsub K F u (L h))) (rmul (ring K) e (norm E h)))) : (fle K (norm E h) (rmul (ring K) (radd (ring K) b b) (norm F u))) :=
-  (fabsorb K b e (norm F u) (norm F (L h)) (norm E h) (fst p) (norm_nonneg K E h) q (inverse_lower K E F L J i b j h)
-    (fle_trans K (norm F (L h)) (radd (ring K) (norm F u) (norm F (nsub K F u (L h)))) (radd (ring K) (norm F u) (rmul (ring K) e (norm E h))) (norm_from_difference K F u (L h)) (fle_add_both K (norm F u) (norm F u) (norm F (nsub K F u (L h))) (rmul (ring K) e (norm E h)) (fle_refl K (norm F u)) r))) ;
+Schema inverse_growth (L : Fun K E F) (J : Fun K F E) (i : InverseMaps K E F L J) (b : Scalar) (p : 0 < b)
+    (j : BoundedBy K F E J b) (e : Scalar) (q : b * e <= half) (u : Vec F) (h : Vec E)
+    (r : |u -_F L h|_F <= e * |h|_E) : |h|_E <= (b + b) * |u|_F :=
+  (fabsorb K b e (|u|_F) (|L h|_F) (|h|_E) (fst p) (norm_nonneg K E h) q (inverse_lower K E F L J i b j h)
+    (fle_trans K (|L h|_F) (|u|_F + |u -_F L h|_F) (|u|_F + e * |h|_E) (norm_from_difference K F u (L h))
+      (fle_add_both K (|u|_F) (|u|_F) (|u -_F L h|_F) (e * |h|_E) (fle_refl K (|u|_F)) r))) ;
 # |h - J(u)| <= c |u| if moreover b (2 b) e <= c
-Schema inverse_remainder (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (J : (Fun K F E)) (i : (InverseMaps K E F L J)) (l : (IsLinear K F E J)) (b : (rel (ring K))) (p : (flt K (rzero (ring K)) b)) (j : (BoundedBy K F E J b)) (e : (rel (ring K))) (e0 : (fle K (rzero (ring K)) e)) (q : (fle K (rmul (ring K) b e) (fhalf K))) (c : (rel (ring K))) (q' : (fle K (rmul (ring K) (rmul (ring K) b (radd (ring K) b b)) e) c)) (u : (el (vecs F))) (h : (el (vecs E))) (r : (fle K (norm F (nsub K F u (L h))) (rmul (ring K) e (norm E h))))
-    : (fle K (norm E (nsub K E h (J u))) (rmul (ring K) c (norm F u))) :=
-  (fle_trans K (norm E (nsub K E h (J u))) (rmul (ring K) b (norm F (nsub K F (L h) u))) (rmul (ring K) c (norm F u))
-    (fle_eq K (norm E (J (nsub K F (L h) u))) (norm E (nsub K E h (J u))) (rmul (ring K) b (norm F (nsub K F (L h) u))) (rmul (ring K) b (norm F (nsub K F (L h) u)))
-      (norm_eq K E (J (nsub K F (L h) u)) (nsub K E h (J u)) (eq_trans (el (vecs E)) (J (nsub K F (L h) u)) (nsub K E (J (L h)) (J u)) (nsub K E h (J u)) (linear_sub K F E J l (L h) u) (eq_map (el (vecs E)) (el (vecs E)) (z. (nsub K E z (J u))) (J (L h)) h ((snd i) h)))) (refl (rmul (ring K) b (norm F (nsub K F (L h) u)))) (j (nsub K F (L h) u)))
-    (fle_trans K (rmul (ring K) b (norm F (nsub K F (L h) u))) (rmul (ring K) (rmul (ring K) (rmul (ring K) b (radd (ring K) b b)) e) (norm F u)) (rmul (ring K) c (norm F u))
-      (fle_eq K (rmul (ring K) b (norm F (nsub K F u (L h)))) (rmul (ring K) b (norm F (nsub K F (L h) u))) (rmul (ring K) b (rmul (ring K) e (rmul (ring K) (radd (ring K) b b) (norm F u)))) (rmul (ring K) (rmul (ring K) (rmul (ring K) b (radd (ring K) b b)) e) (norm F u)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) b z)) (norm F (nsub K F u (L h))) (norm F (nsub K F (L h) u)) (norm_sub_flip K F u (L h)))
-        (eq_trans (rel (ring K)) (rmul (ring K) b (rmul (ring K) e (rmul (ring K) (radd (ring K) b b) (norm F u)))) (rmul (ring K) b (rmul (ring K) (radd (ring K) b b) (rmul (ring K) e (norm F u)))) (rmul (ring K) (rmul (ring K) (rmul (ring K) b (radd (ring K) b b)) e) (norm F u))
-      (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) b z)) (rmul (ring K) e (rmul (ring K) (radd (ring K) b b) (norm F u))) (rmul (ring K) (radd (ring K) b b) (rmul (ring K) e (norm F u))) (ring_mul_left_comm (ring K) e (radd (ring K) b b) (norm F u)))
-      (eq_trans (rel (ring K)) (rmul (ring K) b (rmul (ring K) (radd (ring K) b b) (rmul (ring K) e (norm F u)))) (rmul (ring K) (rmul (ring K) b (radd (ring K) b b)) (rmul (ring K) e (norm F u))) (rmul (ring K) (rmul (ring K) (rmul (ring K) b (radd (ring K) b b)) e) (norm F u))
-      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) b (radd (ring K) b b)) (rmul (ring K) e (norm F u))) (rmul (ring K) b (rmul (ring K) (radd (ring K) b b) (rmul (ring K) e (norm F u)))) (rmul_assoc (ring K) b (radd (ring K) b b) (rmul (ring K) e (norm F u))))
-      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) (rmul (ring K) b (radd (ring K) b b)) e) (norm F u)) (rmul (ring K) (rmul (ring K) b (radd (ring K) b b)) (rmul (ring K) e (norm F u))) (rmul_assoc (ring K) (rmul (ring K) b (radd (ring K) b b)) e (norm F u)))))
-        (fmul_le K (norm F (nsub K F u (L h))) (rmul (ring K) e (rmul (ring K) (radd (ring K) b b) (norm F u))) b (fst p) (fle_trans K (norm F (nsub K F u (L h))) (rmul (ring K) e (norm E h)) (rmul (ring K) e (rmul (ring K) (radd (ring K) b b) (norm F u))) r (fmul_le K (norm E h) (rmul (ring K) (radd (ring K) b b) (norm F u)) e e0 (inverse_growth K E F L J i b p j e q u h r)))))
-      (fmul_le_right K (rmul (ring K) (rmul (ring K) b (radd (ring K) b b)) e) c (norm F u) (norm_nonneg K F u) q'))) ;
+Schema inverse_remainder (L : Fun K E F) (J : Fun K F E) (i : InverseMaps K E F L J) (l : IsLinear K F E J)
+    (b : Scalar) (p : 0 < b) (j : BoundedBy K F E J b) (e : Scalar) (e0 : 0 <= e) (q : b * e <= half) (c : Scalar)
+    (q' : b * (b + b) * e <= c) (u : Vec F) (h : Vec E) (r : |u -_F L h|_F <= e * |h|_E)
+    : |h -_E J u|_E <= c * |u|_F :=
+  (fle_trans K (|h -_E J u|_E) (b * |L h -_F u|_F) (c * |u|_F)
+    (fle_eq K (|J (L h -_F u)|_E) (|h -_E J u|_E) (b * |L h -_F u|_F) (b * |L h -_F u|_F)
+      (norm_eq K E (J (L h -_F u)) (h -_E J u)
+        (calc J (L h -_F u)
+          =_E J (L h) -_E J u  by linear_sub K F E J l (L h) u
+          =_E h -_E J u        by eq_map (Vec E) (Vec E) (z. z -_E J u) (J (L h)) h ((snd i) h) at J (L h) -_E J u))
+      (refl (b * |L h -_F u|_F))
+      (j (L h -_F u)))
+    (fle_trans K (b * |L h -_F u|_F) (b * (b + b) * e * |u|_F) (c * |u|_F)
+      (fle_eq K (b * |u -_F L h|_F) (b * |L h -_F u|_F) (b * (e * ((b + b) * |u|_F)))
+        (b * (b + b) * e * |u|_F)
+        (eq_map Scalar Scalar (z. b * z) (|u -_F L h|_F) (|L h -_F u|_F) (norm_sub_flip K F u (L h)))
+        (calc b * (e * ((b + b) * |u|_F))
+          = b * ((b + b) * (e * |u|_F))  by ring_mul_left_comm Ring e (b + b) (|u|_F)
+          = b * (b + b) * (e * |u|_F)    by sym rmul_assoc Ring b (b + b) (e * |u|_F)
+          = b * (b + b) * e * |u|_F      by sym rmul_assoc Ring (b * (b + b)) e (|u|_F))
+        (fmul_le K (|u -_F L h|_F) (e * ((b + b) * |u|_F)) b (fst p)
+          (fle_trans K (|u -_F L h|_F) (e * |h|_E) (e * ((b + b) * |u|_F)) r
+            (fmul_le K (|h|_E) ((b + b) * |u|_F) e e0 (inverse_growth K E F L J i b p j e q u h r)))))
+      (fmul_le_right K (b * (b + b) * e) c (|u|_F) (norm_nonneg K F u) q'))) ;
 
 # r(g(a'), g(y)) = (y - a') - L(g(y) - g(a')) for the remainder of f
-Schema remainder_through (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (g : (Fun K F E)) (L : (Fun K E F)) (a : (el (vecs F))) (y : (el (vecs F))) (e : (rel (ring K))) (i : (Id (el (vecs F)) (f (g a)) a)) (j : (Id (el (vecs F)) (f (g y)) y)) (h : (RemainderAt K E F f (g a) L e (g y))) : (fle K (norm F (nsub K F (nsub K F y a) (L (nsub K E (g y) (g a))))) (rmul (ring K) e (norm E (nsub K E (g y) (g a))))) :=
-  (fle_eq K (norm F (remainder K E F f (g a) L (g y))) (norm F (nsub K F (nsub K F y a) (L (nsub K E (g y) (g a))))) (rmul (ring K) e (norm E (nsub K E (g y) (g a)))) (rmul (ring K) e (norm E (nsub K E (g y) (g a))))
-    (norm_eq K F (remainder K E F f (g a) L (g y)) (nsub K F (nsub K F y a) (L (nsub K E (g y) (g a)))) (eq_map (el (vecs F)) (el (vecs F)) (z. (nsub K F z (L (nsub K E (g y) (g a))))) (nsub K F (f (g y)) (f (g a))) (nsub K F y a) (group_sub_eq (vecs F) (f (g y)) y (f (g a)) a j i)))
-    (refl (rmul (ring K) e (norm E (nsub K E (g y) (g a))))) h) ;
-Schema inverse_derivative_at (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (V : (Sets (el (vecs F)))) (o : (IsNormOpen K F V)) (f : (Fun K E F)) (g : (Fun K F E)) (fg(y : (el (vecs F))) (v : (V y)) : (Id (el (vecs F)) (f (g y)) y)) (a : (el (vecs F))) (v : (V a)) (c : (NormContinuousAt K F E g a)) (L : (Fun K E F)) (d : (IsDerivative K E F f (g a) L)) (J : (Fun K F E)) (i : (InverseMaps K E F L J)) (b : (rel (ring K))) (p : (flt K (rzero (ring K)) b)) (j : (BoundedBy K F E J b))
-    : (IsDerivative K F E g a J) :=
-  (both (IsLinear K F E J) (SmallRemainder K F E g a J) (inverse_linear K E F L J (fst d) i) (fn (e : (rel (ring K))) => (fn (q : (flt K (rzero (ring K)) e)) => (exists_elim (m. l. (exists_elim (r. s. (exists_elim (r'. s'. (exists_elim (r''. s''. (exists_elim (n. t.
-    (exists_intro (d. (Both (flt K (rzero (ring K)) d) (RemainderWithin K F E g a J e d))) n (both (flt K (rzero (ring K)) n) (RemainderWithin K F E g a J e n) (fst t) (fn (y : (el (vecs F))) => (fn (u : (flt K (norm F (nsub K F y a)) n)) =>
-      (inverse_remainder K E F L J i (inverse_linear K E F L J (fst d) i) b p j m (fst (fst l)) (part_below K b (fhalf K) m p (fst (snd l))) e (part_below K (rmul (ring K) b (radd (ring K) b b)) e m (fmul_pos K b (radd (ring K) b b) p (fdouble_pos K b p)) (snd (snd l))) (nsub K F y a) (nsub K E (g y) (g a))
-        (remainder_through K E F f g L a y m (fg a v) (fg y (((snd s'') y) (flt_le_trans K (norm F (nsub K F y a)) n r'' u (snd (snd t))))) (((snd s) (g y)) (((snd s') y) (flt_le_trans K (norm F (nsub K F y a)) n r' u (fst (snd t))))))))))))
-    (smaller_above K r' r'' (rzero (ring K)) (fst s') (fst s'')))) ((o a) v))) ((c r) (fst s)))) (((snd d) m) (fst l))))
-    (smaller_above K (partOf K b (fhalf K)) (partOf K (rmul (ring K) b (radd (ring K) b b)) e) (rzero (ring K)) (fquotient_pos K b (fhalf K) p (fhalf_pos K)) (fquotient_pos K (rmul (ring K) b (radd (ring K) b b)) e (fmul_pos K b (radd (ring K) b b) p (fdouble_pos K b p)) q)))))) ;
+Schema remainder_through (f : Fun K E F) (g : Fun K F E) (L : Fun K E F) (a y : Vec F) (e : Scalar)
+    (i : f (g a) =_F a) (j : f (g y) =_F y) (h : RemainderAt K E F f (g a) L e (g y))
+    : |y -_F a -_F L (g y -_E g a)|_F <= e * |g y -_E g a|_E :=
+  (fle_eq K (|remainder K E F f (g a) L (g y)|_F) (|y -_F a -_F L (g y -_E g a)|_F) (e * |g y -_E g a|_E)
+    (e * |g y -_E g a|_E)
+    (norm_eq K F (remainder K E F f (g a) L (g y)) (y -_F a -_F L (g y -_E g a))
+      (eq_map (Vec F) (Vec F) (z. z -_F L (g y -_E g a)) (f (g y) -_F f (g a)) (y -_F a)
+        (group_sub_eq (vecs F) (f (g y)) y (f (g a)) a j i)))
+    (refl (e * |g y -_E g a|_E))
+    h) ;
+Schema inverse_derivative_at (V : Sets (Vec F)) (o : IsNormOpen K F V) (f : Fun K E F) (g : Fun K F E)
+    (fg(y : Vec F)(v : V y) : f (g y) =_F y) (a : Vec F) (v : V a) (c : NormContinuousAt K F E g a) (L : Fun K E F)
+    (d : IsDerivative K E F f (g a) L) (J : Fun K F E) (i : InverseMaps K E F L J) (b : Scalar) (p : 0 < b)
+    (j : BoundedBy K F E J b) : IsDerivative K F E g a J :=
+  (both (IsLinear K F E J) (SmallRemainder K F E g a J) (inverse_linear K E F L J (fst d) i)
+    (fn (e : Scalar) (q : 0 < e) =>
+      (exists_elim
+        (m. l. (exists_elim
+            (r. s. (exists_elim
+                (r'. s'. (exists_elim
+                    (r''. s''. (exists_elim
+                        (n. t. (exists_intro
+                            (d. Both (0 < d) (RemainderWithin K F E g a J e d))
+                            n
+                            (both (0 < n) (RemainderWithin K F E g a J e n) (fst t)
+                              (fn (y : Vec F) (u : |y -_F a|_F < n) =>
+                                (inverse_remainder K E F L J i (inverse_linear K E F L J (fst d) i) b p j m
+                                  (fst (fst l))
+                                  (part_below K b half m p (fst (snd l)))
+                                  e
+                                  (part_below K (b * (b + b)) e m
+                                    (fmul_pos K b (b + b) p (fdouble_pos K b p))
+                                    (snd (snd l)))
+                                  (y -_F a)
+                                  (g y -_E g a)
+                                  (remainder_through K E F f g L a y m (fg a v)
+                                    (fg y
+                                      (((snd s'') y) (flt_le_trans K (|y -_F a|_F) n r'' u (snd (snd t)))))
+                                    (((snd s) (g y))
+                                      (((snd s') y) (flt_le_trans K (|y -_F a|_F) n r' u (fst (snd t)))))))))))
+                        (smaller_above K r' r'' 0 (fst s') (fst s''))))
+                    ((o a) v)))
+                ((c r) (fst s))))
+            (((snd d) m) (fst l))))
+        (smaller_above K (partOf K b half) (partOf K (b * (b + b)) e) 0
+          (fquotient_pos K b half p (fhalf_pos K))
+          (fquotient_pos K (b * (b + b)) e (fmul_pos K b (b + b) p (fdouble_pos K b p)) q))))) ;
 
 # ---- a map with its inverse and the derivatives ----
 
-abbrevFm InverseOn (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs F)))) (f : (Fun K E F)) (g : (Fun K F E)) :=
-  (Both (Forall (y : (el (vecs F))) -> (Forall (v : (V y)) -> (Both (W (g y)) (Id (el (vecs F)) (f (g y)) y)))) (Forall (x : (el (vecs E))) -> (Forall (w : (W x)) -> (Both (V (f x)) (Id (el (vecs E)) (g (f x)) x))))) ;
-abbrevFm InverseFields (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (V : (Sets (el (vecs F)))) (g : (Fun K F E)) (D : (MapField K E E F)) (I : (MapField K F F E)) := (Forall (y : (el (vecs F))) -> (Forall (v : (V y)) -> (InverseMaps K E F (D (g y)) (I y)))) ;
-abbrevFm RegularInverse (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs F)))) (f : (Fun K E F)) (g : (Fun K F E)) (D : (MapField K E E F)) (I : (MapField K F F E)) := (Both (Both (Both (IsNormOpen K E W) (IsNormOpen K F V)) (InverseOn K E F W V f g)) (Both (ContinuousOn K F E V g) (Both (IsDerivativeField K E F W f D) (InverseFields K E F V g D I)))) ;
-Schema regular_inverse (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs F)))) (f : (Fun K E F)) (g : (Fun K F E)) (D : (MapField K E E F)) (I : (MapField K F F E)) (o : (IsNormOpen K E W)) (o' : (IsNormOpen K F V)) (i : (InverseOn K E F W V f g)) (c : (ContinuousOn K F E V g)) (d : (IsDerivativeField K E F W f D)) (j : (InverseFields K E F V g D I)) : (RegularInverse K E F W V f g D I) :=
-  (both (Both (Both (IsNormOpen K E W) (IsNormOpen K F V)) (InverseOn K E F W V f g)) (Both (ContinuousOn K F E V g) (Both (IsDerivativeField K E F W f D) (InverseFields K E F V g D I)))
-    (both (Both (IsNormOpen K E W) (IsNormOpen K F V)) (InverseOn K E F W V f g) (both (IsNormOpen K E W) (IsNormOpen K F V) o o') i)
-    (both (ContinuousOn K F E V g) (Both (IsDerivativeField K E F W f D) (InverseFields K E F V g D I)) c (both (IsDerivativeField K E F W f D) (InverseFields K E F V g D I) d j))) ;
-Schema regular_domain (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs F)))) (f : (Fun K E F)) (g : (Fun K F E)) (D : (MapField K E E F)) (I : (MapField K F F E)) (r : (RegularInverse K E F W V f g D I)) : (IsNormOpen K E W) := (fst (fst (fst r))) ;
-Schema regular_image (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs F)))) (f : (Fun K E F)) (g : (Fun K F E)) (D : (MapField K E E F)) (I : (MapField K F F E)) (r : (RegularInverse K E F W V f g D I)) : (IsNormOpen K F V) := (snd (fst (fst r))) ;
-Schema regular_maps (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs F)))) (f : (Fun K E F)) (g : (Fun K F E)) (D : (MapField K E E F)) (I : (MapField K F F E)) (r : (RegularInverse K E F W V f g D I)) : (InverseOn K E F W V f g) := (snd (fst r)) ;
-Schema regular_continuous (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs F)))) (f : (Fun K E F)) (g : (Fun K F E)) (D : (MapField K E E F)) (I : (MapField K F F E)) (r : (RegularInverse K E F W V f g D I)) : (ContinuousOn K F E V g) := (fst (snd r)) ;
-Schema regular_field (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs F)))) (f : (Fun K E F)) (g : (Fun K F E)) (D : (MapField K E E F)) (I : (MapField K F F E)) (r : (RegularInverse K E F W V f g D I)) : (IsDerivativeField K E F W f D) := (fst (snd (snd r))) ;
-Schema regular_fields (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs F)))) (f : (Fun K E F)) (g : (Fun K F E)) (D : (MapField K E E F)) (I : (MapField K F F E)) (r : (RegularInverse K E F W V f g D I)) : (InverseFields K E F V g D I) := (snd (snd (snd r))) ;
-Schema regular_derivative (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs F)))) (f : (Fun K E F)) (g : (Fun K F E)) (D : (MapField K E E F)) (I : (MapField K F F E)) (r : (RegularInverse K E F W V f g D I)) (y : (el (vecs F))) (v : (V y)) : (Both (IsDerivative K E F f (g y) (D (g y))) (Bounded K E F (D (g y)))) := (((regular_field K E F W V f g D I r) (g y)) (fst (((fst (regular_maps K E F W V f g D I r)) y) v))) ;
-Schema regular_inverse_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs F)))) (f : (Fun K E F)) (g : (Fun K F E)) (D : (MapField K E E F)) (I : (MapField K F F E)) (r : (RegularInverse K E F W V f g D I)) : (AllLinear K F F E V I) := (fn (y : (el (vecs F))) => (fn (v : (V y)) => (inverse_linear K E F (D (g y)) (I y) (fst (fst (regular_derivative K E F W V f g D I r y v))) (((regular_fields K E F W V f g D I r) y) v)))) ;
+# f maps W into V, g maps V into W, and there they are inverse to each other.
+# Example: f(x) = x^2 and g(y) the square root of y, with W and V the positive numbers.
+# Counterexample: the same f and g with W the numbers x ≠ 0: g(f(-1)) = 1.
+abbrevFm InverseOn (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E) :=
+  (Both
+    (Forall (y : Vec F) (v : V y) -> Both (W (g y)) (f (g y) =_F y))
+    (Forall (x : Vec E) (w : W x) -> Both (V (f x)) (g (f x) =_E x))) ;
 
-Schema inverse_derivative (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs F)))) (f : (Fun K E F)) (g : (Fun K F E)) (D : (MapField K E E F)) (I : (MapField K F F E)) (r : (RegularInverse K E F W V f g D I)) (b : (LinearBounded K F E)) : (IsDerivativeField K F E V g I) :=
-  (fn (y : (el (vecs F))) => (fn (v : (V y)) => (both (IsDerivative K F E g y (I y)) (Bounded K F E (I y))
-    (exists_elim (c. j. (inverse_derivative_at K E F V (regular_image K E F W V f g D I r) f g (y'. v'. (snd (((fst (regular_maps K E F W V f g D I r)) y') v'))) y v (((regular_continuous K E F W V f g D I r) y) v) (D (g y)) (fst (regular_derivative K E F W V f g D I r y v)) (I y) (((regular_fields K E F W V f g D I r) y) v) c (fst j) (snd j)))
-      ((b (I y)) (((regular_inverse_linear K E F W V f g D I r) y) v)))
-    ((b (I y)) (((regular_inverse_linear K E F W V f g D I r) y) v))))) ;
+# For each y in V, I(y) is the inverse of the linear map D(g(y)).
+# Example: f(x) = x^2 on x > 0, D(x)(v) = 2 x v and g(y) the square root of y: I(y)(w) = w/(2 g(y)).
+# Counterexample: D(x)(v) = 3 x^2 v and g(y) the cube root of y on R: D(0) = 0 has no inverse.
+abbrevFm InverseFields (V : Sets (Vec F)) (g : Fun K F E) (D : MapField K E E F) (I : MapField K F F E) :=
+  (Forall (y : Vec F) (v : V y) -> InverseMaps K E F (D (g y)) (I y)) ;
+
+# W and V are open, f from W to V has the inverse g, g is continuous on V, D(x) is the bounded derivative of f at each x in W, and I(y) is the inverse
+# of D(g(y)) for each y in V.
+# Example: f(x) = x^2 on the positive numbers, D(x)(v) = 2 x v, g(y) the square root of y and I(y)(w) = w/(2 g(y)).
+# Counterexample: f(x) = x^3 on R: it has a continuous inverse, but its derivative at 0 has none.
+abbrevFm RegularInverse (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E) (D : MapField K E E F)
+    (I : MapField K F F E) :=
+  (Both
+    (Both (Both (IsNormOpen K E W) (IsNormOpen K F V)) (InverseOn K E F W V f g))
+    (Both (ContinuousOn K F E V g) (Both (IsDerivativeField K E F W f D) (InverseFields K E F V g D I)))) ;
+Schema regular_inverse (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E) (D : MapField K E E F)
+    (I : MapField K F F E) (o : IsNormOpen K E W) (o' : IsNormOpen K F V) (i : InverseOn K E F W V f g)
+    (c : ContinuousOn K F E V g) (d : IsDerivativeField K E F W f D) (j : InverseFields K E F V g D I)
+    : RegularInverse K E F W V f g D I :=
+  (both
+    (Both (Both (IsNormOpen K E W) (IsNormOpen K F V)) (InverseOn K E F W V f g))
+    (Both (ContinuousOn K F E V g) (Both (IsDerivativeField K E F W f D) (InverseFields K E F V g D I)))
+    (both
+      (Both (IsNormOpen K E W) (IsNormOpen K F V))
+      (InverseOn K E F W V f g)
+      (both (IsNormOpen K E W) (IsNormOpen K F V) o o')
+      i)
+    (both (ContinuousOn K F E V g)
+      (Both (IsDerivativeField K E F W f D) (InverseFields K E F V g D I))
+      c
+      (both (IsDerivativeField K E F W f D) (InverseFields K E F V g D I) d j))) ;
+Schema regular_domain (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E) (D : MapField K E E F)
+    (I : MapField K F F E) (r : RegularInverse K E F W V f g D I) : IsNormOpen K E W := fst (fst (fst r)) ;
+Schema regular_image (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E) (D : MapField K E E F)
+    (I : MapField K F F E) (r : RegularInverse K E F W V f g D I) : IsNormOpen K F V := snd (fst (fst r)) ;
+Schema regular_maps (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E) (D : MapField K E E F)
+    (I : MapField K F F E) (r : RegularInverse K E F W V f g D I) : InverseOn K E F W V f g := snd (fst r) ;
+Schema regular_continuous (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E)
+    (D : MapField K E E F) (I : MapField K F F E) (r : RegularInverse K E F W V f g D I) : ContinuousOn K F E V g :=
+  fst (snd r) ;
+Schema regular_field (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E) (D : MapField K E E F)
+    (I : MapField K F F E) (r : RegularInverse K E F W V f g D I) : IsDerivativeField K E F W f D :=
+  fst (snd (snd r)) ;
+Schema regular_fields (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E) (D : MapField K E E F)
+    (I : MapField K F F E) (r : RegularInverse K E F W V f g D I) : InverseFields K E F V g D I :=
+  snd (snd (snd r)) ;
+Schema regular_derivative (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E)
+    (D : MapField K E E F) (I : MapField K F F E) (r : RegularInverse K E F W V f g D I) (y : Vec F) (v : V y)
+    : Both (IsDerivative K E F f (g y) (D (g y))) (Bounded K E F (D (g y))) :=
+  ((regular_field K E F W V f g D I r) (g y)) (fst (((fst (regular_maps K E F W V f g D I r)) y) v)) ;
+Schema regular_inverse_linear (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E)
+    (D : MapField K E E F) (I : MapField K F F E) (r : RegularInverse K E F W V f g D I) : AllLinear K F F E V I :=
+  (fn (y : Vec F) (v : V y) =>
+    (inverse_linear K E F (D (g y)) (I y)
+      (fst (fst (regular_derivative K E F W V f g D I r y v)))
+      (((regular_fields K E F W V f g D I r) y) v))) ;
+
+Schema inverse_derivative (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E)
+    (D : MapField K E E F) (I : MapField K F F E) (r : RegularInverse K E F W V f g D I) (b : LinearBounded K F E)
+    : IsDerivativeField K F E V g I :=
+  (fn (y : Vec F) (v : V y) =>
+    (both (IsDerivative K F E g y (I y)) (Bounded K F E (I y))
+      (exists_elim
+        (c. j. (inverse_derivative_at K E F V (regular_image K E F W V f g D I r) f g
+            (y'. v'. snd (((fst (regular_maps K E F W V f g D I r)) y') v'))
+            y
+            v
+            (((regular_continuous K E F W V f g D I r) y) v)
+            (D (g y))
+            (fst (regular_derivative K E F W V f g D I r y v))
+            (I y)
+            (((regular_fields K E F W V f g D I r) y) v)
+            c
+            (fst j)
+            (snd j)))
+        ((b (I y)) (((regular_inverse_linear K E F W V f g D I r) y) v)))
+      ((b (I y)) (((regular_inverse_linear K E F W V f g D I r) y) v)))) ;
 
 # ---- y |-> I(y)(w) is continuous ----
 
-Schema difference_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (M : (Fun K E F)) (L : (Fun K E F)) (h : (IsLinear K E F M)) (l : (IsLinear K E F L)) : (IsLinear K E F (mapDifference K E F M L)) :=
-  (both (Forall (x : (el (vecs E))) -> (Forall (y : (el (vecs E))) -> (Id (el (vecs F)) (nsub K F (M (gadd (vecs E) x y)) (L (gadd (vecs E) x y))) (gadd (vecs F) (nsub K F (M x) (L x)) (nsub K F (M y) (L y)))))) (Forall (c : (rel (ring K))) -> (Forall (x : (el (vecs E))) -> (Id (el (vecs F)) (nsub K F (M (scaled E c x)) (L (scaled E c x))) (scaled F c (nsub K F (M x) (L x))))))
-    (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (eq_trans (el (vecs F)) (nsub K F (M (gadd (vecs E) x y)) (L (gadd (vecs E) x y))) (nsub K F (gadd (vecs F) (M x) (M y)) (gadd (vecs F) (L x) (L y))) (gadd (vecs F) (nsub K F (M x) (L x)) (nsub K F (M y) (L y))) (group_sub_eq (vecs F) (M (gadd (vecs E) x y)) (gadd (vecs F) (M x) (M y)) (L (gadd (vecs E) x y)) (gadd (vecs F) (L x) (L y)) (((fst h) x) y) (((fst l) x) y)) (group_sum_sub (vecs F) (M x) (M y) (L x) (L y)))))
-    (fn (c : (rel (ring K))) => (fn (x : (el (vecs E))) => (eq_trans (el (vecs F)) (nsub K F (M (scaled E c x)) (L (scaled E c x))) (nsub K F (scaled F c (M x)) (scaled F c (L x))) (scaled F c (nsub K F (M x) (L x))) (group_sub_eq (vecs F) (M (scaled E c x)) (scaled F c (M x)) (L (scaled E c x)) (scaled F c (L x)) (((snd h) c) x) (((snd l) c) x)) (eq_sym (el (vecs F)) (scaled F c (nsub K F (M x) (L x))) (nsub K F (scaled F c (M x)) (scaled F c (L x))) (scaled_sub K F c (M x) (L x))))))) ;
+Schema difference_linear (M L : Fun K E F) (h : IsLinear K E F M) (l : IsLinear K E F L)
+    : IsLinear K E F (mapDifference K E F M L) :=
+  (both
+    (Forall (x y : Vec E) -> M (x +_E y) -_F L (x +_E y) =_F M x -_F L x +_F (M y -_F L y))
+    (Forall (c : Scalar) (x : Vec E) -> M (c x) -_F L (c x) =_F c \Scaling_F (M x -_F L x))
+    (fn (x y : Vec E) =>
+      (calc M (x +_E y) -_F L (x +_E y)
+        =_F M x +_F M y -_F (L x +_F L y)
+            by (group_sub_eq (vecs F) (M (x +_E y)) (M x +_F M y) (L (x +_E y)) (L x +_F L y) (((fst h) x) y)
+              (((fst l) x) y))
+        =_F M x -_F L x +_F (M y -_F L y)  by group_sum_sub (vecs F) (M x) (M y) (L x) (L y)))
+    (fn (c : Scalar) (x : Vec E) =>
+      (calc M (c x) -_F L (c x)
+        =_F c \Scaling_F M x -_F c \Scaling_F L x
+            by (group_sub_eq (vecs F) (M (c x)) (c \Scaling_F M x) (L (c x)) (c \Scaling_F L x) (((snd h) c) x)
+              (((snd l) c) x))
+        =_F c \Scaling_F (M x -_F L x)      by sym scaled_sub K F c (M x) (L x)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# At each point y the map A(y) - A(a).
+# Example: A(y)(v) = 2 y v and a = 3: v -> (2 y - 6) v.
+abbrevTerm fieldDifference (F E G : NormedSpace K) (A : MapField K F E G) (a : Vec F) : MapField K F E G :=
+  (fn (y : Vec F) => mapDifference K E G (A y) (A a)) ;
 # A(y) - A(a) is small near a, uniformly, if y |-> A(y)(v) is continuous at a for each v
-abbrevTerm fieldDifference (K : OrderedField) (F : (NormedSpace K)) (E : (NormedSpace K)) (G : (NormedSpace K)) (A : (MapField K F E G)) (a : (el (vecs F))) : (MapField K F E G) := (fn (y : (el (vecs F))) => (mapDifference K E G (A y) (A a))) ;
-Schema uniform_difference (K : OrderedField) (F : (NormedSpace K)) (E : (NormedSpace K)) (G : (NormedSpace K)) (V : (Sets (el (vecs F)))) (A : (MapField K F E G)) (l : (AllLinear K F E G V A)) (a : (el (vecs F))) (v : (V a)) (u : (UniformFor K F E G V)) (c : (Forall (x : (el (vecs E))) -> (NormContinuousAt K F G (along K F E G A x) a))) : (SmallUniformly K F E G V (fieldDifference K F E G A a) a) :=
-  ((((u (fieldDifference K F E G A a)) a) (fn (y : (el (vecs F))) => (fn (w : (V y)) => (difference_linear K E G (A y) (A a) ((l y) w) ((l a) v)))))
-    (fn (x : (el (vecs E))) => (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (d. i. (exists_intro (d. (Both (flt K (rzero (ring K)) d) (ValuesBelow K F G V (along K F E G (fieldDifference K F E G A a) x) a e d))) d
-      (both (flt K (rzero (ring K)) d) (ValuesBelow K F G V (along K F E G (fieldDifference K F E G A a) x) a e d) (fst i) (fn (y : (el (vecs F))) => (fn (w : (V y)) => (fn (n : (flt K (norm F (nsub K F y a)) d)) => (fst (((snd i) y) n)))))))) (((c x) e) p)))))) ;
+Schema uniform_difference (F E G : NormedSpace K) (V : Sets (Vec F)) (A : MapField K F E G)
+    (l : AllLinear K F E G V A) (a : Vec F) (v : V a) (u : UniformFor K F E G V)
+    (c : (Forall (x : Vec E) -> NormContinuousAt K F G (along K F E G A x) a))
+    : SmallUniformly K F E G V (fieldDifference K F E G A a) a :=
+  ((((u (fieldDifference K F E G A a)) a)
+     (fn (y : Vec F) (w : V y) => difference_linear K E G (A y) (A a) ((l y) w) ((l a) v)))
+    (fn (x : Vec E) (e : Scalar) (p : 0 < e) =>
+      (exists_elim
+        (d. i. (exists_intro
+            (d. Both (0 < d) (ValuesBelow K F G V (along K F E G (fieldDifference K F E G A a) x) a e d))
+            d
+            (both (0 < d)
+              (ValuesBelow K F G V (along K F E G (fieldDifference K F E G A a) x) a e d)
+              (fst i)
+              (fn (y : Vec F) (w : V y) (n : |y -_F a|_F < d) => fst (((snd i) y) n)))))
+        (((c x) e) p)))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
 
 # |J'(w) - u| <= 2 b |L(u) - L'(u)| for u = J(w), if |L'(v) - L(v)| <= e |v|, b e <= 1/2
-Schema inverse_values_near (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (J : (Fun K F E)) (i : (InverseMaps K E F L J)) (L' : (Fun K E F)) (l' : (IsLinear K E F L')) (J' : (Fun K F E)) (i' : (InverseMaps K E F L' J')) (b : (rel (ring K))) (p : (flt K (rzero (ring K)) b)) (j : (BoundedBy K F E J b)) (e : (rel (ring K))) (q : (fle K (rmul (ring K) b e) (fhalf K))) (h : (BoundedBy K E F (mapDifference K E F L' L) e)) (w : (el (vecs F)))
-    : (fle K (norm E (nsub K E (J' w) (J w))) (rmul (ring K) (radd (ring K) b b) (norm F (nsub K F (L' (J w)) (L (J w)))))) :=
-  (fle_eq K (norm E (nsub K E (J' w) (J w))) (norm E (nsub K E (J' w) (J w))) (rmul (ring K) (radd (ring K) b b) (norm F (L' (nsub K E (J' w) (J w))))) (rmul (ring K) (radd (ring K) b b) (norm F (nsub K F (L' (J w)) (L (J w))))) (refl (norm E (nsub K E (J' w) (J w))))
-    (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (radd (ring K) b b) z)) (norm F (L' (nsub K E (J' w) (J w)))) (norm F (nsub K F (L' (J w)) (L (J w)))) (eq_trans (rel (ring K)) (norm F (L' (nsub K E (J' w) (J w)))) (norm F (nsub K F (L (J w)) (L' (J w)))) (norm F (nsub K F (L' (J w)) (L (J w))))
-      (norm_eq K F (L' (nsub K E (J' w) (J w))) (nsub K F (L (J w)) (L' (J w))) (eq_trans (el (vecs F)) (L' (nsub K E (J' w) (J w))) (nsub K F (L' (J' w)) (L' (J w))) (nsub K F (L (J w)) (L' (J w))) (linear_sub K E F L' l' (J' w) (J w))
-        (eq_map (el (vecs F)) (el (vecs F)) (z. (nsub K F z (L' (J w)))) (L' (J' w)) (L (J w)) (eq_trans (el (vecs F)) (L' (J' w)) w (L (J w)) ((fst i') w) (eq_sym (el (vecs F)) (L (J w)) w ((fst i) w)))))) (norm_sub_flip K F (L (J w)) (L' (J w)))))
-    (inverse_growth K E F L J i b p j e q (L' (nsub K E (J' w) (J w))) (nsub K E (J' w) (J w)) (h (nsub K E (J' w) (J w))))) ;
-Schema inverse_along_continuous (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs F)))) (f : (Fun K E F)) (g : (Fun K F E)) (D : (MapField K E E F)) (I : (MapField K F F E)) (r : (RegularInverse K E F W V f g D I)) (u : (UniformFor K F E F V)) (bd : (LinearBounded K F E)) (c : (AlongAll K E E F (classC K E F W 0) D)) : (AlongAll K F F E (classC K F E V 0) I) :=
-  (fn (w : (el (vecs F))) => (fn (a : (el (vecs F))) => (fn (v : (V a)) => (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (b. j. (exists_elim (d. s. (exists_elim (d'. s'. (exists_elim (d''. t. (exists_elim (m. m'. (exists_elim (n. n'.
-    (norm_within_intro K F E (along K F F E I w) a e n (fst n') (fn (y : (el (vecs F))) => (fn (h : (flt K (norm F (nsub K F y a)) n)) =>
-      (fle_lt_trans K (norm E (nsub K E ((I y) w) ((I a) w))) (rmul (ring K) (radd (ring K) b b) (norm F (nsub K F ((D (g y)) ((I a) w)) ((D (g a)) ((I a) w))))) e
-        (inverse_values_near K E F (D (g a)) (I a) (((regular_fields K E F W V f g D I r) a) v) (D (g y)) (fst (fst (regular_derivative K E F W V f g D I r y (((snd t) y) (flt_le_trans K (norm F (nsub K F y a)) n d'' h (snd (snd n'))))))) (I y) (((regular_fields K E F W V f g D I r) y) (((snd t) y) (flt_le_trans K (norm F (nsub K F y a)) n d'' h (snd (snd n'))))) b (fst j) (snd j) (partOf K b (fhalf K)) (part_below K b (fhalf K) (partOf K b (fhalf K)) (fst j) (fle_refl K (partOf K b (fhalf K))))
-          ((((snd s) y) (((snd t) y) (flt_le_trans K (norm F (nsub K F y a)) n d'' h (snd (snd n'))))) (flt_le_trans K (norm F (nsub K F y a)) m d (flt_le_trans K (norm F (nsub K F y a)) n m h (fst (snd n'))) (fst (snd m')))) w)
-        (fmul_lt_of_quotient K (radd (ring K) b b) (norm F (nsub K F ((D (g y)) ((I a) w)) ((D (g a)) ((I a) w)))) e (fdouble_pos K b (fst j)) (((snd s') y) (flt_le_trans K (norm F (nsub K F y a)) m d' (flt_le_trans K (norm F (nsub K F y a)) n m h (fst (snd n'))) (snd (snd m'))))))))))
-    (smaller_above K m d'' (rzero (ring K)) (fst m') (fst t)))) (smaller_above K d d' (rzero (ring K)) (fst s) (fst s')))) (((regular_image K E F W V f g D I r) a) v)))
-    ((((fn (x : (el (vecs E))) => (continuous_after K F E F (along K E E F D x) g a (((c x) (g a)) (fst (((fst (regular_maps K E F W V f g D I r)) a) v))) (((regular_continuous K E F W V f g D I r) a) v))) ((I a) w)) (partOf K (radd (ring K) b b) e)) (fquotient_pos K (radd (ring K) b b) e (fdouble_pos K b (fst j)) p))))
-    (((uniform_difference K F E F V (fn (y : (el (vecs F))) => (D (g y))) (fn (y : (el (vecs F))) => (fn (v : (V y)) => (fst (fst (regular_derivative K E F W V f g D I r y v))))) a v u (fn (x : (el (vecs E))) => (continuous_after K F E F (along K E E F D x) g a (((c x) (g a)) (fst (((fst (regular_maps K E F W V f g D I r)) a) v))) (((regular_continuous K E F W V f g D I r) a) v)))) (partOf K b (fhalf K))) (fquotient_pos K b (fhalf K) (fst j) (fhalf_pos K)))))
-    ((bd (I a)) (((regular_inverse_linear K E F W V f g D I r) a) v)))))))) ;
+Schema inverse_values_near (L : Fun K E F) (J : Fun K F E) (i : InverseMaps K E F L J) (L' : Fun K E F)
+    (l' : IsLinear K E F L') (J' : Fun K F E) (i' : InverseMaps K E F L' J') (b : Scalar) (p : 0 < b)
+    (j : BoundedBy K F E J b) (e : Scalar) (q : b * e <= half) (h : BoundedBy K E F (mapDifference K E F L' L) e)
+    (w : Vec F) : |J' w -_E J w|_E <= (b + b) * |L' (J w) -_F L (J w)|_F :=
+  (fle_eq K (|J' w -_E J w|_E) (|J' w -_E J w|_E) ((b + b) * |L' (J' w -_E J w)|_F)
+    ((b + b) * |L' (J w) -_F L (J w)|_F)
+    (refl (|J' w -_E J w|_E))
+    (eq_map Scalar Scalar (z. (b + b) * z) (|L' (J' w -_E J w)|_F) (|L' (J w) -_F L (J w)|_F)
+      (calc |L' (J' w -_E J w)|_F
+        = |L (J w) -_F L' (J w)|_F
+            by (norm_eq K F (L' (J' w -_E J w)) (L (J w) -_F L' (J w))
+              (calc L' (J' w -_E J w)
+                =_F L' (J' w) -_F L' (J w)  by linear_sub K E F L' l' (J' w) (J w)
+                =_F L (J w) -_F L' (J w)
+                    by (calc L' (J' w)
+                      =_F w        by (fst i') w
+                      =_F L (J w)  by sym (fst i) w))) at |L' (J' w -_E J w)|_F
+        = |L' (J w) -_F L (J w)|_F  by norm_sub_flip K F (L (J w)) (L' (J w)) at |L (J w) -_F L' (J w)|_F))
+    (inverse_growth K E F L J i b p j e q (L' (J' w -_E J w)) (J' w -_E J w) (h (J' w -_E J w)))) ;
+Schema inverse_along_continuous (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E)
+    (D : MapField K E E F) (I : MapField K F F E) (r : RegularInverse K E F W V f g D I) (u : UniformFor K F E F V)
+    (bd : LinearBounded K F E) (c : AlongAll K E E F (classC K E F W zero) D)
+    : AlongAll K F F E (classC K F E V zero) I :=
+  (fn (w a : Vec F) (v : V a) (e : Scalar) (p : 0 < e) =>
+    (exists_elim
+      (b. j. (exists_elim
+          (d. s. (exists_elim
+              (d'. s'. (exists_elim
+                  (d''. t. (exists_elim
+                      (m. m'. (exists_elim
+                          (n. n'. (norm_within_intro K F E (along K F F E I w) a e n (fst n')
+                              (fn (y : Vec F) (h : |y -_F a|_F < n) =>
+                                (fle_lt_trans K (|(I y) w -_E (I a) w|_E)
+                                  ((b + b) * |(D (g y)) ((I a) w) -_F (D (g a)) ((I a) w)|_F)
+                                  e
+                                  (inverse_values_near K E F (D (g a)) (I a)
+                                    (((regular_fields K E F W V f g D I r) a) v)
+                                    (D (g y))
+                                    (fst
+                                      (fst
+                                        (regular_derivative K E F W V f g D I r y
+                                          (((snd t) y)
+                                            (flt_le_trans K (|y -_F a|_F) n d'' h (snd (snd n')))))))
+                                    (I y)
+                                    (((regular_fields K E F W V f g D I r) y)
+                                      (((snd t) y) (flt_le_trans K (|y -_F a|_F) n d'' h (snd (snd n')))))
+                                    b
+                                    (fst j)
+                                    (snd j)
+                                    (partOf K b half)
+                                    (part_below K b half (partOf K b half) (fst j)
+                                      (fle_refl K (partOf K b half)))
+                                    ((((snd s) y)
+                                       (((snd t) y) (flt_le_trans K (|y -_F a|_F) n d'' h (snd (snd n')))))
+                                      (flt_le_trans K (|y -_F a|_F) m d
+                                        (flt_le_trans K (|y -_F a|_F) n m h (fst (snd n')))
+                                        (fst (snd m'))))
+                                    w)
+                                  (fmul_lt_of_quotient K (b + b)
+                                    (|(D (g y)) ((I a) w) -_F (D (g a)) ((I a) w)|_F)
+                                    e
+                                    (fdouble_pos K b (fst j))
+                                    (((snd s') y)
+                                      (flt_le_trans K (|y -_F a|_F) m d'
+                                        (flt_le_trans K (|y -_F a|_F) n m h (fst (snd n')))
+                                        (snd (snd m')))))))))
+                          (smaller_above K m d'' 0 (fst m') (fst t))))
+                      (smaller_above K d d' 0 (fst s) (fst s'))))
+                  (((regular_image K E F W V f g D I r) a) v)))
+              ((((fn (x : Vec E) => continuous_after K F E F (along K E E F D x) g a (((c x) (g a)) (fst (((fst (regular_maps K E F W V f g D I r)) a) v))) (((regular_continuous K E F W V f g D I r) a) v))
+                  ((I a) w))
+                 (partOf K (b + b) e))
+                (fquotient_pos K (b + b) e (fdouble_pos K b (fst j)) p))))
+          (((uniform_difference K F E F V (fn (y : Vec F) => D (g y))
+              (fn (y : Vec F) (v : V y) => fst (fst (regular_derivative K E F W V f g D I r y v)))
+              a
+              v
+              u
+              (fn (x : Vec E) =>
+                (continuous_after K F E F (along K E E F D x) g a
+                  (((c x) (g a)) (fst (((fst (regular_maps K E F W V f g D I r)) a) v)))
+                  (((regular_continuous K E F W V f g D I r) a) v))))
+             (partOf K b half))
+            (fquotient_pos K b half (fst j) (fhalf_pos K)))))
+      ((bd (I a)) (((regular_inverse_linear K E F W V f g D I r) a) v)))) ;
+
+End ;

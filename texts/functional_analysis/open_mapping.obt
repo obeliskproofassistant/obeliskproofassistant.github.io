@@ -1,0 +1,933 @@
+# texts/functional_analysis/open_mapping.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), Theorem 4.3.7 (open mapping theorem): a
+# bounded linear operator T from a Banach space E onto a Banach space F maps open sets to open sets (open_mapping); the converse is open_is_onto. Theorem 4.3.8
+# (bounded inverse theorem): the inverse of a bijective bounded linear operator between Banach spaces is bounded (bounded_inverse).
+#
+# How to read the names:
+#   G x y                     a relation between vectors of E and of F; for an operator T it is T x = y
+#   IsLinearlyClosed G        G is a linear subspace: it is closed under sums and multiples
+#   IsOnto G, KeepsLimits G   each y has an x with G x y; if G u(n) v(n), u(n) -> x and v(n) -> y, then G x y
+#   NearImage G r R y         there are x and z with G x z, |x| <= R and |y - z| <= r
+#   Approximates G q C        for each y there are x and z with G x z, |x| <= C |y| and |y - z| <= q |y|
+#   SmallPreimage G D y       there is an x with G x y and |x| <= D |y|
+#   PointPair E F             the pairs of a vector of E and a vector of F
+#
+# [WHY] The theorem is proved for a closed linear relation (small_preimages), because then it also gives the closed graph theorem (closed_graph.obt).
+# First half: Approximates G (1/2) C for some C (approximation). If not, for each r = 1 / 8^n there is a vector h with |h| <= r that is not within r / 2 of a z
+# with G x z, |x| <= 1 / r. Then for each y one of y + h and y - h has this property too (away_step). So there is a sequence of such points; its limit y has an x
+# with G x y, and this contradicts the property for large n. This takes the place of the category theorem of Baire.
+# Second half: 1/2 becomes 1/8 by three repetitions, and then x is the limit of sums, each step for the rest y - z that is left over (exact_value).
+# Compared with the notes: the same theorems, 4.3.7 with the constant D of Lemma 4.3.4 (iii) too (small_solutions). Lemma 4.3.6 is the second half. Corollary
+# 4.3.9 (two complete norms on one space) is bounded_inverse with T x = x.
+# Premises: em (excluded middle), complete (the law of the supremum), A and B (both spaces are complete), and dc (dependent choice for numbered pairs).
+use "geometric_tails.obt";
+use "operators_complete.obt";
+use "../analysis/inverse_derivative.obt";
+use "../common/dependent_choice.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# G is a relation between the vectors of E and of F that is kept by sums and multiples.
+# Example: G x y = (y = 2 x).
+# Counterexample: G x y = (y = x + 1) on R.
+abbrevFm IsLinearlyClosed (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) :=
+  (Both
+    (Forall (x x' : Vec E) (y y' : Vec F) (g : G x y) (g' : G x' y') -> G (x +_E x') (y +_F y'))
+    (Forall (c : Scalar) (x : Vec E) (y : Vec F) (g : G x y) -> G (c x) (c y))) ;
+
+# Each y of F has an x of E with G x y.
+# Example: G x y = (y = 2 x).
+# Counterexample: on R, G x y = (y = x^2), for y = -1.
+abbrevFm IsOnto (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) :=
+  (Forall (y : Vec F) -> (Exists (x : Vec E) * G x y)) ;
+
+# If G u(n) v(n) for all n, and u(n) goes to x and v(n) to y, then G x y: as a set of pairs G is closed.
+# Example: G x y = (y = 2 x).
+# Counterexample: G x y = (x > 0) on R, as 1/(n + 1) goes to 0.
+abbrevFm KeepsLimits (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) :=
+  (Forall (u : NormSequence K E) (v : NormSequence K F) (g : (Forall (n : Nat) -> G (u n) (v n))) (x : Vec E) (y : Vec F) (h : HasLimit K E u x) (k : HasLimit K F v y) ->
+    G x y) ;
+
+# ---- vectors near values of small vectors ----
+
+# y is at most r away from some z that belongs to an x with |x| <= R.
+# Example: on R, G x z = (z = 2 x), r = 1, R = 1, y = 3, with x = 1 and z = 2.
+# Counterexample: the same with y = 4.
+abbrevFm NearImage (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) (r R : Scalar) (y : Vec F) :=
+  (Exists (x : Vec E) (z : Vec F) * Both (G x z) (Both (|x|_E <= R) (IsNear K F r y z))) ;
+Schema near_image (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) (r R : Scalar) (y : Vec F) (x : Vec E)
+    (z : Vec F) (g : G x z) (h : |x|_E <= R) (k : IsNear K F r y z) : NearImage K E F (x. y. G x y) r R y :=
+  (exists_intro
+    (x. (Exists (z : Vec F) * Both (G x z) (Both (|x|_E <= R) (IsNear K F r y z))))
+    x
+    (exists_intro
+      (z. Both (G x z) (Both (|x|_E <= R) (IsNear K F r y z)))
+      z
+      (both (G x z) (Both (|x|_E <= R) (IsNear K F r y z)) g (both (|x|_E <= R) (IsNear K F r y z) h k)))) ;
+Schema image_scaled (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop)
+    (l : IsLinearlyClosed K E F (x. y. G x y)) (c : Scalar) (c0 : 0 <= c) (r R : Scalar) (y : Vec F)
+    (i : NearImage K E F (x. y. G x y) r R y) : NearImage K E F (x. y. G x y) (c * r) (c * R) (c y) :=
+  (exists_elim
+    (x. j. (exists_elim
+        (z. h. (near_image K E F (x. y. G x y) (c * r) (c * R) (c y) (c \Scaling_E x) (c \Scaling_F z)
+            (((((snd l) c) x) z) (fst h))
+            (fle_eq K (c * |x|_E) (|c \Scaling_E x|_E) (c * R) (c * R)
+              (eq_sym Scalar (|c \Scaling_E x|_E) (c * |x|_E) (norm_scaled_nonneg K E c x c0))
+              (refl (c * R))
+              (fmul_le K (|x|_E) R c c0 (fst (snd h))))
+            (fle_eq K (|c y -_F c \Scaling_F z|_F) (|c y -_F c \Scaling_F z|_F) (|c| * r) (c * r)
+              (refl (|c y -_F c \Scaling_F z|_F))
+              (eq_map (el Group) (el Group) (d. d * r) (|c|) c (fabs_of_nonneg K c c0))
+              (near_scaled K F c r y z (snd (snd h))))))
+        j))
+    i) ;
+Schema image_sum (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) (l : IsLinearlyClosed K E F (x. y. G x y))
+    (r R : Scalar) (y : Vec F) (r' R' : Scalar) (y' : Vec F) (i : NearImage K E F (x. y. G x y) r R y)
+    (i' : NearImage K E F (x. y. G x y) r' R' y') : NearImage K E F (x. y. G x y) (r + r') (R + R') (y +_F y') :=
+  (exists_elim
+    (x. j. (exists_elim
+        (z. h. (exists_elim
+            (x'. j'. (exists_elim
+                (z'. h'. (near_image K E F (x. y. G x y) (r + r') (R + R') (y +_F y') (x +_E x') (z +_F z')
+                    (((((((fst l) x) x') z) z') (fst h)) (fst h'))
+                    (fle_trans K (|x +_E x'|_E) (|x|_E + |x'|_E) (R + R') (norm_triangle K E x x')
+                      (fle_add_both K (|x|_E) R (|x'|_E) R' (fst (snd h)) (fst (snd h'))))
+                    (near_sum K F r r' y z y' z' (snd (snd h)) (snd (snd h')))))
+                j'))
+            i'))
+        j))
+    i) ;
+Schema image_neg (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) (l : IsLinearlyClosed K E F (x. y. G x y))
+    (r R : Scalar) (y : Vec F) (i : NearImage K E F (x. y. G x y) r R y)
+    : NearImage K E F (x. y. G x y) r R (-_F y) :=
+  (exists_elim
+    (x. j. (exists_elim
+        (z. h. (near_image K E F (x. y. G x y) r R (-_F y) ((-1) \Scaling_E x) ((-1) \Scaling_F z)
+            (((((snd l) (-1)) x) z) (fst h))
+            (fle_eq K (|x|_E) (|(-1) \Scaling_E x|_E) R R
+              (calc |x|_E
+                = | -_E x|_E      by sym norm_neg K E x at |x|_E
+                = |(-1) \Scaling_E x|_E
+                    by (norm_eq K E (-_E x) ((-1) \Scaling_E x)
+                      (eq_sym (Vec E) ((-1) \Scaling_E x) (-_E x) (scaled_minus_one K E x))) at | -_E x|_E)
+              (refl R)
+              (fst (snd h)))
+            (fle_eq K (|y -_F z|_F) (| -_F y -_F (-1) \Scaling_F z|_F) r r
+              (calc |y -_F z|_F
+                = | -_F (y -_F z)|_F         by sym norm_neg K F (y -_F z) at |y -_F z|_F
+                = | -_F y -_F (-1) \Scaling_F z|_F
+                    by (norm_eq K F (-_F (y -_F z)) (-_F y -_F (-1) \Scaling_F z)
+                      (calc -_F (y -_F z)
+                        =_F -_F y -_F (-_F z)
+                            by (calc -_F (y +_F (-_F z))
+                              =_F -_F y +_F z
+                                  by (calc -_F (y +_F (-_F z))
+                                    =_F -_F y +_F (-_F (-_F z))  by group_neg_add (vecs F) y (-_F z)
+                                    =_F -_F y +_F z              by group_neg_neg (vecs F) z)
+                              =_F -_F y +_F (-_F (-_F z))
+                                  by sym (eq_map (Vec F) (Vec F) (z. -_F y +_F z) (-_F (-_F z)) z
+                                    (group_neg_neg (vecs F) z)) at -_F y +_F z)
+                        =_F -_F y -_F (-1) \Scaling_F z  by sym scaled_minus_one K F z)) at | -_F (y -_F z)|_F)
+              (refl r)
+              (snd (snd h)))))
+        j))
+    i) ;
+Schema image_eq (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) (r r' : Scalar) (e : r = r') (R R' : Scalar)
+    (e' : R = R') (y y' : Vec F) (e'' : y =_F y') (i : NearImage K E F (x. y. G x y) r R y)
+    : NearImage K E F (x. y. G x y) r' R' y' :=
+  (transport (Vec F)
+    (z. NearImage K E F (x. y. G x y) r' R' z)
+    y
+    y'
+    e''
+    (transport Scalar
+      (z. NearImage K E F (x. y. G x y) r' z y)
+      R
+      R'
+      e'
+      (transport Scalar (z. NearImage K E F (x. y. G x y) z R y) r r' e i))) ;
+Schema halved_double (F : NormedSpace K) (h : Vec F) : half \Scaling_F (h +_F h) =_F h :=
+  calc half \Scaling_F (h +_F h)
+    =_F half \Scaling_F h +_F half \Scaling_F h  by scaled_add K F half h h
+    =_F (half + half) \Scaling_F h        by sym add_scaled K F half half h
+    =_F 1 h                    by fhalf_and_half K in Scalar
+    =_F h                          by one_scaled K F h ;
+# if y + h and y - h are near values, so is h
+Schema image_middle (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop)
+    (l : IsLinearlyClosed K E F (x. y. G x y)) (r R : Scalar) (y h : Vec F)
+    (i : NearImage K E F (x. y. G x y) r R (y +_F h)) (i' : NearImage K E F (x. y. G x y) r R (y -_F h))
+    : NearImage K E F (x. y. G x y) r R h :=
+  (image_eq K E F (x. y. G x y) (half * (r + r)) r (fhalf_double K r) (half * (R + R)) R (fhalf_double K R)
+    (half \Scaling_F (y +_F h +_F (-_F (y -_F h))))
+    h
+    (calc half \Scaling_F (y +_F h +_F (-_F (y -_F h)))
+      =_F half \Scaling_F (h +_F h)
+          by (calc y +_F h +_F (-_F (y +_F (-_F h)))
+            =_F h +_F y +_F (h +_F (-_F y))
+                by (calc y +_F h +_F (-_F (y +_F (-_F h)))
+                  =_F h +_F y +_F (-_F (y +_F (-_F h)))  by gcomm (vecs F) y h
+                  =_F h +_F y +_F (h +_F (-_F y))
+                      by (calc -_F (y +_F (-_F h))
+                        =_F -_F (-_F h +_F y)        by gcomm (vecs F) y (-_F h)
+                        =_F -_F (-_F h) +_F (-_F y)  by group_neg_add (vecs F) (-_F h) y
+                        =_F h +_F (-_F y)            by group_neg_neg (vecs F) h))
+            =_F h +_F (y +_F (h +_F (-_F y)))  by gassoc (vecs F) h y (h +_F (-_F y))
+            =_F h +_F h
+                by (calc y +_F (h +_F (-_F y))
+                  =_F h +_F 0_F
+                      by (calc y +_F (h +_F (-_F y))
+                        =_F h +_F (y +_F (-_F y))  by group_left_comm (vecs F) y h (-_F y)
+                        =_F h +_F 0_F              by group_neg_right (vecs F) y)
+                  =_F h          by group_zero_right (vecs F) h))
+      =_F h                   by halved_double K F h)
+    (image_scaled K E F (x. y. G x y) l half (fst (fhalf_pos K)) (r + r) (R + R)
+      (y +_F h +_F (-_F (y -_F h)))
+      (image_sum K E F (x. y. G x y) l r R (y +_F h) r R (-_F (y -_F h)) i
+        (image_neg K E F (x. y. G x y) l r R (y -_F h) i')))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+# one of y + h and y - h stays away from the values, if h does
+Schema away_step (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) (l : IsLinearlyClosed K E F (x. y. G x y))
+    (r R : Scalar) (h : Vec F) (n : Not (NearImage K E F (x. y. G x y) r R h)) (y : Vec F)
+    : (Exists (z : Vec F) * Both (|z -_F y|_F <= |h|_F) (Not (NearImage K E F (x. y. G x y) r R z))) :=
+  (or_elim
+    (NearImage K E F (x. y. G x y) r R (y +_F h))
+    (Not (NearImage K E F (x. y. G x y) r R (y +_F h)))
+    (Exists (z : Vec F) * Both (|z -_F y|_F <= |h|_F) (Not (NearImage K E F (x. y. G x y) r R z)))
+    (i. (exists_intro
+        (z. Both (|z -_F y|_F <= |h|_F) (Not (NearImage K E F (x. y. G x y) r R z)))
+        (y -_F h)
+        (both (|y -_F h -_F y|_F <= |h|_F)
+          (Not (NearImage K E F (x. y. G x y) r R (y -_F h)))
+          (fle_of_eq K (|y -_F h -_F y|_F) (|h|_F)
+            (calc |y -_F h -_F y|_F
+              = | -_F h|_F
+                  by (norm_eq K F (y -_F h -_F y) (-_F h)
+                    (calc y +_F (-_F h) +_F (-_F y)
+                      =_F -_F h +_F y +_F (-_F y)    by gcomm (vecs F) y (-_F h)
+                      =_F -_F h +_F (y +_F (-_F y))  by gassoc (vecs F) (-_F h) y (-_F y)
+                      =_F -_F h +_F 0_F              by group_neg_right (vecs F) y
+                      =_F -_F h                      by group_zero_right (vecs F) (-_F h)))
+                  at |y -_F h -_F y|_F
+              = |h|_F       by norm_neg K F h at | -_F h|_F))
+          (fn (i' : NearImage K E F (x. y. G x y) r R (y -_F h)) =>
+            n (image_middle K E F (x. y. G x y) l r R y h i i')))))
+    (i. (exists_intro
+        (z. Both (|z -_F y|_F <= |h|_F) (Not (NearImage K E F (x. y. G x y) r R z)))
+        (y +_F h)
+        (both (|y +_F h -_F y|_F <= |h|_F)
+          (Not (NearImage K E F (x. y. G x y) r R (y +_F h)))
+          (fle_of_eq K (|y +_F h -_F y|_F) (|h|_F)
+            (norm_eq K F (y +_F h -_F y) h
+              (calc y +_F h +_F (-_F y)
+                =_F h +_F y +_F (-_F y)    by gcomm (vecs F) y h
+                =_F h +_F (y +_F (-_F y))  by gassoc (vecs F) h y (-_F y)
+                =_F h +_F 0_F              by group_neg_right (vecs F) y
+                =_F h                      by group_zero_right (vecs F) h)))
+          i)))
+    (em (NearImage K E F (x. y. G x y) r R (y +_F h)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the first half: each y has a value near it ----
+
+# Each y is reached up to the error q |y| by an x of size at most C |y|.
+# Example: on R, G x z = (z = 2 x) with q = 1/2 and C = 1/4: x = y/4 gives z = y/2.
+# Counterexample: the same G with q = 0 and C = 1/4.
+abbrevFm Approximates (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) (q C : Scalar) :=
+  Both (0 <= C) (Forall (y : Vec F) -> NearImage K E F (x. y. G x y) (q * |y|_F) (C * |y|_F) y) ;
+Schema image_of_zero (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop)
+    (l : IsLinearlyClosed K E F (x. y. G x y)) (t : IsOnto K E F (x. y. G x y)) (q C : Scalar) (y : Vec F)
+    (e : |y|_F = 0) : NearImage K E F (x. y. G x y) (q * |y|_F) (C * |y|_F) y :=
+  (exists_elim
+    (x. g. (near_image K E F (x. y. G x y) (q * |y|_F) (C * |y|_F) y (0 \Scaling_E x) (0 y) (((((snd l) 0) x) y) g)
+        (fle_of_eq K (|0 \Scaling_E x|_E) (C * |y|_F)
+          (calc |0 \Scaling_E x|_E
+            = 0 * |x|_E  by norm_scaled_nonneg K E 0 x (fle_refl K 0)
+            = C * 0
+                by (calc 0 * |x|_E
+                  = 0      by ring_zero_mul Ring (|x|_E)
+                  = C * 0  by sym ring_mul_zero Ring C)
+            = C * |y|_F
+                by eq_map (el Group) (el Group) (z. C * z) 0 (|y|_F) (eq_sym (el Group) (|y|_F) 0 e) at C * 0))
+        (fle_of_eq K (|y -_F 0 y|_F) (q * |y|_F)
+          (calc |y -_F 0 y|_F
+            = |y|_F
+                by (norm_eq K F (y -_F 0 y) y
+                  (calc y -_F 0 y
+                    =_F y -_F 0_F  by zero_scaled K F y
+                    =_F y
+                        by (calc y +_F (-_F 0_F)
+                          =_F y +_F 0_F  by group_neg_zero (vecs F)
+                          =_F y          by group_zero_right (vecs F) y))) at |y -_F 0 y|_F
+            = 0          by e
+            = q * 0      by sym ring_mul_zero Ring q
+            = q * |y|_F
+                by eq_map (el Group) (el Group) (z. q * z) 0 (|y|_F) (eq_sym (el Group) (|y|_F) 0 e) at q * 0))))
+    (t y)) ;
+Schema two_inverses (a i r j : Scalar) (e : a * i = 1) (d : r * j = 1) : a * j * (r * i) = 1 :=
+  calc a * j * (r * i)
+    = a * i * (r * j)
+        by (calc a * j * (r * i)
+          = a * (i * (j * r))
+              by (calc a * j * (r * i)
+                = a * j * (i * r)    by rmul_comm Ring r i
+                = a * (j * (i * r))  by rmul_assoc Ring a j (i * r)
+                = a * (i * (j * r))  by ring_mul_left_comm Ring j i r)
+          = a * i * (r * j)
+              by sym (calc a * i * (r * j)
+                = a * i * (j * r)    by rmul_comm Ring r j
+                = a * (i * (j * r))  by rmul_assoc Ring a i (j * r)))
+    = 1 * 1            by eq_map2 (el Group) (el Group) (el Group) (y. z. y * z) (a * i) 1 (r * j) 1 e d
+    = 1                by rone_left Ring 1 ;
+Schema shrunk_norm (F : NormedSpace K) (y : Vec F) (p : 0 < |y|_F) (r : Scalar) (r0 : 0 < r)
+    : |(r * inv (|y|_F)) y|_F = r :=
+  calc |(r * inv (|y|_F)) y|_F
+    = r * inv (|y|_F) * |y|_F
+        by (norm_scaled_nonneg K F (r * inv (|y|_F)) y
+          (fmul_nonneg K r (inv (|y|_F)) (fst r0) (fst (finv_pos K (|y|_F) p))))
+    = r * (inv (|y|_F) * |y|_F)  by rmul_assoc Ring r (inv (|y|_F)) (|y|_F)
+    = r * 1
+        by (eq_map (el Group) (el Group) (z. r * z) (inv (|y|_F) * |y|_F) 1
+          (finv_left K (|y|_F) (fpos_ne_zero K (|y|_F) p))) at r * (inv (|y|_F) * |y|_F)
+    = r                          by ring_one_right Ring r ;
+Schema shrunk_back (F : NormedSpace K) (y : Vec F) (p : 0 < |y|_F) (r : Scalar) (r0 : 0 < r)
+    : |y|_F * inv r \Scaling_F ((r * inv (|y|_F)) y) =_F y :=
+  calc |y|_F * inv r \Scaling_F ((r * inv (|y|_F)) y)
+    =_F (|y|_F * inv r * (r * inv (|y|_F))) y  by sym mul_scaled K F (|y|_F * inv r) (r * inv (|y|_F)) y
+    =_F 1 y
+        by (two_inverses K (|y|_F) (inv (|y|_F)) r (inv r)
+          (finv_right K (|y|_F) (fpos_ne_zero K (|y|_F) p))
+          (finv_right K r (fpos_ne_zero K r r0))) in Scalar
+    =_F y                                        by one_scaled K F y ;
+Schema first_radius (a r : Scalar) (r0 : 0 < r) : a * inv r * (half * r) = half * a :=
+  calc a * inv r * (half * r)
+    = half * a * (r * inv r)
+        by (calc a * inv r * (half * r)
+          = half * (inv r * (a * r))
+              by (calc a * inv r * (half * r)
+                = inv r * a * (half * r)    by rmul_comm Ring a (inv r)
+                = inv r * (a * (half * r))  by rmul_assoc Ring (inv r) a (half * r)
+                = inv r * (half * (a * r))  by ring_mul_left_comm Ring a half r
+                = half * (inv r * (a * r))  by ring_mul_left_comm Ring (inv r) half (a * r))
+          = half * a * (r * inv r)
+              by sym (calc half * a * (r * inv r)
+                = half * a * (inv r * r)    by rmul_comm Ring r (inv r)
+                = half * (a * (inv r * r))  by rmul_assoc Ring half a (inv r * r)
+                = half * (inv r * (a * r))  by ring_mul_left_comm Ring a (inv r) r))
+    = half * a * 1
+        by eq_map (el Group) (el Group) (z. half * a * z) (r * inv r) 1 (finv_right K r (fpos_ne_zero K r r0))
+        at half * a * (r * inv r)
+    = half * (a * 1)          by rmul_assoc Ring half a 1
+    = half * a                by ring_one_right Ring a ;
+Schema image_of_shrunk (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop)
+    (l : IsLinearlyClosed K E F (x. y. G x y)) (y : Vec F) (p : 0 < |y|_F) (r : Scalar) (r0 : 0 < r)
+    (i : NearImage K E F (x. y. G x y) (half * r) (inv r) ((r * inv (|y|_F)) y))
+    : NearImage K E F (x. y. G x y) (half * |y|_F) (inv r * inv r * |y|_F) y :=
+  (image_eq K E F (x. y. G x y) (|y|_F * inv r * (half * r)) (half * |y|_F) (first_radius K (|y|_F) r r0)
+    (|y|_F * inv r * inv r)
+    (inv r * inv r * |y|_F)
+    (calc |y|_F * inv r * inv r
+      = inv r * (inv r * |y|_F)
+          by (calc |y|_F * inv r * inv r
+            = inv r * |y|_F * inv r    by rmul_comm Ring (|y|_F) (inv r)
+            = inv r * (|y|_F * inv r)  by rmul_assoc Ring (inv r) (|y|_F) (inv r)
+            = inv r * (inv r * |y|_F)  by rmul_comm Ring (|y|_F) (inv r))
+      = inv r * inv r * |y|_F    by sym rmul_assoc Ring (inv r) (inv r) (|y|_F))
+    (|y|_F * inv r \Scaling_F ((r * inv (|y|_F)) y))
+    y
+    (shrunk_back K F y p r r0)
+    (image_scaled K E F (x. y. G x y) l (|y|_F * inv r)
+      (fmul_nonneg K (|y|_F) (inv r) (fst p) (fst (finv_pos K r r0)))
+      (half * r)
+      (inv r)
+      ((r * inv (|y|_F)) y)
+      i)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema far_vector (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) (l : IsLinearlyClosed K E F (x. y. G x y))
+    (t : IsOnto K E F (x. y. G x y)) (no : Not (Exists (C : Scalar) * Approximates K E F (x. y. G x y) half C))
+    (r : Scalar) (r0 : 0 < r)
+    : (Exists (h : Vec F) * Both (|h|_F <= r) (Not (NearImage K E F (x. y. G x y) (half * r) (inv r) h))) :=
+  (by_contradiction em
+    (Exists (h : Vec F) * Both (|h|_F <= r) (Not (NearImage K E F (x. y. G x y) (half * r) (inv r) h)))
+    (n. (no
+        (exists_intro
+          (C. Approximates K E F (x. y. G x y) half C)
+          (inv r * inv r)
+          (both (0 <= inv r * inv r)
+            (Forall (y : Vec F) -> NearImage K E F (x. y. G x y) (half * |y|_F) (inv r * inv r * |y|_F) y)
+            (fmul_nonneg K (inv r) (inv r) (fst (finv_pos K r r0)) (fst (finv_pos K r r0)))
+            (fn (y : Vec F) =>
+              (or_elim (|y|_F = 0) (|y|_F ≠ 0)
+                (NearImage K E F (x. y. G x y) (half * |y|_F) (inv r * inv r * |y|_F) y)
+                (e. image_of_zero K E F (x. y. G x y) l t half (inv r * inv r) y e)
+                (d. ((fn (p : 0 < |y|_F) => image_of_shrunk K E F (x. y. G x y) l y p r r0 (by_contradiction em (NearImage K E F (x. y. G x y) (half * r) (inv r) ((r * inv (|y|_F)) y)) (m. n (exists_intro (h. Both (|h|_F <= r) (Not (NearImage K E F (x. y. G x y) (half * r) (inv r) h))) ((r * inv (|y|_F)) y) (both (|(r * inv (|y|_F)) y|_F <= r) (Not (NearImage K E F (x. y. G x y) (half * r) (inv r) ((r * inv (|y|_F)) y))) (fle_of_eq K (|(r * inv (|y|_F)) y|_F) r (shrunk_norm K F y p r r0)) m)))))
+                    (both (0 <= |y|_F) (0 ≠ |y|_F) (norm_nonneg K F y)
+                      (fn (e : 0 = |y|_F) => d (eq_sym Scalar 0 (|y|_F) e)))))
+                (feq_or_ne K (|y|_F) 0)))))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# The pairs of a vector of E and a vector of F.
+# Example: ((1, 0), 3) for E = R^2 and F = R.
+abbrevType PointPair (E F : NormedSpace K) := (Sigma (x : Vec E) * Vec F) ;
+Schema first_part_equal (E F : NormedSpace K) (a b : PointPair K E F) (e : Id (PointPair K E F) a b) : fst a =_E fst b :=
+  eq_map (PointPair K E F) (Vec E) (z. fst z) a b e ;
+
+# a and b are pairs, n is a natural number and r = 1/8^n: the second part of b is at most r away from that of a, and it is not within r/2 of a z with G
+# x z and |x| <= 1/r.
+# Example: on R, G x z = (z = 0), n = 0, a = (0, 0), b = (0, 1).
+# Counterexample: the same with b = (0, 1/4), which is within 1/2 of z = 0.
+abbrevFm FarStep (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) (n : Nat) (a b : PointPair K E F) :=
+  (Both (|snd b -_F snd a|_F <= reach K n)
+    (Not (NearImage K E F (x. y. G x y) (half * reach K n) (inv (reach K n)) (snd b)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema far_step (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) (l : IsLinearlyClosed K E F (x. y. G x y))
+    (t : IsOnto K E F (x. y. G x y)) (no : Not (Exists (C : Scalar) * Approximates K E F (x. y. G x y) half C))
+    (n : Nat) (a : PointPair K E F) : (Exists (b : PointPair K E F) * FarStep K E F (x. y. G x y) n a b) :=
+  (exists_elim
+    (h. d. (exists_elim
+        (z. g. (exists_intro (b. FarStep K E F (x. y. G x y) n a b) (pair (x. Vec F) 0_E z)
+            (both
+              (|snd (pair (x. Vec F) 0_E z) -_F snd a|_F <= reach K n)
+              (Not
+                (NearImage K E F (x. y. G x y) (half * reach K n) (inv (reach K n))
+                  (snd (pair (x. Vec F) 0_E z))))
+              (fle_trans K (|snd (pair (x. Vec F) 0_E z) -_F snd a|_F) (|h|_F) (reach K n) (fst g) (fst d))
+              (snd g))))
+        (away_step em K E F (x. y. G x y) l (half * reach K n) (inv (reach K n)) h (snd d) (snd a))))
+    (far_vector em K E F (x. y. G x y) l t no (reach K n) (reach_pos K n))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema value_radius (r : Scalar) (r0 : 0 < r) (a : Scalar) (h : r * a <= 1) : a <= inv r :=
+  (fle_eq K (inv r * (r * a)) a (inv r * 1) (inv r)
+    (calc inv r * (r * a)
+      = inv r * r * a  by sym rmul_assoc Ring (inv r) r a
+      = 1 * a
+          by eq_map (el Group) (el Group) (z. z * a) (inv r * r) 1 (finv_left K r (fpos_ne_zero K r r0)) at inv r * r * a
+      = a              by rone_left Ring a)
+    (ring_one_right Ring (inv r))
+    (fmul_le K (r * a) 1 (inv r) (fst (finv_pos K r r0)) h)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema no_far_sequence (complete : SupremumLaw K) (E F : NormedSpace K) (B : IsBanach K F)
+    (G(x : Vec E)(y : Vec F) : prop) (t : IsOnto K E F (x. y. G x y)) (s : (Pi (n : Nat) -> PointPair K E F))
+    (f : (Forall (n : Nat) -> FarStep K E F (x. y. G x y) n (s n) (s (succ n)))) : False :=
+  ((fn (j : (Forall (n : Nat) -> |snd (s (succ n)) -_F snd (s n)|_F <= reachFrom K 1 n)) => exists_elim (y. h. exists_elim (x. g. exists_elim (n. i. (snd (f n)) (near_image K E F (x. y. G x y) (half * reach K n) (inv (reach K n)) (snd (s (succ n))) x y g (value_radius K (reach K n) (reach_pos K n) (|x|_E) (fle_eq K (powered K (eighthOf K) (|x|_E) n) (reach K n * |x|_E) 1 1 (powered_times K (eighthOf K) (|x|_E) n) (refl 1) i)) (near_flip K F (half * reach K n) y (snd (s (succ n))) (fle_trans K (|y -_F snd (s (succ n))|_F) (reachFrom K 1 (succ n) + reachFrom K 1 (succ n)) (half * reach K n) (limit_near_tail K F (fn (n : Nat) => snd (s n)) y h (succ n) (reachFrom K 1 (succ n) + reachFrom K 1 (succ n)) (fn (k : Nat) => tail_near K 1 (fst (fzero_lt_one K)) F (fn (n : Nat) => snd (s n)) j (succ n) k)) (fle_eq K (half * (half * reach K n)) (reachFrom K 1 (succ n) + reachFrom K 1 (succ n)) (half * reach K n) (half * reach K n) (eq_sym Scalar (reachFrom K 1 (succ n) + reachFrom K 1 (succ n)) (half * (half * reach K n)) (reach_twice K (reach K n))) (refl (half * reach K n)) (half_below K (half * reach K n) (fmul_nonneg K half (reach K n) (fst (fhalf_pos K)) (fst (reach_pos K n))))))))) (powered_small em K complete (eighthOf K) (eighth_is_factor K) (|x|_E) (norm_nonneg K E x) 1 (fzero_lt_one K))) (t y)) ((B (fn (n : Nat) => snd (s n))) (tails_cauchy em K complete 1 (fst (fzero_lt_one K)) F (fn (n : Nat) => snd (s n)) j)))
+    (fn (n : Nat) => fst (f n))) ;
+Schema approximation (complete : SupremumLaw K) (E F : NormedSpace K)
+    (dc : DependentChoice (NumberedOf (PointPair K E F))) (B : IsBanach K F) (G(x : Vec E)(y : Vec F) : prop)
+    (l : IsLinearlyClosed K E F (x. y. G x y)) (t : IsOnto K E F (x. y. G x y))
+    : (Exists (C : Scalar) * Approximates K E F (x. y. G x y) half C) :=
+  (by_contradiction em
+    (Exists (C : Scalar) * Approximates K E F (x. y. G x y) half C)
+    (no. (exists_elim
+        (s. f. no_far_sequence em K complete E F B (x. y. G x y) t s (snd f))
+        (numbered_choice (PointPair K E F) dc
+          (n. a. b. FarStep K E F (x. y. G x y) n a b)
+          (fn (n : Nat) (a : PointPair K E F) => far_step em K E F (x. y. G x y) l t no n a)
+          (pair (x. Vec F) 0_E 0_F))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- from 1/2 to 1/8 ----
+
+Schema approximates_twice (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop)
+    (l : IsLinearlyClosed K E F (x. y. G x y)) (q : Scalar) (q0 : 0 <= q) (C : Scalar)
+    (a : Approximates K E F (x. y. G x y) q C) (p : Scalar) (p0 : 0 <= p) (D : Scalar)
+    (b : Approximates K E F (x. y. G x y) p D) : Approximates K E F (x. y. G x y) (p * q) (C + D * q) :=
+  (both (0 <= C + D * q)
+    (Forall (y : Vec F) -> NearImage K E F (x. y. G x y) (p * q * |y|_F) ((C + D * q) * |y|_F) y)
+    (fadd_nonneg K C (D * q) (fst a) (fmul_nonneg K D q (fst b) q0))
+    (fn (y : Vec F) =>
+      (exists_elim
+        (x. i. (exists_elim
+            (z. g. (exists_elim
+                (u. j. (exists_elim
+                    (v. h. (near_image K E F (x. y. G x y) (p * q * |y|_F) ((C + D * q) * |y|_F) y (x +_E u)
+                        (z +_F v)
+                        (((((((fst l) x) u) z) v) (fst g)) (fst h))
+                        (fle_trans K (|x +_E u|_E) (|x|_E + |u|_E) ((C + D * q) * |y|_F)
+                          (norm_triangle K E x u)
+                          (fle_eq K (|x|_E + |u|_E) (|x|_E + |u|_E) (C * |y|_F + D * (q * |y|_F))
+                            ((C + D * q) * |y|_F)
+                            (refl (|x|_E + |u|_E))
+                            (calc C * |y|_F + D * (q * |y|_F)
+                              = |y|_F * C + |y|_F * (D * q)
+                                  by (calc C * |y|_F + D * (q * |y|_F)
+                                    = |y|_F * C + D * (q * |y|_F)  by rmul_comm Ring C (|y|_F)
+                                    = |y|_F * C + |y|_F * (D * q)
+                                        by (calc D * (q * |y|_F)
+                                          = D * (|y|_F * q)  by rmul_comm Ring q (|y|_F)
+                                          = |y|_F * (D * q)  by ring_mul_left_comm Ring D (|y|_F) q))
+                              = (C + D * q) * |y|_F
+                                  by sym (calc (C + D * q) * |y|_F
+                                    = C * |y|_F + D * q * |y|_F    by ring_distrib_right Ring C (D * q) (|y|_F)
+                                    = |y|_F * C + D * q * |y|_F    by rmul_comm Ring C (|y|_F)
+                                    = |y|_F * C + |y|_F * (D * q)
+                                        by (calc D * q * |y|_F
+                                          = D * (q * |y|_F)  by rmul_assoc Ring D q (|y|_F)
+                                          = D * (|y|_F * q)  by rmul_comm Ring q (|y|_F)
+                                          = |y|_F * (D * q)  by ring_mul_left_comm Ring D (|y|_F) q)))
+                            (fle_add_both K (|x|_E) (C * |y|_F) (|u|_E) (D * (q * |y|_F)) (fst (snd g))
+                              (fle_trans K (|u|_E) (D * |y -_F z|_F) (D * (q * |y|_F)) (fst (snd h))
+                                (fmul_le K (|y -_F z|_F) (q * |y|_F) D (fst b) (snd (snd g)))))))
+                        (fle_eq K (|y -_F z -_F v|_F) (|y -_F (z +_F v)|_F) (p * (q * |y|_F))
+                          (p * q * |y|_F)
+                          (norm_eq K F (y -_F z -_F v) (y -_F (z +_F v))
+                            (calc y +_F (-_F z) +_F (-_F v)
+                              =_F -_F v +_F (y +_F (-_F z))
+                                  by (calc y +_F (-_F z) +_F (-_F v)
+                                    =_F y +_F (-_F z +_F (-_F v))  by gassoc (vecs F) y (-_F z) (-_F v)
+                                    =_F y +_F (-_F v +_F (-_F z))  by gcomm (vecs F) (-_F z) (-_F v)
+                                    =_F -_F v +_F (y +_F (-_F z))  by group_left_comm (vecs F) y (-_F v) (-_F z))
+                              =_F y +_F (-_F (z +_F v))
+                                  by sym (calc y +_F (-_F (z +_F v))
+                                    =_F y +_F (-_F v +_F (-_F z))
+                                        by (calc -_F (z +_F v)
+                                          =_F -_F (v +_F z)      by gcomm (vecs F) z v
+                                          =_F -_F v +_F (-_F z)  by group_neg_add (vecs F) v z)
+                                    =_F -_F v +_F (y +_F (-_F z))  by group_left_comm (vecs F) y (-_F v) (-_F z))))
+                          (eq_sym Scalar (p * q * |y|_F) (p * (q * |y|_F)) (rmul_assoc Ring p q (|y|_F)))
+                          (fle_trans K (|y -_F z -_F v|_F) (p * |y -_F z|_F) (p * (q * |y|_F)) (snd (snd h))
+                            (fmul_le K (|y -_F z|_F) (q * |y|_F) p p0 (snd (snd g)))))))
+                    j))
+                ((snd b) (y -_F z))))
+            i))
+        ((snd a) y)))) ;
+Schema approximation_eighth (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop)
+    (l : IsLinearlyClosed K E F (x. y. G x y)) (h : (Exists (C : Scalar) * Approximates K E F (x. y. G x y) half C))
+    : (Exists (C : Scalar) * Approximates K E F (x. y. G x y) (eighthOf K) C) :=
+  ((fn (h0 : 0 <= half) => exists_elim (C. a. exists_intro (C. Approximates K E F (x. y. G x y) (eighthOf K) C) (C + C * half + C * (half * half)) (approximates_twice K E F (x. y. G x y) l (half * half) (fmul_nonneg K half half h0 h0) (C + C * half) (approximates_twice K E F (x. y. G x y) l half h0 C a half h0 C a) half h0 C a)) h)
+    (fst (fhalf_pos K))) ;
+
+# ---- the second half: an exact value ----
+
+# a and b are pairs. If a is in G, then b is in G, the first part changes by at most C times the error |y - z| of a, and the error of b is at most 1/8
+# of that of a.
+# Example: on R, G x z = (z = 2 x), y = 8, a = (0, 0), b = (4, 8), C = 1/2.
+# Counterexample: the same with b = (3, 6), whose error 2 is more than 8/8.
+abbrevFm NearerStep (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) (y : Vec F) (C : Scalar)
+    (a b : PointPair K E F) :=
+  (Forall (g : G (fst a) (snd a)) ->
+    (Both (G (fst b) (snd b))
+      (Both (|fst b -_E fst a|_E <= C * |y -_F snd a|_F) (|y -_F snd b|_F <= eighthOf K * |y -_F snd a|_F)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema nearer_step (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) (l : IsLinearlyClosed K E F (x. y. G x y))
+    (C : Scalar) (a : Approximates K E F (x. y. G x y) (eighthOf K) C) (y : Vec F) (p : PointPair K E F)
+    : (Exists (b : PointPair K E F) * NearerStep K E F (x. y. G x y) y C p b) :=
+  (or_elim (G (fst p) (snd p)) (Not (G (fst p) (snd p)))
+    (Exists (b : PointPair K E F) * NearerStep K E F (x. y. G x y) y C p b)
+    (g. (exists_elim
+        (u. i. (exists_elim
+            (v. h. (exists_intro
+                (b. NearerStep K E F (x. y. G x y) y C p b)
+                (pair (x. Vec F) (fst p +_E u) (snd p +_F v))
+                (fn (g' : G (fst p) (snd p)) =>
+                  (both
+                    (G
+                      (fst (pair (x. Vec F) (fst p +_E u) (snd p +_F v)))
+                      (snd (pair (x. Vec F) (fst p +_E u) (snd p +_F v))))
+                    (Both
+                      (|fst (pair (x. Vec F) (fst p +_E u) (snd p +_F v)) -_E fst p|_E <= C * |y -_F snd p|_F)
+                      (|y -_F snd (pair (x. Vec F) (fst p +_E u) (snd p +_F v))|_F <= eighthOf K * |y -_F snd p|_F))
+                    (((((((fst l) (fst p)) u) (snd p)) v) g) (fst h))
+                    (both
+                      (|fst (pair (x. Vec F) (fst p +_E u) (snd p +_F v)) -_E fst p|_E <= C * |y -_F snd p|_F)
+                      (|y -_F snd (pair (x. Vec F) (fst p +_E u) (snd p +_F v))|_F <= eighthOf K * |y -_F snd p|_F)
+                      (fle_eq K (|u|_E)
+                        (|fst (pair (x. Vec F) (fst p +_E u) (snd p +_F v)) -_E fst p|_E)
+                        (C * |y -_F snd p|_F)
+                        (C * |y -_F snd p|_F)
+                        (norm_eq K E u
+                          (fst (pair (x. Vec F) (fst p +_E u) (snd p +_F v)) -_E fst p)
+                          (eq_sym (Vec E) (fst p +_E u +_E (-_E fst p)) u
+                            (calc fst p +_E u +_E (-_E fst p)
+                              =_E fst p +_E (u +_E (-_E fst p))  by gassoc (vecs E) (fst p) u (-_E fst p)
+                              =_E fst p +_E (-_E fst p +_E u)    by gcomm (vecs E) u (-_E fst p)
+                              =_E u                              by group_add_neg_cancel (vecs E) (fst p) u)))
+                        (refl (C * |y -_F snd p|_F))
+                        (fst (snd h)))
+                      (fle_eq K (|y -_F snd p -_F v|_F)
+                        (|y -_F snd (pair (x. Vec F) (fst p +_E u) (snd p +_F v))|_F)
+                        (eighthOf K * |y -_F snd p|_F)
+                        (eighthOf K * |y -_F snd p|_F)
+                        (norm_eq K F (y -_F snd p -_F v)
+                          (y -_F snd (pair (x. Vec F) (fst p +_E u) (snd p +_F v)))
+                          (calc y +_F (-_F snd p) +_F (-_F v)
+                            =_F -_F snd p +_F (-_F v +_F y)
+                                by (calc y +_F (-_F snd p) +_F (-_F v)
+                                  =_F -_F snd p +_F y +_F (-_F v)    by gcomm (vecs F) y (-_F snd p)
+                                  =_F -_F snd p +_F (y +_F (-_F v))  by gassoc (vecs F) (-_F snd p) y (-_F v)
+                                  =_F -_F snd p +_F (-_F v +_F y)    by gcomm (vecs F) y (-_F v))
+                            =_F y +_F (-_F (snd p +_F v))
+                                by sym (calc y +_F (-_F (snd p +_F v))
+                                  =_F y +_F (-_F snd p +_F (-_F v))  by group_neg_add (vecs F) (snd p) v
+                                  =_F -_F snd p +_F (y +_F (-_F v))
+                                      by group_left_comm (vecs F) y (-_F snd p) (-_F v)
+                                  =_F -_F snd p +_F (-_F v +_F y)    by gcomm (vecs F) y (-_F v))))
+                        (refl (eighthOf K * |y -_F snd p|_F))
+                        (snd (snd h))))))))
+            i))
+        ((snd a) (y -_F snd p))))
+    (n. (exists_intro
+        (b. NearerStep K E F (x. y. G x y) y C p b)
+        p
+        (fn (g : G (fst p) (snd p)) =>
+          (false_elim
+            (Both (G (fst p) (snd p))
+              (Both
+                (|fst p -_E fst p|_E <= C * |y -_F snd p|_F)
+                (|y -_F snd p|_F <= eighthOf K * |y -_F snd p|_F)))
+            (n g)))))
+    (em (G (fst p) (snd p)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema zero_related (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop)
+    (l : IsLinearlyClosed K E F (x. y. G x y)) (t : IsOnto K E F (x. y. G x y)) : G 0_E 0_F :=
+  (exists_elim
+    (x. g. (transport (Vec E) (z. G z 0_F) (0 \Scaling_E x) 0_E (zero_scaled K E x)
+        (transport (Vec F) (z. G (0 \Scaling_E x) z) (0 \Scaling_F 0_F) 0_F (scaled_zero K F 0) (((((snd l) 0) x) 0_F) g))))
+    (t 0_F)) ;
+
+# The pair a is in G, and its second part is at most r away from y.
+# Example: on R, G x z = (z = 2 x), y = 8, a = (3, 6), r = 2.
+# Counterexample: the same with r = 1.
+abbrevFm NearerPair (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) (y : Vec F) (r : Scalar)
+    (a : PointPair K E F) := Both (G (fst a) (snd a)) (|y -_F snd a|_F <= r) ;
+Schema nearer_pairs (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop)
+    (l : IsLinearlyClosed K E F (x. y. G x y)) (t : IsOnto K E F (x. y. G x y)) (y : Vec F) (C : Scalar)
+    (s : (Pi (n : Nat) -> PointPair K E F)) (b : Id (PointPair K E F) (s zero) (pair (x. Vec F) 0_E 0_F))
+    (f : (Forall (n : Nat) -> NearerStep K E F (x. y. G x y) y C (s n) (s (succ n)))) (n : Nat)
+    : NearerPair K E F (x. y. G x y) y (reachFrom K (|y|_F) n) (s n) :=
+  (nat_rec
+    (n. NearerPair K E F (x. y. G x y) y (reachFrom K (|y|_F) n) (s n))
+    (transport (PointPair K E F)
+      (z. NearerPair K E F (x. y. G x y) y (|y|_F) z)
+      (pair (x. Vec F) 0_E 0_F)
+      (s zero)
+      (eq_sym (PointPair K E F) (s zero) (pair (x. Vec F) 0_E 0_F) b)
+      (both
+        (G (fst (pair (x. Vec F) 0_E 0_F)) (snd (pair (x. Vec F) 0_E 0_F)))
+        (|y -_F snd (pair (x. Vec F) 0_E 0_F)|_F <= |y|_F)
+        (zero_related K E F (x. y. G x y) l t)
+        (fle_of_eq K
+          (|y -_F snd (pair (x. Vec F) 0_E 0_F)|_F)
+          (|y|_F)
+          (norm_eq K F (y -_F snd (pair (x. Vec F) 0_E 0_F)) y
+            (calc y +_F (-_F 0_F)
+              =_F y +_F 0_F  by group_neg_zero (vecs F)
+              =_F y          by group_zero_right (vecs F) y)))))
+    (n. h. (both
+        (G (fst (s (succ n))) (snd (s (succ n))))
+        (|y -_F snd (s (succ n))|_F <= reachFrom K (|y|_F) (succ n))
+        (fst ((f n) (fst h)))
+        (fle_trans K (|y -_F snd (s (succ n))|_F) (eighthOf K * |y -_F snd (s n)|_F)
+          (reachFrom K (|y|_F) (succ n))
+          (snd (snd ((f n) (fst h))))
+          (fmul_le K (|y -_F snd (s n)|_F)
+            (nat_rec (j. Scalar) (|y|_F) (j. h. eighthOf K * h) n)
+            (eighthOf K)
+            (fst (eighth_of_pos K))
+            (snd h)))))
+    n) ;
+Schema reach_from_times (C c : Scalar) (n : Nat) : C * reachFrom K c n = reachFrom K (C * c) n :=
+  calc C * reachFrom K c n
+    = C * (powered K (eighthOf K) 1 n * c)
+        by (eq_map (el Group) (el Group) (z. C * z) (reachFrom K c n) (powered K (eighthOf K) 1 n * c)
+          (powered_times K (eighthOf K) c n)) at C * reachFrom K c n
+    = reachFrom K 1 n * (C * c)             by ring_mul_left_comm Ring C (reachFrom K 1 n) c
+    = reachFrom K (C * c) n                 by sym powered_times K (eighthOf K) (C * c) n ;
+Schema reach_from_smaller (c : Scalar) (c0 : 0 <= c) (n j : Nat) : reachFrom K c (nadd n j) <= reachFrom K c n :=
+  (nat_rec
+    (j. reachFrom K c (nadd n j) <= reachFrom K c n)
+    (fle_refl K (reachFrom K c n))
+    (j. h. ((fn (r0 : 0 <= reachFrom K c (nadd n j)) => fle_trans K (reachFrom K c (nadd n (succ j))) (eighthOf K * reachFrom K c (nadd n j) + eighthOf K * reachFrom K c (nadd n j)) (reachFrom K c n) (fle_add_nonneg K (eighthOf K * reachFrom K c (nadd n j)) (eighthOf K * reachFrom K c (nadd n j)) (fmul_nonneg K (eighthOf K) (reachFrom K c (nadd n j)) (fst (eighth_of_pos K)) r0)) (fle_trans K (eighthOf K * reachFrom K c (nadd n j) + eighthOf K * reachFrom K c (nadd n j)) (reachFrom K c (nadd n j)) (reachFrom K c n) (reach_twice_below K (reachFrom K c (nadd n j)) r0) h))
+        (reach_from_nonneg K c c0 (nadd n j))))
+    j) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema nearer_limit (complete : SupremumLaw K) (F : NormedSpace K) (v : NormSequence K F) (y : Vec F)
+    (h : (Forall (n : Nat) -> |y -_F v n|_F <= reachFrom K (|y|_F) n)) : HasLimit K F v y :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (N. g. (exists_intro
+          (N. (Forall (k : Nat) -> IsNear K F e (v (nadd N k)) y))
+          N
+          (fn (k : Nat) =>
+            (near_flip K F e y (v (nadd N k))
+              (fle_trans K (|y -_F v (nadd N k)|_F) (reachFrom K (|y|_F) (nadd N k)) e (h (nadd N k))
+                (fle_trans K (reachFrom K (|y|_F) (nadd N k)) (reachFrom K (|y|_F) N) e
+                  (reach_from_smaller K (|y|_F) (norm_nonneg K F y) N k)
+                  g))))))
+      (powered_small em K complete (eighthOf K) (eighth_is_factor K) (|y|_F) (norm_nonneg K F y) e e0))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# y has an x with G x y and |x| <= D |y|.
+# Example: on R, G x y = (y = 2 x) with D = 1/2.
+# Counterexample: the same with D = 1/4, for y = 1.
+abbrevFm SmallPreimage (E F : NormedSpace K) (G(x : Vec E)(y : Vec F) : prop) (D : Scalar) (y : Vec F) :=
+  (Exists (x : Vec E) * Both (G x y) (|x|_E <= D * |y|_F)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema exact_value (complete : SupremumLaw K) (E : NormedSpace K) (A : IsBanach K E) (F : NormedSpace K)
+    (G(x : Vec E)(y : Vec F) : prop) (l : IsLinearlyClosed K E F (x. y. G x y)) (t : IsOnto K E F (x. y. G x y))
+    (cl : KeepsLimits K E F (x. y. G x y)) (C : Scalar) (C0 : 0 <= C) (y : Vec F)
+    (s : (Pi (n : Nat) -> PointPair K E F)) (b : Id (PointPair K E F) (s zero) (pair (x. Vec F) 0_E 0_F))
+    (f : (Forall (n : Nat) -> NearerStep K E F (x. y. G x y) y C (s n) (s (succ n))))
+    : SmallPreimage K E F (x. y. G x y) (C + C) y :=
+  ((fn (c0 : 0 <= C * |y|_F) => (fn (P : (Forall (n : Nat) -> NearerPair K E F (x. y. G x y) y (reachFrom K (|y|_F) n) (s n))) => (fn (j : (Forall (n : Nat) -> |fst (s (succ n)) -_E fst (s n)|_E <= reachFrom K (C * |y|_F) n)) => exists_elim (x. h. exists_intro (x. Both (G x y) (|x|_E <= (C + C) * |y|_F)) x (both (G x y) (|x|_E <= (C + C) * |y|_F) (((((((cl (fn (n : Nat) => fst (s n))) (fn (n : Nat) => snd (s n))) (fn (n : Nat) => fst (P n))) x) y) h) (nearer_limit em K complete F (fn (n : Nat) => snd (s n)) y (fn (n : Nat) => snd (P n)))) (fle_eq K (|x -_E fst (s zero)|_E) (|x|_E) (C * |y|_F + C * |y|_F) ((C + C) * |y|_F) (norm_eq K E (x -_E fst (s zero)) x (calc x -_E fst (s zero) =_E x -_E fst (pair (x. Vec F) 0_E 0_F) by first_part_equal K E F (s zero) (pair (x. Vec F) 0_E 0_F) b at fst (s zero) =_E x by (calc x +_E (-_E 0_E) =_E x +_E 0_E by group_neg_zero (vecs E) =_E x by group_zero_right (vecs E) x))) (calc C * |y|_F + C * |y|_F = |y|_F * C + |y|_F * C by (calc C * |y|_F + C * |y|_F = |y|_F * C + C * |y|_F by rmul_comm Ring C (|y|_F) = |y|_F * C + |y|_F * C by rmul_comm Ring C (|y|_F)) = (C + C) * |y|_F by sym (calc (C + C) * |y|_F = C * |y|_F + C * |y|_F by ring_distrib_right Ring C C (|y|_F) = |y|_F * C + C * |y|_F by rmul_comm Ring C (|y|_F) = |y|_F * C + |y|_F * C by rmul_comm Ring C (|y|_F))) (limit_near_tail K E (fn (n : Nat) => fst (s n)) x h zero (C * |y|_F + C * |y|_F) (fn (k : Nat) => tail_near K (C * |y|_F) c0 E (fn (n : Nat) => fst (s n)) j zero k))))) ((A (fn (n : Nat) => fst (s n))) (tails_cauchy em K complete (C * |y|_F) c0 E (fn (n : Nat) => fst (s n)) j))) (fn (n : Nat) => fle_eq K (|fst (s (succ n)) -_E fst (s n)|_E) (|fst (s (succ n)) -_E fst (s n)|_E) (C * reachFrom K (|y|_F) n) (reachFrom K (C * |y|_F) n) (refl (|fst (s (succ n)) -_E fst (s n)|_E)) (reach_from_times K C (|y|_F) n) (fle_trans K (|fst (s (succ n)) -_E fst (s n)|_E) (C * |y -_F snd (s n)|_F) (C * reachFrom K (|y|_F) n) (fst (snd ((f n) (fst (P n))))) (fmul_le K (|y -_F snd (s n)|_F) (reachFrom K (|y|_F) n) C C0 (snd (P n)))))) (fn (n : Nat) => nearer_pairs K E F (x. y. G x y) l t y C s b f n))
+    (fmul_nonneg K C (|y|_F) C0 (norm_nonneg K F y))) ;
+# a closed linear relation in which each y occurs has, for each y, an x with |x| <= D |y|
+Schema small_preimages (complete : SupremumLaw K) (E : NormedSpace K) (A : IsBanach K E) (F : NormedSpace K)
+    (B : IsBanach K F) (dc : DependentChoice (NumberedOf (PointPair K E F))) (G(x : Vec E)(y : Vec F) : prop)
+    (l : IsLinearlyClosed K E F (x. y. G x y)) (t : IsOnto K E F (x. y. G x y))
+    (cl : KeepsLimits K E F (x. y. G x y))
+    : (Exists (D : Scalar) * Both (0 <= D) (Forall (y : Vec F) -> SmallPreimage K E F (x. y. G x y) D y)) :=
+  (exists_elim
+    (C. a. (exists_intro
+        (D. Both (0 <= D) (Forall (y : Vec F) -> SmallPreimage K E F (x. y. G x y) D y))
+        (C + C)
+        (both (0 <= C + C)
+          (Forall (y : Vec F) -> SmallPreimage K E F (x. y. G x y) (C + C) y)
+          (fadd_nonneg K C C (fst a) (fst a))
+          (fn (y : Vec F) =>
+            (exists_elim
+              (s. f. exact_value em K complete E A F (x. y. G x y) l t cl C (fst a) y s (fst f) (snd f))
+              (numbered_choice (PointPair K E F) dc
+                (n. a. b. NearerStep K E F (x. y. G x y) y C a b)
+                (fn (n : Nat) (p : PointPair K E F) => nearer_step em K E F (x. y. G x y) l C a y p)
+                (pair (x. Vec F) 0_E 0_F)))))))
+    (approximation_eighth K E F (x. y. G x y) l (approximation em K complete E F dc B (x. y. G x y) l t))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- operators ----
+
+Schema graph_linear (E F : NormedSpace K) (T : Fun K E F) (l : IsLinear K E F T)
+    : IsLinearlyClosed K E F (x. y. T x =_F y) :=
+  (both
+    (Forall (x x' : Vec E) (y y' : Vec F) (g : T x =_F y) (g' : T x' =_F y') -> T (x +_E x') =_F y +_F y')
+    (Forall (c : Scalar) (x : Vec E) (y : Vec F) (g : T x =_F y) -> T (c x) =_F c y)
+    (fn (x x' : Vec E) (y y' : Vec F) (g : T x =_F y) (g' : T x' =_F y') =>
+      (calc T (x +_E x')
+        =_F T x +_F T x'  by ((fst l) x) x'
+        =_F y +_F y'      by eq_map2 (Vec F) (Vec F) (Vec F) (a. b. a +_F b) (T x) y (T x') y' g g'))
+    (fn (c : Scalar) (x : Vec E) (y : Vec F) (g : T x =_F y) =>
+      (calc T (c x)
+        =_F c \Scaling_F T x  by ((snd l) c) x
+        =_F c y    by g))) ;
+Schema values_converge (E F : NormedSpace K) (T : Fun K E F) (l : IsLinear K E F T) (b : Bounded K E F T)
+    (u : NormSequence K E) (x : Vec E) (h : HasLimit K E u x) : HasLimit K F (fn (n : Nat) => T (u n)) (T x) :=
+  (exists_elim
+    (C. c. (fn (e : Scalar) (e0 : 0 < e) =>
+        (exists_elim
+          (N. g. (exists_intro
+              (N. (Forall (k : Nat) -> IsNear K F e ((fn (n : Nat) => T (u n)) (nadd N k)) (T x)))
+              N
+              (fn (k : Nat) =>
+                (fle_eq K (|T (u (nadd N k) -_E x)|_F)
+                  (|(fn (n : Nat) => T (u n)) (nadd N k) -_F T x|_F)
+                  e
+                  e
+                  (norm_eq K F (T (u (nadd N k) -_E x))
+                    ((fn (n : Nat) => T (u n)) (nadd N k) -_F T x)
+                    (linear_sub K E F T l (u (nadd N k)) x))
+                  (refl e)
+                  (fle_trans K (|T (u (nadd N k) -_E x)|_F) (C * |u (nadd N k) -_E x|_E) e
+                    ((snd c) (u (nadd N k) -_E x))
+                    (fle_trans K (C * |u (nadd N k) -_E x|_E) (shareOf K C e * C) e
+                      (fle_eq K (C * |u (nadd N k) -_E x|_E) (C * |u (nadd N k) -_E x|_E)
+                        (C * shareOf K C e)
+                        (shareOf K C e * C)
+                        (refl (C * |u (nadd N k) -_E x|_E))
+                        (rmul_comm Ring C (shareOf K C e))
+                        (fmul_le K (|u (nadd N k) -_E x|_E) (shareOf K C e) C (fst (fst c)) (g k)))
+                      (share_times K C e (fst (fst c)) e0)))))))
+          ((h (shareOf K C e)) (share_pos K C e (fst (fst c)) e0)))))
+    b) ;
+Schema graph_keeps_limits (E F : NormedSpace K) (T : Fun K E F) (l : IsLinear K E F T) (b : Bounded K E F T)
+    : KeepsLimits K E F (x. y. T x =_F y) :=
+  (fn (u : NormSequence K E) (v : NormSequence K F) (g : (Forall (n : Nat) -> T (u n) =_F v n)) (x : Vec E) (y : Vec F) (h : HasLimit K E u x) (k : HasLimit K F v y) =>
+    (limit_is_unique K F v (T x) y
+      (limit_same_values K F (fn (n : Nat) => T (u n)) v (T x) (n. g n) (values_converge K E F T l b u x h))
+      k)) ;
+
+# T x = y has for each y a solution x with |x| <= D |y|.
+# Example: T x = 2 x with D = 1/2; T(x1, x2) = x1 from R^2 to R with D = 1.
+# Counterexample: T(x1, x2) = (x1, 0) on R^2, for every D.
+abbrevFm SolvedWithin (E F : NormedSpace K) (T : Fun K E F) (D : Scalar) :=
+  Both (0 <= D) (Forall (y : Vec F) -> (Exists (x : Vec E) * Both (T x =_F y) (|x|_E <= D * |y|_F))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema small_solutions (complete : SupremumLaw K) (E : NormedSpace K) (A : IsBanach K E) (F : NormedSpace K)
+    (B : IsBanach K F) (dc : DependentChoice (NumberedOf (PointPair K E F))) (T : Fun K E F) (l : IsLinear K E F T)
+    (b : Bounded K E F T) (o : (Forall (y : Vec F) -> (Exists (x : Vec E) * T x =_F y)))
+    : (Exists (D : Scalar) * SolvedWithin K E F T D) :=
+  (small_preimages em K complete E A F B dc (x. y. T x =_F y) (graph_linear K E F T l) o
+    (graph_keeps_limits K E F T l b)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# The set of the T x for x in the set W.
+# Example: for T x = 2 x on R and W = the numbers between 0 and 1, the numbers between 0 and 2.
+abbrevTerm imageOf (E F : NormedSpace K) (T : Fun K E F) (W : Sets (Vec E)) : Sets (Vec F) :=
+  (fn (y : Vec F) => (Exists (x : Vec E) * Both (W x) (T x =_F y))) ;
+
+# The image of each open set of E is open in F.
+# Example: T x = 2 x; T(x1, x2) = x1 from R^2 to R.
+# Counterexample: T x = (x, 0) from R to R^2; T x = x^2 on R, which takes the numbers with |x| < 1 to those with 0 <= y < 1.
+abbrevFm MapsOpenSets (E F : NormedSpace K) (T : Fun K E F) :=
+  (Forall (W' : Sets (Vec E)) (o : Open (normSpace K E) W') -> Open (normSpace K F) (imageOf K E F T W')) ;
+Schema image_ball (E F : NormedSpace K) (T : Fun K E F) (l : IsLinear K E F T) (D : Scalar)
+    (d : SolvedWithin K E F T D) (W : Sets (Vec E)) (e : Scalar) (e0 : 0 < e) (x : Vec E)
+    (h : Within (Vec E) (normBall K E x e) W) (y : Vec F) (g : T x =_F y) : HasNormBall K F (imageOf K E F T W) y :=
+  ((fn (m0 : 0 < half * e) => exists_intro (e. Both (0 < e) (Within (Vec F) (normBall K F y e) (imageOf K E F T W))) (shareOf K D (half * e)) (both (0 < shareOf K D (half * e)) (Within (Vec F) (normBall K F y (shareOf K D (half * e))) (imageOf K E F T W)) (share_pos K D (half * e) (fst d) m0) (fn (z : Vec F) (i : (normBall K F y (shareOf K D (half * e))) z) => exists_elim (u. j. exists_intro (x. Both (W x) (T x =_F z)) (x +_E u) (both (W (x +_E u)) (T (x +_E u) =_F z) ((h (x +_E u)) (fle_lt_trans K (|x +_E u -_E x|_E) (half * e) e (fle_trans K (|x +_E u -_E x|_E) (|u|_E) (half * e) (fle_of_eq K (|x +_E u -_E x|_E) (|u|_E) (norm_eq K E (x +_E u -_E x) u (calc x +_E u +_E (-_E x) =_E u +_E x +_E (-_E x) by gcomm (vecs E) x u =_E u +_E (x +_E (-_E x)) by gassoc (vecs E) u x (-_E x) =_E u +_E 0_E by eq_map (Vec E) (Vec E) (z. u +_E z) (x +_E (-_E x)) 0_E (group_neg_right (vecs E) x) at u +_E (x +_E (-_E x)) =_E u by group_zero_right (vecs E) u))) (fle_trans K (|u|_E) (D * |z -_F y|_F) (half * e) (snd j) (fle_trans K (D * |z -_F y|_F) (shareOf K D (half * e) * D) (half * e) (fle_eq K (D * |z -_F y|_F) (D * |z -_F y|_F) (D * shareOf K D (half * e)) (shareOf K D (half * e) * D) (refl (D * |z -_F y|_F)) (rmul_comm Ring D (shareOf K D (half * e))) (fmul_le K (|z -_F y|_F) (shareOf K D (half * e)) D (fst d) (fst i))) (share_times K D (half * e) (fst d) m0)))) (flt_eq K (gadd Group (gzero Group) (half * e)) (half * e) (half * e + half * e) e (gzero_left Group (half * e)) (fhalf_sum K e) (flt_add K (gzero Group) (half * e) (half * e) m0)))) (calc T (x +_E u) =_F T x +_F T u by ((fst l) x) u =_F y +_F (z -_F y) by eq_map2 (Vec F) (Vec F) (Vec F) (a. b. a +_F b) (T x) y (T u) (z -_F y) g (fst j) =_F z by (calc y +_F (z +_F (-_F y)) =_F y +_F (-_F y +_F z) by gcomm (vecs F) z (-_F y) =_F z by group_add_neg_cancel (vecs F) y z)))) ((snd d) (z -_F y)))))
+    (fhalf_of_pos K e e0)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema open_mapping (complete : SupremumLaw K) (E : NormedSpace K) (A : IsBanach K E) (F : NormedSpace K)
+    (B : IsBanach K F) (dc : DependentChoice (NumberedOf (PointPair K E F))) (T : Fun K E F) (l : IsLinear K E F T)
+    (b : Bounded K E F T) (o : (Forall (y : Vec F) -> (Exists (x : Vec E) * T x =_F y))) : MapsOpenSets K E F T :=
+  (fn (W' : Sets (Vec E)) (w : Open (normSpace K E) W') (y : Vec F) (i : (imageOf K E F T W') y) =>
+    (exists_elim
+      (D. d. (exists_elim
+          (x. j. exists_elim (e. h. image_ball K E F T l D d W' e (fst h) x (snd h) y (snd j)) ((w x) (fst j)))
+          i))
+      (small_solutions em K complete E A F B dc T l b o))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# an operator that maps open sets to open sets is onto; here no space has to be complete
+Schema onto_near_zero (E F : NormedSpace K) (T : Fun K E F) (l : IsLinear K E F T) (e : Scalar) (e0 : 0 < e)
+    (h : (Forall (y : Vec F) (i : |y|_F < e) -> (Exists (x : Vec E) * T x =_F y))) (y : Vec F) (p : 0 < |y|_F)
+    : (Exists (x : Vec E) * T x =_F y) :=
+  ((fn (m0 : 0 < half * e) => exists_elim (x. g. exists_intro (x. T x =_F y) (|y|_F * inv (half * e) \Scaling_E x) (calc T (|y|_F * inv (half * e) \Scaling_E x) =_F |y|_F * inv (half * e) \Scaling_F T x by ((snd l) (|y|_F * inv (half * e))) x =_F |y|_F * inv (half * e) \Scaling_F ((half * e * inv (|y|_F)) y) by g =_F y by shrunk_back K F y p (half * e) m0)) ((h ((half * e * inv (|y|_F)) y)) (fle_lt_trans K (|(half * e * inv (|y|_F)) y|_F) (half * e) e (fle_of_eq K (|(half * e * inv (|y|_F)) y|_F) (half * e) (shrunk_norm K F y p (half * e) m0)) (flt_eq K (gadd Group (gzero Group) (half * e)) (half * e) (half * e + half * e) e (gzero_left Group (half * e)) (fhalf_sum K e) (flt_add K (gzero Group) (half * e) (half * e) m0)))))
+    (fhalf_of_pos K e e0)) ;
+Schema open_is_onto (E F : NormedSpace K) (T : Fun K E F) (l : IsLinear K E F T) (h : MapsOpenSets K E F T)
+    : (Forall (y : Vec F) -> (Exists (x : Vec E) * T x =_F y)) :=
+  (fn (y : Vec F) =>
+    (exists_elim
+      (e. d. (or_elim (|y|_F = 0) (|y|_F ≠ 0) (Exists (x : Vec E) * T x =_F y)
+          (i. (exists_intro (x. T x =_F y) 0_E
+              (calc T 0_E
+                =_F 0_F  by linear_zero K E F T l
+                =_F y    by sym norm_definite K F y i)))
+          (n. (onto_near_zero K E F T l e (fst d)
+              (fn (z : Vec F) (i : |z|_F < e) =>
+                (exists_elim
+                  (x. j. exists_intro (x. T x =_F z) x (snd j))
+                  (((snd d) z)
+                    (fle_lt_trans K (|z -_F 0_F|_F) (|z|_F) e
+                      (fle_of_eq K (|z -_F 0_F|_F) (|z|_F)
+                        (norm_eq K F (z -_F 0_F) z
+                          (calc z +_F (-_F 0_F)
+                            =_F z +_F 0_F  by group_neg_zero (vecs F)
+                            =_F z          by group_zero_right (vecs F) z)))
+                      i))))
+              y
+              (both (0 <= |y|_F) (0 ≠ |y|_F) (norm_nonneg K F y)
+                (fn (g : 0 = |y|_F) => n (eq_sym Scalar 0 (|y|_F) g)))))
+          (feq_or_ne K (|y|_F) 0)))
+      ((((h (fn (x : Vec E) => x =_E x))
+          (((norm_whole K E) (fn (x : Vec E) => x =_E x)) (fn (x : Vec E) => refl x)))
+         0_F)
+        (exists_intro
+          (x. Both ((fn (x : Vec E) => x =_E x) x) (T x =_F 0_F))
+          0_E
+          (both ((fn (x : Vec E) => x =_E x) 0_E) (T 0_E =_F 0_F) (refl 0_E) (linear_zero K E F T l)))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema bounded_inverse (complete : SupremumLaw K) (E : NormedSpace K) (A : IsBanach K E) (F : NormedSpace K)
+    (B : IsBanach K F) (dc : DependentChoice (NumberedOf (PointPair K E F))) (T : Fun K E F) (l : IsLinear K E F T)
+    (b : Bounded K E F T) (S : Fun K F E) (i : InverseMaps K E F T S) : Bounded K F E S :=
+  (exists_elim
+    (D. d. (bounded K F E S D
+        (fn (y : Vec F) =>
+          (exists_elim
+            (x. j. (fle_eq K (|x|_E) (|S y|_E) (D * |y|_F) (D * |y|_F)
+                (norm_eq K E x (S y)
+                  (calc x
+                    =_E S (T x)  by sym (snd i) x
+                    =_E S y      by fst j in Vec F))
+                (refl (D * |y|_F))
+                (snd j)))
+            ((snd d) y)))))
+    (small_solutions em K complete E A F B dc T l b
+      (fn (y : Vec F) => exists_intro (x. T x =_F y) (S y) ((fst i) y)))) ;
+
+End ;

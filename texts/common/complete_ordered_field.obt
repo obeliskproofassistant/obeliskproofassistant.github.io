@@ -11,6 +11,9 @@ use "complete_ordered_field_laws.obt";
 use "classical.obt";
 use "ring_abbreviations.obt";
 
+# The type of all complete ordered fields: an ordered field field(C) with the law of completeness, SupremumLaw.
+# Example: the real numbers.
+# Counterexample: the rational numbers.
 Type CompleteOrderedField
   Formation
     CompleteOrderedField : type ;
@@ -30,109 +33,107 @@ Type CompleteOrderedField
       |- (mkCompleteOrderedField (field C) (completeness C)) =COMP= C : CompleteOrderedField ;
 End ;
 
+Section (K : OrderedField) ;
+open field_signs K ;
+let x - y := (rsub R x y) ;
+let sq x := (rsquare R x) ;
+
 # ---- suprema, in every ordered field ----
 
 # a predicate has at most one supremum
-Schema supremum_unique (K : OrderedField) (S(x : (rel (ring K))) : prop) (s : (rel (ring K))) (t : (rel (ring K)))
-    (h : (IsSupremum K S s)) (k : (IsSupremum K S t)) : (Id (rel (ring K)) s t) :=
+Schema supremum_unique (S(x : F) : prop) (s t : F) (h : (IsSupremum K S s)) (k : (IsSupremum K S t)) : s = t :=
   (fle_antisym K s t (((snd h) t) (fst k)) (((snd k) s) (fst h))) ;
 
 # an element below the supremum is no upper bound
-Schema below_supremum (K : OrderedField) (S(x : (rel (ring K))) : prop) (s : (rel (ring K))) (t : (rel (ring K)))
-    (h : (IsSupremum K S s)) (l : (flt K t s)) : (Not (UpperBound K S t)) :=
+Schema below_supremum (S(x : F) : prop) (s t : F) (h : (IsSupremum K S s)) (l : t < s) : (Not (UpperBound K S t)) :=
   (fn (b : (UpperBound K S t)) => (flt_not_le K t s l (((snd h) t) b))) ;
 
 # ---- strict order, products and signs ----
 
 # x < y with x and y replaced by equal elements
-Schema flt_eq (K : OrderedField) (x : (rel (ring K))) (x' : (rel (ring K))) (y : (rel (ring K))) (y' : (rel (ring K))) (e : (Id (rel (ring K)) x x')) (d : (Id (rel (ring K)) y y')) (h : (flt K x y))
-    : (flt K x' y') :=
-  (transport (rel (ring K)) (u. (flt K x' u)) y y' d (transport (rel (ring K)) (u. (flt K u y)) x x' e h)) ;
+Schema flt_eq (x x' y y' : F) (e : x = x') (d : y = y') (h : x < y) : x' < y' :=
+  (transport F (u. x' < u) y y' d (transport F (u. u < y) x x' e h)) ;
 
 # -1 < 0
-Schema fminus_one_neg (K : OrderedField)
-    : (flt K (rsub (ring K) (rzero (ring K)) (rone (ring K))) (rzero (ring K))) :=
-  (flt_eq K (radd (ring K) (rzero (ring K)) (rsub (ring K) (rzero (ring K)) (rone (ring K)))) (rsub (ring K) (rzero (ring K)) (rone (ring K))) (radd (ring K) (rone (ring K)) (rsub (ring K) (rzero (ring K)) (rone (ring K)))) (rzero (ring K))
-    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rzero (ring K)) u)) (rsub (ring K) (rzero (ring K)) (rone (ring K))) (rneg (ring K) (rone (ring K))) (gzero_left (additive (ring K)) (rneg (ring K) (rone (ring K)))))
-    (group_add_sub (additive (ring K)) (rone (ring K)) (rzero (ring K)))
-    (flt_add K (rzero (ring K)) (rone (ring K)) (rsub (ring K) (rzero (ring K)) (rone (ring K))) (fzero_lt_one K))) ;
+Schema fminus_one_neg : 0 - 1 < 0 :=
+  (flt_eq K (0 + (0 - 1)) (0 - 1) (1 + (0 - 1)) 0
+    (eq_map F F (u. 0 + u) (0 - 1) (-1) (gzero_left G (-1)))
+    (group_add_sub G 1 0)
+    (flt_add K 0 1 (0 - 1) (fzero_lt_one K))) ;
 
 # x < y gives 0 < y - x
-Schema fsub_pos (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) (h : (flt K x y))
-    : (flt K (rzero (ring K)) (rsub (ring K) y x)) :=
-  (flt_eq K (rsub (ring K) x x) (rzero (ring K)) (rsub (ring K) y x) (rsub (ring K) y x)
-    (group_neg_right (additive (ring K)) x)
-    (refl (rsub (ring K) y x))
-    (flt_add K x y (rneg (ring K) x) h)) ;
+Schema fsub_pos (x y : F) (h : x < y) : 0 < y - x :=
+  (flt_eq K (x - x) 0 (y - x) (y - x) (group_neg_right G x) (refl (y - x)) (flt_add K x y (-x) h)) ;
 
 # 0 < c and 0 <= x c give 0 <= x
-Schema fnonneg_of_mul_pos (K : OrderedField) (x : (rel (ring K))) (c : (rel (ring K))) (h : (flt K (rzero (ring K)) c)) (k : (fle K (rzero (ring K)) (rmul (ring K) x c)))
-    : (fle K (rzero (ring K)) x) :=
-  (fle_of_not_lt K (rzero (ring K)) x (fn (l : (flt K x (rzero (ring K)))) =>
-    (flt_not_le K (rzero (ring K)) (rmul (ring K) (rsub (ring K) (rzero (ring K)) x) c)
-      (fmul_pos K (rsub (ring K) (rzero (ring K)) x) c (fsub_pos K x (rzero (ring K)) l) h)
-      (fle_eq K (rneg (ring K) (rmul (ring K) x c)) (rmul (ring K) (rsub (ring K) (rzero (ring K)) x) c) (rzero (ring K)) (rzero (ring K))
-    (eq_trans (rel (ring K)) (rneg (ring K) (rmul (ring K) x c)) (rmul (ring K) (rneg (ring K) x) c) (rmul (ring K) (rsub (ring K) (rzero (ring K)) x) c)
-      (eq_sym (rel (ring K)) (rmul (ring K) (rneg (ring K) x) c) (rneg (ring K) (rmul (ring K) x c)) (ring_neg_mul (ring K) x c))
-      (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) u c)) (rneg (ring K) x) (rsub (ring K) (rzero (ring K)) x) (eq_sym (rel (ring K)) (rsub (ring K) (rzero (ring K)) x) (rneg (ring K) x) (gzero_left (additive (ring K)) (rneg (ring K) x)))))
-    (refl (rzero (ring K)))
-    (fneg_nonpos K (rmul (ring K) x c) k))))) ;
+Schema fnonneg_of_mul_pos (x c : F) (h : 0 < c) (k : 0 <= x * c) : 0 <= x :=
+  (fle_of_not_lt K 0 x
+    (fn (l : x < 0) => (flt_not_le K 0 ((0 - x) * c)
+        (fmul_pos K (0 - x) c (fsub_pos K x 0 l) h)
+        (fle_eq K (-(x * c)) ((0 - x) * c) 0 0
+          (calc -(x * c)
+            = (-x) * c     by sym ring_neg_mul R x c
+            = (0 - x) * c  by sym gzero_left G (-x))
+          (refl 0)
+          (fneg_nonpos K (x * c) k))))) ;
 
 # 0 < c and 0 < x c give 0 < x
-Schema fpos_of_mul_pos (K : OrderedField) (x : (rel (ring K))) (c : (rel (ring K))) (h : (flt K (rzero (ring K)) c)) (k : (flt K (rzero (ring K)) (rmul (ring K) x c)))
-    : (flt K (rzero (ring K)) x) :=
+Schema fpos_of_mul_pos (x c : F) (h : 0 < c) (k : 0 < x * c) : 0 < x :=
   (fpos_of_nonneg K x (fnonneg_of_mul_pos K x c h (fst k))
-    (fn (e : (Id (rel (ring K)) x (rzero (ring K)))) => ((snd k)
-      (eq_sym (rel (ring K)) (rmul (ring K) x c) (rzero (ring K)) (ring_zero_factor (ring K) x c e))))) ;
+    (fn (e : x = 0) => ((snd k) (eq_sym F (x * c) 0 (ring_zero_factor R x c e))))) ;
 
 # 0 < y - x gives x < y
-Schema flt_of_sub_pos (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) (h : (flt K (rzero (ring K)) (rsub (ring K) y x)))
-    : (flt K x y) :=
-  (flt_eq K (radd (ring K) (rzero (ring K)) x) x (radd (ring K) (rsub (ring K) y x) x) y
-    (gzero_left (additive (ring K)) x)
-    (ring_sub_add (ring K) y x)
-    (flt_add K (rzero (ring K)) (rsub (ring K) y x) x h)) ;
+Schema flt_of_sub_pos (x y : F) (h : 0 < y - x) : x < y :=
+  (flt_eq K (0 + x) x (y - x + x) y (gzero_left G x) (ring_sub_add R y x) (flt_add K 0 (y - x) x h)) ;
 
 # ---- the Archimedean property ----
 
-# the natural numbers in the field: 0, 1, 1 + 1, ...
-abbrevTerm fnat (K : OrderedField) (n : Nat) : (rel (ring K)) := (nat_rec (k. (rel (ring K))) (rzero (ring K)) (k. x. (radd (ring K) x (rone (ring K)))) n) ;
+# fnat(K, n) is the natural number n as an element of the ordered field K: 0, 1, 1 + 1, and so on.
+# Example: fnat(K, 3) = 1 + 1 + 1.
+abbrevTerm fnat (n : Nat) : F := (nat_rec (k. F) 0 (k. x. x + 1) n) ;
 
-abbrevFm IsNatural (K : OrderedField) (x : (rel (ring K))) := (Exists (n : Nat) * (Id (rel (ring K)) x (fnat K n))) ;
-# there is a natural number above x
-abbrevFm BelowNatural (K : OrderedField) (x : (rel (ring K))) := (Exists (n : Nat) * (flt K x (fnat K n))) ;
+# x is a natural number of the ordered field K: x = 0, x = 1, x = 1 + 1, and so on.
+# Example: 3 in the real numbers.
+# Counterexample: 1/2 and -1.
+abbrevFm IsNatural (x : F) := (Exists (n : Nat) * x = (fnat K n)) ;
+
+# There is a natural number n with x < n in the ordered field K. If each x has this property, the field is Archimedean.
+# Example: x = 2.5, with n = 3.
+# Counterexample: in the field of the rational functions, ordered by the values for large t, the element t is above all natural numbers.
+abbrevFm BelowNatural (x : F) := (Exists (n : Nat) * x < (fnat K n)) ;
 
 # if no natural number is above x, then x is an upper bound of the natural numbers
-Schema naturals_bounded (K : OrderedField) (x : (rel (ring K))) (no : (Not (BelowNatural K x)))
-    : (UpperBound K (y. (IsNatural K y)) x) :=
-  (fn (y : (rel (ring K))) => (fn (h : (IsNatural K y)) =>
-    (exists_elim (n. e. (fle_eq K (fnat K n) y x x (eq_sym (rel (ring K)) y (fnat K n) e) (refl x)
-        (fle_of_not_lt K (fnat K n) x
-          (fn (l : (flt K x (fnat K n))) => (no (exists_intro (m. (flt K x (fnat K m))) n l))))))
-      h))) ;
+Schema naturals_bounded (x : F) (no : (Not (BelowNatural K x))) : (UpperBound K (y. (IsNatural K y)) x) :=
+  (fn (y : F) => (fn (h : (IsNatural K y)) => (exists_elim
+        (n. e. (fle_eq K (fnat K n) y x x (eq_sym F y (fnat K n) e) (refl x)
+            (fle_of_not_lt K (fnat K n) x
+              (fn (l : x < (fnat K n)) => (no (exists_intro (m. x < (fnat K m)) n l))))))
+        h))) ;
 
 # an upper bound s of the natural numbers gives the upper bound s - 1, as n + 1 <= s
-Schema naturals_bound_minus_one (K : OrderedField) (s : (rel (ring K))) (h : (UpperBound K (y. (IsNatural K y)) s))
-    : (UpperBound K (y. (IsNatural K y)) (rsub (ring K) s (rone (ring K)))) :=
-  (fn (y : (rel (ring K))) => (fn (k : (IsNatural K y)) =>
-    (exists_elim (n. e. (fle_eq K (fnat K n) y (rsub (ring K) s (rone (ring K))) (rsub (ring K) s (rone (ring K))) (eq_sym (rel (ring K)) y (fnat K n) e) (refl (rsub (ring K) s (rone (ring K))))
-        (fle_add_cancel K (fnat K n) (rsub (ring K) s (rone (ring K))) (rone (ring K))
-          (fle_eq K (fnat K (succ n)) (fnat K (succ n)) s (radd (ring K) (rsub (ring K) s (rone (ring K))) (rone (ring K))) (refl (fnat K (succ n)))
-            (eq_sym (rel (ring K)) (radd (ring K) (rsub (ring K) s (rone (ring K))) (rone (ring K))) s (ring_sub_add (ring K) s (rone (ring K))))
-            ((h (fnat K (succ n))) (exists_intro (m. (Id (rel (ring K)) (fnat K (succ n)) (fnat K m))) (succ n) (refl (fnat K (succ n)))))))))
-      k))) ;
+Schema naturals_bound_minus_one (s : F) (h : (UpperBound K (y. (IsNatural K y)) s))
+    : (UpperBound K (y. (IsNatural K y)) (s - 1)) :=
+  (fn (y : F) => (fn (k : (IsNatural K y)) => (exists_elim
+        (n. e. (fle_eq K (fnat K n) y (s - 1) (s - 1) (eq_sym F y (fnat K n) e) (refl (s - 1))
+            (fle_add_cancel K (fnat K n) (s - 1) 1
+              (fle_eq K (fnat K (succ n)) (fnat K (succ n)) s (s - 1 + 1) (refl (fnat K (succ n)))
+                (eq_sym F (s - 1 + 1) s (ring_sub_add R s 1))
+                ((h (fnat K (succ n)))
+                  (exists_intro (m. (fnat K (succ n)) = (fnat K m)) (succ n) (refl (fnat K (succ n)))))))))
+        k))) ;
 
 # the natural numbers have no supremum s: s - 1 would be an upper bound
-Schema naturals_no_supremum (K : OrderedField) (s : (rel (ring K))) (h : (IsSupremum K (y. (IsNatural K y)) s))
-    : False :=
-  (flt_not_le K (rsub (ring K) s (rone (ring K))) s
-    (flt_eq K (radd (ring K) (rsub (ring K) (rzero (ring K)) (rone (ring K))) s) (rsub (ring K) s (rone (ring K))) (radd (ring K) (rzero (ring K)) s) s
-      (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) (rzero (ring K)) (rone (ring K))) s) (radd (ring K) (rneg (ring K) (rone (ring K))) s) (rsub (ring K) s (rone (ring K)))
-      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u s)) (rsub (ring K) (rzero (ring K)) (rone (ring K))) (rneg (ring K) (rone (ring K))) (gzero_left (additive (ring K)) (rneg (ring K) (rone (ring K)))))
-      (gcomm (additive (ring K)) (rneg (ring K) (rone (ring K))) s))
-      (gzero_left (additive (ring K)) s)
-      (flt_add K (rsub (ring K) (rzero (ring K)) (rone (ring K))) (rzero (ring K)) s (fminus_one_neg K)))
-    (((snd h) (rsub (ring K) s (rone (ring K)))) (naturals_bound_minus_one K s (fst h)))) ;
+Schema naturals_no_supremum (s : F) (h : (IsSupremum K (y. (IsNatural K y)) s)) : False :=
+  (flt_not_le K (s - 1) s
+    (flt_eq K (0 - 1 + s) (s - 1) (0 + s) s
+      (calc 0 - 1 + s
+        = -1 + s  by gzero_left G (-1)
+        = s - 1   by gcomm G (-1) s)
+      (gzero_left G s)
+      (flt_add K (0 - 1) 0 s (fminus_one_neg K)))
+    (((snd h) (s - 1)) (naturals_bound_minus_one K s (fst h)))) ;
+
+End ;
 
 # there cannot be no natural number above x
 Schema archimedean_not_not (C : CompleteOrderedField) (x : (rel (ring (field C)))) : (Not (Not (BelowNatural (field C) x))) :=
@@ -147,241 +148,245 @@ Schema archimedean_not_not (C : CompleteOrderedField) (x : (rel (ring (field C))
 Schema archimedean (em : ExcludedMiddle) (C : CompleteOrderedField) (x : (rel (ring (field C)))) : (BelowNatural (field C) x) :=
   (by_contradiction em (BelowNatural (field C) x) (no. ((archimedean_not_not C x) no))) ;
 
+Section (K : OrderedField) ;
+open field_signs K ;
+let x - y := (rsub R x y) ;
+let sq x := (rsquare R x) ;
+
 # ---- square roots ----
 
-# the x with x^2 <= a
-abbrevFm SquareBelow (K : OrderedField) (a : (rel (ring K))) (x : (rel (ring K))) := (fle K (rsquare (ring K) x) a) ;
-# r is the square root of a: 0 <= r and r^2 = a
-abbrevFm IsSquareRoot (K : OrderedField) (a : (rel (ring K))) (r : (rel (ring K))) :=
-  (Both (fle K (rzero (ring K)) r) (Id (rel (ring K)) (rsquare (ring K) r) a)) ;
+# x^2 <= a in the ordered field K. For a fixed a >= 0 its supremum is the square root of a.
+# Example: a = 2 and x = 1.4, as 1.96 <= 2.
+# Counterexample: a = 2 and x = 1.5, as 1.5^2 = 2.25.
+abbrevFm SquareBelow (a x : F) := sq x <= a ;
+
+# r is the square root of a in the ordered field K: 0 <= r and r^2 = a.
+# Example: a = 9 and r = 3.
+# Counterexample: a = 9 and r = -3, as r is negative.
+abbrevFm IsSquareRoot (a r : F) := (Both (0 <= r) (sq r = a)) ;
 
 # A better root: for k with a <= k^2 let q = (s k + a) / (s + k). Then q^2 - a = (s^2 - a) (k^2 - a) / (s + k)^2 and q - s = (a - s^2) / (s + k).
 # So q^2 lies on the same side of a as s^2, and q lies nearer to the root. k is a + 1.
-abbrevTerm betterRoot (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K))) : (rel (ring K)) :=
-  (rmul (ring K) (radd (ring K) (rmul (ring K) s k) a) (finv K (radd (ring K) s k))) ;
+# Example: a = 2, k = 3 and s = 1: q = (3 + 2) / 4 = 1.25, which is nearer to the square root 1.414... than 1 is.
+abbrevTerm betterRoot (a k s : F) : F := (s * k + a) * inv (s + k) ;
 
 # q (s + k) = s k + a
-Schema better_root_mul (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K))) (n : (Not (Id (rel (ring K)) (radd (ring K) s k) (rzero (ring K)))))
-    : (Id (rel (ring K)) (rmul (ring K) (betterRoot K a k s) (radd (ring K) s k)) (radd (ring K) (rmul (ring K) s k) a)) :=
-  (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (radd (ring K) (rmul (ring K) s k) a) (finv K (radd (ring K) s k))) (radd (ring K) s k)) (rmul (ring K) (radd (ring K) (rmul (ring K) s k) a) (rmul (ring K) (finv K (radd (ring K) s k)) (radd (ring K) s k))) (radd (ring K) (rmul (ring K) s k) a)
-    (rmul_assoc (ring K) (radd (ring K) (rmul (ring K) s k) a) (finv K (radd (ring K) s k)) (radd (ring K) s k))
-    (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) (rmul (ring K) s k) a) (rmul (ring K) (finv K (radd (ring K) s k)) (radd (ring K) s k))) (rmul (ring K) (radd (ring K) (rmul (ring K) s k) a) (rone (ring K))) (radd (ring K) (rmul (ring K) s k) a)
-      (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) (radd (ring K) (rmul (ring K) s k) a) u)) (rmul (ring K) (finv K (radd (ring K) s k)) (radd (ring K) s k)) (rone (ring K)) (finv_left K (radd (ring K) s k) n))
-      (ring_one_right (ring K) (radd (ring K) (rmul (ring K) s k) a)))) ;
+Schema better_root_mul (a k s : F) (n : s + k ≠ 0) : (betterRoot K a k s) * (s + k) = s * k + a :=
+  calc (s * k + a) * inv (s + k) * (s + k)
+    = (s * k + a) * (inv (s + k) * (s + k))  by rmul_assoc R (s * k + a) (inv (s + k)) (s + k)
+    = (s * k + a) * 1                        by finv_left K (s + k) n
+    = s * k + a                              by ring_one_right R (s * k + a) ;
 
 # (q - s) (s + k) = a - s^2
-Schema better_root_step (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K))) (n : (Not (Id (rel (ring K)) (radd (ring K) s k) (rzero (ring K)))))
-    : (Id (rel (ring K)) (rmul (ring K) (rsub (ring K) (betterRoot K a k s) s) (radd (ring K) s k)) (rsub (ring K) a (rsquare (ring K) s))) :=
-  (eq_trans (rel (ring K)) (rmul (ring K) (rsub (ring K) (betterRoot K a k s) s) (radd (ring K) s k)) (radd (ring K) (rmul (ring K) (betterRoot K a k s) (radd (ring K) s k)) (rmul (ring K) (rneg (ring K) s) (radd (ring K) s k))) (rsub (ring K) a (rsquare (ring K) s))
-    (ring_distrib_right (ring K) (betterRoot K a k s) (rneg (ring K) s) (radd (ring K) s k))
-    (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (betterRoot K a k s) (radd (ring K) s k)) (rmul (ring K) (rneg (ring K) s) (radd (ring K) s k))) (radd (ring K) (radd (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rneg (ring K) s) (radd (ring K) s k))) (rsub (ring K) a (rsquare (ring K) s))
-      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u (rmul (ring K) (rneg (ring K) s) (radd (ring K) s k)))) (rmul (ring K) (betterRoot K a k s) (radd (ring K) s k)) (radd (ring K) (rmul (ring K) s k) a) (better_root_mul K a k s n))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rneg (ring K) s) (radd (ring K) s k))) (radd (ring K) (radd (ring K) (rmul (ring K) k s) a) (rmul (ring K) (rneg (ring K) s) (radd (ring K) s k))) (rsub (ring K) a (rsquare (ring K) s))
-        (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (radd (ring K) u a) (rmul (ring K) (rneg (ring K) s) (radd (ring K) s k)))) (rmul (ring K) s k) (rmul (ring K) k s) (rmul_comm (ring K) s k))
-        (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) k s) a) (rmul (ring K) (rneg (ring K) s) (radd (ring K) s k))) (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (rmul (ring K) (rneg (ring K) s) (radd (ring K) s k))) (rsub (ring K) a (rsquare (ring K) s))
-          (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u (rmul (ring K) (rneg (ring K) s) (radd (ring K) s k)))) (radd (ring K) (rmul (ring K) k s) a) (radd (ring K) a (rmul (ring K) k s)) (gcomm (additive (ring K)) (rmul (ring K) k s) a))
-          (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (rmul (ring K) (rneg (ring K) s) (radd (ring K) s k))) (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (rmul (ring K) (rneg (ring K) s) (radd (ring K) k s))) (rsub (ring K) a (rsquare (ring K) s))
-            (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (rmul (ring K) (rneg (ring K) s) u))) (radd (ring K) s k) (radd (ring K) k s) (gcomm (additive (ring K)) s k))
-            (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (rmul (ring K) (rneg (ring K) s) (radd (ring K) k s))) (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (radd (ring K) (rmul (ring K) (rneg (ring K) s) k) (rmul (ring K) (rneg (ring K) s) s))) (rsub (ring K) a (rsquare (ring K) s))
-              (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) u)) (rmul (ring K) (rneg (ring K) s) (radd (ring K) k s)) (radd (ring K) (rmul (ring K) (rneg (ring K) s) k) (rmul (ring K) (rneg (ring K) s) s)) (rdistrib (ring K) (rneg (ring K) s) k s))
-              (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (radd (ring K) (rmul (ring K) (rneg (ring K) s) k) (rmul (ring K) (rneg (ring K) s) s))) (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (radd (ring K) (rneg (ring K) (rmul (ring K) s k)) (rmul (ring K) (rneg (ring K) s) s))) (rsub (ring K) a (rsquare (ring K) s))
-                (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (radd (ring K) u (rmul (ring K) (rneg (ring K) s) s)))) (rmul (ring K) (rneg (ring K) s) k) (rneg (ring K) (rmul (ring K) s k)) (ring_neg_mul (ring K) s k))
-                (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (radd (ring K) (rneg (ring K) (rmul (ring K) s k)) (rmul (ring K) (rneg (ring K) s) s))) (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (radd (ring K) (rneg (ring K) (rmul (ring K) k s)) (rmul (ring K) (rneg (ring K) s) s))) (rsub (ring K) a (rsquare (ring K) s))
-                  (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (radd (ring K) (rneg (ring K) u) (rmul (ring K) (rneg (ring K) s) s)))) (rmul (ring K) s k) (rmul (ring K) k s) (rmul_comm (ring K) s k))
-                  (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (radd (ring K) (rneg (ring K) (rmul (ring K) k s)) (rmul (ring K) (rneg (ring K) s) s))) (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (rsub (ring K) (rneg (ring K) (rmul (ring K) k s)) (rsquare (ring K) s))) (rsub (ring K) a (rsquare (ring K) s))
-                    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (radd (ring K) (rneg (ring K) (rmul (ring K) k s)) u))) (rmul (ring K) (rneg (ring K) s) s) (rneg (ring K) (rsquare (ring K) s)) (ring_neg_mul (ring K) s s))
-                    (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a (rmul (ring K) k s)) (rsub (ring K) (rneg (ring K) (rmul (ring K) k s)) (rsquare (ring K) s))) (radd (ring K) a (radd (ring K) (rmul (ring K) k s) (rsub (ring K) (rneg (ring K) (rmul (ring K) k s)) (rsquare (ring K) s)))) (rsub (ring K) a (rsquare (ring K) s))
-                      (gassoc (additive (ring K)) a (rmul (ring K) k s) (rsub (ring K) (rneg (ring K) (rmul (ring K) k s)) (rsquare (ring K) s)))
-                      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) a u)) (radd (ring K) (rmul (ring K) k s) (rsub (ring K) (rneg (ring K) (rmul (ring K) k s)) (rsquare (ring K) s))) (rneg (ring K) (rsquare (ring K) s)) (ring_add_neg_cancel (ring K) (rmul (ring K) k s) (rneg (ring K) (rsquare (ring K) s)))))))))))))) ;
+Schema better_root_step (a k s : F) (n : s + k ≠ 0) : ((betterRoot K a k s) - s) * (s + k) = a - sq s :=
+  calc ((betterRoot K a k s) - s) * (s + k)
+    = (betterRoot K a k s) * (s + k) + (-s) * (s + k)  by ring_distrib_right R (betterRoot K a k s) (-s) (s + k)
+    = s * k + a + (-s) * (s + k)                       by better_root_mul K a k s n
+    = k * s + a + (-s) * (s + k)                       by rmul_comm R s k
+    = a + k * s + (-s) * (s + k)                       by gcomm G (k * s) a
+    = a + k * s + (-s) * (k + s)                       by gcomm G s k
+    = a + k * s + ((-s) * k + (-s) * s)                by rdistrib R (-s) k s
+    = a + k * s + (-(s * k) + (-s) * s)                by ring_neg_mul R s k
+    = a + k * s + (-(k * s) + (-s) * s)                by rmul_comm R s k
+    = a + k * s + (-(k * s) - sq s)
+        by (eq_map F F (u. a + k * s + (-(k * s) + u)) ((-s) * s) (-sq s) (ring_neg_mul R s s)) at a + k * s + (-(k * s) + (-s) * s)
+    = a + (k * s + (-(k * s) - sq s))                  by gassoc G a (k * s) (-(k * s) - sq s)
+    = a - sq s
+        by (eq_map F F (u. a + u) (k * s + (-(k * s) - sq s)) (-sq s) (ring_add_neg_cancel R (k * s) (-sq s))) ;
 
 # a (x + y) - (x y + a^2) = (a - x) (y - a)
-Schema fproduct_of_differences (K : OrderedField) (a : (rel (ring K))) (x : (rel (ring K))) (y : (rel (ring K)))
-    : (Id (rel (ring K)) (rsub (ring K) (rmul (ring K) a (radd (ring K) x y)) (radd (ring K) (rmul (ring K) x y) (rsquare (ring K) a))) (rmul (ring K) (rsub (ring K) a x) (rsub (ring K) y a))) :=
-  (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) a (radd (ring K) x y)) (rneg (ring K) (radd (ring K) (rmul (ring K) x y) (rmul (ring K) a a)))) (radd (ring K) (radd (ring K) (rmul (ring K) a y) (rmul (ring K) a x)) (rneg (ring K) (radd (ring K) (rmul (ring K) x y) (rmul (ring K) a a)))) (rmul (ring K) (radd (ring K) a (rneg (ring K) x)) (radd (ring K) y (rneg (ring K) a)))
-      (group_sub_eq (additive (ring K)) (rmul (ring K) a (radd (ring K) x y)) (radd (ring K) (rmul (ring K) a y) (rmul (ring K) a x)) (radd (ring K) (rmul (ring K) x y) (rmul (ring K) a a)) (radd (ring K) (rmul (ring K) x y) (rmul (ring K) a a)) (eq_trans (rel (ring K)) (rmul (ring K) a (radd (ring K) x y)) (radd (ring K) (rmul (ring K) a x) (rmul (ring K) a y)) (radd (ring K) (rmul (ring K) a y) (rmul (ring K) a x))
-      (rdistrib (ring K) a x y)
-      (gcomm (additive (ring K)) (rmul (ring K) a x) (rmul (ring K) a y))) (refl (radd (ring K) (rmul (ring K) x y) (rmul (ring K) a a))))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) a y) (rmul (ring K) a x)) (rneg (ring K) (radd (ring K) (rmul (ring K) x y) (rmul (ring K) a a)))) (radd (ring K) (radd (ring K) (rmul (ring K) a y) (rneg (ring K) (rmul (ring K) x y))) (radd (ring K) (rmul (ring K) a x) (rneg (ring K) (rmul (ring K) a a)))) (rmul (ring K) (radd (ring K) a (rneg (ring K) x)) (radd (ring K) y (rneg (ring K) a)))
-      (group_sum_sub (additive (ring K)) (rmul (ring K) a y) (rmul (ring K) a x) (rmul (ring K) x y) (rmul (ring K) a a))
-      (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) a (rneg (ring K) x)) (radd (ring K) y (rneg (ring K) a))) (radd (ring K) (radd (ring K) (rmul (ring K) a y) (rneg (ring K) (rmul (ring K) x y))) (radd (ring K) (rmul (ring K) a x) (rneg (ring K) (rmul (ring K) a a))))
-        (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) a (rneg (ring K) x)) (radd (ring K) y (rneg (ring K) a))) (radd (ring K) (rmul (ring K) (radd (ring K) a (rneg (ring K) x)) y) (rneg (ring K) (rmul (ring K) (radd (ring K) a (rneg (ring K) x)) a))) (radd (ring K) (radd (ring K) (rmul (ring K) a y) (rneg (ring K) (rmul (ring K) x y))) (radd (ring K) (rmul (ring K) a x) (rneg (ring K) (rmul (ring K) a a))))
-      (ring_mul_sub (ring K) (radd (ring K) a (rneg (ring K) x)) y a)
-      (group_add_eq (additive (ring K)) (rmul (ring K) (radd (ring K) a (rneg (ring K) x)) y) (radd (ring K) (rmul (ring K) a y) (rneg (ring K) (rmul (ring K) x y))) (rneg (ring K) (rmul (ring K) (radd (ring K) a (rneg (ring K) x)) a)) (radd (ring K) (rmul (ring K) a x) (rneg (ring K) (rmul (ring K) a a))) (ring_sub_mul (ring K) a x y)
-              # -((a - x) a) = -(a a - a x) = a x - a a
-              (eq_trans (rel (ring K)) (rneg (ring K) (rmul (ring K) (radd (ring K) a (rneg (ring K) x)) a)) (rneg (ring K) (radd (ring K) (rmul (ring K) a a) (rneg (ring K) (rmul (ring K) a x)))) (radd (ring K) (rmul (ring K) a x) (rneg (ring K) (rmul (ring K) a a)))
-      (eq_map (rel (ring K)) (rel (ring K)) (u. (rneg (ring K) u)) (rmul (ring K) (radd (ring K) a (rneg (ring K) x)) a) (radd (ring K) (rmul (ring K) a a) (rneg (ring K) (rmul (ring K) a x))) (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) a (rneg (ring K) x)) a) (rmul (ring K) a (radd (ring K) a (rneg (ring K) x))) (radd (ring K) (rmul (ring K) a a) (rneg (ring K) (rmul (ring K) a x)))
-      (rmul_comm (ring K) (radd (ring K) a (rneg (ring K) x)) a)
-      (ring_mul_sub (ring K) a a x)))
-      (group_neg_sub (additive (ring K)) (rmul (ring K) a a) (rmul (ring K) a x)))))))) ;
+Schema fproduct_of_differences (a x y : F) : a * (x + y) - (x * y + sq a) = (a - x) * (y - a) :=
+  calc a * (x + y) + (-(x * y + a * a))
+    = a * y + a * x + (-(x * y + a * a))
+        by (group_sub_eq G (a * (x + y)) (a * y + a * x) (x * y + a * a) (x * y + a * a)
+          (calc a * (x + y)
+            = a * x + a * y  by rdistrib R a x y
+            = a * y + a * x  by gcomm G (a * x) (a * y))
+          (refl (x * y + a * a))) at a * (x + y) + (-(x * y + a * a))
+    = a * y + (-(x * y)) + (a * x + (-(a * a)))  by group_sum_sub G (a * y) (a * x) (x * y) (a * a)
+    = (a + (-x)) * (y + (-a))
+        by sym (calc (a + (-x)) * (y + (-a))
+          = (a + (-x)) * y + (-((a + (-x)) * a))       by ring_mul_sub R (a + (-x)) y a
+          = a * y + (-(x * y)) + (a * x + (-(a * a)))
+              by (group_add_eq G ((a + (-x)) * y) (a * y + (-(x * y))) (-((a + (-x)) * a)) (a * x + (-(a * a)))
+                (ring_sub_mul R a x y)
+                (calc -((a + (-x)) * a)
+                  = -(a * a + (-(a * x)))
+                      by (calc (a + (-x)) * a
+                        = a * (a + (-x))      by rmul_comm R (a + (-x)) a
+                        = a * a + (-(a * x))  by ring_mul_sub R a a x)
+                  = a * x + (-(a * a))     by group_neg_sub G (a * a) (a * x)))) ;
 
 # a (s + k)^2 = a (s^2 + k^2) + 2 s k a
-Schema better_root_left (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K)))
-    : (Id (rel (ring K)) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a)))) :=
-  (eq_trans (rel (ring K)) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (rmul (ring K) a (radd (ring K) (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k)) (radd (ring K) (rmul (ring K) s k) (rmul (ring K) s k)))) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a)))
-    (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) a u)) (rsquare (ring K) (radd (ring K) s k)) (radd (ring K) (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k)) (radd (ring K) (rmul (ring K) s k) (rmul (ring K) s k))) (ring_square_of_sum (ring K) s k))
-    (eq_trans (rel (ring K)) (rmul (ring K) a (radd (ring K) (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k)) (radd (ring K) (rmul (ring K) s k) (rmul (ring K) s k)))) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (rmul (ring K) a (radd (ring K) (rmul (ring K) s k) (rmul (ring K) s k)))) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a)))
-      (rdistrib (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k)) (radd (ring K) (rmul (ring K) s k) (rmul (ring K) s k)))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (rmul (ring K) a (radd (ring K) (rmul (ring K) s k) (rmul (ring K) s k)))) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) a (rmul (ring K) s k)) (rmul (ring K) a (rmul (ring K) s k)))) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a)))
-        (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) u)) (rmul (ring K) a (radd (ring K) (rmul (ring K) s k) (rmul (ring K) s k))) (radd (ring K) (rmul (ring K) a (rmul (ring K) s k)) (rmul (ring K) a (rmul (ring K) s k))) (rdistrib (ring K) a (rmul (ring K) s k) (rmul (ring K) s k)))
-        (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) a (rmul (ring K) s k)) (rmul (ring K) a (rmul (ring K) s k)))) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) a (rmul (ring K) s k)))) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a)))
-          (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) u (rmul (ring K) a (rmul (ring K) s k))))) (rmul (ring K) a (rmul (ring K) s k)) (rmul (ring K) (rmul (ring K) s k) a) (rmul_comm (ring K) a (rmul (ring K) s k)))
-          (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) u))) (rmul (ring K) a (rmul (ring K) s k)) (rmul (ring K) (rmul (ring K) s k) a) (rmul_comm (ring K) a (rmul (ring K) s k))))))) ;
+Schema better_root_left (a k s : F) : a * sq (s + k) = a * (sq s + sq k) + (s * k * a + s * k * a) :=
+  calc a * sq (s + k)
+    = a * (sq s + sq k + (s * k + s * k))              by ring_square_of_sum R s k
+    = a * (sq s + sq k) + a * (s * k + s * k)          by rdistrib R a (sq s + sq k) (s * k + s * k)
+    = a * (sq s + sq k) + (a * (s * k) + a * (s * k))  by rdistrib R a (s * k) (s * k)
+    = a * (sq s + sq k) + (s * k * a + a * (s * k))    by rmul_comm R a (s * k)
+    = a * (sq s + sq k) + (s * k * a + s * k * a)      by rmul_comm R a (s * k) ;
 
 # (s k + a)^2 = (s^2 k^2 + a^2) + 2 s k a
-Schema better_root_right (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K)))
-    : (Id (rel (ring K)) (rsquare (ring K) (radd (ring K) (rmul (ring K) s k) a)) (radd (ring K) (radd (ring K) (rmul (ring K) (rsquare (ring K) s) (rsquare (ring K) k)) (rsquare (ring K) a)) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a)))) :=
-  (eq_trans (rel (ring K)) (rsquare (ring K) (radd (ring K) (rmul (ring K) s k) a)) (radd (ring K) (radd (ring K) (rsquare (ring K) (rmul (ring K) s k)) (rsquare (ring K) a)) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a))) (radd (ring K) (radd (ring K) (rmul (ring K) (rsquare (ring K) s) (rsquare (ring K) k)) (rsquare (ring K) a)) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a)))
-    (ring_square_of_sum (ring K) (rmul (ring K) s k) a)
-    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (radd (ring K) u (rsquare (ring K) a)) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a)))) (rsquare (ring K) (rmul (ring K) s k)) (rmul (ring K) (rsquare (ring K) s) (rsquare (ring K) k)) (ring_mul_medial (ring K) s k s k))) ;
+Schema better_root_right (a k s : F) : sq (s * k + a) = sq s * sq k + sq a + (s * k * a + s * k * a) :=
+  calc sq (s * k + a)
+    = sq (s * k) + sq a + (s * k * a + s * k * a)   by ring_square_of_sum R (s * k) a
+    = sq s * sq k + sq a + (s * k * a + s * k * a)  by ring_mul_medial R s k s k ;
 
 # a (s + k)^2 - (s k + a)^2 = (a - s^2) (k^2 - a)
-Schema better_root_identity (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K)))
-    : (Id (rel (ring K)) (rsub (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (rsquare (ring K) (radd (ring K) (rmul (ring K) s k) a))) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a))) :=
-  (eq_trans (rel (ring K)) (rsub (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (rsquare (ring K) (radd (ring K) (rmul (ring K) s k) a))) (rsub (ring K) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a))) (rsquare (ring K) (radd (ring K) (rmul (ring K) s k) a))) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a))
-    (eq_map (rel (ring K)) (rel (ring K)) (u. (rsub (ring K) u (rsquare (ring K) (radd (ring K) (rmul (ring K) s k) a)))) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a))) (better_root_left K a k s))
-    (eq_trans (rel (ring K)) (rsub (ring K) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a))) (rsquare (ring K) (radd (ring K) (rmul (ring K) s k) a))) (rsub (ring K) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a))) (radd (ring K) (radd (ring K) (rmul (ring K) (rsquare (ring K) s) (rsquare (ring K) k)) (rsquare (ring K) a)) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a)))) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a))
-      (eq_map (rel (ring K)) (rel (ring K)) (u. (rsub (ring K) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a))) u)) (rsquare (ring K) (radd (ring K) (rmul (ring K) s k) a)) (radd (ring K) (radd (ring K) (rmul (ring K) (rsquare (ring K) s) (rsquare (ring K) k)) (rsquare (ring K) a)) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a))) (better_root_right K a k s))
-      (eq_trans (rel (ring K)) (rsub (ring K) (radd (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a))) (radd (ring K) (radd (ring K) (rmul (ring K) (rsquare (ring K) s) (rsquare (ring K) k)) (rsquare (ring K) a)) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a)))) (rsub (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rsquare (ring K) s) (rsquare (ring K) k)) (rsquare (ring K) a))) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a))
-        (ring_sub_add_cancel (ring K) (rmul (ring K) a (radd (ring K) (rsquare (ring K) s) (rsquare (ring K) k))) (radd (ring K) (rmul (ring K) (rmul (ring K) s k) a) (rmul (ring K) (rmul (ring K) s k) a)) (radd (ring K) (rmul (ring K) (rsquare (ring K) s) (rsquare (ring K) k)) (rsquare (ring K) a)))
-        (fproduct_of_differences K a (rsquare (ring K) s) (rsquare (ring K) k))))) ;
+Schema better_root_identity (a k s : F) : a * sq (s + k) - sq (s * k + a) = (a - sq s) * (sq k - a) :=
+  calc a * sq (s + k) - sq (s * k + a)
+    = a * (sq s + sq k) + (s * k * a + s * k * a) - sq (s * k + a)    by better_root_left K a k s
+    = a * (sq s + sq k) + (s * k * a + s * k * a) - (sq s * sq k + sq a + (s * k * a + s * k * a))  by better_root_right K a k s
+    = a * (sq s + sq k) - (sq s * sq k + sq a)
+        by (ring_sub_add_cancel R (a * (sq s + sq k)) (s * k * a + s * k * a) (sq s * sq k + sq a))
+    = (a - sq s) * (sq k - a)                                         by fproduct_of_differences K a (sq s) (sq k) ;
 
 # (a - q^2) (s + k)^2 = (a - s^2) (k^2 - a)
-Schema better_root_square (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K))) (n : (Not (Id (rel (ring K)) (radd (ring K) s k) (rzero (ring K)))))
-    : (Id (rel (ring K)) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k))) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a))) :=
-  (eq_trans (rel (ring K)) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k))) (radd (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (rmul (ring K) (rneg (ring K) (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k)))) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a))
-    (ring_distrib_right (ring K) a (rneg (ring K) (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k)))
-    (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (rmul (ring K) (rneg (ring K) (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k)))) (rsub (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (rmul (ring K) (rsquare (ring K) (betterRoot K a k s)) (rsquare (ring K) (radd (ring K) s k)))) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a))
-      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) u)) (rmul (ring K) (rneg (ring K) (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k))) (rneg (ring K) (rmul (ring K) (rsquare (ring K) (betterRoot K a k s)) (rsquare (ring K) (radd (ring K) s k)))) (ring_neg_mul (ring K) (rsquare (ring K) (betterRoot K a k s)) (rsquare (ring K) (radd (ring K) s k))))
-      (eq_trans (rel (ring K)) (rsub (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (rmul (ring K) (rsquare (ring K) (betterRoot K a k s)) (rsquare (ring K) (radd (ring K) s k)))) (rsub (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (rsquare (ring K) (rmul (ring K) (betterRoot K a k s) (radd (ring K) s k)))) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a))
-        (eq_map (rel (ring K)) (rel (ring K)) (u. (rsub (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) u)) (rmul (ring K) (rsquare (ring K) (betterRoot K a k s)) (rsquare (ring K) (radd (ring K) s k))) (rsquare (ring K) (rmul (ring K) (betterRoot K a k s) (radd (ring K) s k))) (ring_mul_medial (ring K) (betterRoot K a k s) (betterRoot K a k s) (radd (ring K) s k) (radd (ring K) s k)))
-        (eq_trans (rel (ring K)) (rsub (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (rsquare (ring K) (rmul (ring K) (betterRoot K a k s) (radd (ring K) s k)))) (rsub (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (rmul (ring K) (radd (ring K) (rmul (ring K) s k) a) (rmul (ring K) (betterRoot K a k s) (radd (ring K) s k)))) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a))
-          (eq_map (rel (ring K)) (rel (ring K)) (u. (rsub (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (rmul (ring K) u (rmul (ring K) (betterRoot K a k s) (radd (ring K) s k))))) (rmul (ring K) (betterRoot K a k s) (radd (ring K) s k)) (radd (ring K) (rmul (ring K) s k) a) (better_root_mul K a k s n))
-          (eq_trans (rel (ring K)) (rsub (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (rmul (ring K) (radd (ring K) (rmul (ring K) s k) a) (rmul (ring K) (betterRoot K a k s) (radd (ring K) s k)))) (rsub (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (rsquare (ring K) (radd (ring K) (rmul (ring K) s k) a))) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a))
-            (eq_map (rel (ring K)) (rel (ring K)) (u. (rsub (ring K) (rmul (ring K) a (rsquare (ring K) (radd (ring K) s k))) (rmul (ring K) (radd (ring K) (rmul (ring K) s k) a) u))) (rmul (ring K) (betterRoot K a k s) (radd (ring K) s k)) (radd (ring K) (rmul (ring K) s k) a) (better_root_mul K a k s n))
-            (better_root_identity K a k s)))))) ;
+Schema better_root_square (a k s : F) (n : s + k ≠ 0)
+    : (a - sq (betterRoot K a k s)) * sq (s + k) = (a - sq s) * (sq k - a) :=
+  calc (a - sq (betterRoot K a k s)) * sq (s + k)
+    = a * sq (s + k) + (-sq (betterRoot K a k s)) * sq (s + k)
+        by (ring_distrib_right R a (-sq (betterRoot K a k s)) (sq (s + k)))
+    = a * sq (s + k) - sq (betterRoot K a k s) * sq (s + k)
+        by (eq_map F F (u. a * sq (s + k) + u)
+          ((-sq (betterRoot K a k s)) * sq (s + k))
+          (-(sq (betterRoot K a k s) * sq (s + k)))
+          (ring_neg_mul R (sq (betterRoot K a k s)) (sq (s + k))))
+    = a * sq (s + k) - sq ((betterRoot K a k s) * (s + k))
+        by (ring_mul_medial R (betterRoot K a k s) (betterRoot K a k s) (s + k) (s + k))
+    = a * sq (s + k) - (s * k + a) * ((betterRoot K a k s) * (s + k))
+        by (eq_map F F
+          (u. a * sq (s + k) - u * ((betterRoot K a k s) * (s + k)))
+          ((betterRoot K a k s) * (s + k))
+          (s * k + a)
+          (better_root_mul K a k s n)) at a * sq (s + k) - sq ((betterRoot K a k s) * (s + k))
+    = a * sq (s + k) - sq (s * k + a)
+        by (eq_map F F (u. a * sq (s + k) - (s * k + a) * u) ((betterRoot K a k s) * (s + k)) (s * k + a)
+          (better_root_mul K a k s n)) at a * sq (s + k) - (s * k + a) * ((betterRoot K a k s) * (s + k))
+    = (a - sq s) * (sq k - a)                                         by better_root_identity K a k s ;
 
 # s^2 <= a gives q^2 <= a
-Schema better_root_below (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K))) (hk : (flt K (rzero (ring K)) (radd (ring K) s k))) (ha : (fle K a (rsquare (ring K) k))) (l : (fle K (rsquare (ring K) s) a))
-    : (fle K (rsquare (ring K) (betterRoot K a k s)) a) :=
-  (fle_of_sub K (rsquare (ring K) (betterRoot K a k s)) a
-    (fnonneg_of_mul_pos K (rsub (ring K) a (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k)) (fmul_pos K (radd (ring K) s k) (radd (ring K) s k) hk hk)
-      (fle_eq K (rzero (ring K)) (rzero (ring K)) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a)) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k))) (refl (rzero (ring K)))
-        (eq_sym (rel (ring K)) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k))) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a)) (better_root_square K a k s (fpos_ne_zero K (radd (ring K) s k) hk)))
-        (fmul_nonneg K (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a) (fsub_nonneg K (rsquare (ring K) s) a l) (fsub_nonneg K a (rsquare (ring K) k) ha))))) ;
+Schema better_root_below (a k s : F) (hk : 0 < s + k) (ha : a <= sq k) (l : sq s <= a)
+    : sq (betterRoot K a k s) <= a :=
+  (fle_of_sub K (sq (betterRoot K a k s)) a
+    (fnonneg_of_mul_pos K (a - sq (betterRoot K a k s)) (sq (s + k)) (fmul_pos K (s + k) (s + k) hk hk)
+      (fle_eq K 0 0 ((a - sq s) * (sq k - a))
+        ((a - sq (betterRoot K a k s)) * sq (s + k))
+        (refl 0)
+        (eq_sym F
+          ((a - sq (betterRoot K a k s)) * sq (s + k))
+          ((a - sq s) * (sq k - a))
+          (better_root_square K a k s (fpos_ne_zero K (s + k) hk)))
+        (fmul_nonneg K (a - sq s) (sq k - a) (fsub_nonneg K (sq s) a l) (fsub_nonneg K a (sq k) ha))))) ;
 
 # a <= s^2 gives a <= q^2
-Schema better_root_above (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K))) (hk : (flt K (rzero (ring K)) (radd (ring K) s k))) (ha : (fle K a (rsquare (ring K) k))) (l : (fle K a (rsquare (ring K) s)))
-    : (fle K a (rsquare (ring K) (betterRoot K a k s))) :=
-  (fle_of_sub K a (rsquare (ring K) (betterRoot K a k s))
-    (fnonneg_of_mul_pos K (rsub (ring K) (rsquare (ring K) (betterRoot K a k s)) a) (rsquare (ring K) (radd (ring K) s k)) (fmul_pos K (radd (ring K) s k) (radd (ring K) s k) hk hk)
-      (fle_eq K (rzero (ring K)) (rzero (ring K)) (rmul (ring K) (rsub (ring K) (rsquare (ring K) s) a) (rsub (ring K) (rsquare (ring K) k) a)) (rmul (ring K) (rsub (ring K) (rsquare (ring K) (betterRoot K a k s)) a) (rsquare (ring K) (radd (ring K) s k))) (refl (rzero (ring K)))
-        (eq_trans (rel (ring K)) (rmul (ring K) (rsub (ring K) (rsquare (ring K) s) a) (rsub (ring K) (rsquare (ring K) k) a)) (rmul (ring K) (rneg (ring K) (rsub (ring K) a (rsquare (ring K) s))) (rsub (ring K) (rsquare (ring K) k) a)) (rmul (ring K) (rsub (ring K) (rsquare (ring K) (betterRoot K a k s)) a) (rsquare (ring K) (radd (ring K) s k)))
-          (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) u (rsub (ring K) (rsquare (ring K) k) a))) (rsub (ring K) (rsquare (ring K) s) a) (rneg (ring K) (rsub (ring K) a (rsquare (ring K) s))) (eq_sym (rel (ring K)) (rneg (ring K) (rsub (ring K) a (rsquare (ring K) s))) (rsub (ring K) (rsquare (ring K) s) a) (group_neg_sub (additive (ring K)) a (rsquare (ring K) s))))
-          (eq_trans (rel (ring K)) (rmul (ring K) (rneg (ring K) (rsub (ring K) a (rsquare (ring K) s))) (rsub (ring K) (rsquare (ring K) k) a)) (rneg (ring K) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a))) (rmul (ring K) (rsub (ring K) (rsquare (ring K) (betterRoot K a k s)) a) (rsquare (ring K) (radd (ring K) s k)))
-            (ring_neg_mul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a))
-            (eq_trans (rel (ring K)) (rneg (ring K) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a))) (rneg (ring K) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k)))) (rmul (ring K) (rsub (ring K) (rsquare (ring K) (betterRoot K a k s)) a) (rsquare (ring K) (radd (ring K) s k)))
-              (eq_map (rel (ring K)) (rel (ring K)) (u. (rneg (ring K) u)) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a)) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k))) (eq_sym (rel (ring K)) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k))) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) s)) (rsub (ring K) (rsquare (ring K) k) a)) (better_root_square K a k s (fpos_ne_zero K (radd (ring K) s k) hk))))
-              (eq_trans (rel (ring K)) (rneg (ring K) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k)))) (rmul (ring K) (rneg (ring K) (rsub (ring K) a (rsquare (ring K) (betterRoot K a k s)))) (rsquare (ring K) (radd (ring K) s k))) (rmul (ring K) (rsub (ring K) (rsquare (ring K) (betterRoot K a k s)) a) (rsquare (ring K) (radd (ring K) s k)))
-                (eq_sym (rel (ring K)) (rmul (ring K) (rneg (ring K) (rsub (ring K) a (rsquare (ring K) (betterRoot K a k s)))) (rsquare (ring K) (radd (ring K) s k))) (rneg (ring K) (rmul (ring K) (rsub (ring K) a (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k)))) (ring_neg_mul (ring K) (rsub (ring K) a (rsquare (ring K) (betterRoot K a k s))) (rsquare (ring K) (radd (ring K) s k))))
-                (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) u (rsquare (ring K) (radd (ring K) s k)))) (rneg (ring K) (rsub (ring K) a (rsquare (ring K) (betterRoot K a k s)))) (rsub (ring K) (rsquare (ring K) (betterRoot K a k s)) a) (group_neg_sub (additive (ring K)) a (rsquare (ring K) (betterRoot K a k s))))))))
-        (fmul_nonneg K (rsub (ring K) (rsquare (ring K) s) a) (rsub (ring K) (rsquare (ring K) k) a) (fsub_nonneg K a (rsquare (ring K) s) l) (fsub_nonneg K a (rsquare (ring K) k) ha))))) ;
+Schema better_root_above (a k s : F) (hk : 0 < s + k) (ha : a <= sq k) (l : a <= sq s)
+    : a <= sq (betterRoot K a k s) :=
+  (fle_of_sub K a (sq (betterRoot K a k s))
+    (fnonneg_of_mul_pos K (sq (betterRoot K a k s) - a) (sq (s + k)) (fmul_pos K (s + k) (s + k) hk hk)
+      (fle_eq K 0 0 ((sq s - a) * (sq k - a))
+        ((sq (betterRoot K a k s) - a) * sq (s + k))
+        (refl 0)
+        (calc (sq s - a) * (sq k - a)
+          = (-(a - sq s)) * (sq k - a)                     by sym group_neg_sub G a (sq s)
+          = -((a - sq s) * (sq k - a))                     by ring_neg_mul R (a - sq s) (sq k - a)
+          = -((a - sq (betterRoot K a k s)) * sq (s + k))
+              by sym (better_root_square K a k s (fpos_ne_zero K (s + k) hk))
+          = (-(a - sq (betterRoot K a k s))) * sq (s + k)
+              by sym (ring_neg_mul R (a - sq (betterRoot K a k s)) (sq (s + k)))
+          = (sq (betterRoot K a k s) - a) * sq (s + k)     by group_neg_sub G a (sq (betterRoot K a k s)))
+        (fmul_nonneg K (sq s - a) (sq k - a) (fsub_nonneg K a (sq s) l) (fsub_nonneg K a (sq k) ha))))) ;
 
 # s^2 < a gives s < q
-Schema better_root_larger (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K))) (hk : (flt K (rzero (ring K)) (radd (ring K) s k))) (l : (flt K (rsquare (ring K) s) a))
-    : (flt K s (betterRoot K a k s)) :=
+Schema better_root_larger (a k s : F) (hk : 0 < s + k) (l : sq s < a) : s < (betterRoot K a k s) :=
   (flt_of_sub_pos K s (betterRoot K a k s)
-    (fpos_of_mul_pos K (rsub (ring K) (betterRoot K a k s) s) (radd (ring K) s k) hk
-      (flt_eq K (rzero (ring K)) (rzero (ring K)) (rsub (ring K) a (rsquare (ring K) s)) (rmul (ring K) (rsub (ring K) (betterRoot K a k s) s) (radd (ring K) s k)) (refl (rzero (ring K)))
-        (eq_sym (rel (ring K)) (rmul (ring K) (rsub (ring K) (betterRoot K a k s) s) (radd (ring K) s k)) (rsub (ring K) a (rsquare (ring K) s)) (better_root_step K a k s (fpos_ne_zero K (radd (ring K) s k) hk)))
-        (fsub_pos K (rsquare (ring K) s) a l)))) ;
+    (fpos_of_mul_pos K ((betterRoot K a k s) - s) (s + k) hk
+      (flt_eq K 0 0 (a - sq s) (((betterRoot K a k s) - s) * (s + k)) (refl 0)
+        (eq_sym F (((betterRoot K a k s) - s) * (s + k)) (a - sq s)
+          (better_root_step K a k s (fpos_ne_zero K (s + k) hk)))
+        (fsub_pos K (sq s) a l)))) ;
 
 # a < s^2 gives q < s
-Schema better_root_smaller (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K))) (hk : (flt K (rzero (ring K)) (radd (ring K) s k))) (l : (flt K a (rsquare (ring K) s)))
-    : (flt K (betterRoot K a k s) s) :=
+Schema better_root_smaller (a k s : F) (hk : 0 < s + k) (l : a < sq s) : (betterRoot K a k s) < s :=
   (flt_of_sub_pos K (betterRoot K a k s) s
-    (fpos_of_mul_pos K (rsub (ring K) s (betterRoot K a k s)) (radd (ring K) s k) hk
-      (flt_eq K (rzero (ring K)) (rzero (ring K)) (rsub (ring K) (rsquare (ring K) s) a) (rmul (ring K) (rsub (ring K) s (betterRoot K a k s)) (radd (ring K) s k)) (refl (rzero (ring K)))
-        (eq_trans (rel (ring K)) (rsub (ring K) (rsquare (ring K) s) a) (rneg (ring K) (rsub (ring K) a (rsquare (ring K) s))) (rmul (ring K) (rsub (ring K) s (betterRoot K a k s)) (radd (ring K) s k))
-          (eq_sym (rel (ring K)) (rneg (ring K) (rsub (ring K) a (rsquare (ring K) s))) (rsub (ring K) (rsquare (ring K) s) a) (group_neg_sub (additive (ring K)) a (rsquare (ring K) s)))
-          (eq_trans (rel (ring K)) (rneg (ring K) (rsub (ring K) a (rsquare (ring K) s))) (rneg (ring K) (rmul (ring K) (rsub (ring K) (betterRoot K a k s) s) (radd (ring K) s k))) (rmul (ring K) (rsub (ring K) s (betterRoot K a k s)) (radd (ring K) s k))
-            (eq_map (rel (ring K)) (rel (ring K)) (u. (rneg (ring K) u)) (rsub (ring K) a (rsquare (ring K) s)) (rmul (ring K) (rsub (ring K) (betterRoot K a k s) s) (radd (ring K) s k)) (eq_sym (rel (ring K)) (rmul (ring K) (rsub (ring K) (betterRoot K a k s) s) (radd (ring K) s k)) (rsub (ring K) a (rsquare (ring K) s)) (better_root_step K a k s (fpos_ne_zero K (radd (ring K) s k) hk))))
-            (eq_trans (rel (ring K)) (rneg (ring K) (rmul (ring K) (rsub (ring K) (betterRoot K a k s) s) (radd (ring K) s k))) (rmul (ring K) (rneg (ring K) (rsub (ring K) (betterRoot K a k s) s)) (radd (ring K) s k)) (rmul (ring K) (rsub (ring K) s (betterRoot K a k s)) (radd (ring K) s k))
-              (eq_sym (rel (ring K)) (rmul (ring K) (rneg (ring K) (rsub (ring K) (betterRoot K a k s) s)) (radd (ring K) s k)) (rneg (ring K) (rmul (ring K) (rsub (ring K) (betterRoot K a k s) s) (radd (ring K) s k))) (ring_neg_mul (ring K) (rsub (ring K) (betterRoot K a k s) s) (radd (ring K) s k)))
-              (eq_map (rel (ring K)) (rel (ring K)) (u. (rmul (ring K) u (radd (ring K) s k))) (rneg (ring K) (rsub (ring K) (betterRoot K a k s) s)) (rsub (ring K) s (betterRoot K a k s)) (group_neg_sub (additive (ring K)) (betterRoot K a k s) s)))))
-        (fsub_pos K a (rsquare (ring K) s) l)))) ;
+    (fpos_of_mul_pos K (s - (betterRoot K a k s)) (s + k) hk
+      (flt_eq K 0 0 (sq s - a) ((s - (betterRoot K a k s)) * (s + k)) (refl 0)
+        (calc sq s - a
+          = -(a - sq s)                              by sym group_neg_sub G a (sq s)
+          = -(((betterRoot K a k s) - s) * (s + k))  by sym better_root_step K a k s (fpos_ne_zero K (s + k) hk)
+          = (-((betterRoot K a k s) - s)) * (s + k)  by sym ring_neg_mul R ((betterRoot K a k s) - s) (s + k)
+          = (s - (betterRoot K a k s)) * (s + k)     by group_neg_sub G (betterRoot K a k s) s)
+        (fsub_pos K a (sq s) l)))) ;
 
 # 0 <= q
-Schema better_root_nonneg (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K))) (hk : (flt K (rzero (ring K)) (radd (ring K) s k))) (a0 : (fle K (rzero (ring K)) a)) (k0 : (fle K (rzero (ring K)) k)) (s0 : (fle K (rzero (ring K)) s))
-    : (fle K (rzero (ring K)) (betterRoot K a k s)) :=
-  (fmul_nonneg K (radd (ring K) (rmul (ring K) s k) a) (finv K (radd (ring K) s k))
-    (fadd_nonneg K (rmul (ring K) s k) a (fmul_nonneg K s k s0 k0) a0)
-    (fst (finv_pos K (radd (ring K) s k) hk))) ;
+Schema better_root_nonneg (a k s : F) (hk : 0 < s + k) (a0 : 0 <= a) (k0 : 0 <= k) (s0 : 0 <= s)
+    : 0 <= (betterRoot K a k s) :=
+  (fmul_nonneg K (s * k + a) (inv (s + k))
+    (fadd_nonneg K (s * k) a (fmul_nonneg K s k s0 k0) a0)
+    (fst (finv_pos K (s + k) hk))) ;
 
 # 0 <= q and a <= q^2 make q an upper bound of the x with x^2 <= a
-Schema square_bound (K : OrderedField) (a : (rel (ring K))) (q : (rel (ring K))) (h : (fle K (rzero (ring K)) q)) (l : (fle K a (rsquare (ring K) q)))
-    : (UpperBound K (x. (SquareBelow K a x)) q) :=
-  (fn (x : (rel (ring K))) => (fn (m : (SquareBelow K a x)) =>
-    (fle_of_square_le K x q h (fle_trans K (rsquare (ring K) x) a (rsquare (ring K) q) m l)))) ;
+Schema square_bound (a q : F) (h : 0 <= q) (l : a <= sq q) : (UpperBound K (x. (SquareBelow K a x)) q) :=
+  (fn (x : F) => (fn (m : (SquareBelow K a x)) => (fle_of_square_le K x q h (fle_trans K (sq x) a (sq q) m l)))) ;
 
 # the supremum s of the x with x^2 <= a is not negative, as 0^2 <= a
-Schema supremum_nonneg (K : OrderedField) (a : (rel (ring K))) (s : (rel (ring K))) (a0 : (fle K (rzero (ring K)) a)) (h : (IsSupremum K (x. (SquareBelow K a x)) s))
-    : (fle K (rzero (ring K)) s) :=
-  (((fst h) (rzero (ring K))) (fle_eq K (rzero (ring K)) (rsquare (ring K) (rzero (ring K))) a a (eq_sym (rel (ring K)) (rsquare (ring K) (rzero (ring K))) (rzero (ring K)) (ring_zero_mul (ring K) (rzero (ring K)))) (refl a) a0)) ;
+Schema supremum_nonneg (a s : F) (a0 : 0 <= a) (h : (IsSupremum K (x. (SquareBelow K a x)) s)) : 0 <= s :=
+  (((fst h) 0) (fle_eq K 0 (sq 0) a a (eq_sym F (sq 0) 0 (ring_zero_mul R 0)) (refl a) a0)) ;
 
 # 0 <= x and 0 < y give 0 < x + y
-Schema fadd_pos_right (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) (h : (fle K (rzero (ring K)) x)) (k : (flt K (rzero (ring K)) y))
-    : (flt K (rzero (ring K)) (radd (ring K) x y)) :=
-  (flt_le_trans K (rzero (ring K)) y (radd (ring K) x y) k
-    (fle_eq K y y (radd (ring K) y x) (radd (ring K) x y)
-    (refl y)
-    (gcomm (additive (ring K)) y x)
-    (fle_add_nonneg K y x h))) ;
+Schema fadd_pos_right (x y : F) (h : 0 <= x) (k : 0 < y) : 0 < x + y :=
+  (flt_le_trans K 0 y (x + y) k
+    (fle_eq K y y (y + x) (x + y) (refl y) (gcomm G y x) (fle_add_nonneg K y x h))) ;
 
 # a <= s^2: else q would be larger than s, and q^2 <= a
-Schema supremum_square_ge (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K))) (a0 : (fle K (rzero (ring K)) a)) (k0 : (flt K (rzero (ring K)) k)) (ha : (fle K a (rsquare (ring K) k))) (h : (IsSupremum K (x. (SquareBelow K a x)) s))
-    : (fle K a (rsquare (ring K) s)) :=
-  (fle_of_not_lt K a (rsquare (ring K) s) (fn (l : (flt K (rsquare (ring K) s) a)) =>
-    (flt_not_le K s (betterRoot K a k s) (better_root_larger K a k s (fadd_pos_right K s k (supremum_nonneg K a s a0 h) k0) l)
-      (((fst h) (betterRoot K a k s)) (better_root_below K a k s (fadd_pos_right K s k (supremum_nonneg K a s a0 h) k0) ha (fst l)))))) ;
+Schema supremum_square_ge (a k s : F) (a0 : 0 <= a) (k0 : 0 < k) (ha : a <= sq k)
+    (h : (IsSupremum K (x. (SquareBelow K a x)) s)) : a <= sq s :=
+  (fle_of_not_lt K a (sq s)
+    (fn (l : sq s < a) => (flt_not_le K s (betterRoot K a k s)
+        (better_root_larger K a k s (fadd_pos_right K s k (supremum_nonneg K a s a0 h) k0) l)
+        (((fst h) (betterRoot K a k s))
+          (better_root_below K a k s (fadd_pos_right K s k (supremum_nonneg K a s a0 h) k0) ha (fst l)))))) ;
 
 # s^2 <= a: else q would be an upper bound smaller than s
-Schema supremum_square_le (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K))) (a0 : (fle K (rzero (ring K)) a)) (k0 : (flt K (rzero (ring K)) k)) (ha : (fle K a (rsquare (ring K) k))) (h : (IsSupremum K (x. (SquareBelow K a x)) s))
-    : (fle K (rsquare (ring K) s) a) :=
-  (fle_of_not_lt K (rsquare (ring K) s) a (fn (l : (flt K a (rsquare (ring K) s))) =>
-    (flt_not_le K (betterRoot K a k s) s (better_root_smaller K a k s (fadd_pos_right K s k (supremum_nonneg K a s a0 h) k0) l)
-      (((snd h) (betterRoot K a k s)) (square_bound K a (betterRoot K a k s) (better_root_nonneg K a k s (fadd_pos_right K s k (supremum_nonneg K a s a0 h) k0) a0 (fst k0) (supremum_nonneg K a s a0 h))
-        (better_root_above K a k s (fadd_pos_right K s k (supremum_nonneg K a s a0 h) k0) ha (fst l))))))) ;
+Schema supremum_square_le (a k s : F) (a0 : 0 <= a) (k0 : 0 < k) (ha : a <= sq k)
+    (h : (IsSupremum K (x. (SquareBelow K a x)) s)) : sq s <= a :=
+  (fle_of_not_lt K (sq s) a
+    (fn (l : a < sq s) => (flt_not_le K (betterRoot K a k s) s
+        (better_root_smaller K a k s (fadd_pos_right K s k (supremum_nonneg K a s a0 h) k0) l)
+        (((snd h) (betterRoot K a k s))
+          (square_bound K a (betterRoot K a k s)
+            (better_root_nonneg K a k s
+              (fadd_pos_right K s k (supremum_nonneg K a s a0 h) k0)
+              a0
+              (fst k0)
+              (supremum_nonneg K a s a0 h))
+            (better_root_above K a k s (fadd_pos_right K s k (supremum_nonneg K a s a0 h) k0) ha (fst l))))))) ;
 
 # the supremum s is the square root of a
-Schema supremum_is_root (K : OrderedField) (a : (rel (ring K))) (k : (rel (ring K))) (s : (rel (ring K))) (a0 : (fle K (rzero (ring K)) a)) (k0 : (flt K (rzero (ring K)) k)) (ha : (fle K a (rsquare (ring K) k))) (h : (IsSupremum K (x. (SquareBelow K a x)) s))
-    : (IsSquareRoot K a s) :=
-  (both (fle K (rzero (ring K)) s) (Id (rel (ring K)) (rsquare (ring K) s) a) (supremum_nonneg K a s a0 h)
-    (fle_antisym K (rsquare (ring K) s) a (supremum_square_le K a k s a0 k0 ha h) (supremum_square_ge K a k s a0 k0 ha h))) ;
+Schema supremum_is_root (a k s : F) (a0 : 0 <= a) (k0 : 0 < k) (ha : a <= sq k)
+    (h : (IsSupremum K (x. (SquareBelow K a x)) s)) : (IsSquareRoot K a s) :=
+  (both (0 <= s) (sq s = a) (supremum_nonneg K a s a0 h)
+    (fle_antisym K (sq s) a (supremum_square_le K a k s a0 k0 ha h) (supremum_square_ge K a k s a0 k0 ha h))) ;
 
 # 0 <= a gives 0 < a + 1
-Schema fsuccessor_pos (K : OrderedField) (a : (rel (ring K))) (a0 : (fle K (rzero (ring K)) a))
-    : (flt K (rzero (ring K)) (radd (ring K) a (rone (ring K)))) :=
-  (fadd_pos_right K a (rone (ring K)) a0 (fzero_lt_one K)) ;
+Schema fsuccessor_pos (a : F) (a0 : 0 <= a) : 0 < a + 1 := (fadd_pos_right K a 1 a0 (fzero_lt_one K)) ;
 
 # 0 <= a gives a <= (a + 1)^2
-Schema fsuccessor_square (K : OrderedField) (a : (rel (ring K))) (a0 : (fle K (rzero (ring K)) a))
-    : (fle K a (rsquare (ring K) (radd (ring K) a (rone (ring K))))) :=
-  (fle_trans K a (radd (ring K) a (rone (ring K))) (rsquare (ring K) (radd (ring K) a (rone (ring K))))
-    (fle_add_nonneg K a (rone (ring K)) (fst (fzero_lt_one K)))
-    (fle_eq K (rmul (ring K) (radd (ring K) a (rone (ring K))) (rone (ring K))) (radd (ring K) a (rone (ring K))) (rsquare (ring K) (radd (ring K) a (rone (ring K)))) (rsquare (ring K) (radd (ring K) a (rone (ring K))))
-    (ring_one_right (ring K) (radd (ring K) a (rone (ring K))))
-    (refl (rsquare (ring K) (radd (ring K) a (rone (ring K)))))
-    (fmul_le K (rone (ring K)) (radd (ring K) a (rone (ring K))) (radd (ring K) a (rone (ring K))) (fst (fsuccessor_pos K a a0))
-      (fle_eq K (rone (ring K)) (rone (ring K)) (radd (ring K) (rone (ring K)) a) (radd (ring K) a (rone (ring K)))
-    (refl (rone (ring K)))
-    (gcomm (additive (ring K)) (rone (ring K)) a)
-    (fle_add_nonneg K (rone (ring K)) a a0))))) ;
+Schema fsuccessor_square (a : F) (a0 : 0 <= a) : a <= sq (a + 1) :=
+  (fle_trans K a (a + 1) (sq (a + 1))
+    (fle_add_nonneg K a 1 (fst (fzero_lt_one K)))
+    (fle_eq K ((a + 1) * 1) (a + 1) (sq (a + 1)) (sq (a + 1)) (ring_one_right R (a + 1)) (refl (sq (a + 1)))
+      (fmul_le K 1 (a + 1) (a + 1) (fst (fsuccessor_pos K a a0))
+        (fle_eq K 1 1 (1 + a) (a + 1) (refl 1) (gcomm G 1 a) (fle_add_nonneg K 1 a a0))))) ;
 
 # an element has at most one square root
-Schema square_root_unique (K : OrderedField) (a : (rel (ring K))) (r : (rel (ring K))) (t : (rel (ring K))) (h : (IsSquareRoot K a r)) (k : (IsSquareRoot K a t))
-    : (Id (rel (ring K)) r t) :=
+Schema square_root_unique (a r t : F) (h : (IsSquareRoot K a r)) (k : (IsSquareRoot K a t)) : r = t :=
   (fsquare_cancel K r t (fst h) (fst k)
-    (eq_trans (rel (ring K)) (rsquare (ring K) r) a (rsquare (ring K) t) (snd h) (eq_sym (rel (ring K)) (rsquare (ring K) t) a (snd k)))) ;
+    (calc sq r
+      = a     by snd h
+      = sq t  by sym snd k)) ;
+
+End ;
 
 # every a with 0 <= a has a square root
 Schema square_root_exists (C : CompleteOrderedField) (a : (rel (ring (field C)))) (a0 : (fle (field C) (rzero (ring (field C))) a))

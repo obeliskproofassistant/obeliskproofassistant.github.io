@@ -1,0 +1,450 @@
+# texts/functional_analysis/uniform_boundedness.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), Theorem 4.2.1: let T(i) be bounded linear
+# operators from a Banach space E to a normed space F, for i in any type I. If |T(i) x| <= C(x) for all i and each x, then one C is a bound of all T(i)
+# (uniform_boundedness).
+#
+# How to read the names:
+#   eighthOf K, reach K n        1/8 and r_n = (1/8)^n (geometric_tails.obt)
+#   IsPeak T v r                 |v| <= 1, |T w| <= 2 |T v| |w| for all w, and 1 <= r^2 |T v|
+#   pickLarger K E a b y z       y if b <= a and z if a <= b (y or z if a = b), as one term
+#   stepTo T h x                 x + h or x - h, the one where |T| is larger
+#   chase T s n                  x_0 = 0 and x_(n+1) = stepTo T(i_n) (r_n v_n) x_n, for a sequence s of pairs (i_n, v_n)
+#
+# [WHY] The notes use the category theorem of Baire. This is the shorter proof of A. Sokal without it: if there is no common bound, choose pairs (i_n, v_n) with
+# IsPeak T(i_n) v_n r_n. The points x_n have a limit x with |x - x_(n+1)| <= 2 r_(n+1) = r_n / 4, and |T(i_n) x_(n+1)| >= r_n |T(i_n) v_n|. So
+# |T(i_n) x| >= r_n |T(i_n) v_n| / 2 >= 1 / (2 r_n), which has no bound.
+# [WHY] A term cannot be defined by cases of an order. pickLarger computes the choice with fmax and finv instead, so only one use of countable choice is left.
+# Compared with the notes: the same statement; the bound C(x) stands for the supremum.
+# Premises: em (excluded middle), complete (the law of the supremum), B (E is complete), and cc (countable choice for pairs of an index and a vector).
+use "geometric_tails.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the larger of two values ----
+
+# y if a > b, and z if a < b; a and b are numbers, y and z vectors of E.
+# Example: pickLarger(3, 1, y, z) = y and pickLarger(1, 3, y, z) = z.
+abbrevTerm pickLarger (E : NormedSpace K) (a b : Scalar) (y z : Vec E) : Vec E :=
+  z +_E ((max a b - b) * inv (a - b)) (y -_E z) ;
+Schema pick_none (E : NormedSpace K) (a b : Scalar) (h : a <= b) (y z : Vec E) : pickLarger K E a b y z =_E z :=
+  calc pickLarger K E a b y z
+    =_E z +_E 0 (y -_E z)
+        by (eq_map Scalar (Vec E) (c. z +_E c \Scaling_E (y -_E z)) ((max a b - b) * inv (a - b)) 0
+          (calc (max a b - b) * inv (a - b)
+            = (b - b) * inv (a - b)
+                by eq_map Scalar (el Group) (c. (c - b) * inv (a - b)) (max a b) b (fmax_right K a b h)
+                at (max a b - b) * inv (a - b)
+            = 0
+                by (calc (b + (-b)) * inv (a - b)
+                  = 0 * inv (a - b)  by group_neg_right Group b
+                  = 0                by ring_zero_mul Ring (inv (a - b)))))
+    =_E z +_E 0_E              by zero_scaled K E (y -_E z)
+    =_E z                      by group_zero_right (vecs E) z ;
+Schema pick_first (E : NormedSpace K) (a b : Scalar) (h : b <= a) (n : a ≠ b) (y z : Vec E)
+    : pickLarger K E a b y z =_E y :=
+  calc pickLarger K E a b y z
+    =_E z +_E 1 (y -_E z)
+        by (eq_map Scalar (Vec E) (c. z +_E c \Scaling_E (y -_E z)) ((max a b - b) * inv (a - b)) 1
+          (calc (max a b - b) * inv (a - b)
+            = (a - b) * inv (a - b)
+                by eq_map Scalar (el Group) (c. (c - b) * inv (a - b)) (max a b) a (fmax_left K a b h)
+                at (max a b - b) * inv (a - b)
+            = 1
+                by (finv_right K (a - b)
+                  (fpos_ne_zero K (a - b)
+                    (fsub_pos K b a (both (b <= a) (b ≠ a) h (fn (e : b = a) => n (eq_sym Scalar b a e))))))))
+    =_E z +_E (y -_E z)        by one_scaled K E (y -_E z)
+    =_E y
+        by (calc z +_E (y +_E (-_E z))
+          =_E y +_E 0_E
+              by (calc z +_E (y +_E (-_E z))
+                =_E y +_E (z +_E (-_E z))  by group_left_comm (vecs E) z y (-_E z)
+                =_E y +_E 0_E              by group_neg_right (vecs E) z)
+          =_E y          by group_zero_right (vecs E) y) ;
+Schema pick_cases (E : NormedSpace K) (a b : Scalar) (y z : Vec E)
+    : Or (Both (b <= a) (pickLarger K E a b y z =_E y)) (Both (a <= b) (pickLarger K E a b y z =_E z)) :=
+  (or_elim (a <= b) (b <= a)
+    (Or (Both (b <= a) (pickLarger K E a b y z =_E y)) (Both (a <= b) (pickLarger K E a b y z =_E z)))
+    (h. (or_right
+        (Both (b <= a) (pickLarger K E a b y z =_E y))
+        (Both (a <= b) (pickLarger K E a b y z =_E z))
+        (both (a <= b) (pickLarger K E a b y z =_E z) h (pick_none K E a b h y z))))
+    (h. (or_elim (a = b) (a ≠ b)
+        (Or (Both (b <= a) (pickLarger K E a b y z =_E y)) (Both (a <= b) (pickLarger K E a b y z =_E z)))
+        (e. (or_right
+            (Both (b <= a) (pickLarger K E a b y z =_E y))
+            (Both (a <= b) (pickLarger K E a b y z =_E z))
+            (both (a <= b) (pickLarger K E a b y z =_E z) (fle_of_eq K a b e)
+              (pick_none K E a b (fle_of_eq K a b e) y z))))
+        (n. (or_left
+            (Both (b <= a) (pickLarger K E a b y z =_E y))
+            (Both (a <= b) (pickLarger K E a b y z =_E z))
+            (both (b <= a) (pickLarger K E a b y z =_E y) h (pick_first K E a b h n y z))))
+        (feq_or_ne K a b)))
+    (fle_total K a b)) ;
+
+# ---- one step ----
+
+Schema halve_both (a b : Scalar) (h : a + a <= b + b) : a <= b :=
+  (fle_eq K (half * (a + a)) a (half * (b + b)) b (fhalf_double K a) (fhalf_double K b)
+    (fmul_le K (a + a) (b + b) half (fst (fhalf_pos K)) h)) ;
+Schema doubled_vector_norm (E : NormedSpace K) (d : Vec E) : |d +_E d|_E = |d|_E + |d|_E :=
+  calc |d +_E d|_E
+    = |(1 + 1) d|_E
+        by (norm_eq K E (d +_E d) ((1 + 1) d)
+          (calc d +_E d
+            =_E 1 d +_E 1 d
+                by (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y +_E z) d (1 d) d (1 d)
+                  (eq_sym (Vec E) (1 d) d (one_scaled K E d))
+                  (eq_sym (Vec E) (1 d) d (one_scaled K E d)))
+            =_E (1 + 1) d        by sym add_scaled K E 1 1 d)) at |d +_E d|_E
+    = (1 + 1) * |d|_E    by norm_scaled_nonneg K E (1 + 1) d (fst (ftwo_pos K))
+    = |d|_E + |d|_E      by ring_double Ring (|d|_E) ;
+
+# x + h or x - h, the one at which |T| is larger; T maps E to F.
+# Example: for T x = x on R, x = 2 and h = 1 it is 3; for h = -1 too.
+abbrevTerm stepTo (E F : NormedSpace K) (T : Fun K E F) (h x : Vec E) : Vec E :=
+  pickLarger K E (|T (x +_E h)|_F) (|T (x -_E h)|_F) (x +_E h) (x -_E h) ;
+Schema step_near (E F : NormedSpace K) (T : Fun K E F) (h x : Vec E) : |stepTo K E F T h x -_E x|_E <= |h|_E :=
+  (or_elim
+    (Both (|T (x -_E h)|_F <= |T (x +_E h)|_F)
+      (pickLarger K E (|T (x +_E h)|_F) (|T (x -_E h)|_F) (x +_E h) (x -_E h) =_E x +_E h))
+    (Both (|T (x +_E h)|_F <= |T (x -_E h)|_F)
+      (pickLarger K E (|T (x +_E h)|_F) (|T (x -_E h)|_F) (x +_E h) (x -_E h) =_E x -_E h))
+    (|stepTo K E F T h x -_E x|_E <= |h|_E)
+    (c. (fle_of_eq K (|stepTo K E F T h x -_E x|_E) (|h|_E)
+        (norm_eq K E (stepTo K E F T h x -_E x) h
+          (calc stepTo K E F T h x -_E x
+            =_E x +_E h -_E x  by snd c
+            =_E h
+                by (calc x +_E h +_E (-_E x)
+                  =_E h +_E x +_E (-_E x)    by gcomm (vecs E) x h
+                  =_E h +_E (x +_E (-_E x))  by gassoc (vecs E) h x (-_E x)
+                  =_E h +_E 0_E              by group_neg_right (vecs E) x
+                  =_E h                      by group_zero_right (vecs E) h)))))
+    (c. (fle_of_eq K (|stepTo K E F T h x -_E x|_E) (|h|_E)
+        (calc |stepTo K E F T h x -_E x|_E
+          = | -_E h|_E
+              by (norm_eq K E (stepTo K E F T h x -_E x) (-_E h)
+                (calc stepTo K E F T h x -_E x
+                  =_E x -_E h -_E x  by snd c
+                  =_E -_E h
+                      by (calc x +_E (-_E h) +_E (-_E x)
+                        =_E -_E h +_E x +_E (-_E x)    by gcomm (vecs E) x (-_E h)
+                        =_E -_E h +_E (x +_E (-_E x))  by gassoc (vecs E) (-_E h) x (-_E x)
+                        =_E -_E h +_E 0_E              by group_neg_right (vecs E) x
+                        =_E -_E h                      by group_zero_right (vecs E) (-_E h))))
+              at |stepTo K E F T h x -_E x|_E
+          = |h|_E       by norm_neg K E h at | -_E h|_E)))
+    (pick_cases K E (|T (x +_E h)|_F) (|T (x -_E h)|_F) (x +_E h) (x -_E h))) ;
+# 2 |T h| <= |T(x + h)| + |T(x - h)|
+Schema two_sides (E F : NormedSpace K) (T : Fun K E F) (l : IsLinear K E F T) (h x : Vec E)
+    : |T h|_F + |T h|_F <= |T (x +_E h)|_F + |T (x -_E h)|_F :=
+  (fle_eq K (|T (x +_E h) -_F T (x -_E h)|_F) (|T h|_F + |T h|_F) (|T (x +_E h)|_F + |T (x -_E h)|_F)
+    (|T (x +_E h)|_F + |T (x -_E h)|_F)
+    (calc |T (x +_E h) -_F T (x -_E h)|_F
+      = |T h +_F T h|_F
+          by (norm_eq K F (T (x +_E h) -_F T (x -_E h)) (T h +_F T h)
+            (calc T (x +_E h) -_F T (x -_E h)
+              =_F T (x +_E h -_E (x -_E h))  by sym linear_sub K E F T l (x +_E h) (x -_E h)
+              =_F T (h +_E h)
+                  by (calc x +_E h +_E (-_E (x +_E (-_E h)))
+                    =_E h +_E x +_E (h +_E (-_E x))
+                        by (calc x +_E h +_E (-_E (x +_E (-_E h)))
+                          =_E h +_E x +_E (-_E (x +_E (-_E h)))  by gcomm (vecs E) x h
+                          =_E h +_E x +_E (h +_E (-_E x))
+                              by (calc -_E (x +_E (-_E h))
+                                =_E -_E (-_E h +_E x)        by gcomm (vecs E) x (-_E h)
+                                =_E -_E (-_E h) +_E (-_E x)  by group_neg_add (vecs E) (-_E h) x
+                                =_E h +_E (-_E x)            by group_neg_neg (vecs E) h))
+                    =_E h +_E (x +_E (h +_E (-_E x)))  by gassoc (vecs E) h x (h +_E (-_E x))
+                    =_E h +_E h
+                        by (calc x +_E (h +_E (-_E x))
+                          =_E h +_E 0_E
+                              by (calc x +_E (h +_E (-_E x))
+                                =_E h +_E (x +_E (-_E x))  by group_left_comm (vecs E) x h (-_E x)
+                                =_E h +_E 0_E              by group_neg_right (vecs E) x)
+                          =_E h          by group_zero_right (vecs E) h)) in Vec E
+              =_F T h +_F T h                by ((fst l) h) h)) at |T (x +_E h) -_F T (x -_E h)|_F
+      = |T h|_F + |T h|_F  by doubled_vector_norm K F (T h))
+    (refl (|T (x +_E h)|_F + |T (x -_E h)|_F))
+    (norm_sub_le K F (T (x +_E h)) (T (x -_E h)))) ;
+Schema step_far (E F : NormedSpace K) (T : Fun K E F) (l : IsLinear K E F T) (h x : Vec E)
+    : |T h|_F <= |T (stepTo K E F T h x)|_F :=
+  (or_elim
+    (Both (|T (x -_E h)|_F <= |T (x +_E h)|_F)
+      (pickLarger K E (|T (x +_E h)|_F) (|T (x -_E h)|_F) (x +_E h) (x -_E h) =_E x +_E h))
+    (Both (|T (x +_E h)|_F <= |T (x -_E h)|_F)
+      (pickLarger K E (|T (x +_E h)|_F) (|T (x -_E h)|_F) (x +_E h) (x -_E h) =_E x -_E h))
+    (|T h|_F <= |T (stepTo K E F T h x)|_F)
+    (c. (fle_eq K (|T h|_F) (|T h|_F) (|T (x +_E h)|_F) (|T (stepTo K E F T h x)|_F) (refl (|T h|_F))
+        (norm_eq K F (T (x +_E h)) (T (stepTo K E F T h x))
+          (eq_map (Vec E) (Vec F) (z. T z) (x +_E h) (stepTo K E F T h x)
+            (eq_sym (Vec E) (stepTo K E F T h x) (x +_E h) (snd c))))
+        (halve_both K (|T h|_F) (|T (x +_E h)|_F)
+          (fle_trans K (|T h|_F + |T h|_F) (|T (x +_E h)|_F + |T (x -_E h)|_F)
+            (|T (x +_E h)|_F + |T (x +_E h)|_F)
+            (two_sides K E F T l h x)
+            (fle_add_both K (|T (x +_E h)|_F) (|T (x +_E h)|_F) (|T (x -_E h)|_F) (|T (x +_E h)|_F)
+              (fle_refl K (|T (x +_E h)|_F))
+              (fst c))))))
+    (c. (fle_eq K (|T h|_F) (|T h|_F) (|T (x -_E h)|_F) (|T (stepTo K E F T h x)|_F) (refl (|T h|_F))
+        (norm_eq K F (T (x -_E h)) (T (stepTo K E F T h x))
+          (eq_map (Vec E) (Vec F) (z. T z) (x -_E h) (stepTo K E F T h x)
+            (eq_sym (Vec E) (stepTo K E F T h x) (x -_E h) (snd c))))
+        (halve_both K (|T h|_F) (|T (x -_E h)|_F)
+          (fle_trans K (|T h|_F + |T h|_F) (|T (x +_E h)|_F + |T (x -_E h)|_F)
+            (|T (x -_E h)|_F + |T (x -_E h)|_F)
+            (two_sides K E F T l h x)
+            (fle_add_both K (|T (x +_E h)|_F) (|T (x -_E h)|_F) (|T (x -_E h)|_F) (|T (x -_E h)|_F) (fst c)
+              (fle_refl K (|T (x -_E h)|_F)))))))
+    (pick_cases K E (|T (x +_E h)|_F) (|T (x -_E h)|_F) (x +_E h) (x -_E h))) ;
+
+# ---- a vector where T almost has its norm ----
+
+# |v| <= 1, |T w| <= 2 |T v| |w| for all w, and 1 <= r^2 |T v|: T is large at v, up to the factor 2 as large as it can be.
+# Example: T x = 2 x on R with v = 1 and r = 1.
+# Counterexample: the same with r = 1/2, as r^2 |T v| = 1/2.
+abbrevFm IsPeak (E F : NormedSpace K) (T : Fun K E F) (v : Vec E) (r : Scalar) :=
+  Both (|v|_E <= 1) (Both (BoundedBy K E F T (|T v|_F + |T v|_F)) (1 <= r * r * |T v|_F)) ;
+Schema peak_number (r : Scalar) (r0 : 0 < r) (m q : Scalar) (h : inv (r * r) + inv (r * r) <= m) (k : m <= q + q)
+    : 1 <= r * r * q :=
+  ((fn (p : 0 < r * r) => fle_eq K (r * r * inv (r * r)) 1 (r * r * q) (r * r * q) (finv_right K (r * r) (fpos_ne_zero K (r * r) p)) (refl (r * r * q)) (fmul_le K (inv (r * r)) q (r * r) (fst p) (halve_both K (inv (r * r)) q (fle_trans K (inv (r * r) + inv (r * r)) m (q + q) h k))))
+    (fmul_pos K r r r0 r0)) ;
+Schema below_half_sum (m q : Scalar) (h : half * m < q) : m <= q + q :=
+  (fle_eq K (half * m + half * m) m (q + q) (q + q) (fhalf_sum K m) (refl (q + q))
+    (fle_add_both K (half * m) q (half * m) q (fst h) (fst h))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema peak_of_norm (E F : NormedSpace K) (T : Fun K E F) (l : IsLinear K E F T) (m : Scalar)
+    (N : IsOperatorNorm K E F T m) (r : Scalar) (r0 : 0 < r) (m0 : 0 < m) (h : inv (r * r) + inv (r * r) <= m)
+    : (Exists (v : Vec E) * IsPeak K E F T v r) :=
+  (by_contradiction em
+    (Exists (v : Vec E) * IsPeak K E F T v r)
+    (no. ((below_supremum K (r. InUnitImage K E F T r) m (half * m) (operator_norm_supremum K E F T l m N)
+         (flt_eq K (gadd Group (gzero Group) (half * m)) (half * m) (half * m + half * m) m
+           (gzero_left Group (half * m))
+           (fhalf_sum K m)
+           (flt_add K (gzero Group) (half * m) (half * m) (fhalf_of_pos K m m0))))
+        (fn (t : Scalar) (i : InUnitImage K E F T t) =>
+          (exists_elim
+            (v. j. (fle_eq K (|T v|_F) t (half * m) (half * m) (eq_sym Scalar t (|T v|_F) (snd j))
+                (refl (half * m))
+                (fle_of_not_lt K (|T v|_F) (half * m)
+                  (fn (p : half * m < |T v|_F) =>
+                    ((fn (g : m <= |T v|_F + |T v|_F) => no (exists_intro (v. IsPeak K E F T v r) v (both (|v|_E <= 1) (Both (BoundedBy K E F T (|T v|_F + |T v|_F)) (1 <= r * r * |T v|_F)) (fst j) (both (BoundedBy K E F T (|T v|_F + |T v|_F)) (1 <= r * r * |T v|_F) (larger_bound K E F T m (|T v|_F + |T v|_F) g (operator_norm_bound K E F T l m N)) (peak_number K r r0 m (|T v|_F) h g)))))
+                      (below_half_sum K m (|T v|_F) p))))))
+            i))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema norm_of_bounded (complete : SupremumLaw K) (E F : NormedSpace K) (T : Fun K E F) (b : Bounded K E F T)
+    : (Exists (m : Scalar) * IsOperatorNorm K E F T m) :=
+  operator_norm_exists (mkCompleteOrderedField K complete) E F T b ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema peak_if_large (complete : SupremumLaw K) (E F : NormedSpace K) (T : Fun K E F) (l : IsLinear K E F T)
+    (b : Bounded K E F T) (r : Scalar) (r0 : 0 < r) (n : Not (BoundedBy K E F T (inv (r * r) + inv (r * r))))
+    : (Exists (v : Vec E) * IsPeak K E F T v r) :=
+  ((fn (p : 0 < inv (r * r)) => exists_elim (m. N. or_elim (m <= inv (r * r) + inv (r * r)) (inv (r * r) + inv (r * r) < m) (Exists (v : Vec E) * IsPeak K E F T v r) (i. false_elim (Exists (v : Vec E) * IsPeak K E F T v r) (n (larger_bound K E F T m (inv (r * r) + inv (r * r)) i (operator_norm_bound K E F T l m N)))) (i. peak_of_norm em K E F T l m N r r0 (fle_lt_trans K 0 (inv (r * r) + inv (r * r)) m (fadd_nonneg K (inv (r * r)) (inv (r * r)) (fst p) (fst p)) i) (fst i)) (fle_or_lt K m (inv (r * r) + inv (r * r)))) (norm_of_bounded K complete E F T b))
+    (finv_pos K (r * r) (fmul_pos K r r r0 r0))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the points x_n ----
+
+# The pairs (i, v) of an index i from I and a vector v of E.
+# Example: (3, (1, 0)) for I = the natural numbers and E = R^2.
+abbrevType IndexedVector (E : NormedSpace K) (I : type) := (Sigma (i : I) * Vec E) ;
+
+# A pair (i_n, v_n) for each natural number n.
+# Example: (n, (1, 0)) for each n, with E = R^2.
+abbrevType PairSequence (E : NormedSpace K) (I : type) := (Pi (n : Nat) -> IndexedVector K E I) ;
+
+# v_n is a peak of T(i_n) for the number r_n = 1/8^n.
+# Example: on R, T(i) x = 64^i x with the pairs (n, 1).
+# Counterexample: T(i) x = x on R for all i: no v with |v| <= 1 is a peak for r_1 = 1/8.
+abbrevFm IsPeakSequence (E F : NormedSpace K) (I : type) (T(i : I) : Fun K E F) (s : PairSequence K E I) :=
+  (Forall (n : Nat) -> IsPeak K E F (T (fst (s n))) (snd (s n)) (reach K n)) ;
+
+# The points x(0) = 0 and x(n + 1) = x(n) + r_n v_n or x(n) - r_n v_n, the one at which |T(i_n)| is larger; s is the sequence of the pairs (i_n, v_n),
+# and r_n = 1/8^n.
+# Example: on R, with T(i) x = x and v_n = 1, the distance of x(3) from 0 is 1 + 1/8 + 1/64.
+abbrevTerm chase (E F : NormedSpace K) (I : type) (T(i : I) : Fun K E F) (s : PairSequence K E I) (n : Nat)
+    : Vec E := nat_rec (n. Vec E) 0_E (n. x. stepTo K E F (T (fst (s n))) (reach K n \Scaling_E snd (s n)) x) n ;
+Schema scaled_small (E : NormedSpace K) (r : Scalar) (r0 : 0 <= r) (v : Vec E) (h : |v|_E <= 1) : |r v|_E <= r :=
+  (fle_eq K (r * |v|_E) (|r v|_E) (r * 1) r
+    (eq_sym Scalar (|r v|_E) (r * |v|_E) (norm_scaled_nonneg K E r v r0))
+    (ring_one_right Ring r)
+    (fmul_le K (|v|_E) 1 r r0 h)) ;
+Schema chase_step (E F : NormedSpace K) (I : type) (T(i : I) : Fun K E F) (s : PairSequence K E I)
+    (p : IsPeakSequence K E F I (i. T i) s) (n : Nat)
+    : |chase K E F I (i. T i) s (succ n) -_E chase K E F I (i. T i) s n|_E <= reach K n :=
+  (fle_trans K
+    (|chase K E F I (i. T i) s (succ n) -_E chase K E F I (i. T i) s n|_E)
+    (|reach K n \Scaling_E snd (s n)|_E)
+    (reach K n)
+    (step_near K E F (T (fst (s n))) (reach K n \Scaling_E snd (s n)) (chase K E F I (i. T i) s n))
+    (scaled_small K E (reach K n) (fst (reach_pos K n)) (snd (s n)) (fst (p n)))) ;
+# ---- |T(i_n) x| is large ----
+
+# r q <= C + 4 q (r / 8) gives r q <= 2 C
+Schema peak_absorbed (r q C : Scalar) (h : r * q <= C + (q + q) * (eighthOf K * r + eighthOf K * r))
+    : r * q <= C + C :=
+  (fle_add_cancel K (r * q) (C + C) (r * q)
+    (fle_eq K (r * q + r * q) (r * q + r * q)
+      (C + half * (r * q) + (C + half * (r * q)))
+      (C + C + r * q)
+      (refl (r * q + r * q))
+      (calc C + half * (r * q) + (C + half * (r * q))
+        = C + C + (half * (r * q) + half * (r * q))
+            by (calc C + half * (r * q) + (C + half * (r * q))
+              = half * (q * r) + (half * (q * r) + (C + C))
+                  by (calc C + half * (r * q) + (C + half * (r * q))
+                    = half * (q * r) + C + (half * (q * r) + C)
+                        by (calc C + half * (r * q) + (C + half * (r * q))
+                          = half * (q * r) + C + (C + half * (r * q))
+                              by (calc C + half * (r * q)
+                                = C + half * (q * r)
+                                    by eq_map Scalar Scalar (z. half * z) (r * q) (q * r) (rmul_comm Ring r q) at half * (r * q)
+                                = half * (q * r) + C  by gcomm Group C (half * (q * r)))
+                          = half * (q * r) + C + (half * (q * r) + C)
+                              by (calc C + half * (r * q)
+                                = C + half * (q * r)
+                                    by eq_map Scalar Scalar (z. half * z) (r * q) (q * r) (rmul_comm Ring r q) at half * (r * q)
+                                = half * (q * r) + C  by gcomm Group C (half * (q * r))))
+                    = half * (q * r) + (C + (half * (q * r) + C))
+                        by gassoc Group (half * (q * r)) C (half * (q * r) + C)
+                    = half * (q * r) + (half * (q * r) + (C + C))  by group_left_comm Group C (half * (q * r)) C)
+              = C + C + (half * (r * q) + half * (r * q))
+                  by sym (calc C + C + (half * (r * q) + half * (r * q))
+                    = C + C + (half * (q * r) + half * (q * r))
+                        by (calc half * (r * q) + half * (r * q)
+                          = half * (q * r) + half * (r * q)
+                              by eq_map Scalar Scalar (z. half * z) (r * q) (q * r) (rmul_comm Ring r q) at half * (r * q)
+                          = half * (q * r) + half * (q * r)
+                              by eq_map Scalar Scalar (z. half * z) (r * q) (q * r) (rmul_comm Ring r q) at half * (r * q))
+                    = C + (C + (half * (q * r) + half * (q * r)))
+                        by gassoc Group C C (half * (q * r) + half * (q * r))
+                    = C + (half * (q * r) + (half * (q * r) + C))
+                        by (calc C + (half * (q * r) + half * (q * r))
+                          = half * (q * r) + (C + half * (q * r))
+                              by group_left_comm Group C (half * (q * r)) (half * (q * r))
+                          = half * (q * r) + (half * (q * r) + C)  by gcomm Group C (half * (q * r)))
+                    = half * (q * r) + (C + (half * (q * r) + C))
+                        by group_left_comm Group C (half * (q * r)) (half * (q * r) + C)
+                    = half * (q * r) + (half * (q * r) + (C + C))  by group_left_comm Group C (half * (q * r)) C))
+        = C + C + r * q                              by fhalf_sum K (r * q))
+      ((fn (g : r * q <= C + half * (r * q)) => fle_add_both K (r * q) (C + half * (r * q)) (r * q) (C + half * (r * q)) g g)
+        (fle_eq K (r * q) (r * q)
+          (C + (q + q) * (eighthOf K * r + eighthOf K * r))
+          (C + half * (r * q))
+          (refl (r * q))
+          (eq_map Scalar Scalar (z. C + z)
+            ((q + q) * (eighthOf K * r + eighthOf K * r))
+            (half * (r * q))
+            (calc (q + q) * (eighthOf K * r + eighthOf K * r)
+              = (q + q) * (half * (half * r))
+                  by (eq_map (el Group) (el Group) (z. (q + q) * z) (eighthOf K * r + eighthOf K * r)
+                    (half * (half * r))
+                    (reach_twice K r)) at (q + q) * (eighthOf K * r + eighthOf K * r)
+              = half * (half * (r * q) + half * (r * q))
+                  by (calc (q + q) * (half * (half * r))
+                    = half * (half * (q * r)) + half * (half * (q * r))
+                        by (calc (q + q) * (half * (half * r))
+                          = q * (half * (half * r)) + q * (half * (half * r))
+                              by ring_distrib_right Ring q q (half * (half * r))
+                          = half * (half * (q * r)) + q * (half * (half * r))
+                              by (calc q * (half * (half * r))
+                                = half * (q * (half * r))  by ring_mul_left_comm Ring q half (half * r)
+                                = half * (half * (q * r))  by ring_mul_left_comm Ring q half r)
+                          = half * (half * (q * r)) + half * (half * (q * r))
+                              by (calc q * (half * (half * r))
+                                = half * (q * (half * r))  by ring_mul_left_comm Ring q half (half * r)
+                                = half * (half * (q * r))  by ring_mul_left_comm Ring q half r))
+                    = half * (half * (r * q) + half * (r * q))
+                        by sym (calc half * (half * (r * q) + half * (r * q))
+                          = half * (half * (q * r) + half * (q * r))
+                              by (calc half * (r * q) + half * (r * q)
+                                = half * (q * r) + half * (r * q)
+                                    by eq_map Scalar Scalar (z. half * z) (r * q) (q * r) (rmul_comm Ring r q) at half * (r * q)
+                                = half * (q * r) + half * (q * r)
+                                    by eq_map Scalar Scalar (z. half * z) (r * q) (q * r) (rmul_comm Ring r q) at half * (r * q))
+                          = half * (half * (q * r)) + half * (half * (q * r))
+                              by rdistrib Ring half (half * (q * r)) (half * (q * r))))
+              = half * (r * q)
+                  by (eq_map (el Group) (el Group) (z. half * z) (half * (r * q) + half * (r * q)) (r * q)
+                    (fhalf_sum K (r * q))) at half * (half * (r * q) + half * (r * q))))
+          h)))) ;
+Schema value_at_limit (E F : NormedSpace K) (T : Fun K E F) (l : IsLinear K E F T) (v : Vec E) (r : Scalar)
+    (r0 : 0 <= r) (p : IsPeak K E F T v r) (y x : Vec E)
+    (n : IsNear K E (eighthOf K * r + eighthOf K * r) x (stepTo K E F T (r v) y)) (C : Scalar)
+    (c : |T x|_F <= C) : 1 <= r * (C + C) :=
+  ((fn (q0 : 0 <= |T v|_F) => fle_trans K 1 (r * r * |T v|_F) (r * (C + C)) (snd (snd p)) (fle_eq K (r * (r * |T v|_F)) (r * r * |T v|_F) (r * (C + C)) (r * (C + C)) (eq_sym Scalar (r * r * |T v|_F) (r * (r * |T v|_F)) (rmul_assoc Ring r r (|T v|_F))) (refl (r * (C + C))) (fmul_le K (r * |T v|_F) (C + C) r r0 (peak_absorbed K r (|T v|_F) C (fle_trans K (r * |T v|_F) (|T (stepTo K E F T (r v) y)|_F) (C + (|T v|_F + |T v|_F) * (eighthOf K * r + eighthOf K * r)) (fle_eq K (|T (r v)|_F) (r * |T v|_F) (|T (stepTo K E F T (r v) y)|_F) (|T (stepTo K E F T (r v) y)|_F) (calc |T (r v)|_F = |r \Scaling_F T v|_F by norm_eq K F (T (r v)) (r \Scaling_F T v) (((snd l) r) v) at |T (r v)|_F = r * |T v|_F by norm_scaled_nonneg K F r (T v) r0) (refl (|T (stepTo K E F T (r v) y)|_F)) (step_far K E F T l (r v) y)) (fle_trans K (|T (stepTo K E F T (r v) y)|_F) (|T x|_F + |T (x -_E stepTo K E F T (r v) y)|_F) (C + (|T v|_F + |T v|_F) * (eighthOf K * r + eighthOf K * r)) (fle_eq K (|T x -_F T (x -_E stepTo K E F T (r v) y)|_F) (|T (stepTo K E F T (r v) y)|_F) (|T x|_F + |T (x -_E stepTo K E F T (r v) y)|_F) (|T x|_F + |T (x -_E stepTo K E F T (r v) y)|_F) (norm_eq K F (T x -_F T (x -_E stepTo K E F T (r v) y)) (T (stepTo K E F T (r v) y)) (calc T x -_F T (x -_E stepTo K E F T (r v) y) =_F T x -_F (T x -_F T (stepTo K E F T (r v) y)) by linear_sub K E F T l x (stepTo K E F T (r v) y) =_F T (stepTo K E F T (r v) y) by (calc T x +_F (-_F (T x +_F (-_F T (stepTo K E F T (r v) y)))) =_F T x +_F (T (stepTo K E F T (r v) y) +_F (-_F T x)) by (calc -_F (T x +_F (-_F T (stepTo K E F T (r v) y))) =_F -_F (-_F T (stepTo K E F T (r v) y) +_F T x) by gcomm (vecs F) (T x) (-_F T (stepTo K E F T (r v) y)) =_F -_F (-_F T (stepTo K E F T (r v) y)) +_F (-_F T x) by group_neg_add (vecs F) (-_F T (stepTo K E F T (r v) y)) (T x) =_F T (stepTo K E F T (r v) y) +_F (-_F T x) by group_neg_neg (vecs F) (T (stepTo K E F T (r v) y))) =_F T (stepTo K E F T (r v) y) +_F 0_F by (calc T x +_F (T (stepTo K E F T (r v) y) +_F (-_F T x)) =_F T (stepTo K E F T (r v) y) +_F (T x +_F (-_F T x)) by group_left_comm (vecs F) (T x) (T (stepTo K E F T (r v) y)) (-_F T x) =_F T (stepTo K E F T (r v) y) +_F 0_F by group_neg_right (vecs F) (T x)) =_F T (stepTo K E F T (r v) y) by group_zero_right (vecs F) (T (stepTo K E F T (r v) y))))) (refl (|T x|_F + |T (x -_E stepTo K E F T (r v) y)|_F)) (norm_sub_le K F (T x) (T (x -_E stepTo K E F T (r v) y)))) (fle_add_both K (|T x|_F) C (|T (x -_E stepTo K E F T (r v) y)|_F) ((|T v|_F + |T v|_F) * (eighthOf K * r + eighthOf K * r)) c (fle_trans K (|T (x -_E stepTo K E F T (r v) y)|_F) ((|T v|_F + |T v|_F) * |x -_E stepTo K E F T (r v) y|_E) ((|T v|_F + |T v|_F) * (eighthOf K * r + eighthOf K * r)) ((fst (snd p)) (x -_E stepTo K E F T (r v) y)) (fmul_le K (|x -_E stepTo K E F T (r v) y|_E) (eighthOf K * r + eighthOf K * r) (|T v|_F + |T v|_F) (fadd_nonneg K (|T v|_F) (|T v|_F) q0 q0) n)))))))))
+    (norm_nonneg K F (T v))) ;
+
+# ---- the principle of uniform boundedness ----
+
+# For each x the vectors T(i) x have a common bound C, which may depend on x.
+# Example: on the finite sequences in l^2, T(n) x = n x_n, where C = the largest of the |n x_n|.
+# Counterexample: T(n) x = n x on R.
+abbrevFm PointwiseBounded (E F : NormedSpace K) (I : type) (T(i : I) : Fun K E F) :=
+  (Forall (x : Vec E) -> (Exists (C : Scalar) * (Forall (i : I) -> |(T i) x|_F <= C))) ;
+
+# One C is a bound of all T(i).
+# Example: T(n) x = x/(n + 1) with C = 1.
+# Counterexample: the T(n) of the example of PointwiseBounded, as |T(n)| = n; the space is not complete.
+abbrevFm UniformlyBounded (E F : NormedSpace K) (I : type) (T(i : I) : Fun K E F) :=
+  (Exists (C : Scalar) * Both (0 <= C) (Forall (i : I) -> BoundedBy K E F (T i) C)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema peak_pair (complete : SupremumLaw K) (E F : NormedSpace K) (I : type) (T(i : I) : Fun K E F)
+    (l(i : I) : IsLinear K E F (T i)) (b(i : I) : Bounded K E F (T i))
+    (no : Not (UniformlyBounded K E F I (i. T i))) (r : Scalar) (r0 : 0 < r)
+    : (Exists (z : IndexedVector K E I) * IsPeak K E F (T (fst z)) (snd z) r) :=
+  ((fn (p : 0 < inv (r * r)) => by_contradiction em (Exists (z : IndexedVector K E I) * IsPeak K E F (T (fst z)) (snd z) r) (n. no (exists_intro (C. Both (0 <= C) (Forall (i : I) -> BoundedBy K E F (T i) C)) (inv (r * r) + inv (r * r)) (both (0 <= inv (r * r) + inv (r * r)) (Forall (i : I) -> BoundedBy K E F (T i) (inv (r * r) + inv (r * r))) (fadd_nonneg K (inv (r * r)) (inv (r * r)) (fst p) (fst p)) (fn (i : I) => by_contradiction em (BoundedBy K E F (T i) (inv (r * r) + inv (r * r))) (d. exists_elim (v. h. n (exists_intro (z. IsPeak K E F (T (fst z)) (snd z) r) (pair (i. Vec E) i v) h)) (peak_if_large em K complete E F (T i) (l i) (b i) r r0 d)))))))
+    (finv_pos K (r * r) (fmul_pos K r r r0 r0))) ;
+Schema no_peak_sequence (complete : SupremumLaw K) (E : NormedSpace K) (B : IsBanach K E) (F : NormedSpace K)
+    (I : type) (T(i : I) : Fun K E F) (l(i : I) : IsLinear K E F (T i)) (h : PointwiseBounded K E F I (i. T i))
+    (s : PairSequence K E I) (p : IsPeakSequence K E F I (i. T i) s) : False :=
+  (exists_elim
+    (x. j. (exists_elim
+        (C. c. ((fn (C0 : 0 <= C) => exists_elim (n. g. flt_not_le K half 1 (half_is_small K) (fle_trans K 1 (reach K n * (C + C)) half (value_at_limit K E F (T (fst (s n))) (l (fst (s n))) (snd (s n)) (reach K n) (fst (reach_pos K n)) (p n) (chase K E F I (i. T i) s n) x (limit_near_tail K E (fn (n : Nat) => chase K E F I (i. T i) s n) x j (succ n) (reach K (succ n) + reach K (succ n)) (fn (k : Nat) => tail_near K 1 (fst (fzero_lt_one K)) E (fn (n : Nat) => chase K E F I (i. T i) s n) (fn (n : Nat) => chase_step K E F I (i. T i) s p n) (succ n) k)) C (c (fst (s n)))) (fle_eq K (powered K (eighthOf K) (C + C) n) (reach K n * (C + C)) half half (powered_times K (eighthOf K) (C + C) n) (refl half) g))) (powered_small em K complete (eighthOf K) (eighth_is_factor K) (C + C) (fadd_nonneg K C C C0 C0) half (fhalf_pos K)))
+            (fle_trans K 0 (|(T (fst (s zero))) x|_F) C
+              (norm_nonneg K F ((T (fst (s zero))) x))
+              (c (fst (s zero))))))
+        (h x)))
+    ((B (fn (n : Nat) => chase K E F I (i. T i) s n))
+      (tails_cauchy em K complete 1 (fst (fzero_lt_one K)) E
+        (fn (n : Nat) => chase K E F I (i. T i) s n)
+        (fn (n : Nat) => chase_step K E F I (i. T i) s p n)))) ;
+Schema uniform_boundedness (complete : SupremumLaw K) (E : NormedSpace K) (B : IsBanach K E) (F : NormedSpace K)
+    (I : type) (T(i : I) : Fun K E F) (cc : CountableChoice (IndexedVector K E I)) (l(i : I) : IsLinear K E F (T i))
+    (b(i : I) : Bounded K E F (T i)) (h : PointwiseBounded K E F I (i. T i)) : UniformlyBounded K E F I (i. T i) :=
+  (by_contradiction em (UniformlyBounded K E F I (i. T i))
+    (no. (exists_elim
+        (s. p. no_peak_sequence em K complete E B F I (i. T i) (i. l i) h s p)
+        ((cc (fn (n : Nat) (z : IndexedVector K E I) => IsPeak K E F (T (fst z)) (snd z) (reach K n)))
+          (fn (n : Nat) =>
+            peak_pair em K complete E F I (i. T i) (i. l i) (i. b i) no (reach K n) (reach_pos K n)))))) ;
+
+End ;

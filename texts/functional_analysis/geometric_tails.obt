@@ -1,0 +1,212 @@
+# texts/functional_analysis/geometric_tails.obt
+# Sequences whose steps are at most c / 8^n, a step of the proofs of Theorems 4.2.1 and 4.3.7 of S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture
+# notes, University of Potsdam, Winter Term 2023/24): such a sequence u is a Cauchy sequence (tails_cauchy), and |u(n + j) - u(n)| <= 2 c / 8^n (tail_near).
+#
+# How to read the names:
+#   eighthOf K         1/8
+#   reachFrom K c n    c / 8^n, and reach K n is 1 / 8^n
+#
+# [WHY] The distance and twice the next step together do not grow: |u(n + j) - u(n)| + 2 c / 8^(n + j) <= 2 c / 8^n, by induction on j (tail_step). So no sum of
+# a series is needed.
+# Premises: em (excluded middle) and complete (the law of the supremum), only to make c / 8^n small.
+use "spectral_radius.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the numbers r_n = (1/8)^n ----
+
+# The number 1/8 of the ordered field K.
+# Example: 8 of them make 1.
+abbrevTerm eighthOf : Scalar := half * (half * half) ;
+
+# c/8^n, for a number c.
+# Example: reachFrom(2, 1) = 1/4.
+abbrevTerm reachFrom (c : Scalar) (n : Nat) : Scalar := powered K (eighthOf K) c n ;
+
+# 1/8^n.
+# Example: reach(0) = 1 and reach(2) = 1/64.
+abbrevTerm reach (n : Nat) : Scalar := powered K (eighthOf K) 1 n ;
+Schema eighth_of_pos : 0 < eighthOf K :=
+  (fn (h : 0 < half) => fmul_pos K half (half * half) h (fmul_pos K half half h h)) (fhalf_pos K) ;
+Schema reach_pos (n : Nat) : 0 < reach K n := power_pos K (eighthOf K) (eighth_of_pos K) n ;
+Schema halves_of_eighth (r : Scalar) : eighthOf K * r = half * (half * (half * r)) :=
+  calc eighthOf K * r
+    = half * (half * half * r)    by rmul_assoc Ring half (half * half) r
+    = half * (half * (half * r))
+        by (eq_map (el Group) (el Group) (z. half * z) (half * half * r) (half * (half * r))
+          (rmul_assoc Ring half half r)) at half * (half * half * r) ;
+# r / 8 + r / 8 = (r / 2) / 2
+Schema reach_twice (r : Scalar) : eighthOf K * r + eighthOf K * r = half * (half * r) :=
+  calc eighthOf K * r + eighthOf K * r
+    = half * (half * (half * r)) + half * (half * (half * r))
+        by eq_map Scalar Scalar (z. z + z) (eighthOf K * r) (half * (half * (half * r))) (halves_of_eighth K r)
+    = half * (half * r)                                        by fhalf_sum K (half * (half * r)) ;
+Schema half_below (r : Scalar) (r0 : 0 <= r) : half * r <= r :=
+  (fle_eq K (half * r) (half * r) (half * r + half * r) r (refl (half * r)) (fhalf_sum K r)
+    (fle_add_nonneg K (half * r) (half * r) (fmul_nonneg K half r (fst (fhalf_pos K)) r0))) ;
+Schema reach_twice_below (r : Scalar) (r0 : 0 <= r) : eighthOf K * r + eighthOf K * r <= r :=
+  (fle_eq K (half * (half * r)) (eighthOf K * r + eighthOf K * r) r r
+    (eq_sym Scalar (eighthOf K * r + eighthOf K * r) (half * (half * r)) (reach_twice K r))
+    (refl r)
+    (fle_trans K (half * (half * r)) (half * r) r
+      (half_below K (half * r) (fmul_nonneg K half r (fst (fhalf_pos K)) r0))
+      (half_below K r r0))) ;
+Schema reach_from_nonneg (c : Scalar) (c0 : 0 <= c) (n : Nat) : 0 <= reachFrom K c n :=
+  (nat_rec (n. 0 <= reachFrom K c n) c0
+    (n. h. fmul_nonneg K (eighthOf K) (nat_rec (j. Scalar) c (j. h. eighthOf K * h) n) (fst (eighth_of_pos K)) h)
+    n) ;
+Schema half_is_small : half < 1 :=
+  (flt_eq K (gadd Group (gzero Group) half) half (half + half) 1 (gzero_left Group half) (fhalf_and_half K)
+    (flt_add K (gzero Group) half half (fhalf_pos K))) ;
+Schema eighth_is_factor : IsFactor K (eighthOf K) :=
+  ((fn (h : 0 <= half) => both (0 <= eighthOf K) (0 < 1 - eighthOf K) (fst (eighth_of_pos K)) (fsub_pos K (eighthOf K) 1 (fle_lt_trans K (eighthOf K) half 1 (fle_trans K (eighthOf K) (half * half) half (half_below K (half * half) (fmul_nonneg K half half h h)) (half_below K half h)) (half_is_small K))))
+    (fst (fhalf_pos K))) ;
+Schema powered_times (q c : Scalar) (n : Nat) : powered K q c n = powered K q 1 n * c :=
+  (nat_rec
+    (n. powered K q c n = powered K q 1 n * c)
+    (eq_sym Scalar (powered K q 1 zero * c) (powered K q c zero) (rone_left Ring c))
+    (n. h. (calc powered K q c (succ n)
+        = q * (powered K q 1 n * c)
+            by (eq_map (el Group) (el Group) (z. q * z) (nat_rec (j. Scalar) c (j. h. q * h) n)
+              (powered K q 1 n * c)
+              h)
+        = powered K q 1 (succ n) * c  by sym rmul_assoc Ring q (powered K q 1 n) c))
+    n) ;
+
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+# ---- sequences with small steps ----
+
+Schema sum_moved (a t : E) : a + (t + t) = t + a + t :=
+  (eq_sym E (t + a + t) (a + (t + t))
+    (calc t + a + t
+      = a + t + t    by gcomm G t a
+      = a + (t + t)  by gassoc G a t t)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema tail_step (c : Scalar) (c0 : 0 <= c) (E : NormedSpace K) (u : NormSequence K E)
+    (h : (Forall (n : Nat) -> |u (succ n) -_E u n|_E <= reachFrom K c n)) (n j : Nat)
+    (g : |u (nadd n j) -_E u n|_E + (reachFrom K c (nadd n j) + reachFrom K c (nadd n j)) <= reachFrom K c n + reachFrom K c n)
+    : |u (succ (nadd n j)) -_E u n|_E + (reachFrom K c (succ (nadd n j)) + reachFrom K c (succ (nadd n j))) <= reachFrom K c n + reachFrom K c n :=
+  (fle_trans K
+    (|u (succ (nadd n j)) -_E u n|_E + (reachFrom K c (succ (nadd n j)) + reachFrom K c (succ (nadd n j))))
+    (reachFrom K c (nadd n j) + |u (nadd n j) -_E u n|_E + reachFrom K c (nadd n j))
+    (reachFrom K c n + reachFrom K c n)
+    (fle_add_both K (|u (succ (nadd n j)) -_E u n|_E)
+      (reachFrom K c (nadd n j) + |u (nadd n j) -_E u n|_E)
+      (reachFrom K c (succ (nadd n j)) + reachFrom K c (succ (nadd n j)))
+      (reachFrom K c (nadd n j))
+      (fle_trans K (|u (succ (nadd n j)) -_E u n|_E)
+        (|u (succ (nadd n j)) -_E u (nadd n j)|_E + |u (nadd n j) -_E u n|_E)
+        (reachFrom K c (nadd n j) + |u (nadd n j) -_E u n|_E)
+        (fle_eq K
+          (|u (succ (nadd n j)) -_E u (nadd n j) +_E (u (nadd n j) -_E u n)|_E)
+          (|u (succ (nadd n j)) -_E u n|_E)
+          (|u (succ (nadd n j)) -_E u (nadd n j)|_E + |u (nadd n j) -_E u n|_E)
+          (|u (succ (nadd n j)) -_E u (nadd n j)|_E + |u (nadd n j) -_E u n|_E)
+          (norm_eq K E
+            (u (succ (nadd n j)) -_E u (nadd n j) +_E (u (nadd n j) -_E u n))
+            (u (succ (nadd n j)) -_E u n)
+            (calc u (succ (nadd n j)) +_E (-_E u (nadd n j)) +_E (u (nadd n j) +_E (-_E u n))
+              =_E -_E u (nadd n j) +_E u (succ (nadd n j)) +_E (u (nadd n j) +_E (-_E u n))
+                  by (eq_map (Vec E) (Vec E) (z. z +_E (u (nadd n j) +_E (-_E u n)))
+                    (u (succ (nadd n j)) +_E (-_E u (nadd n j)))
+                    (-_E u (nadd n j) +_E u (succ (nadd n j)))
+                    (gcomm (vecs E) (u (succ (nadd n j))) (-_E u (nadd n j))))
+                  at u (succ (nadd n j)) +_E (-_E u (nadd n j)) +_E (u (nadd n j) +_E (-_E u n))
+              =_E -_E u (nadd n j) +_E (u (succ (nadd n j)) +_E (u (nadd n j) +_E (-_E u n)))
+                  by gassoc (vecs E) (-_E u (nadd n j)) (u (succ (nadd n j))) (u (nadd n j) +_E (-_E u n))
+              =_E -_E u (nadd n j) +_E (u (nadd n j) +_E (u (succ (nadd n j)) +_E (-_E u n)))
+                  by (eq_map (Vec E) (Vec E) (z. -_E u (nadd n j) +_E z)
+                    (u (succ (nadd n j)) +_E (u (nadd n j) +_E (-_E u n)))
+                    (u (nadd n j) +_E (u (succ (nadd n j)) +_E (-_E u n)))
+                    (group_left_comm (vecs E) (u (succ (nadd n j))) (u (nadd n j)) (-_E u n)))
+                  at -_E u (nadd n j) +_E (u (succ (nadd n j)) +_E (u (nadd n j) +_E (-_E u n)))
+              =_E u (succ (nadd n j)) +_E (-_E u n)
+                  by group_neg_add_cancel (vecs E) (u (nadd n j)) (u (succ (nadd n j)) +_E (-_E u n))))
+          (refl (|u (succ (nadd n j)) -_E u (nadd n j)|_E + |u (nadd n j) -_E u n|_E))
+          (norm_triangle K E (u (succ (nadd n j)) -_E u (nadd n j)) (u (nadd n j) -_E u n)))
+        (fle_add_both K
+          (|u (succ (nadd n j)) -_E u (nadd n j)|_E)
+          (reachFrom K c (nadd n j))
+          (|u (nadd n j) -_E u n|_E)
+          (|u (nadd n j) -_E u n|_E)
+          (h (nadd n j))
+          (fle_refl K (|u (nadd n j) -_E u n|_E))))
+      (reach_twice_below K (reachFrom K c (nadd n j)) (reach_from_nonneg K c c0 (nadd n j))))
+    (fle_eq K
+      (gadd Group (|u (nadd n j) -_E u n|_E)
+        (gadd Group (reachFrom K c (nadd n j)) (reachFrom K c (nadd n j))))
+      (reachFrom K c (nadd n j) + |u (nadd n j) -_E u n|_E + reachFrom K c (nadd n j))
+      (reachFrom K c n + reachFrom K c n)
+      (reachFrom K c n + reachFrom K c n)
+      (sum_moved Group (|u (nadd n j) -_E u n|_E) (reachFrom K c (nadd n j)))
+      (refl (reachFrom K c n + reachFrom K c n))
+      g)) ;
+Schema tail_near (c : Scalar) (c0 : 0 <= c) (E : NormedSpace K) (u : NormSequence K E)
+    (h : (Forall (n : Nat) -> |u (succ n) -_E u n|_E <= reachFrom K c n)) (n j : Nat)
+    : IsNear K E (reachFrom K c n + reachFrom K c n) (u (nadd n j)) (u n) :=
+  (fle_trans K (|u (nadd n j) -_E u n|_E)
+    (|u (nadd n j) -_E u n|_E + (reachFrom K c (nadd n j) + reachFrom K c (nadd n j)))
+    (reachFrom K c n + reachFrom K c n)
+    (fle_add_nonneg K (|u (nadd n j) -_E u n|_E)
+      (reachFrom K c (nadd n j) + reachFrom K c (nadd n j))
+      (fadd_nonneg K (reachFrom K c (nadd n j)) (reachFrom K c (nadd n j))
+        (reach_from_nonneg K c c0 (nadd n j))
+        (reach_from_nonneg K c c0 (nadd n j))))
+    (nat_rec
+      (j. |u (nadd n j) -_E u n|_E + (reachFrom K c (nadd n j) + reachFrom K c (nadd n j)) <= reachFrom K c n + reachFrom K c n)
+      (fle_of_eq K
+        (|u (nadd n zero) -_E u n|_E + (reachFrom K c (nadd n zero) + reachFrom K c (nadd n zero)))
+        (reachFrom K c n + reachFrom K c n)
+        (calc |u (nadd n zero) -_E u n|_E + (reachFrom K c (nadd n zero) + reachFrom K c (nadd n zero))
+          = 0 + (reachFrom K c n + reachFrom K c n)
+              by (eq_map Scalar Scalar
+                (z. z + (reachFrom K c n + reachFrom K c n))
+                (|u (nadd n zero) -_E u n|_E)
+                0
+                (calc |u (nadd n zero) -_E u n|_E
+                  = |0_E|_E
+                      by norm_eq K E (u (nadd n zero) -_E u n) 0_E (group_neg_right (vecs E) (u n)) at |u (nadd n zero) -_E u n|_E
+                  = 0        by norm_zero K E))
+          = reachFrom K c n + reachFrom K c n        by gzero_left Group (reachFrom K c n + reachFrom K c n)))
+      (j. g. tail_step K c c0 E u h n j g)
+      j)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema tails_cauchy (complete : SupremumLaw K) (c : Scalar) (c0 : 0 <= c) (E : NormedSpace K) (u : NormSequence K E)
+    (h : (Forall (n : Nat) -> |u (succ n) -_E u n|_E <= reachFrom K c n)) : IsNormCauchy K E u :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    ((fn (d0 : 0 < half * (half * e)) => exists_elim (N. g. exists_intro (N. (Forall (k l : Nat) -> IsNear K E e (u (nadd N k)) (u (nadd N l)))) N (fn (i j : Nat) => (fn (r : reachFrom K c N + reachFrom K c N <= half * e) => fle_eq K (|u (nadd N i) -_E u (nadd N j)|_E) (|u (nadd N i) -_E u (nadd N j)|_E) (half * e + half * e) e (refl (|u (nadd N i) -_E u (nadd N j)|_E)) (fhalf_sum K e) (fle_trans K (|u (nadd N i) -_E u (nadd N j)|_E) (reachFrom K c N + reachFrom K c N + (reachFrom K c N + reachFrom K c N)) (half * e + half * e) (near_trans K E (reachFrom K c N + reachFrom K c N) (reachFrom K c N + reachFrom K c N) (u (nadd N i)) (u N) (u (nadd N j)) (tail_near K c c0 E u h N i) (near_flip K E (reachFrom K c N + reachFrom K c N) (u (nadd N j)) (u N) (tail_near K c c0 E u h N j))) (fle_add_both K (reachFrom K c N + reachFrom K c N) (half * e) (reachFrom K c N + reachFrom K c N) (half * e) r r))) (fle_eq K (reachFrom K c N + reachFrom K c N) (reachFrom K c N + reachFrom K c N) (half * (half * e) + half * (half * e)) (half * e) (refl (reachFrom K c N + reachFrom K c N)) (fhalf_sum K (half * e)) (fle_add_both K (reachFrom K c N) (half * (half * e)) (reachFrom K c N) (half * (half * e)) g g)))) (powered_small em K complete (eighthOf K) (eighth_is_factor K) c c0 (half * (half * e)) d0))
+      (fhalf_of_pos K (half * e) (fhalf_of_pos K e e0)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema limit_near_tail (E : NormedSpace K) (u : NormSequence K E) (x : Vec E) (l : HasLimit K E u x) (n : Nat)
+    (e : Scalar) (h : (Forall (j : Nat) -> IsNear K E e (u (nadd n j)) (u n))) : IsNear K E e x (u n) :=
+  (fle_with_room K (|x -_E u n|_E) e
+    (fn (d : Scalar) (d0 : 0 < d) =>
+      (exists_elim
+        (N. g. (fle_eq K (|x -_E u n|_E) (|x -_E u n|_E) (gadd Group d e) (e + d) (refl (|x -_E u n|_E))
+            (gcomm Group d e)
+            (near_trans K E d e x (u (nadd N n)) (u n)
+              (near_flip K E d (u (nadd N n)) x (g n))
+              (transport Nat (z. IsNear K E e (u z) (u n)) (nadd n N) (nadd N n) (nadd_comm n N) (h N)))))
+        ((l d) d0)))) ;
+
+End ;

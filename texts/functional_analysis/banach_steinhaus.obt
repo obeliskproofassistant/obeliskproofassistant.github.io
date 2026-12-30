@@ -1,0 +1,104 @@
+# texts/functional_analysis/banach_steinhaus.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), Theorem 4.2.2 (Banach-Steinhaus): let T(n)
+# be bounded linear operators from a Banach space E to a normed space F. If T(n) x converges to S x for each x, then S is linear and bounded
+# (banach_steinhaus). The same C bounds all T(n) and S.
+#
+# [WHY] For each x the numbers |T(n) x| have a bound: |S x| + 1 from some n on, and the finitely many before it are added one by one (all_values_bounded). So the
+# principle of uniform boundedness gives one bound C of all T(n), and |S x| <= C |x| in the limit.
+# Compared with the notes: the same theorem. They write y(x) for S x and define S by it; here S is given with the premise that S x is the limit.
+# Premises: em (excluded middle), complete (the law of the supremum), B (E is complete), and cc (countable choice for pairs of an index and a vector).
+use "uniform_boundedness.obt";
+use "operators_complete.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# a is a sequence of numbers of K, C a number.
+# Example: a(n) = 1/(n + 1) with C = 1.
+# Counterexample: a(n) = n, for every C.
+abbrevFm AllBelow (a(n : Nat) : Scalar) (C : Scalar) := (Forall (n : Nat) -> a n <= C) ;
+Schema one_more_value (a(n : Nat) : Scalar) (N : Nat) (C : Scalar) (h : AllBelow K (k. a (nadd (succ N) k)) C)
+    : AllBelow K (k. a (nadd N k)) (max (a N) C) :=
+  (fn (k : Nat) =>
+    (nat_rec (k. a (nadd N k) <= max (a N) C) (fle_max_left K (a N) C)
+      (k. g. (transport Nat (z. a z <= max (a N) C) (nadd (succ N) k) (succ (nadd N k)) (nadd_succ_left N k)
+          (fle_trans K (a (nadd (succ N) k)) C (max (a N) C) (h k) (fle_max_right K (a N) C))))
+      k)) ;
+Schema all_values_bounded (a(n : Nat) : Scalar) (N : Nat)
+    : (Forall (C : Scalar) (h : AllBelow K (k. a (nadd N k)) C) -> (Exists (D : Scalar) * AllBelow K (k. a k) D)) :=
+  (nat_rec
+    (N. (Forall (C : Scalar) (h : AllBelow K (k. a (nadd N k)) C) ->
+        (Exists (D : Scalar) * AllBelow K (k. a k) D)))
+    (fn (C : Scalar) (h : AllBelow K (k. a (nadd zero k)) C) =>
+      (exists_intro (D. AllBelow K (k. a k) D) C
+        (fn (k : Nat) => transport Nat (z. a z <= C) (nadd zero k) k (nadd_zero_left k) (h k))))
+    (N. g. (fn (C : Scalar) (h : AllBelow K (k. a (nadd (succ N) k)) C) =>
+        (g (max (a N) C)) (one_more_value K (n. a n) N C h)))
+    N) ;
+Schema near_norm (F : NormedSpace K) (e : Scalar) (u y : Vec F) (h : IsNear K F e u y) : |u|_F <= e + |y|_F :=
+  (fle_eq K (|u -_F y +_F y|_F) (|u|_F) (e + |y|_F) (e + |y|_F)
+    (norm_eq K F (u -_F y +_F y) u
+      (calc u +_F (-_F y) +_F y
+        =_F u +_F (-_F y +_F y)  by gassoc (vecs F) u (-_F y) y
+        =_F u +_F 0_F
+            by eq_map (Vec F) (Vec F) (z. u +_F z) (-_F y +_F y) 0_F (gneg_left (vecs F) y) at u +_F (-_F y +_F y)
+        =_F u                    by group_zero_right (vecs F) u))
+    (refl (e + |y|_F))
+    (fle_trans K (|u -_F y +_F y|_F) (|u -_F y|_F + |y|_F) (e + |y|_F) (norm_triangle K F (u -_F y) y)
+      (fle_add_both K (|u -_F y|_F) e (|y|_F) (|y|_F) h (fle_refl K (|y|_F))))) ;
+Schema limit_values_bounded (F : NormedSpace K) (u : NormSequence K F) (y : Vec F) (h : HasLimit K F u y)
+    : (Exists (D : Scalar) * AllBelow K (k. |u k|_F) D) :=
+  (exists_elim
+    (N. g. (((all_values_bounded K (k. |u k|_F) N) (1 + |y|_F))
+        (fn (k : Nat) => near_norm K F 1 (u (nadd N k)) y (g k))))
+    ((h 1) (fzero_lt_one K))) ;
+Schema limit_operator_bound (E F : NormedSpace K) (T : OperatorSequence K E F) (S : Fun K E F)
+    (h : IsPointwiseLimit K E F T S) (C : Scalar) (b : (Forall (n : Nat) -> BoundedBy K E F (T n) C))
+    : BoundedBy K E F S C :=
+  (fn (x : Vec E) =>
+    (fle_with_room K (|S x|_F) (C * |x|_E)
+      (fn (d : Scalar) (d0 : 0 < d) =>
+        (exists_elim
+          (N. g. (fle_trans K (|S x|_F) (d + |(T (nadd N zero)) x|_F) (C * |x|_E + d)
+              (near_norm K F d (S x) ((T (nadd N zero)) x)
+                (near_flip K F d ((T (nadd N zero)) x) (S x) (g zero)))
+              (fle_eq K
+                (gadd Group (|(T (nadd N zero)) x|_F) d)
+                (d + |(T (nadd N zero)) x|_F)
+                (C * |x|_E + d)
+                (C * |x|_E + d)
+                (gcomm Group (|(T (nadd N zero)) x|_F) d)
+                (refl (C * |x|_E + d))
+                (fle_add_both K (|(T (nadd N zero)) x|_F) (C * |x|_E) d d ((b (nadd N zero)) x)
+                  (fle_refl K d)))))
+          (((h x) d) d0))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema banach_steinhaus (complete : SupremumLaw K) (E : NormedSpace K) (B : IsBanach K E) (F : NormedSpace K)
+    (cc : CountableChoice (IndexedVector K E Nat)) (T : OperatorSequence K E F) (l : AllLinearOperators K E F T)
+    (b : (Forall (n : Nat) -> Bounded K E F (T n))) (S : Fun K E F) (h : IsPointwiseLimit K E F T S)
+    : Both (IsLinear K E F S) (Exists (C : Scalar) * Both (0 <= C) (Both (Forall (n : Nat) -> BoundedBy K E F (T n) C) (BoundedBy K E F S C))) :=
+  (both (IsLinear K E F S)
+    (Exists (C : Scalar) *
+      Both (0 <= C) (Both (Forall (n : Nat) -> BoundedBy K E F (T n) C) (BoundedBy K E F S C)))
+    (limit_linear K E F T l S h)
+    (exists_elim
+      (C. c. (exists_intro
+          (C. Both (0 <= C) (Both (Forall (n : Nat) -> BoundedBy K E F (T n) C) (BoundedBy K E F S C)))
+          C
+          (both (0 <= C)
+            (Both (Forall (n : Nat) -> BoundedBy K E F (T n) C) (BoundedBy K E F S C))
+            (fst c)
+            (both
+              (Forall (n : Nat) -> BoundedBy K E F (T n) C)
+              (BoundedBy K E F S C)
+              (snd c)
+              (limit_operator_bound K E F T S h C (snd c))))))
+      (uniform_boundedness em K complete E B F Nat (n. T n) cc (n. l n) (n. b n)
+        (fn (x : Vec E) => limit_values_bounded K F (valuesAt K E F T x) (S x) (h x))))) ;
+
+End ;

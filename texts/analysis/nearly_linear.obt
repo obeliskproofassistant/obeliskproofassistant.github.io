@@ -10,72 +10,260 @@ use "inverse_derivative.obt";
 use "complete_spaces.obt";
 use "from_partials.obt";
 
-abbrevFm NearlyLinear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (M : (Fun K E F)) (c : (rel (ring K))) := (Forall (x : (el (vecs E))) -> (Forall (w : (U x)) -> (Forall (x' : (el (vecs E))) -> (Forall (w' : (U x')) -> (RemainderAt K E F f x M c x'))))) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
+
+# On U the differences of f are those of M up to a small part: |f(x') - f(x) - M(x' - x)| <= c |x' - x| for all x and x' in U.
+# Example: f(x) = x + x^2/4 on the numbers -1 <= x <= 1, with M(v) = v and c = 1/2.
+# Counterexample: the same f, M and c on R: x = 0 and x' = 4 give 4 <= 2.
+abbrevFm NearlyLinear (U : Sets (Vec E)) (f M : Fun K E F) (c : Scalar) :=
+  (Forall (x : Vec E) (w : U x) (x' : Vec E) (w' : U x') -> RemainderAt K E F f x M c x') ;
+
 # A is an inverse of the linear map M with |A(w)| <= b |w|, 0 < b and b c <= 1/2: M + e keeps an inverse when |e(v)| <= c |v|.
-abbrevFm BoundedInverse (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) := (Both (IsLinear K E F M) (Both (InverseMaps K E F M A) (Both (flt K (rzero (ring K)) b) (Both (BoundedBy K F E A b) (fle K (rmul (ring K) b c) (fhalf K)))))) ;
-Schema nearly_linear_growth (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (n : (NearlyLinear K E F U f M c)) (x : (el (vecs E))) (w : (U x)) (x' : (el (vecs E))) (w' : (U x')) : (fle K (norm E (nsub K E x' x)) (rmul (ring K) (radd (ring K) b b) (norm F (nsub K F (f x') (f x))))) :=
-  (inverse_growth K E F M A (fst (snd bi)) b (fst (snd (snd bi))) (fst (snd (snd (snd bi)))) c (snd (snd (snd (snd bi)))) (nsub K F (f x') (f x)) (nsub K E x' x) ((((n x) w) x') w')) ;
-Schema nearly_linear_injective (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (n : (NearlyLinear K E F U f M c)) (x : (el (vecs E))) (w : (U x)) (x' : (el (vecs E))) (w' : (U x')) (e : (Id (el (vecs F)) (f x') (f x))) : (Id (el (vecs E)) x' x) :=
-  (near_equal K E x' x (fn (d : (rel (ring K))) => (fn (o : (flt K (rzero (ring K)) d)) => (fle_trans K (norm E (nsub K E x' x)) (rmul (ring K) (radd (ring K) b b) (norm F (nsub K F (f x') (f x)))) d (nearly_linear_growth K E F U f M A b c bi n x w x' w')
-    (fle_eq K (rzero (ring K)) (rmul (ring K) (radd (ring K) b b) (norm F (nsub K F (f x') (f x)))) d d (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) b b) (norm F (nsub K F (f x') (f x)))) (rzero (ring K)) (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) b b) (norm F (nsub K F (f x') (f x)))) (rmul (ring K) (radd (ring K) b b) (rzero (ring K))) (rzero (ring K))
-      (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (radd (ring K) b b) z)) (norm F (nsub K F (f x') (f x))) (rzero (ring K)) (eq_trans (rel (ring K)) (norm F (nsub K F (f x') (f x))) (norm F (gzero (vecs F))) (rzero (ring K)) (norm_eq K F (nsub K F (f x') (f x)) (gzero (vecs F)) (eq_trans (el (vecs F)) (nsub K F (f x') (f x)) (nsub K F (f x) (f x)) (gzero (vecs F)) (eq_map (el (vecs F)) (el (vecs F)) (z. (nsub K F z (f x))) (f x') (f x) e) (group_neg_right (vecs F) (f x)))) (norm_zero K F)))
-      (ring_mul_zero (ring K) (radd (ring K) b b)))) (refl d) (fst o)))))) ;
+# Example: M(v) = 2 v, A(w) = w/2, b = 1/2 and c = 1.
+# Counterexample: the same M, A and b with c = 3, where b c = 3/2: M(v) - 2 v = 0 has no inverse, although |2 v| <= 3 |v|.
+abbrevFm BoundedInverse (M : Fun K E F) (A : Fun K F E) (b c : Scalar) :=
+  (Both (IsLinear K E F M)
+    (Both (InverseMaps K E F M A) (Both (0 < b) (Both (BoundedBy K F E A b) (b * c <= half))))) ;
+Schema nearly_linear_growth (U : Sets (Vec E)) (f M : Fun K E F) (A : Fun K F E) (b c : Scalar)
+    (bi : BoundedInverse K E F M A b c) (n : NearlyLinear K E F U f M c) (x : Vec E) (w : U x) (x' : Vec E)
+    (w' : U x') : |x' -_E x|_E <= (b + b) * |f x' -_F f x|_F :=
+  (inverse_growth K E F M A (fst (snd bi)) b (fst (snd (snd bi))) (fst (snd (snd (snd bi)))) c
+    (snd (snd (snd (snd bi))))
+    (f x' -_F f x)
+    (x' -_E x)
+    ((((n x) w) x') w')) ;
+Schema nearly_linear_injective (U : Sets (Vec E)) (f M : Fun K E F) (A : Fun K F E) (b c : Scalar)
+    (bi : BoundedInverse K E F M A b c) (n : NearlyLinear K E F U f M c) (x : Vec E) (w : U x) (x' : Vec E)
+    (w' : U x') (e : f x' =_F f x) : x' =_E x :=
+  (near_equal K E x' x
+    (fn (d : Scalar) (o : 0 < d) =>
+      (fle_trans K (|x' -_E x|_E) ((b + b) * |f x' -_F f x|_F) d
+        (nearly_linear_growth K E F U f M A b c bi n x w x' w')
+        (fle_eq K 0 ((b + b) * |f x' -_F f x|_F) d d
+          (eq_sym Scalar ((b + b) * |f x' -_F f x|_F) 0
+            (calc (b + b) * |f x' -_F f x|_F
+              = (b + b) * 0
+                  by (calc |f x' -_F f x|_F
+                    = |0_F|_F
+                        by (norm_eq K F (f x' -_F f x) 0_F
+                          (calc f x' -_F f x
+                            =_F f x -_F f x  by e at f x'
+                            =_F 0_F          by group_neg_right (vecs F) (f x))) at |f x' -_F f x|_F
+                    = 0        by norm_zero K F)
+              = 0            by ring_mul_zero Ring (b + b)))
+          (refl d)
+          (fst o))))) ;
 
 # ---- the map x |-> x + A(y - f(x)) ----
 
-abbrevTerm corrected (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (A : (Fun K F E)) (y : (el (vecs F))) : (Fun K E E) := (fn (x : (el (vecs E))) => (gadd (vecs E) x (A (nsub K F y (f x))))) ;
-Schema corrected_difference (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (i : (InverseMaps K E F M A)) (l : (IsLinear K F E A)) (y : (el (vecs F))) (x : (el (vecs E))) (x' : (el (vecs E))) : (Id (el (vecs E)) (nsub K E ((corrected K E F f A y) x) ((corrected K E F f A y) x')) (A (remainder K E F f x M x'))) :=
-  (eq_trans (el (vecs E)) (nsub K E (gadd (vecs E) x (A (nsub K F y (f x)))) (gadd (vecs E) x' (A (nsub K F y (f x'))))) (gadd (vecs E) (nsub K E x x') (nsub K E (A (nsub K F y (f x))) (A (nsub K F y (f x'))))) (A (remainder K E F f x M x'))
-      (group_sum_sub (vecs E) x (A (nsub K F y (f x))) x' (A (nsub K F y (f x'))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (nsub K E x x') (nsub K E (A (nsub K F y (f x))) (A (nsub K F y (f x'))))) (gadd (vecs E) (nsub K E (A (nsub K F y (f x))) (A (nsub K F y (f x')))) (nsub K E x x')) (A (remainder K E F f x M x'))
-      (gcomm (vecs E) (nsub K E x x') (nsub K E (A (nsub K F y (f x))) (A (nsub K F y (f x')))))
-      (eq_trans (el (vecs E)) (gadd (vecs E) (nsub K E (A (nsub K F y (f x))) (A (nsub K F y (f x')))) (nsub K E x x')) (nsub K E (A (nsub K F (f x') (f x))) (A (M (nsub K E x' x)))) (A (remainder K E F f x M x'))
-      (group_add_eq (vecs E) (nsub K E (A (nsub K F y (f x))) (A (nsub K F y (f x')))) (A (nsub K F (f x') (f x))) (nsub K E x x') (gneg (vecs E) (A (M (nsub K E x' x))))
-        (eq_trans (el (vecs E)) (nsub K E (A (nsub K F y (f x))) (A (nsub K F y (f x')))) (A (nsub K F (nsub K F y (f x)) (nsub K F y (f x')))) (A (nsub K F (f x') (f x))) (eq_sym (el (vecs E)) (A (nsub K F (nsub K F y (f x)) (nsub K F y (f x')))) (nsub K E (A (nsub K F y (f x))) (A (nsub K F y (f x')))) (linear_sub K F E A l (nsub K F y (f x)) (nsub K F y (f x'))))
-          (eq_map (el (vecs F)) (el (vecs E)) (z. (A z)) (nsub K F (nsub K F y (f x)) (nsub K F y (f x'))) (nsub K F (f x') (f x)) (group_sub_cancel_left (vecs F) y (f x) (f x'))))
-        (eq_trans (el (vecs E)) (nsub K E x x') (gneg (vecs E) (nsub K E x' x)) (gneg (vecs E) (A (M (nsub K E x' x)))) (eq_sym (el (vecs E)) (gneg (vecs E) (nsub K E x' x)) (nsub K E x x') (group_neg_sub (vecs E) x' x)) (group_neg_eq (vecs E) (nsub K E x' x) (A (M (nsub K E x' x))) (eq_sym (el (vecs E)) (A (M (nsub K E x' x))) (nsub K E x' x) ((snd i) (nsub K E x' x))))))
-      (eq_sym (el (vecs E)) (A (remainder K E F f x M x')) (nsub K E (A (nsub K F (f x') (f x))) (A (M (nsub K E x' x)))) (linear_sub K F E A l (nsub K F (f x') (f x)) (M (nsub K E x' x))))))) ;
-Schema corrected_halves (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (n : (NearlyLinear K E F U f M c)) (y : (el (vecs F))) : (HalvesDistances K E U (corrected K E F f A y)) :=
-  (fn (x : (el (vecs E))) => (fn (w : (U x)) => (fn (x' : (el (vecs E))) => (fn (w' : (U x')) => (fle_trans K (norm E (nsub K E ((corrected K E F f A y) x) ((corrected K E F f A y) x'))) (rmul (ring K) b (rmul (ring K) c (norm E (nsub K E x' x)))) (rmul (ring K) (fhalf K) (norm E (nsub K E x x')))
-    (fle_trans K (norm E (nsub K E ((corrected K E F f A y) x) ((corrected K E F f A y) x'))) (rmul (ring K) b (norm F (remainder K E F f x M x'))) (rmul (ring K) b (rmul (ring K) c (norm E (nsub K E x' x))))
-      (fle_eq K (norm E (A (remainder K E F f x M x'))) (norm E (nsub K E ((corrected K E F f A y) x) ((corrected K E F f A y) x'))) (rmul (ring K) b (norm F (remainder K E F f x M x'))) (rmul (ring K) b (norm F (remainder K E F f x M x')))
-        (eq_sym (rel (ring K)) (norm E (nsub K E ((corrected K E F f A y) x) ((corrected K E F f A y) x'))) (norm E (A (remainder K E F f x M x'))) (norm_eq K E (nsub K E ((corrected K E F f A y) x) ((corrected K E F f A y) x')) (A (remainder K E F f x M x')) (corrected_difference K E F f M A (fst (snd bi)) (inverse_linear K E F M A (fst bi) (fst (snd bi))) y x x'))) (refl (rmul (ring K) b (norm F (remainder K E F f x M x')))) ((fst (snd (snd (snd bi)))) (remainder K E F f x M x')))
-      (fmul_le K (norm F (remainder K E F f x M x')) (rmul (ring K) c (norm E (nsub K E x' x))) b (fst (fst (snd (snd bi)))) ((((n x) w) x') w')))
-    (fle_eq K (rmul (ring K) (rmul (ring K) b c) (norm E (nsub K E x' x))) (rmul (ring K) b (rmul (ring K) c (norm E (nsub K E x' x)))) (rmul (ring K) (fhalf K) (norm E (nsub K E x' x))) (rmul (ring K) (fhalf K) (norm E (nsub K E x x'))) (rmul_assoc (ring K) b c (norm E (nsub K E x' x))) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (fhalf K) z)) (norm E (nsub K E x' x)) (norm E (nsub K E x x')) (norm_sub_flip K E x' x))
-      (fmul_le_right K (rmul (ring K) b c) (fhalf K) (norm E (nsub K E x' x)) (norm_nonneg K E (nsub K E x' x)) (snd (snd (snd (snd bi))))))))))) ;
-Schema corrected_center (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (j : (BoundedBy K F E A b)) (y : (el (vecs F))) (a : (el (vecs E))) (s : (rel (ring K))) (r : (fle K (rmul (ring K) b (norm F (nsub K F y (f a)))) (rmul (ring K) (fhalf K) s))) : (IsNear K E (rmul (ring K) (fhalf K) s) ((corrected K E F f A y) a) a) :=
-  (fle_eq K (norm E (A (nsub K F y (f a)))) (norm E (nsub K E ((corrected K E F f A y) a) a)) (rmul (ring K) (fhalf K) s) (rmul (ring K) (fhalf K) s)
-    (norm_eq K E (A (nsub K F y (f a))) (nsub K E ((corrected K E F f A y) a) a) (eq_sym (el (vecs E)) (nsub K E ((corrected K E F f A y) a) a) (A (nsub K F y (f a))) (group_sum_minus_first (vecs E) a (A (nsub K F y (f a)))))) (refl (rmul (ring K) (fhalf K) s))
-    (fle_trans K (norm E (A (nsub K F y (f a)))) (rmul (ring K) b (norm F (nsub K F y (f a)))) (rmul (ring K) (fhalf K) s) (j (nsub K F y (f a))) r)) ;
-Schema corrected_maps (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (n : (NearlyLinear K E F U f M c)) (y : (el (vecs F))) (a : (el (vecs E))) (s : (rel (ring K))) (u : (Within (el (vecs E)) (closedBall K E a s) U)) (r : (fle K (rmul (ring K) b (norm F (nsub K F y (f a)))) (rmul (ring K) (fhalf K) s))) (m : (U a)) : (MapsSet K E (closedBall K E a s) (corrected K E F f A y)) :=
-  (fn (x : (el (vecs E))) => (fn (w : (IsNear K E s x a)) => (transport (rel (ring K)) (z. (IsNear K E z ((corrected K E F f A y) x) a)) (radd (ring K) (rmul (ring K) (fhalf K) s) (rmul (ring K) (fhalf K) s)) s (fhalf_sum K s)
-    (near_trans K E (rmul (ring K) (fhalf K) s) (rmul (ring K) (fhalf K) s) ((corrected K E F f A y) x) ((corrected K E F f A y) a) a
-      (fle_trans K (norm E (nsub K E ((corrected K E F f A y) x) ((corrected K E F f A y) a))) (rmul (ring K) (fhalf K) (norm E (nsub K E x a))) (rmul (ring K) (fhalf K) s) ((((((corrected_halves K E F U f M A b c bi n y) x) ((u x) w)) a) m)) (fmul_le K (norm E (nsub K E x a)) s (fhalf K) (fst (fhalf_pos K)) w))
-      (corrected_center K E F f A b (fst (snd (snd (snd bi)))) y a s r))))) ;
-Schema corrected_fixed (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (i : (InverseMaps K E F M A)) (l : (IsLinear K E F M)) (y : (el (vecs F))) (x : (el (vecs E))) (e : (Id (el (vecs E)) x ((corrected K E F f A y) x))) : (Id (el (vecs F)) (f x) y) :=
-  (eq_sym (el (vecs F)) y (f x) (group_sub_zero (vecs F) y (f x) (eq_trans (el (vecs F)) (nsub K F y (f x)) (M (A (nsub K F y (f x)))) (gzero (vecs F))
-      (eq_sym (el (vecs F)) (M (A (nsub K F y (f x)))) (nsub K F y (f x)) ((fst i) (nsub K F y (f x))))
-      (eq_trans (el (vecs F)) (M (A (nsub K F y (f x)))) (M (gzero (vecs E))) (gzero (vecs F))
-      (eq_map (el (vecs E)) (el (vecs F)) (z. (M z)) (A (nsub K F y (f x))) (gzero (vecs E)) (group_cancel (vecs E) x (A (nsub K F y (f x))) (gzero (vecs E)) (eq_trans (el (vecs E)) (gadd (vecs E) x (A (nsub K F y (f x)))) x (gadd (vecs E) x (gzero (vecs E))) (eq_sym (el (vecs E)) x (gadd (vecs E) x (A (nsub K F y (f x)))) e) (eq_sym (el (vecs E)) (gadd (vecs E) x (gzero (vecs E))) x (group_zero_right (vecs E) x)))))
-      (linear_zero K E F M l))))) ;
-Schema halves_within (K : OrderedField) (E : (NormedSpace K)) (S : (Sets (el (vecs E)))) (U : (Sets (el (vecs E)))) (u : (Within (el (vecs E)) S U)) (T : (Fun K E E)) (h : (HalvesDistances K E U T)) : (HalvesDistances K E S T) :=
-  (fn (x : (el (vecs E))) => (fn (s : (S x)) => (fn (y : (el (vecs E))) => (fn (t : (S y)) => ((((h x) ((u x) s)) y) ((u y) t)))))) ;
-Schema ball_center_near (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (s : (rel (ring K))) (s0 : (fle K (rzero (ring K)) s)) : (IsNear K E s a a) := (exactly_fixed K E (fn (x : (el (vecs E))) => x) s s0 a (refl a)) ;
-Schema nearly_linear_solution (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (n : (NearlyLinear K E F U f M c)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (y : (el (vecs F))) (a : (el (vecs E))) (s : (rel (ring K))) (s0 : (fle K (rzero (ring K)) s)) (u : (Within (el (vecs E)) (closedBall K E a s) U)) (r : (fle K (rmul (ring K) b (norm F (nsub K F y (f a)))) (rmul (ring K) (fhalf K) s))) : (Exists (x : (el (vecs E))) * (Both (IsNear K E s x a) (Id (el (vecs F)) (f x) y))) :=
-  (exists_elim (x. h. (exists_intro (x. (Both (IsNear K E s x a) (Id (el (vecs F)) (f x) y))) x (both (IsNear K E s x a) (Id (el (vecs F)) (f x) y) (fst h) (corrected_fixed K E F f M A (fst (snd bi)) (fst bi) y x (snd h)))))
-    (fixed_point em K E complete B (closedBall K E a s) (closed_ball_closed K E a s) (corrected K E F f A y) (corrected_maps K E F U f M A b c bi n y a s u r ((u a) (ball_center_near K E a s s0))) (halves_within K E (closedBall K E a s) U u (corrected K E F f A y) (corrected_halves K E F U f M A b c bi n y)) a (ball_center_near K E a s s0))) ;
+# The map x -> x + A(y - f(x)). If A is injective with A(0) = 0, its fixed points are the solutions of f(x) = y.
+# Example: f(x) = x^2, A(w) = w/2 and y = 1: x -> x + (1 - x^2)/2, with the fixed point 1.
+abbrevTerm corrected (f : Fun K E F) (A : Fun K F E) (y : Vec F) : Fun K E E :=
+  (fn (x : Vec E) => x +_E A (y -_F f x)) ;
+Schema corrected_difference (f M : Fun K E F) (A : Fun K F E) (i : InverseMaps K E F M A) (l : IsLinear K F E A)
+    (y : Vec F) (x x' : Vec E)
+    : (corrected K E F f A y) x -_E (corrected K E F f A y) x' =_E A (remainder K E F f x M x') :=
+  calc x +_E A (y -_F f x) -_E (x' +_E A (y -_F f x'))
+    =_E x -_E x' +_E (A (y -_F f x) -_E A (y -_F f x'))
+        by group_sum_sub (vecs E) x (A (y -_F f x)) x' (A (y -_F f x'))
+    =_E A (y -_F f x) -_E A (y -_F f x') +_E (x -_E x')
+        by gcomm (vecs E) (x -_E x') (A (y -_F f x) -_E A (y -_F f x'))
+    =_E A (f x' -_F f x) -_E A (M (x' -_E x))
+        by (group_add_eq (vecs E) (A (y -_F f x) -_E A (y -_F f x')) (A (f x' -_F f x)) (x -_E x')
+          (-_E A (M (x' -_E x)))
+          (calc A (y -_F f x) -_E A (y -_F f x')
+            =_E A (y -_F f x -_F (y -_F f x'))  by sym linear_sub K F E A l (y -_F f x) (y -_F f x')
+            =_E A (f x' -_F f x)                by group_sub_cancel_left (vecs F) y (f x) (f x') in Vec F)
+          (calc x -_E x'
+            =_E -_E (x' -_E x)        by sym group_neg_sub (vecs E) x' x
+            =_E -_E A (M (x' -_E x))
+                by (group_neg_eq (vecs E) (x' -_E x) (A (M (x' -_E x)))
+                  (eq_sym (Vec E) (A (M (x' -_E x))) (x' -_E x) ((snd i) (x' -_E x)))) at -_E (x' -_E x)))
+    =_E A (remainder K E F f x M x')                     by sym linear_sub K F E A l (f x' -_F f x) (M (x' -_E x)) ;
+Schema corrected_halves (U : Sets (Vec E)) (f M : Fun K E F) (A : Fun K F E) (b c : Scalar)
+    (bi : BoundedInverse K E F M A b c) (n : NearlyLinear K E F U f M c) (y : Vec F)
+    : HalvesDistances K E U (corrected K E F f A y) :=
+  (fn (x : Vec E) (w : U x) (x' : Vec E) (w' : U x') =>
+    (fle_trans K
+      (|(corrected K E F f A y) x -_E (corrected K E F f A y) x'|_E)
+      (b * (c * |x' -_E x|_E))
+      (half * |x -_E x'|_E)
+      (fle_trans K
+        (|(corrected K E F f A y) x -_E (corrected K E F f A y) x'|_E)
+        (b * |remainder K E F f x M x'|_F)
+        (b * (c * |x' -_E x|_E))
+        (fle_eq K (|A (remainder K E F f x M x')|_E)
+          (|(corrected K E F f A y) x -_E (corrected K E F f A y) x'|_E)
+          (b * |remainder K E F f x M x'|_F)
+          (b * |remainder K E F f x M x'|_F)
+          (eq_sym Scalar
+            (|(corrected K E F f A y) x -_E (corrected K E F f A y) x'|_E)
+            (|A (remainder K E F f x M x')|_E)
+            (norm_eq K E
+              ((corrected K E F f A y) x -_E (corrected K E F f A y) x')
+              (A (remainder K E F f x M x'))
+              (corrected_difference K E F f M A (fst (snd bi))
+                (inverse_linear K E F M A (fst bi) (fst (snd bi)))
+                y
+                x
+                x')))
+          (refl (b * |remainder K E F f x M x'|_F))
+          ((fst (snd (snd (snd bi)))) (remainder K E F f x M x')))
+        (fmul_le K (|remainder K E F f x M x'|_F) (c * |x' -_E x|_E) b (fst (fst (snd (snd bi))))
+          ((((n x) w) x') w')))
+      (fle_eq K (b * c * |x' -_E x|_E) (b * (c * |x' -_E x|_E)) (half * |x' -_E x|_E) (half * |x -_E x'|_E)
+        (rmul_assoc Ring b c (|x' -_E x|_E))
+        (eq_map Scalar Scalar (z. half * z) (|x' -_E x|_E) (|x -_E x'|_E) (norm_sub_flip K E x' x))
+        (fmul_le_right K (b * c) half (|x' -_E x|_E) (norm_nonneg K E (x' -_E x)) (snd (snd (snd (snd bi)))))))) ;
+Schema corrected_center (f : Fun K E F) (A : Fun K F E) (b : Scalar) (j : BoundedBy K F E A b) (y : Vec F)
+    (a : Vec E) (s : Scalar) (r : b * |y -_F f a|_F <= half * s)
+    : IsNear K E (half * s) ((corrected K E F f A y) a) a :=
+  (fle_eq K (|A (y -_F f a)|_E) (|(corrected K E F f A y) a -_E a|_E) (half * s) (half * s)
+    (norm_eq K E (A (y -_F f a)) ((corrected K E F f A y) a -_E a)
+      (eq_sym (Vec E) ((corrected K E F f A y) a -_E a) (A (y -_F f a))
+        (group_sum_minus_first (vecs E) a (A (y -_F f a)))))
+    (refl (half * s))
+    (fle_trans K (|A (y -_F f a)|_E) (b * |y -_F f a|_F) (half * s) (j (y -_F f a)) r)) ;
+Schema corrected_maps (U : Sets (Vec E)) (f M : Fun K E F) (A : Fun K F E) (b c : Scalar)
+    (bi : BoundedInverse K E F M A b c) (n : NearlyLinear K E F U f M c) (y : Vec F) (a : Vec E) (s : Scalar)
+    (u : Within (Vec E) (closedBall K E a s) U) (r : b * |y -_F f a|_F <= half * s) (m : U a)
+    : MapsSet K E (closedBall K E a s) (corrected K E F f A y) :=
+  (fn (x : Vec E) (w : IsNear K E s x a) =>
+    (transport Scalar
+      (z. IsNear K E z ((corrected K E F f A y) x) a)
+      (half * s + half * s)
+      s
+      (fhalf_sum K s)
+      (near_trans K E (half * s) (half * s) ((corrected K E F f A y) x) ((corrected K E F f A y) a) a
+        (fle_trans K
+          (|(corrected K E F f A y) x -_E (corrected K E F f A y) a|_E)
+          (half * |x -_E a|_E)
+          (half * s)
+          (((((corrected_halves K E F U f M A b c bi n y) x) ((u x) w)) a) m)
+          (fmul_le K (|x -_E a|_E) s half (fst (fhalf_pos K)) w))
+        (corrected_center K E F f A b (fst (snd (snd (snd bi)))) y a s r)))) ;
+Schema corrected_fixed (f M : Fun K E F) (A : Fun K F E) (i : InverseMaps K E F M A) (l : IsLinear K E F M)
+    (y : Vec F) (x : Vec E) (e : x =_E (corrected K E F f A y) x) : f x =_F y :=
+  (eq_sym (Vec F) y (f x)
+    (group_sub_zero (vecs F) y (f x)
+      (calc y -_F f x
+        =_F M (A (y -_F f x))  by sym (fst i) (y -_F f x)
+        =_F M 0_E
+            by (group_cancel (vecs E) x (A (y -_F f x)) 0_E
+              (calc x +_E A (y -_F f x)
+                =_E x          by sym e
+                =_E x +_E 0_E  by sym group_zero_right (vecs E) x)) in Vec E
+        =_F 0_F                by linear_zero K E F M l))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema halves_within (E : NormedSpace K) (S U : Sets (Vec E)) (u : Within (Vec E) S U) (T : Fun K E E)
+    (h : HalvesDistances K E U T) : HalvesDistances K E S T :=
+  (fn (x : Vec E) (s : S x) (y : Vec E) (t : S y) => (((h x) ((u x) s)) y) ((u y) t)) ;
+Schema ball_center_near (E : NormedSpace K) (a : Vec E) (s : Scalar) (s0 : 0 <= s) : IsNear K E s a a :=
+  exactly_fixed K E (fn (x : Vec E) => x) s s0 a (refl a) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema nearly_linear_solution (E F : NormedSpace K) (U : Sets (Vec E)) (f M : Fun K E F) (A : Fun K F E)
+    (b c : Scalar) (bi : BoundedInverse K E F M A b c) (n : NearlyLinear K E F U f M c) (complete : SupremumLaw K)
+    (B : IsBanach K E) (y : Vec F) (a : Vec E) (s : Scalar) (s0 : 0 <= s)
+    (u : Within (Vec E) (closedBall K E a s) U) (r : b * |y -_F f a|_F <= half * s)
+    : (Exists (x : Vec E) * Both (IsNear K E s x a) (f x =_F y)) :=
+  (exists_elim
+    (x. h. (exists_intro
+        (x. Both (IsNear K E s x a) (f x =_F y))
+        x
+        (both (IsNear K E s x a) (f x =_F y) (fst h)
+          (corrected_fixed K E F f M A (fst (snd bi)) (fst bi) y x (snd h)))))
+    (fixed_point em K E complete B (closedBall K E a s) (closed_ball_closed K E a s) (corrected K E F f A y)
+      (corrected_maps K E F U f M A b c bi n y a s u r ((u a) (ball_center_near K E a s s0)))
+      (halves_within K E (closedBall K E a s) U u (corrected K E F f A y)
+        (corrected_halves K E F U f M A b c bi n y))
+      a
+      (ball_center_near K E a s s0))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
 
 # ---- linear maps near an invertible one ----
 
-Schema nearby_nearly_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (M : (Fun K E F)) (k : (IsLinear K E F L)) (c : (rel (ring K))) (h : (BoundedBy K E F (mapDifference K E F L M) c)) : (NearlyLinear K E F (allPoints K E) L M c) :=
-  (fn (x : (el (vecs E))) => (fn (w : (Id (el (vecs E)) x x)) => (fn (x' : (el (vecs E))) => (fn (w' : (Id (el (vecs E)) x' x')) => (fle_eq K (norm F (nsub K F (L (nsub K E x' x)) (M (nsub K E x' x)))) (norm F (remainder K E F L x M x')) (rmul (ring K) c (norm E (nsub K E x' x))) (rmul (ring K) c (norm E (nsub K E x' x)))
-    (norm_eq K F (nsub K F (L (nsub K E x' x)) (M (nsub K E x' x))) (remainder K E F L x M x') (eq_map (el (vecs F)) (el (vecs F)) (z. (nsub K F z (M (nsub K E x' x)))) (L (nsub K E x' x)) (nsub K F (L x') (L x)) (linear_sub K E F L k x' x))) (refl (rmul (ring K) c (norm E (nsub K E x' x)))) (h (nsub K E x' x))))))) ;
+Schema nearby_nearly_linear (L M : Fun K E F) (k : IsLinear K E F L) (c : Scalar)
+    (h : BoundedBy K E F (mapDifference K E F L M) c) : NearlyLinear K E F (allPoints K E) L M c :=
+  (fn (x : Vec E) (w : x =_E x) (x' : Vec E) (w' : x' =_E x') =>
+    (fle_eq K (|L (x' -_E x) -_F M (x' -_E x)|_F) (|remainder K E F L x M x'|_F) (c * |x' -_E x|_E)
+      (c * |x' -_E x|_E)
+      (norm_eq K F (L (x' -_E x) -_F M (x' -_E x)) (remainder K E F L x M x')
+        (eq_map (Vec F) (Vec F) (z. z -_F M (x' -_E x)) (L (x' -_E x)) (L x' -_F L x)
+          (linear_sub K E F L k x' x)))
+      (refl (c * |x' -_E x|_E))
+      (h (x' -_E x)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
 # the radius with b t <= s/2
-Schema radius_for (K : OrderedField) (b : (rel (ring K))) (t : (rel (ring K))) : (Id (rel (ring K)) (rmul (ring K) (fhalf K) (radd (ring K) (rmul (ring K) b t) (rmul (ring K) b t))) (rmul (ring K) b t)) := (fhalf_double K (rmul (ring K) b t)) ;
-Schema nearby_map_onto (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (k : (IsLinear K E F L)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (h : (BoundedBy K E F (mapDifference K E F L M) c)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (y : (el (vecs F))) : (Exists (x : (el (vecs E))) * (Id (el (vecs F)) (L x) y)) :=
-  (exists_elim (x. e. (exists_intro (x. (Id (el (vecs F)) (L x) y)) x (snd e)))
-    (nearly_linear_solution em K E F (allPoints K E) L M A b c bi (nearby_nearly_linear K E F L M k c h) complete B y (gzero (vecs E)) (radd (ring K) (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E)))))) (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E))))))) (fadd_nonneg K (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E)))))) (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E)))))) (fmul_nonneg K b (norm F (nsub K F y (L (gzero (vecs E))))) (fst (fst (snd (snd bi)))) (norm_nonneg K F (nsub K F y (L (gzero (vecs E)))))) (fmul_nonneg K b (norm F (nsub K F y (L (gzero (vecs E))))) (fst (fst (snd (snd bi)))) (norm_nonneg K F (nsub K F y (L (gzero (vecs E))))))) (fn (x : (el (vecs E))) => (fn (w : (IsNear K E (radd (ring K) (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E)))))) (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E))))))) x (gzero (vecs E)))) => (refl x)))
-      (fle_eq K (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E)))))) (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E)))))) (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E)))))) (rmul (ring K) (fhalf K) (radd (ring K) (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E)))))) (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E)))))))) (refl (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E))))))) (eq_sym (rel (ring K)) (rmul (ring K) (fhalf K) (radd (ring K) (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E)))))) (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E)))))))) (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E)))))) (radius_for K b (norm F (nsub K F y (L (gzero (vecs E))))))) (fle_refl K (rmul (ring K) b (norm F (nsub K F y (L (gzero (vecs E)))))))))) ;
-Schema nearby_map_growth (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (h : (BoundedBy K E F (mapDifference K E F L M) c)) (v : (el (vecs E))) : (fle K (norm E v) (rmul (ring K) (radd (ring K) b b) (norm F (L v)))) :=
-  (inverse_growth K E F M A (fst (snd bi)) b (fst (snd (snd bi))) (fst (snd (snd (snd bi)))) c (snd (snd (snd (snd bi)))) (L v) v (h v)) ;
-Schema nearby_map_injective (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (k : (IsLinear K E F L)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (h : (BoundedBy K E F (mapDifference K E F L M) c)) (x : (el (vecs E))) (x' : (el (vecs E))) (e : (Id (el (vecs F)) (L x') (L x))) : (Id (el (vecs E)) x' x) := (nearly_linear_injective K E F (allPoints K E) L M A b c bi (nearby_nearly_linear K E F L M k c h) x (refl x) x' (refl x') e) ;
+Schema radius_for (b t : Scalar) : half * (b * t + b * t) = b * t := fhalf_double K (b * t) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema nearby_map_onto (E F : NormedSpace K) (L : Fun K E F) (k : IsLinear K E F L) (M : Fun K E F) (A : Fun K F E)
+    (b c : Scalar) (bi : BoundedInverse K E F M A b c) (h : BoundedBy K E F (mapDifference K E F L M) c)
+    (complete : SupremumLaw K) (B : IsBanach K E) (y : Vec F) : (Exists (x : Vec E) * L x =_F y) :=
+  (exists_elim
+    (x. e. exists_intro (x. L x =_F y) x (snd e))
+    (nearly_linear_solution em K E F (allPoints K E) L M A b c bi (nearby_nearly_linear K E F L M k c h)
+      complete
+      B
+      y
+      0_E
+      (b * |y -_F L 0_E|_F + b * |y -_F L 0_E|_F)
+      (fadd_nonneg K (b * |y -_F L 0_E|_F) (b * |y -_F L 0_E|_F)
+        (fmul_nonneg K b (|y -_F L 0_E|_F) (fst (fst (snd (snd bi)))) (norm_nonneg K F (y -_F L 0_E)))
+        (fmul_nonneg K b (|y -_F L 0_E|_F) (fst (fst (snd (snd bi)))) (norm_nonneg K F (y -_F L 0_E))))
+      (fn (x : Vec E) (w : IsNear K E (b * |y -_F L 0_E|_F + b * |y -_F L 0_E|_F) x 0_E) => refl x)
+      (fle_eq K (b * |y -_F L 0_E|_F) (b * |y -_F L 0_E|_F) (b * |y -_F L 0_E|_F)
+        (half * (b * |y -_F L 0_E|_F + b * |y -_F L 0_E|_F))
+        (refl (b * |y -_F L 0_E|_F))
+        (eq_sym Scalar
+          (half * (b * |y -_F L 0_E|_F + b * |y -_F L 0_E|_F))
+          (b * |y -_F L 0_E|_F)
+          (radius_for K b (|y -_F L 0_E|_F)))
+        (fle_refl K (b * |y -_F L 0_E|_F))))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema nearby_map_growth (L M : Fun K E F) (A : Fun K F E) (b c : Scalar) (bi : BoundedInverse K E F M A b c)
+    (h : BoundedBy K E F (mapDifference K E F L M) c) (v : Vec E) : |v|_E <= (b + b) * |L v|_F :=
+  (inverse_growth K E F M A (fst (snd bi)) b (fst (snd (snd bi))) (fst (snd (snd (snd bi)))) c
+    (snd (snd (snd (snd bi))))
+    (L v)
+    v
+    (h v)) ;
+Schema nearby_map_injective (L : Fun K E F) (k : IsLinear K E F L) (M : Fun K E F) (A : Fun K F E) (b c : Scalar)
+    (bi : BoundedInverse K E F M A b c) (h : BoundedBy K E F (mapDifference K E F L M) c) (x x' : Vec E)
+    (e : L x' =_F L x) : x' =_E x :=
+  (nearly_linear_injective K E F (allPoints K E) L M A b c bi (nearby_nearly_linear K E F L M k c h) x
+    (refl x)
+    x'
+    (refl x')
+    e) ;
+
+End ;

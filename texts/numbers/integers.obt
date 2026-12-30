@@ -8,22 +8,47 @@ use "../common/positive_cone.obt";
 use "naturals.obt";
 use "representatives.obt";
 
+# The type of the integers: two copies of the natural numbers, where n in the first is n and n in the second is -(n + 1). So each integer occurs once.
+# Example: 3 is the 3 of the first copy, and -3 is the 2 of the second.
 abbrevTerm Int : (LargeType 0) := (Sum Nat Nat) ;
-# n as an integer, and -(n + 1)
+
+# The natural number n as an integer.
+# Example: n = 3: the integer 3.
 abbrevTerm intNat (n : Nat) : Int := (inl Nat Nat n) ;
+
+# The integer -(n + 1), for a natural number n.
+# Example: n = 0: -1. n = 2: -3.
 abbrevTerm intMinus (n : Nat) : Int := (inr Nat Nat n) ;
+
+# The integer 0.
+# Example: x + 0 = x for each integer x.
 abbrevTerm intZero : Int := (intNat 0) ;
+
+# The integer 1.
+# Example: 1 x = x for each integer x.
 abbrevTerm intOne : Int := (intNat 1) ;
 
 # ---- pairs of natural numbers ----
 
-# a - b = a' - b', without a difference: a + b' = a' + b
+# The pairs d = (a, b) and e = (a', b') of natural numbers stand for the same difference: a + b' = a' + b, which says a - b = a' - b'.
+# Example: (2, 5) and (0, 3), as 2 + 3 = 0 + 5.
+# Counterexample: (2, 5) and (5, 2), as 2 + 2 is not 5 + 5.
 abbrevFm SameDifference (d : NaturalPair) (e : NaturalPair) := (Id Nat (plus (fst d) (snd e)) (plus (fst e) (snd d))) ;
 
+# The sum (a, b) + (c, d) = (a + c, b + d) of pairs of natural numbers that stand for differences.
+# Example: (0, 3) + (2, 0) = (2, 3), which is -3 + 2 = -1.
 abbrevTerm pairAdd (d : NaturalPair) (e : NaturalPair) : NaturalPair := (naturalPair (plus (fst d) (fst e)) (plus (snd d) (snd e))) ;
+
+# The negative (b, a) of the pair (a, b) that stands for the difference a - b.
+# Example: (0, 3) stands for -3, and (3, 0) for 3.
 abbrevTerm pairNeg (d : NaturalPair) : NaturalPair := (naturalPair (snd d) (fst d)) ;
-# (a - b) (c - d) = (a c + b d) - (a d + b c)
+
+# crossSum(a, b, c, d) = a c + b d for natural numbers. The product of differences uses it: (a - b) (c - d) = (a c + b d) - (a d + b c).
+# Example: crossSum(1, 2, 3, 4) = 3 + 8 = 11.
 abbrevTerm crossSum (a : Nat) (b : Nat) (c : Nat) (d : Nat) : Nat := (plus (times a c) (times b d)) ;
+
+# The product (a, b) (c, d) = (a c + b d, a d + b c) of pairs of natural numbers that stand for differences.
+# Example: (0, 3) (0, 2) = (6, 0), which is (-3) (-2) = 6.
 abbrevTerm pairMul (d : NaturalPair) (e : NaturalPair) : NaturalPair :=
   (naturalPair (crossSum (fst d) (snd d) (fst e) (snd e)) (crossSum (fst d) (snd d) (snd e) (fst e))) ;
 
@@ -230,14 +255,20 @@ Schema pair_neg_add (d : NaturalPair)
 
 # ---- the integer of a pair, and the pair of an integer ----
 
+# The pair of natural numbers that represents the integer z: (n, 0) for n, and (0, n + 1) for -(n + 1).
+# Example: 3 gives (3, 0), and -3 gives (0, 3).
 abbrevTerm intPair (z : Int) : NaturalPair := (sum_rec (s. NaturalPair) (n. (naturalPair n 0)) (n. (naturalPair 0 (succ n))) z) ;
 
-# a - b: 0 - b is 0 or -(k + 1) for b = k + 1; (a + 1) - 0 = a + 1; (a + 1) - (b + 1) = a - b
+# The integer a - b for the natural numbers a and b, by recursion: 0 - 0 = 0, 0 - (k + 1) = -(k + 1), (a + 1) - 0 = a + 1 and (a + 1) - (b + 1) = a - b.
+# Example: 2 - 5 = 1 - 4 = 0 - 3 = -3.
 abbrevTerm intDifference (a : Nat) : (Pi (b : Nat) -> Int) :=
   (nat_rec (k. (Pi (b : Nat) -> Int))
     (fn (b : Nat) => (nat_rec (k. Int) intZero (k. h. (intMinus k)) b))
     (k. h. (fn (b : Nat) => (nat_rec (j. Int) (intNat (succ k)) (j. i. (h j)) b)))
     a) ;
+
+# The integer a - b for the pair d = (a, b) of natural numbers.
+# Example: (2, 5) gives -3.
 abbrevTerm intOf (d : NaturalPair) : Int := ((intDifference (fst d)) (snd d)) ;
 
 # the pair of a - b has the difference a - b
@@ -281,8 +312,16 @@ Thm int_representatives
 
 # ---- the ring of the integers ----
 
+# The sum x + y of two integers, computed on their pairs.
+# Example: (-3) + 2: (0, 3) + (2, 0) = (2, 3), which is -1.
 abbrevTerm intAdd (x : Int) (y : Int) : Int := (lifted NaturalPair Int (x. (intPair x)) (d. (intOf d)) (d. e. (pairAdd d e)) x y) ;
+
+# The product x y of two integers, computed on their pairs.
+# Example: (-3) 2: (0, 3) (2, 0) = (0, 6), which is -6.
 abbrevTerm intMul (x : Int) (y : Int) : Int := (lifted NaturalPair Int (x. (intPair x)) (d. (intOf d)) (d. e. (pairMul d e)) x y) ;
+
+# The negative -x of the integer x.
+# Example: -(-3) = 3.
 abbrevTerm intNeg (x : Int) : Int := (intOf (pairNeg (intPair x))) ;
 
 # The laws are theorems of their own: the type checker checks an application of a theorem without its proof, and it checks
@@ -315,6 +354,8 @@ Thm int_group_laws
     (fn (x : Int) => (int_zero_left x))
     (fn (x : Int) => (int_neg_left x))) ;
 
+# The abelian group of the integers with their sum, 0 and -x.
+# Example: in it 2 + (-2) = 0.
 abbrevTerm intGroup : AbelianGroup :=
   (mkAbelianGroup Int (x. y. (intAdd x y)) intZero (x. (intNeg x)) int_group_laws) ;
 
@@ -346,4 +387,6 @@ Thm int_ring_laws
     (fn (x : Int) => (int_one_left x))
     (fn (x : Int) => (fn (y : Int) => (fn (z : Int) => (int_distrib x y z))))) ;
 
+# The commutative ring of the integers with their sum and product.
+# Example: in it (-1) (-1) = 1.
 abbrevTerm intRing : CommutativeRing := (mkCommutativeRing intGroup (x. y. (intMul x y)) intOne int_ring_laws) ;

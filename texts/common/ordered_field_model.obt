@@ -9,34 +9,90 @@
 # An ordered field has one ring, a relation and functions on its elements, so it is of the level of CommutativeRing: 1.
 use "ordered_field_laws.obt";
 
-# the types of the order, of the maximum and of the inverse
+# The type of the relations between two elements of R, as the order.
+# Example: <= on the rational numbers.
 abbrevType Relation (R : CommutativeRing) := (Pi (x : (rel R)) -> (Pi (y : (rel R)) -> prop)) ;
+
+# The type of the functions of two elements of R with values in R, as the maximum.
+# Example: the larger one of x and y in the rational numbers.
 abbrevType Operation (R : CommutativeRing) := (Pi (x : (rel R)) -> (Pi (y : (rel R)) -> (rel R))) ;
+
+# The type of the functions from R to R, as the inverse.
+# Example: x -> 1/x on the rational numbers, with 0 for x = 0.
 abbrevType Unary (R : CommutativeRing) := (Pi (x : (rel R)) -> (rel R)) ;
 
-# the parts of the record from one field on, the last first
+# The records of an inverse and a proof of the laws, for a given ring, order and maximum: the last part of an ordered field.
+# Example: R the rational numbers: x -> 1/x and the proof.
 abbrevType FieldFromInv (R : CommutativeRing) (l : (Relation R)) (m : (Operation R)) := (Sigma (i : (Unary R)) * (OrderedFieldLaws R (x. y. ((l x) y)) (x. y. ((m x) y)) (x. (i x)))) ;
+
+# The records of a maximum, an inverse and a proof of the laws, for a given ring and order.
+# Example: R the rational numbers with <=: the maximum, x -> 1/x and the proof.
 abbrevType FieldFromMax (R : CommutativeRing) (l : (Relation R)) := (Sigma (m : (Operation R)) * (FieldFromInv R l m)) ;
+
+# The records of an order, a maximum, an inverse and a proof of the laws, for a given ring.
+# Example: R the rational numbers: <=, the maximum, x -> 1/x and the proof.
 abbrevType FieldFromLe (R : CommutativeRing) := (Sigma (l : (Relation R)) * (FieldFromMax R l)) ;
+
+# The type of the ordered fields: the records of a commutative ring, an order, a maximum, an inverse and a proof of the laws.
+# Example: the rational numbers with <=.
 abbrevType OrderedField := (Sigma (R : CommutativeRing) * (FieldFromLe R)) ;
 
-# the projections; leOf, maxOf and invOf are the order and the operations as functions, fromInv the rest of the record
+# The commutative ring of K: the first part of the record.
+# Example: K the rational numbers: their ring.
 abbrevTerm ring (K : OrderedField) : CommutativeRing := (fst K) ;
+
+# The order of K as one relation.
+# Example: K the rational numbers: <=.
 abbrevTerm leOf (K : OrderedField) : (Relation (ring K)) := (fst (snd K)) ;
+
+# The maximum of K as one function.
+# Example: K the rational numbers: it maps 2 and 3 to 3.
 abbrevTerm maxOf (K : OrderedField) : (Operation (ring K)) := (fst (snd (snd K))) ;
+
+# The record without its ring, order and maximum.
+# Example: K the rational numbers: x -> 1/x and the proof.
 abbrevTerm fromInv (K : OrderedField) : (FieldFromInv (ring K) (leOf K) (maxOf K)) := (snd (snd (snd K))) ;
+
+# The inverse of K as one function.
+# Example: K the rational numbers: x -> 1/x.
 abbrevTerm invOf (K : OrderedField) : (Unary (ring K)) := (fst (fromInv K)) ;
+
+# The proposition x <= y in K.
+# Example: 2 <= 3 in the rational numbers.
+# Counterexample: 3 <= 2.
 abbrevFm fle (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) := (((leOf K) x) y) ;
+
+# The larger one of x and y in K.
+# Example: 3 for 2 and 3 in the rational numbers.
 abbrevTerm fmax (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) : (rel (ring K)) := (((maxOf K) x) y) ;
+
+# The inverse 1/x in K.
+# Example: 1/2 for 2 in the rational numbers.
 abbrevTerm finv (K : OrderedField) (x : (rel (ring K))) : (rel (ring K)) := ((invOf K) x) ;
+
+# The proof that K has the laws of an ordered field: the last part of the record.
+# Example: for the rational numbers it proves that x <= y or y <= x, and the other laws.
 abbrevPrf field_laws (K : OrderedField) : (OrderedFieldLaws (ring K) (x. y. (fle K x y)) (x. y. (fmax K x y)) (x. (finv K x))) := (snd (fromInv K)) ;
 
-# the constructor
+# The relation le with two arguments as one function, a part of a record.
+# Example: le(x, y) is (x <= y): the function x -> (y -> (x <= y)).
 abbrevTerm leFn (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : prop) : (Relation R) := (fn (x : (rel R)) => (fn (y : (rel R)) => (le x y))) ;
+
+# The operation max with two arguments as one function, a part of a record.
+# Example: the function x -> (y -> the larger one of x and y).
 abbrevTerm maxFn (R : CommutativeRing) (max(x : (rel R)) (y : (rel R)) : (rel R)) : (Operation R) := (fn (x : (rel R)) => (fn (y : (rel R)) => (max x y))) ;
+
+# The operation inv as a function, a part of a record.
+# Example: the function x -> 1/x.
 abbrevTerm invFn (R : CommutativeRing) (inv(x : (rel R)) : (rel R)) : (Unary R) := (fn (x : (rel R)) => (inv x)) ;
+
+# The last part of a record, made of the inverse inv and the proof laws.
+# Example: for the rational numbers x -> 1/x and the proof.
 abbrevTerm mkFromInv (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : prop) (max(x : (rel R)) (y : (rel R)) : (rel R)) (inv(x : (rel R)) : (rel R)) (laws : (OrderedFieldLaws R le max inv)) : (FieldFromInv R (leFn R le) (maxFn R max)) :=
   (pair (i. (OrderedFieldLaws R (x. y. (((leFn R le) x) y)) (x. y. (((maxFn R max) x) y)) (x. (i x)))) (invFn R inv) laws) ;
+
+# The constructor: the ordered field with the ring R, the order le, the maximum max, the inverse inv and the proof laws.
+# Example: the rational numbers with <=.
 abbrevTerm mkOrderedField (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : prop) (max(x : (rel R)) (y : (rel R)) : (rel R)) (inv(x : (rel R)) : (rel R)) (laws : (OrderedFieldLaws R le max inv)) : OrderedField :=
   (pair (R. (FieldFromLe R)) R
     (pair (l. (FieldFromMax R l)) (leFn R le)
@@ -61,8 +117,14 @@ Schema field_laws_mk (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : prop
 # (snd (fromInv K)) is the proof (field_laws K): the name of a proof is not unfolded.
 Schema from_inv_eta (R : CommutativeRing) (l : (Relation R)) (m : (Operation R)) (r : (FieldFromInv R l m))
     : (Id (FieldFromInv R l m) (pair (i. (OrderedFieldLaws R (x. y. ((l x) y)) (x. y. ((m x) y)) (x. (i x)))) (fst r) (snd r)) r) := (refl r) ;
+
+# The record with the maximum of r, followed by the record t.
+# Example: r = (maximum, x -> 1/x, proof) and t = (x -> 1/x, proof) for the rational numbers: r again.
 abbrevTerm maxThen (R : CommutativeRing) (l : (Relation R)) (r : (FieldFromMax R l)) (t : (FieldFromInv R l (fst r))) : (FieldFromMax R l) :=
   (pair (m. (FieldFromInv R l m)) (fst r) t) ;
+
+# The record r, put together again from its three parts. By the uniqueness rule of Sigma it is r.
+# Example: r = (maximum, x -> 1/x, proof) for the rational numbers.
 abbrevTerm maxParts (R : CommutativeRing) (l : (Relation R)) (r : (FieldFromMax R l)) : (FieldFromMax R l) :=
   (maxThen R l r (pair (i. (OrderedFieldLaws R (x. y. ((l x) y)) (x. y. (((fst r) x) y)) (x. (i x)))) (fst (snd r)) (snd (snd r)))) ;
 Schema from_max_eta (R : CommutativeRing) (l : (Relation R)) (r : (FieldFromMax R l))
@@ -71,13 +133,22 @@ Schema from_max_eta (R : CommutativeRing) (l : (Relation R)) (r : (FieldFromMax 
     (eq_map (FieldFromInv R l (fst r)) (FieldFromMax R l) (t. (maxThen R l r t))
       (pair (i. (OrderedFieldLaws R (x. y. ((l x) y)) (x. y. (((fst r) x) y)) (x. (i x)))) (fst (snd r)) (snd (snd r))) (snd r) (from_inv_eta R l (fst r) (snd r)))
     (refl r)) ;
+
+# The record with the order of r, followed by the record t.
+# Example: r = (<=, maximum, x -> 1/x, proof) and t = (maximum, x -> 1/x, proof) for the rational numbers: r again.
 abbrevTerm leThen (R : CommutativeRing) (r : (FieldFromLe R)) (t : (FieldFromMax R (fst r))) : (FieldFromLe R) := (pair (l. (FieldFromMax R l)) (fst r) t) ;
 Schema from_le_eta (R : CommutativeRing) (r : (FieldFromLe R))
     : (Id (FieldFromLe R) (leThen R r (maxParts R (fst r) (snd r))) r) :=
   (eq_trans (FieldFromLe R) (leThen R r (maxParts R (fst r) (snd r))) (leThen R r (snd r)) r
     (eq_map (FieldFromMax R (fst r)) (FieldFromLe R) (t. (leThen R r t)) (maxParts R (fst r) (snd r)) (snd r) (from_max_eta R (fst r) (snd r)))
     (refl r)) ;
+
+# The ordered field with the ring of K, followed by the record t.
+# Example: K the rational numbers and t = (<=, maximum, x -> 1/x, proof): K again.
 abbrevTerm ringThen (K : OrderedField) (t : (FieldFromLe (ring K))) : OrderedField := (pair (R. (FieldFromLe R)) (ring K) t) ;
+
+# The ordered field K, put together again from all its parts by the constructor. The uniqueness rule for ordered fields says that it is K.
+# Example: K the rational numbers.
 abbrevTerm fieldParts (K : OrderedField) : OrderedField :=
   (mkOrderedField (ring K) (x. y. (fle K x y)) (x. y. (fmax K x y)) (x. (finv K x)) (snd (fromInv K))) ;
 Schema field_eta (K : OrderedField) : (Id OrderedField (fieldParts K) K) :=

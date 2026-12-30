@@ -1,0 +1,599 @@
+# texts/differential_geometry/christoffel_law.obt
+# C. Bär, Differential Geometry (lecture notes), section 2.3: the law by which the Christoffel symbols of a metric change under a change of charts h:
+#   Dh(x)(G x u v) = DDh(x)(u, v) + G'(h x)(Dh(x) u, Dh(x) v)      (christoffel_law)
+# So the premise ChristoffelLaw of chart_change_transport.obt and geodesics_in_charts.obt holds for the symbols of a metric (levi_civita_chart_change).
+#
+# How to read the names:
+#   IsMetric W g            for each x of W the form g x v w is linear in v and in w and symmetric, it depends smoothly on x, and a vector is determined by its
+#                           products g x a w with all w. The form need not be positive (semi-Riemannian)
+#   IsMetricConnection W g G   the derivative of g x v w in the direction u is g x (G x u v) w + g x v (G x u w), equation (2.6) of the notes
+#   IsTorsionFree W G       G x u v = G x v u
+#   IsChartPair             h : W -> W' is smooth with D = Dh and DD = DDh, and j : W' -> W is its inverse, with the derivative J
+#   KeepsMetric W h D g g'  g x v w = g'(h x)(Dh(x) v, Dh(x) w): both charts describe the same metric
+#
+# [WHY] Derive KeepsMetric in the direction u by the product rule (metric_slope). The two sides Dh(G u v) and DDh(u, v) + G'(Dh u, Dh v) then satisfy the same
+# equations of a torsion-free metric connection, and these have one solution (christoffel_lowered_unique in levi_civita.obt).
+# Compared with the notes: they get the law from the connection on the manifold. Here a metric in each chart is enough.
+# Premises: that E is like a space of finite dimension (FiniteLike). levi_civita_chart_change also needs em (excluded middle) and complete (the law of the
+# supremum), for the symmetry of DDh (second_derivative_symmetric.obt), and a differentiable inverse of h, so that Dh(x) reaches each vector (inverse_reaches).
+use "geodesics_in_charts.obt";
+use "second_derivative_symmetric.obt";
+use "field_curve_unique.obt";
+use "levi_civita.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- a product rule along a path ----
+
+Schema slope_unique (E : NormedSpace K) (X : Path K E) (u : Scalar) (a b : Vec E) (h : HasSlopeAt K E X u a)
+    (h' : HasSlopeAt K E X u b) : a =_E b :=
+  calc a
+    =_E 1 a              by sym one_scaled K E a
+    =_E (multiples K E b) 1
+        by map_derivative_unique K (fieldNormed K) E X u (multiples K E a) (multiples K E b) h h' 1
+    =_E b                    by one_scaled K E b ;
+Schema constant_slope (E : NormedSpace K) (b : Vec E) (u : Scalar) : HasSlopeAt K E (fn (t : Scalar) => b) u 0_E :=
+  (derivative_from_slope K E (fn (t : Scalar) => b) u (zeroMap K (fieldNormed K) E)
+    (map_derivative_constant K (fieldNormed K) E b u)
+    0_E
+    (refl ((zeroMap K (fieldNormed K) E) 1))) ;
+Schema slope_of_pair (H F : NormedSpace K) (Z : Path K H) (U : Path K F) (u : Scalar) (z : Vec H) (y : Vec F)
+    (h : HasSlopeAt K H Z u z) (h' : HasSlopeAt K F U u y)
+    : HasSlopeAt K (normedProduct K H F) (pairMap K (fieldNormed K) H F Z U) u (vpair K H F z y) :=
+  pair_derivative K (fieldNormed K) H F Z U u (multiples K H z) (multiples K F y) h h' ;
+Schema parts_of_pair (H F : NormedSpace K) (z : Vec H) (y : Vec F)
+    : Id (PairOf K H F) (vpair K H F z y) (vpair K H F (z +_H 0_H) (0_F +_F y)) :=
+  (eq_map2 (Vec H) (Vec F) (PairOf K H F) (a. b. vpair K H F a b) z (z +_H 0_H) y (0_F +_F y)
+    (eq_sym (Vec H) (z +_H 0_H) z (group_zero_right (vecs H) z))
+    (eq_sym (Vec F) (0_F +_F y) y (gzero_left (vecs F) y))) ;
+Schema total_along (H F G : NormedSpace K) (D : MapField K H F G) (Z : Path K H) (U : Path K F) (u : Scalar)
+    (N : Fun K (normedProduct K H F) G)
+    (n : IsDerivative K (normedProduct K H F) G (evaluated K H F G D) (vpair K H F (Z u) (U u)) N)
+    (b : Bounded K (normedProduct K H F) G N) (z : Vec H) (y : Vec F) (h : HasSlopeAt K H Z u z)
+    (h' : HasSlopeAt K F U u y) : HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U t)) u (N (vpair K H F z y)) :=
+  (slope_through K (normedProduct K H F) G (evaluated K H F G D) (pairMap K (fieldNormed K) H F Z U) u N n b
+    (vpair K H F z y)
+    (slope_of_pair K H F Z U u z y h h')) ;
+Schema total_fixed (H F G : NormedSpace K) (D : MapField K H F G) (Z : Path K H) (U : Path K F) (u : Scalar)
+    (N : Fun K (normedProduct K H F) G)
+    (n : IsDerivative K (normedProduct K H F) G (evaluated K H F G D) (vpair K H F (Z u) (U u)) N)
+    (b : Bounded K (normedProduct K H F) G N) (z : Vec H) (h : HasSlopeAt K H Z u z)
+    : HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U u)) u (N (vpair K H F z 0_F)) :=
+  total_along K H F G D Z (fn (t : Scalar) => U u) u N n b z 0_F h (constant_slope K F (U u) u) ;
+Schema total_first (H F G : NormedSpace K) (D : MapField K H F G) (Z : Path K H) (U : Path K F) (u : Scalar)
+    (z : Vec H) (y : Vec F) (s : Vec G) (h : HasSlopeAt K H Z u z) (h' : HasSlopeAt K F U u y)
+    (e : HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U u)) u s) (N : Fun K (normedProduct K H F) G)
+    (n : IsDerivative K (normedProduct K H F) G (evaluated K H F G D) (vpair K H F (Z u) (U u)) N)
+    (b : Bounded K (normedProduct K H F) G N) : N (vpair K H F z 0_F) =_G s :=
+  (slope_unique K G (fn (t : Scalar) => (D (Z t)) (U u)) u (N (vpair K H F z 0_F)) s
+    (total_fixed K H F G D Z U u N n b z h)
+    e) ;
+Schema total_parts (H F G : NormedSpace K) (N : Fun K (normedProduct K H F) G)
+    (l : IsLinear K (normedProduct K H F) G N) (z : Vec H) (y : Vec F)
+    : N (vpair K H F z y) =_G N (vpair K H F z 0_F) +_G N (vpair K H F 0_H y) :=
+  calc N (vpair K H F z y)
+    =_G N (vpair K H F (z +_H 0_H) (0_F +_F y))          by parts_of_pair K H F z y in Vec (normedProduct K H F)
+    =_G N (vpair K H F z 0_F) +_G N (vpair K H F 0_H y)  by ((fst l) (vpair K H F z 0_F)) (vpair K H F 0_H y) ;
+Schema total_second (H F G : NormedSpace K) (D : MapField K H F G) (Z : Path K H) (U : Path K F) (u : Scalar)
+    (N : Fun K (normedProduct K H F) G)
+    (n : IsDerivative K (normedProduct K H F) G (evaluated K H F G D) (vpair K H F (Z u) (U u)) N)
+    (b : Bounded K (normedProduct K H F) G N) (l : IsLinear K F G (D (Z u))) (y : Vec F)
+    : N (vpair K H F 0_H y) =_G (D (Z u)) y := evaluated_on_second K H F G D (Z u) l (U u) N n b y ;
+Schema rule_from_total (H F G : NormedSpace K) (D : MapField K H F G) (Z : Path K H) (U : Path K F) (u : Scalar)
+    (z : Vec H) (y : Vec F) (s : Vec G) (h : HasSlopeAt K H Z u z) (h' : HasSlopeAt K F U u y)
+    (e : HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U u)) u s) (l : IsLinear K F G (D (Z u)))
+    (N : Fun K (normedProduct K H F) G)
+    (n : IsDerivative K (normedProduct K H F) G (evaluated K H F G D) (vpair K H F (Z u) (U u)) N)
+    (b : Bounded K (normedProduct K H F) G N)
+    : HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U t)) u (s +_G (D (Z u)) y) :=
+  (transport (Vec G)
+    (q. HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U t)) u q)
+    (N (vpair K H F z y))
+    (s +_G (D (Z u)) y)
+    (calc N (vpair K H F z y)
+      =_G N (vpair K H F z 0_F) +_G N (vpair K H F 0_H y)  by total_parts K H F G N (fst n) z y
+      =_G s +_G (D (Z u)) y
+          by (group_add_eq (vecs G) (N (vpair K H F z 0_F)) s (N (vpair K H F 0_H y)) ((D (Z u)) y)
+            (total_first K H F G D Z U u z y s h h' e N n b)
+            (total_second K H F G D Z U u N n b l y)))
+    (total_along K H F G D Z U u N n b z y h h')) ;
+abbrevFm TotalAt (H F G : NormedSpace K) (D : MapField K H F G) (x : Vec H) (v : Vec F) :=
+  (Exists (N : Fun K (normedProduct K H F) G) *
+    (Both
+      (IsDerivative K (normedProduct K H F) G (evaluated K H F G D) (vpair K H F x v) N)
+      (Bounded K (normedProduct K H F) G N))) ;
+Schema total_from_map (H F G : NormedSpace K) (D : MapField K H F G) (S : Sets (PairOf K H F))
+    (M : MapField K (normedProduct K H F) (normedProduct K H F) G)
+    (n : IsDerivativeField K (normedProduct K H F) G S (evaluated K H F G D) M) (x : Vec H) (v : Vec F)
+    (i : S (vpair K H F x v)) : TotalAt K H F G D x v :=
+  (exists_intro
+    (N. (Both
+        (IsDerivative K (normedProduct K H F) G (evaluated K H F G D) (vpair K H F x v) N)
+        (Bounded K (normedProduct K H F) G N)))
+    (M (vpair K H F x v))
+    ((n (vpair K H F x v)) i)) ;
+Schema total_at (H F G : NormedSpace K) (D : MapField K H F G) (S : Sets (PairOf K H F))
+    (c : IsC K (normedProduct K H F) G S one (evaluated K H F G D)) (x : Vec H) (v : Vec F)
+    (i : S (vpair K H F x v)) : TotalAt K H F G D x v :=
+  (exists_elim
+    (M. n. total_from_map K H F G D S M (fst n) x v i)
+    (class_field K (normedProduct K H F) G S (evaluated K H F G D) c)) ;
+Schema product_slope (H F G : NormedSpace K) (S : Sets (PairOf K H F)) (D : MapField K H F G)
+    (c : IsC K (normedProduct K H F) G S one (evaluated K H F G D)) (Z : Path K H) (U : Path K F) (u : Scalar)
+    (z : Vec H) (y : Vec F) (s : Vec G) (h : HasSlopeAt K H Z u z) (h' : HasSlopeAt K F U u y)
+    (e : HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U u)) u s) (l : IsLinear K F G (D (Z u)))
+    (i : S (vpair K H F (Z u) (U u))) : HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U t)) u (s +_G (D (Z u)) y) :=
+  (exists_elim
+    (N. m. rule_from_total K H F G D Z U u z y s h h' e l N (fst m) (snd m))
+    (total_at K H F G D S c (Z u) (U u) i)) ;
+
+# ---- the metric along a path ----
+
+abbrevTerm inFirst (E : NormedSpace K) (g : (Pi (x v w : Vec E) -> Scalar)) (w : Vec E)
+    : MapField K E E (fieldNormed K) := (fn (x v : Vec E) => ((g x) v) w) ;
+abbrevTerm inSecond (E : NormedSpace K) (g : (Pi (x v w : Vec E) -> Scalar))
+    : MapField K (normedProduct K E E) E (fieldNormed K) :=
+  (fn (p : PairOf K E E) (w : Vec E) => ((g (fst p)) (snd p)) w) ;
+abbrevFm FormLinear (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) :=
+  (Forall (x : Vec E) (i : W x) ->
+    (Both
+      (Forall (w : Vec E) -> IsLinear K E (fieldNormed K) (fn (v : Vec E) => ((g x) v) w))
+      (Forall (v : Vec E) -> IsLinear K E (fieldNormed K) (fn (w : Vec E) => ((g x) v) w)))) ;
+abbrevFm FormSmooth (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) :=
+  (Forall (v w : Vec E) -> IsSmooth K E (fieldNormed K) W (fn (x : Vec E) => ((g x) v) w)) ;
+abbrevFm FormSymmetric (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) :=
+  (Forall (x : Vec E) (i : W x) (v w : Vec E) -> ((g x) v) w = ((g x) w) v) ;
+abbrevFm FormSeparates (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) :=
+  (Forall (x : Vec E) (i : W x) (a b : Vec E) (h : (Forall (w : Vec E) -> ((g x) a) w = ((g x) b) w)) ->
+    a =_E b) ;
+abbrevFm IsMetric (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) :=
+  (Both
+    (Both (FormLinear K E W g) (FormSmooth K E W g))
+    (Both (FormSymmetric K E W g) (FormSeparates K E W g))) ;
+abbrevTerm metricChangeOf (E : NormedSpace K) (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E)
+    (x v w : Vec E) : Fun K E (fieldNormed K) :=
+  (fn (u : Vec E) => ((g x) (((G x) u) v)) w + ((g x) v) (((G x) u) w)) ;
+abbrevFm IsMetricConnection (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
+    (G : ConnectionMap K E) :=
+  (Forall (x : Vec E) (i : W x) (v w : Vec E) ->
+    IsDerivative K E (fieldNormed K) (fn (y : Vec E) => ((g y) v) w) x (metricChangeOf K E g G x v w)) ;
+abbrevFm IsTorsionFree (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E) :=
+  (Forall (x : Vec E) (i : W x) (u v : Vec E) -> ((G x) u) v =_E ((G x) v) u) ;
+Schema first_class (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (g : (Pi (x v w : Vec E) -> Scalar)) (l : FormLinear K E W g) (m : FormSmooth K E W g) (w : Vec E) (k : Nat)
+    : IsC K (normedProduct K E E) (fieldNormed K) (cylinder K E E W) k (evaluated K E E (fieldNormed K) (inFirst K E g w)) :=
+  (evaluated_class K E E (fieldNormed K) (snd (snd hE)) (snd (snd hE)) W o k (inFirst K E g w)
+    (fn (x : Vec E) (i : W x) => (fst ((l x) i)) w)
+    (fn (v : Vec E) => ((m v) w) k)) ;
+Schema form_second_linear (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
+    (l : FormLinear K E W g)
+    : AllLinear K (normedProduct K E E) E (fieldNormed K) (cylinder K E E W) (inSecond K E g) :=
+  (fn (p : Vec (normedProduct K E E)) (i : (cylinder K E E W) p) => (snd ((l (fst p)) i)) (snd p)) ;
+Schema form_second_along (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (g : (Pi (x v w : Vec E) -> Scalar)) (l : FormLinear K E W g) (m : FormSmooth K E W g) (k : Nat) (w : Vec E)
+    : IsC K (normedProduct K E E) (fieldNormed K) (cylinder K E E W) k (along K (normedProduct K E E) E (fieldNormed K) (inSecond K E g) w) :=
+  first_class K E hE W o g l m w k ;
+Schema class_of_evaluated (H F G : NormedSpace K) (hH : AlwaysApplies K H) (hF : AlwaysApplies K F)
+    (S : Sets (Vec H)) (o : IsNormOpen K H S) (D : MapField K H F G) (l : AllLinear K H F G S D)
+    (c : (Forall (v : Vec F) -> IsC K H G S one (along K H F G D v)))
+    : IsC K (normedProduct K H F) G (cylinder K H F S) one (evaluated K H F G D) :=
+  evaluated_class K H F G hH hF S o one D l c ;
+Schema second_class (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (g : (Pi (x v w : Vec E) -> Scalar)) (l : FormLinear K E W g) (m : FormSmooth K E W g)
+    : IsC K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E W)) one (evaluated K (normedProduct K E E) E (fieldNormed K) (inSecond K E g)) :=
+  (class_of_evaluated K (normedProduct K E E) E (fieldNormed K) (product_applies K E hE) (snd (snd hE))
+    (cylinder K E E W)
+    (cylinder_open K E E W o)
+    (inSecond K E g)
+    (form_second_linear K E W g l)
+    (fn (w : Vec E) => form_second_along K E hE W o g l m one w)) ;
+Schema first_slope_of_form (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (g : (Pi (x v w : Vec E) -> Scalar)) (l : FormLinear K E W g) (m : FormSmooth K E W g) (c V U : Path K E)
+    (u : Scalar) (i : W (c u)) (x y z : Vec E) (hc : HasSlopeAt K E c u x) (hV : HasSlopeAt K E V u y)
+    (hU : HasSlopeAt K E U u z) (s : Scalar)
+    (e : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => ((g (c t)) (V u)) (U u)) u s)
+    : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => ((g (c t)) (V t)) (U u)) u (s + ((g (c u)) y) (U u)) :=
+  (product_slope K E E (fieldNormed K) (cylinder K E E W) (inFirst K E g (U u))
+    (first_class K E hE W o g l m (U u) one)
+    c
+    V
+    u
+    x
+    y
+    s
+    hc
+    hV
+    e
+    ((fst ((l (c u)) i)) (U u))
+    i) ;
+Schema second_form_inside (E : NormedSpace K) (W : Sets (Vec E)) (x v w : Vec E) (i : W x)
+    : (cylinder K (normedProduct K E E) E (cylinder K E E W)) (vpair K (normedProduct K E E) E (vpair K E E x v) w) :=
+  i ;
+Schema second_form_fixed (E : NormedSpace K) (g : (Pi (x v w : Vec E) -> Scalar)) (c V : Path K E) (w : Vec E)
+    (u s : Scalar) (e : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => ((g (c t)) (V t)) w) u s)
+    : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => ((inSecond K E g) ((pathPair K E c V) t)) w) u s := e ;
+Schema second_form_line (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
+    (l : FormLinear K E W g) (c V : Path K E) (u : Scalar) (i : W (c u))
+    : IsLinear K E (fieldNormed K) ((inSecond K E g) ((pathPair K E c V) u)) := (snd ((l (c u)) i)) (V u) ;
+Schema over_pairs (E H F : NormedSpace K) (S : Sets (Vec H)) (D : MapField K H E F)
+    (c : IsC K (normedProduct K H E) F (cylinder K H E S) one (evaluated K H E F D)) (Z : Path K H) (U : Path K E)
+    (u : Scalar) (z : Vec H) (y : Vec E) (s : Vec F) (h : HasSlopeAt K H Z u z) (h' : HasSlopeAt K E U u y)
+    (e : HasSlopeAt K F (fn (t : Scalar) => (D (Z t)) (U u)) u s) (l : IsLinear K E F (D (Z u))) (i : S (Z u))
+    : HasSlopeAt K F (fn (t : Scalar) => (D (Z t)) (U t)) u (s +_F (D (Z u)) y) :=
+  product_slope K H E F (cylinder K H E S) D c Z U u z y s h h' e l i ;
+Schema metric_slope_pairs (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (g : (Pi (x v w : Vec E) -> Scalar)) (l : FormLinear K E W g) (m : FormSmooth K E W g) (c V U : Path K E)
+    (u : Scalar) (i : W (c u)) (x y z : Vec E) (hc : HasSlopeAt K E c u x) (hV : HasSlopeAt K E V u y)
+    (hU : HasSlopeAt K E U u z) (s : Scalar)
+    (e : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => ((g (c t)) (V u)) (U u)) u s)
+    : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => ((inSecond K E g) ((pathPair K E c V) t)) (U t)) u (gadd (vecs (fieldNormed K)) (s + ((g (c u)) y) (U u)) (((inSecond K E g) ((pathPair K E c V) u)) z)) :=
+  (over_pairs K E (normedProduct K E E) (fieldNormed K) (cylinder K E E W) (inSecond K E g)
+    (second_class K E hE W o g l m)
+    (pathPair K E c V)
+    U
+    u
+    (vpair K E E x y)
+    z
+    (s + ((g (c u)) y) (U u))
+    (pair_slope K E c V u x y hc hV)
+    hU
+    (second_form_fixed K E g c V (U u) u (s + ((g (c u)) y) (U u))
+      (first_slope_of_form K E hE W o g l m c V U u i x y z hc hV hU s e))
+    (second_form_line K E W g l c V u i)
+    i) ;
+Schema metric_slope (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (g : (Pi (x v w : Vec E) -> Scalar)) (l : FormLinear K E W g) (m : FormSmooth K E W g) (c V U : Path K E)
+    (u : Scalar) (i : W (c u)) (x y z : Vec E) (hc : HasSlopeAt K E c u x) (hV : HasSlopeAt K E V u y)
+    (hU : HasSlopeAt K E U u z) (s : Scalar)
+    (e : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => ((g (c t)) (V u)) (U u)) u s)
+    : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => ((g (c t)) (V t)) (U t)) u (s + ((g (c u)) y) (U u) + ((g (c u)) (V u)) z) :=
+  metric_slope_pairs K E hE W o g l m c V U u i x y z hc hV hU s e ;
+
+# ---- the equation of the metric, in the other chart ----
+
+abbrevFm KeepsMetric (E : NormedSpace K) (W : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E)
+    (g g' : (Pi (x v w : Vec E) -> Scalar)) :=
+  (Forall (x : Vec E) (i : W x) (v w : Vec E) -> ((g' (h x)) ((D x) v)) ((D x) w) = ((g x) v) w) ;
+abbrevTerm movedSum (E : NormedSpace K) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E)
+    (g' : (Pi (x v w : Vec E) -> Scalar)) (G' : ConnectionMap K E) (x u v w : Vec E) : Scalar :=
+  ((g' (h x)) (((G' (h x)) ((D x) u)) ((D x) v))) ((D x) w) + ((g' (h x)) ((D x) v)) (((G' (h x)) ((D x) u)) ((D x) w)) + ((g' (h x)) (((DD x) u) v)) ((D x) w) + ((g' (h x)) ((D x) v)) (((DD x) u) w) ;
+abbrevFm SameChange (E : NormedSpace K) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E)
+    (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E) (g' : (Pi (x v w : Vec E) -> Scalar))
+    (G' : ConnectionMap K E) (x : Vec E) :=
+  (Forall (u v w : Vec E) ->
+    ((g x) (((G x) u) v)) w + ((g x) v) (((G x) u) w) = movedSum K E h D DD g' G' x u v w) ;
+Schema form_slope (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
+    (G : ConnectionMap K E) (n : IsMetricConnection K E W g G) (f : Fun K E (fieldNormed K)) (v w : Vec E)
+    (o : IsNormOpen K E W) (same : (Forall (y : Vec E) (i : W y) -> ((g y) v) w = f y)) (c : Path K E) (t : Scalar)
+    (i : W (c t)) (u : Vec E) (hc : HasSlopeAt K E c t u)
+    : HasSlopeAt K (fieldNormed K) (pathThrough K E (fieldNormed K) f c) t ((metricChangeOf K E g G (c t) v w) u) :=
+  (slope_through K E (fieldNormed K) f c t (metricChangeOf K E g G (c t) v w)
+    (derivative_same K E (fieldNormed K) W o (fn (y : Vec E) => ((g y) v) w) f same (c t) i
+      (metricChangeOf K E g G (c t) v w)
+      ((((n (c t)) i) v) w))
+    ((((fst (snd hE)) (fieldNormed K)) (metricChangeOf K E g G (c t) v w)) (fst ((((n (c t)) i) v) w)))
+    u
+    hc) ;
+Schema second_slope_at (E : NormedSpace K) (W : Sets (Vec E)) (D : MapField K E E E) (DD : ConnectionMap K E)
+    (d2 : SecondDerivative K E W D DD) (c : Path K E) (t : Scalar) (i : W (c t)) (u : Vec E)
+    (hc : HasSlopeAt K E c t u) (v : Vec E) : HasSlopeAt K E (fn (z : Scalar) => (D (c z)) v) t (((DD (c t)) u) v) :=
+  (slope_through K E E (along K E E E D v) c t ((ofDirection K E DD v) (c t)) (fst (((d2 v) (c t)) i))
+    (snd (((d2 v) (c t)) i))
+    u
+    hc) ;
+Schema moved_slope (E : NormedSpace K) (hE : FiniteLike K E) (W W' : Sets (Vec E)) (h : Fun K E E)
+    (D : MapField K E E E) (DD : ConnectionMap K E) (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E)
+    (g' : (Pi (x v w : Vec E) -> Scalar)) (G' : ConnectionMap K E) (o : IsNormOpen K E W) (o' : IsNormOpen K E W')
+    (m : (Forall (x : Vec E) (i : W x) -> W' (h x))) (d : IsDerivativeField K E E W h D)
+    (d2 : SecondDerivative K E W D DD) (l' : FormLinear K E W' g') (s' : FormSmooth K E W' g')
+    (n : IsMetricConnection K E W g G) (n' : IsMetricConnection K E W' g' G') (keeps : KeepsMetric K E W h D g g')
+    (c : Path K E) (t : Scalar) (i : W (c t)) (u : Vec E) (hc : HasSlopeAt K E c t u) (v w : Vec E)
+    : HasSlopeAt K (fieldNormed K) (fn (z : Scalar) => ((g' (h (c z))) ((D (c z)) v)) ((D (c z)) w)) t (movedSum K E h D DD g' G' (c t) u v w) :=
+  ((fn (hh : HasSlopeAt K E (fn (z : Scalar) => h (c z)) t ((D (c t)) u)) => metric_slope K E hE W' o' g' l' s' (fn (z : Scalar) => h (c z)) (fn (z : Scalar) => (D (c z)) v) (fn (z : Scalar) => (D (c z)) w) t ((m (c t)) i) ((D (c t)) u) (((DD (c t)) u) v) (((DD (c t)) u) w) hh (second_slope_at K E W D DD d2 c t i u hc v) (second_slope_at K E W D DD d2 c t i u hc w) ((metricChangeOf K E g' G' (h (c t)) ((D (c t)) v) ((D (c t)) w)) ((D (c t)) u)) (form_slope K E hE W' g' G' n' (fn (y : Vec E) => ((g' y) ((D (c t)) v)) ((D (c t)) w)) ((D (c t)) v) ((D (c t)) w) o' (fn (y : Vec E) (q : W' y) => refl (((g' y) ((D (c t)) v)) ((D (c t)) w))) (fn (z : Scalar) => h (c z)) t ((m (c t)) i) ((D (c t)) u) hh))
+    (slope_through K E E h c t (D (c t)) (fst ((d (c t)) i)) (snd ((d (c t)) i)) u hc)) ;
+Schema same_change_on_path (E : NormedSpace K) (hE : FiniteLike K E) (W W' : Sets (Vec E)) (h : Fun K E E)
+    (D : MapField K E E E) (DD : ConnectionMap K E) (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E)
+    (g' : (Pi (x v w : Vec E) -> Scalar)) (G' : ConnectionMap K E) (o : IsNormOpen K E W) (o' : IsNormOpen K E W')
+    (m : (Forall (x : Vec E) (i : W x) -> W' (h x))) (d : IsDerivativeField K E E W h D)
+    (d2 : SecondDerivative K E W D DD) (l' : FormLinear K E W' g') (s' : FormSmooth K E W' g')
+    (n : IsMetricConnection K E W g G) (n' : IsMetricConnection K E W' g' G') (keeps : KeepsMetric K E W h D g g')
+    (c : Path K E) (t : Scalar) (i : W (c t)) (u : Vec E) (hc : HasSlopeAt K E c t u) (v w : Vec E)
+    : ((g (c t)) (((G (c t)) u) v)) w + ((g (c t)) v) (((G (c t)) u) w) = movedSum K E h D DD g' G' (c t) u v w :=
+  (slope_unique K (fieldNormed K)
+    (fn (z : Scalar) => ((g' (h (c z))) ((D (c z)) v)) ((D (c z)) w))
+    t
+    (((g (c t)) (((G (c t)) u) v)) w + ((g (c t)) v) (((G (c t)) u) w))
+    (movedSum K E h D DD g' G' (c t) u v w)
+    (form_slope K E hE W g G n
+      (fn (y : Vec E) => ((g' (h y)) ((D y) v)) ((D y) w))
+      v
+      w
+      o
+      (fn (y : Vec E) (q : W y) =>
+        (eq_sym Scalar
+          ((fn (y : Vec E) => ((g' (h y)) ((D y) v)) ((D y) w)) y)
+          (((g y) v) w)
+          ((((keeps y) q) v) w)))
+      c
+      t
+      i
+      u
+      hc)
+    (moved_slope K E hE W W' h D DD g G g' G' o o' m d d2 l' s' n n' keeps c t i u hc v w)) ;
+Schema same_change (E : NormedSpace K) (hE : FiniteLike K E) (W W' : Sets (Vec E)) (h : Fun K E E)
+    (D : MapField K E E E) (DD : ConnectionMap K E) (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E)
+    (g' : (Pi (x v w : Vec E) -> Scalar)) (G' : ConnectionMap K E) (o : IsNormOpen K E W) (o' : IsNormOpen K E W')
+    (m : (Forall (x : Vec E) (i : W x) -> W' (h x))) (d : IsDerivativeField K E E W h D)
+    (d2 : SecondDerivative K E W D DD) (l' : FormLinear K E W' g') (s' : FormSmooth K E W' g')
+    (n : IsMetricConnection K E W g G) (n' : IsMetricConnection K E W' g' G') (keeps : KeepsMetric K E W h D g g')
+    (x : Vec E) (i : W x) : SameChange K E h D DD g G g' G' x :=
+  (fn (u v w : Vec E) =>
+    (transport (Vec E)
+      (p. ((g p) (((G p) u) v)) w + ((g p) v) (((G p) u) w) = movedSum K E h D DD g' G' p u v w)
+      ((lineThrough K E x u) 0)
+      x
+      (line_start K E x u)
+      (same_change_on_path K E hE W W' h D DD g G g' G' o o' m d d2 l' s' n n' keeps (lineThrough K E x u) 0
+        (transport (Vec E) (p. W p) x ((lineThrough K E x u) 0)
+          (eq_sym (Vec E) ((lineThrough K E x u) 0) x (line_start K E x u))
+          i)
+        u
+        (line_derivative K E x u 0)
+        v
+        w))) ;
+
+# ---- the law ----
+
+abbrevFm ReachesAll (E : NormedSpace K) (W : Sets (Vec E)) (D : MapField K E E E) :=
+  (Forall (x : Vec E) (i : W x) (y : Vec E) -> (Exists (w : Vec E) * (D x) w =_E y)) ;
+abbrevTerm carriedSymbol (E : NormedSpace K) (D : MapField K E E E) (G : ConnectionMap K E) (x u v : Vec E)
+    : Vec E := (D x) (((G x) u) v) ;
+abbrevTerm lawSymbol (E : NormedSpace K) (h : Fun K E E) (D : MapField K E E E) (DD G' : ConnectionMap K E)
+    (x u v : Vec E) : Vec E := ((DD x) u) v +_E ((G' (h x)) ((D x) u)) ((D x) v) ;
+Schema sum_order (p1 p2 q1 q2 : Scalar) : p2 + q2 + p1 + q1 = p1 + p2 + (q1 + q2) :=
+  calc p2 + q2 + p1 + q1
+    = p1 + (p2 + (q1 + q2))
+        by (calc p2 + q2 + p1 + q1
+          = p1 + (p2 + q2) + q1
+              by (calc p2 + q2 + p1
+                = p2 + (q2 + p1)  by gassoc Group p2 q2 p1
+                = p2 + (p1 + q2)  by gcomm Group q2 p1
+                = p1 + (p2 + q2)  by group_left_comm Group p2 p1 q2)
+          = p1 + (p2 + q2 + q1)    by gassoc Group p1 (p2 + q2) q1
+          = p1 + (p2 + (q1 + q2))
+              by (calc p2 + q2 + q1
+                = p2 + (q2 + q1)  by gassoc Group p2 q2 q1
+                = p2 + (q1 + q2)  by gcomm Group q2 q1))
+    = p1 + p2 + (q1 + q2)    by sym gassoc Group p1 p2 (q1 + q2) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (W' : (Sets (el (vecs E)))) (h : (Fun K E E)) (D : (MapField K E E E)) (DD : (ConnectionMap K E)) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (G : (ConnectionMap K E)) (g' : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (G' : (ConnectionMap K E)) (x : (el (vecs E))) (i : (W x)) (i' : (W' (h x))) (mg : (IsMetric K E W g)) (mg' : (IsMetric K E W' g')) (t : (IsTorsionFree K E W G)) (t' : (IsTorsionFree K E W' G')) (sm : (Forall (u : (el (vecs E))) -> (Forall (v : (el (vecs E))) -> (Id (el (vecs E)) (((DD x) u) v) (((DD x) v) u))))) (keeps : (KeepsMetric K E W h D g g')) (e : (SameChange K E h D DD g G g' G' x)) ;
+open normed_signs K ;
+
+Schema carried_metric (k a b : Vec E)
+    : ((g x) (((G x) k) a)) b + ((g x) a) (((G x) k) b) = ((g' (h x)) (carriedSymbol K E D G x k a)) ((D x) b) + ((g' (h x)) (carriedSymbol K E D G x k b)) ((D x) a) :=
+  (eq_map2 Scalar Scalar Scalar (p. q. p + q) (((g x) (((G x) k) a)) b)
+    (((g' (h x)) (carriedSymbol K E D G x k a)) ((D x) b))
+    (((g x) a) (((G x) k) b))
+    (((g' (h x)) (carriedSymbol K E D G x k b)) ((D x) a))
+    (eq_sym Scalar
+      (((g' (h x)) (carriedSymbol K E D G x k a)) ((D x) b))
+      (((g x) (((G x) k) a)) b)
+      ((((keeps x) i) (((G x) k) a)) b))
+    (calc ((g x) a) (((G x) k) b)
+      = ((g x) (((G x) k) b)) a                               by ((((fst (snd mg)) x) i) a) (((G x) k) b)
+      = ((g' (h x)) (carriedSymbol K E D G x k b)) ((D x) a)  by sym (((keeps x) i) (((G x) k) b)) a)) ;
+Schema law_form (k a b : Vec E)
+    : ((g' (h x)) (lawSymbol K E h D DD G' x k a)) ((D x) b) = ((g' (h x)) (((DD x) k) a)) ((D x) b) + ((g' (h x)) (((G' (h x)) ((D x) k)) ((D x) a))) ((D x) b) :=
+  ((fst ((fst (((fst (fst mg')) (h x)) i')) ((D x) b))) (((DD x) k) a)) (((G' (h x)) ((D x) k)) ((D x) a)) ;
+Schema law_metric (k a b : Vec E)
+    : ((g x) (((G x) k) a)) b + ((g x) a) (((G x) k) b) = ((g' (h x)) (lawSymbol K E h D DD G' x k a)) ((D x) b) + ((g' (h x)) (lawSymbol K E h D DD G' x k b)) ((D x) a) :=
+  calc ((g x) (((G x) k) a)) b + ((g x) a) (((G x) k) b)
+    = movedSum K E h D DD g' G' x k a b                               by ((e k) a) b
+    = ((g' (h x)) (((G' (h x)) ((D x) k)) ((D x) a))) ((D x) b) + ((g' (h x)) (((G' (h x)) ((D x) k)) ((D x) b))) ((D x) a) + ((g' (h x)) (((DD x) k) a)) ((D x) b) + ((g' (h x)) (((DD x) k) b)) ((D x) a)
+        by (eq_map2 Scalar Scalar Scalar
+          (p. q. ((g' (h x)) (((G' (h x)) ((D x) k)) ((D x) a))) ((D x) b) + p + ((g' (h x)) (((DD x) k) a)) ((D x) b) + q)
+          (((g' (h x)) ((D x) a)) (((G' (h x)) ((D x) k)) ((D x) b)))
+          (((g' (h x)) (((G' (h x)) ((D x) k)) ((D x) b))) ((D x) a))
+          (((g' (h x)) ((D x) a)) (((DD x) k) b))
+          (((g' (h x)) (((DD x) k) b)) ((D x) a))
+          (((((fst (snd mg')) (h x)) i') ((D x) a)) (((G' (h x)) ((D x) k)) ((D x) b)))
+          (((((fst (snd mg')) (h x)) i') ((D x) a)) (((DD x) k) b)))
+    = ((g' (h x)) (((DD x) k) a)) ((D x) b) + ((g' (h x)) (((G' (h x)) ((D x) k)) ((D x) a))) ((D x) b) + (((g' (h x)) (((DD x) k) b)) ((D x) a) + ((g' (h x)) (((G' (h x)) ((D x) k)) ((D x) b))) ((D x) a))
+        by (sum_order K (((g' (h x)) (((DD x) k) a)) ((D x) b))
+          (((g' (h x)) (((G' (h x)) ((D x) k)) ((D x) a))) ((D x) b))
+          (((g' (h x)) (((DD x) k) b)) ((D x) a))
+          (((g' (h x)) (((G' (h x)) ((D x) k)) ((D x) b))) ((D x) a)))
+    = ((g' (h x)) (lawSymbol K E h D DD G' x k a)) ((D x) b) + ((g' (h x)) (lawSymbol K E h D DD G' x k b)) ((D x) a)
+        by sym (eq_map2 Scalar Scalar Scalar (p. q. p + q)
+          (((g' (h x)) (lawSymbol K E h D DD G' x k a)) ((D x) b))
+          (((g' (h x)) (((DD x) k) a)) ((D x) b) + ((g' (h x)) (((G' (h x)) ((D x) k)) ((D x) a))) ((D x) b))
+          (((g' (h x)) (lawSymbol K E h D DD G' x k b)) ((D x) a))
+          (((g' (h x)) (((DD x) k) b)) ((D x) a) + ((g' (h x)) (((G' (h x)) ((D x) k)) ((D x) b))) ((D x) a))
+          (law_form K E W W' h D DD g G g' G' x i i' mg mg' t t' sm keeps e k a b)
+          (law_form K E W W' h D DD g G g' G' x i i' mg mg' t t' sm keeps e k b a)) ;
+Schema symbols_agree (k a b : Vec E)
+    : ((g' (h x)) (carriedSymbol K E D G x k a)) ((D x) b) = ((g' (h x)) (lawSymbol K E h D DD G' x k a)) ((D x) b) :=
+  (christoffel_lowered_unique (Vec E) Group (p. q. s. fdouble_cancel K p q s)
+    (k. a. b. ((g x) (((G x) k) a)) b + ((g x) a) (((G x) k) b))
+    (k. a. b. ((g' (h x)) (carriedSymbol K E D G x k a)) ((D x) b))
+    (k. a. b. (eq_map (Vec E) Scalar (z. ((g' (h x)) ((D x) z)) ((D x) b)) (((G x) k) a) (((G x) a) k)
+        ((((t x) i) k) a)))
+    (k. a. b. carried_metric K E W W' h D DD g G g' G' x i i' mg mg' t t' sm keeps e k a b)
+    (k. a. b. ((g' (h x)) (lawSymbol K E h D DD G' x k a)) ((D x) b))
+    (k. a. b. (eq_map (Vec E) Scalar (z. ((g' (h x)) z) ((D x) b)) (lawSymbol K E h D DD G' x k a)
+        (lawSymbol K E h D DD G' x a k)
+        (eq_map2 (Vec E) (Vec E) (Vec E) (p. q. p +_E q) (((DD x) k) a) (((DD x) a) k)
+          (((G' (h x)) ((D x) k)) ((D x) a))
+          (((G' (h x)) ((D x) a)) ((D x) k))
+          ((sm k) a)
+          ((((t' (h x)) i') ((D x) k)) ((D x) a)))))
+    (k. a. b. law_metric K E W W' h D DD g G g' G' x i i' mg mg' t t' sm keeps e k a b)
+    k
+    a
+    b) ;
+Schema law_from_metric (r : ReachesAll K E W D) (k a : Vec E)
+    : carriedSymbol K E D G x k a =_E lawSymbol K E h D DD G' x k a :=
+  ((((((snd (snd mg')) (h x)) i') (carriedSymbol K E D G x k a)) (lawSymbol K E h D DD G' x k a))
+    (fn (w : Vec E) =>
+      (exists_elim
+        (b. q. (transport (Vec E)
+            (z. ((g' (h x)) (carriedSymbol K E D G x k a)) z = ((g' (h x)) (lawSymbol K E h D DD G' x k a)) z)
+            ((D x) b)
+            w
+            q
+            (symbols_agree K E W W' h D DD g G g' G' x i i' mg mg' t t' sm keeps e k a b)))
+        (((r x) i) w)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+abbrevFm LeviCivitaIn (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
+    (G : ConnectionMap K E) :=
+  Both (IsMetric K E W g) (Both (IsTorsionFree K E W G) (IsMetricConnection K E W g G)) ;
+abbrevFm SecondSymmetric (E : NormedSpace K) (W : Sets (Vec E)) (DD : ConnectionMap K E) :=
+  (Forall (x : Vec E) (i : W x) (u v : Vec E) -> ((DD x) u) v =_E ((DD x) v) u) ;
+abbrevFm IsSmoothChange (E : NormedSpace K) (W W' : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E)
+    (DD : ConnectionMap K E) :=
+  (Both
+    (Both (Both (IsNormOpen K E W) (IsNormOpen K E W')) (Forall (x : Vec E) (i : W x) -> W' (h x)))
+    (Both
+      (Both (IsDerivativeField K E E W h D) (SecondDerivative K E W D DD))
+      (Both (SecondSymmetric K E W DD) (ReachesAll K E W D)))) ;
+Schema christoffel_law (E : NormedSpace K) (hE : FiniteLike K E) (W W' : Sets (Vec E)) (h : Fun K E E)
+    (D : MapField K E E E) (DD : ConnectionMap K E) (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E)
+    (g' : (Pi (x v w : Vec E) -> Scalar)) (G' : ConnectionMap K E) (q : IsSmoothChange K E W W' h D DD)
+    (z : LeviCivitaIn K E W g G) (z' : LeviCivitaIn K E W' g' G') (keeps : KeepsMetric K E W h D g g')
+    : ChristoffelLaw K E W h D DD G G' :=
+  (fn (x : Vec E) (i : W x) (u v : Vec E) =>
+    (law_from_metric K E W W' h D DD g G g' G' x i (((snd (fst q)) x) i) (fst z) (fst z') (fst (snd z))
+      (fst (snd z'))
+      (((fst (snd (snd q))) x) i)
+      keeps
+      (same_change K E hE W W' h D DD g G g' G' (fst (fst (fst q))) (snd (fst (fst q))) (snd (fst q))
+        (fst (fst (snd q)))
+        (snd (fst (snd q)))
+        (fst (fst (fst z')))
+        (snd (fst (fst z')))
+        (snd (snd z))
+        (snd (snd z'))
+        keeps
+        x
+        i)
+      (snd (snd (snd q)))
+      u
+      v)) ;
+Schema metric_chart_change (E : NormedSpace K) (hE : FiniteLike K E) (W W' : Sets (Vec E)) (h : Fun K E E)
+    (D : MapField K E E E) (DD : ConnectionMap K E) (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E)
+    (g' : (Pi (x v w : Vec E) -> Scalar)) (G' : ConnectionMap K E) (q : IsSmoothChange K E W W' h D DD)
+    (z : LeviCivitaIn K E W g G) (z' : LeviCivitaIn K E W' g' G') (keeps : KeepsMetric K E W h D g g')
+    (lin : AllLinear K E E E W D) (sD : (Forall (v : Vec E) -> IsSmooth K E E W (along K E E E D v)))
+    (cD : IsConnectionMap K E W DD) : IsChartChange K E W h D DD G G' :=
+  (both
+    (Both (IsNormOpen K E W) (Both (IsDerivativeField K E E W h D) (SecondDerivative K E W D DD)))
+    (Both
+      (Both
+        (Both (AllLinear K E E E W D) (Forall (v : Vec E) -> IsSmooth K E E W (along K E E E D v)))
+        (IsConnectionMap K E W DD))
+      (ChristoffelLaw K E W h D DD G G'))
+    (both (IsNormOpen K E W)
+      (Both (IsDerivativeField K E E W h D) (SecondDerivative K E W D DD))
+      (fst (fst (fst q)))
+      (fst (snd q)))
+    (both
+      (Both
+        (Both (AllLinear K E E E W D) (Forall (v : Vec E) -> IsSmooth K E E W (along K E E E D v)))
+        (IsConnectionMap K E W DD))
+      (ChristoffelLaw K E W h D DD G G')
+      (both
+        (Both (AllLinear K E E E W D) (Forall (v : Vec E) -> IsSmooth K E E W (along K E E E D v)))
+        (IsConnectionMap K E W DD)
+        (both (AllLinear K E E E W D) (Forall (v : Vec E) -> IsSmooth K E E W (along K E E E D v)) lin sD)
+        cD)
+      (christoffel_law K E hE W W' h D DD g G g' G' q z z' keeps))) ;
+
+# ---- the premises about h follow from a differentiable inverse ----
+
+Schema inverse_reaches (E : NormedSpace K) (W W' : Sets (Vec E)) (o' : IsNormOpen K E W') (h : Fun K E E)
+    (m : (Forall (x : Vec E) (i : W x) -> W' (h x))) (D : MapField K E E E) (j : Fun K E E) (J : MapField K E E E)
+    (d : IsDerivativeField K E E W h D) (dJ : IsDerivativeField K E E W' j J)
+    (back : (Forall (x : Vec E) (i : W x) -> j (h x) =_E x))
+    (forth : (Forall (y : Vec E) (i : W' y) -> h (j y) =_E y)) : ReachesAll K E W D :=
+  (fn (x : Vec E) (i : W x) (y : Vec E) =>
+    (exists_intro (w. (D x) w =_E y) ((J (h x)) y)
+      ((fn (d0 : Both (IsDerivative K E E h (j (h x)) (D x)) (Bounded K E E (D x))) => map_derivative_unique K E E (fn (z : Vec E) => h (j z)) (h x) (mapAfter K E E E (D x) (J (h x))) (fn (z : Vec E) => z) (map_derivative_chain K E E E h j (h x) (D x) (J (h x)) (fst d0) (fst ((dJ (h x)) ((m x) i))) (snd d0) (snd ((dJ (h x)) ((m x) i)))) (derivative_same K E E W' o' (fn (z : Vec E) => z) (fn (z : Vec E) => h (j z)) (fn (z : Vec E) (q : W' z) => eq_sym (Vec E) ((fn (z : Vec E) => h (j z)) z) ((fn (z : Vec E) => z) z) ((forth z) q)) (h x) ((m x) i) (fn (z : Vec E) => z) (map_derivative_linear K E E (fn (z : Vec E) => z) (identity_linear K E) (h x))) y)
+        (transport (Vec E)
+          (z. Both (IsDerivative K E E h z (D x)) (Bounded K E E (D x)))
+          x
+          (j (h x))
+          (eq_sym (Vec E) (j (h x)) x ((back x) i))
+          ((d x) i))))) ;
+abbrevFm IsChartPair (E : NormedSpace K) (W W' : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E)
+    (DD : ConnectionMap K E) (j : Fun K E E) (J : MapField K E E E) :=
+  (Both
+    (Both (Both (IsNormOpen K E W) (IsNormOpen K E W')) (Forall (x : Vec E) (i : W x) -> W' (h x)))
+    (Both
+      (Both
+        (Both (IsDerivativeField K E E W h D) (SecondDerivative K E W D DD))
+        (Both
+          (Both (AllLinear K E E E W D) (Forall (v : Vec E) -> IsSmooth K E E W (along K E E E D v)))
+          (IsConnectionMap K E W DD)))
+      (Both (IsDerivativeField K E E W' j J)
+        (Both
+          (Forall (x : Vec E) (i : W x) -> j (h x) =_E x)
+          (Forall (y : Vec E) (i : W' y) -> h (j y) =_E y))))) ;
+Schema connection_continuous (E : NormedSpace K) (W : Sets (Vec E)) (DD : ConnectionMap K E)
+    (c : IsConnectionMap K E W DD) : SecondContinuous K E W DD := (fn (u v : Vec E) => (((snd c) u) v) zero) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema chart_pair_smooth (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W W' : Sets (Vec E))
+    (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) (j : Fun K E E) (J : MapField K E E E)
+    (r : IsChartPair K E W W' h D DD j J) : IsSmoothChange K E W W' h D DD :=
+  (both
+    (Both (Both (IsNormOpen K E W) (IsNormOpen K E W')) (Forall (x : Vec E) (i : W x) -> W' (h x)))
+    (Both
+      (Both (IsDerivativeField K E E W h D) (SecondDerivative K E W D DD))
+      (Both (SecondSymmetric K E W DD) (ReachesAll K E W D)))
+    (fst r)
+    (both
+      (Both (IsDerivativeField K E E W h D) (SecondDerivative K E W D DD))
+      (Both (SecondSymmetric K E W DD) (ReachesAll K E W D))
+      (fst (fst (snd r)))
+      (both (SecondSymmetric K E W DD) (ReachesAll K E W D)
+        (fn (x : Vec E) (i : W x) (u v : Vec E) =>
+          (second_derivative_symmetric em K complete E hE W (fst (fst (fst r))) h D DD
+            (fst (fst (fst (snd r))))
+            (snd (fst (fst (snd r))))
+            (connection_continuous K E W DD (snd (snd (fst (snd r)))))
+            x
+            u
+            v
+            i))
+        (inverse_reaches K E W W' (snd (fst (fst r))) h (snd (fst r)) D j J (fst (fst (fst (snd r))))
+          (fst (snd (snd r)))
+          (fst (snd (snd (snd r))))
+          (snd (snd (snd (snd r)))))))) ;
+Schema levi_civita_chart_change (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+    (W W' : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E)
+    (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E) (g' : (Pi (x v w : Vec E) -> Scalar))
+    (G' : ConnectionMap K E) (j : Fun K E E) (J : MapField K E E E) (r : IsChartPair K E W W' h D DD j J)
+    (z : LeviCivitaIn K E W g G) (z' : LeviCivitaIn K E W' g' G') (keeps : KeepsMetric K E W h D g g')
+    : IsChartChange K E W h D DD G G' :=
+  (metric_chart_change K E hE W W' h D DD g G g' G'
+    (chart_pair_smooth em K complete E hE W W' h D DD j J r)
+    z
+    z'
+    keeps
+    (fst (fst (snd (fst (snd r)))))
+    (snd (fst (snd (fst (snd r)))))
+    (snd (snd (fst (snd r))))) ;
+
+End ;

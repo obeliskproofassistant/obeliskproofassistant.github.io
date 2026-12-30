@@ -1,0 +1,838 @@
+# texts/differential_geometry/lie_bracket.obt
+# The Lie bracket of two vector fields in a chart: [X, Y] = DY(X) - DX(Y), on an open set W of K^n or of a space like it (FiniteLike).
+#
+# The lecture notes (C. Bär, Differential Geometry) do not use the bracket. The algebra of the curvature in curvature_tensor.obt and curvature_tensoriality.obt does:
+# its premises are the rules proved here, for smooth fields and at each point of W.
+#
+# How to read the names (X, Y, Z are vector fields with the derivatives A, B, C and the second derivatives AA, BB, CC, see TwiceOn in field_derivative.obt):
+#   bracketOf X A Y B       x -> B x (X x) - A x (Y x)
+#   covariant G X Y B       x -> B x (X x) + G x (X x) (Y x), the covariant derivative of Y in the direction X for the Christoffel symbols G
+#   RelatedOn W h D X X'    X' (h x) = D x (X x) for x in W: the map h with the derivative D carries X to X'
+# Proved:
+#   bracket_skew, bracket_adds, bracket_product      [X, Y] = -[Y, X], [X, Y + Z] = [X, Y] + [X, Z], [X, r Y] = r [X, Y] + (X r) Y
+#   bracket_smooth          the bracket is a smooth field
+#   bracket_acts            X(Y f) - Y(X f) = [X, Y] f, for functions f and for maps f into any space, if the second derivative of f is symmetric
+#   bracket_torsion_free    a connection with symmetric symbols has covariant X Y - covariant Y X = [X, Y]
+#   jacobi_identity         [X, [Y, Z]] + [Y, [Z, X]] + [Z, [X, Y]] = 0
+#   bracket_related         a smooth map that carries X to X' and Y to Y' carries [X, Y] to [X', Y']
+#   bracket_in_other_chart  the same for a change of charts, so the bracket does not depend on the chart
+#
+# [WHY] The laws with second derivatives use the theorem of Schwarz, so they have its premises: excluded middle and the law of the supremum.
+use "field_derivative.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the algebra ----
+
+abbrevTerm bracketOf (E : NormedSpace K) (X : Fun K E E) (A : MapField K E E E) (Y : Fun K E E)
+    (B : MapField K E E E) : Fun K E E := (fn (x : Vec E) => (B x) (X x) -_E (A x) (Y x)) ;
+
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+Schema skew_parts (a b : E) : a - b = -(b - a) :=
+  (eq_sym E (-(b - a)) (a - b)
+    (calc -(b - a)
+      = -(-a + b)  by gcomm G b (-a)
+      = -(-a) - b  by group_neg_add G (-a) b
+      = a - b      by group_neg_neg G a)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema bracket_skew (E : NormedSpace K) (X : Fun K E E) (A : MapField K E E E) (Y : Fun K E E)
+    (B : MapField K E E E) (x : Vec E) : (bracketOf K E X A Y B) x =_E -_E (bracketOf K E Y B X A) x :=
+  skew_parts (vecs E) ((B x) (X x)) ((A x) (Y x)) ;
+
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+Schema split_difference (a a' b b' : E) : a + a' - (b + b') = a - b + (a' - b') :=
+  calc a + a' - (b + b')
+    = a + (a' + (-b - b'))
+        by (calc a + a' - (b + b')
+          = a + a' + (-b - b')    by group_neg_add G b b'
+          = a + (a' + (-b - b'))  by gassoc G a a' (-b - b'))
+    = a - b + (a' - b')
+        by sym (calc a - b + (a' - b')
+          = a + (-b + (a' - b'))  by gassoc G a (-b) (a' - b')
+          = a + (a' + (-b - b'))  by group_left_comm G (-b) a' (-b')) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema same_minus (E : NormedSpace K) (a b b' : Vec E) (e : b =_E b') : a -_E b =_E a -_E b' :=
+  eq_map (Vec E) (Vec E) (z. a -_E z) b b' e ;
+Schema field_linear (E F : NormedSpace K) (W : Sets (Vec E)) (X : Fun K E F) (A : MapField K E E F)
+    (a : IsDerivativeField K E F W X A) (x : Vec E) (i : W x) : IsLinear K E F (A x) := fst (fst ((a x) i)) ;
+# the field Y + Z has the derivative B + C
+abbrevTerm derivativeSum (E : NormedSpace K) (B C : MapField K E E E) : MapField K E E E :=
+  (fn (x : Vec E) => mapSum K E E (B x) (C x)) ;
+Schema bracket_adds (E : NormedSpace K) (W : Sets (Vec E)) (X : Fun K E E) (A : MapField K E E E)
+    (a : IsDerivativeField K E E W X A) (Y : Fun K E E) (B : MapField K E E E) (Z : Fun K E E)
+    (C : MapField K E E E) (x : Vec E) (i : W x)
+    : (bracketOf K E X A (mapSum K E E Y Z) (derivativeSum K E B C)) x =_E (bracketOf K E X A Y B) x +_E (bracketOf K E X A Z C) x :=
+  calc (bracketOf K E X A (mapSum K E E Y Z) (derivativeSum K E B C)) x
+    =_E (B x) (X x) +_E (C x) (X x) -_E ((A x) (Y x) +_E (A x) (Z x))
+        by (same_minus K E ((B x) (X x) +_E (C x) (X x)) ((A x) (Y x +_E Z x)) ((A x) (Y x) +_E (A x) (Z x))
+          (((fst (field_linear K E E W X A a x i)) (Y x)) (Z x)))
+    =_E (bracketOf K E X A Y B) x +_E (bracketOf K E X A Z C) x
+        by split_difference (vecs E) ((B x) (X x)) ((C x) (X x)) ((A x) (Y x)) ((A x) (Z x)) ;
+# the field r Y has the derivative u -> (S u) Y + r (B u), if S is the derivative of r (times_derivative)
+abbrevTerm derivativeProduct (E : NormedSpace K) (r : Fun K E (fieldNormed K)) (S : MapField K E E (fieldNormed K))
+    (Y : Fun K E E) (B : MapField K E E E) : MapField K E E E :=
+  (fn (x : Vec E) => timesDerivative K E E r Y x (S x) (B x)) ;
+
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+Schema product_parts (p q b : E) : p + q - b = q - b + p :=
+  calc p + q - b
+    = -b + (p + q)
+        by (calc p + q - b
+          = p + (q - b)   by gassoc G p q (-b)
+          = p + (-b + q)  by gcomm G q (-b)
+          = -b + (p + q)  by group_left_comm G p (-b) q)
+    = q - b + p
+        by sym (calc q - b + p
+          = -b + q + p    by gcomm G q (-b)
+          = -b + (q + p)  by gassoc G (-b) q p
+          = -b + (p + q)  by gcomm G q p) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema scaled_minus (E : NormedSpace K) (c : Scalar) (a b : Vec E) : c a -_E c b =_E c (a -_E b) :=
+  (eq_sym (Vec E) (c (a -_E b)) (c a -_E c b)
+    (linear_sub K E E (multiplyBy K E c) (fst (multiply_bounded_linear K E c)) a b)) ;
+Schema bracket_product (E : NormedSpace K) (W : Sets (Vec E)) (X : Fun K E E) (A : MapField K E E E)
+    (a : IsDerivativeField K E E W X A) (r : Fun K E (fieldNormed K)) (S : MapField K E E (fieldNormed K))
+    (Y : Fun K E E) (B : MapField K E E E) (x : Vec E) (i : W x)
+    : (bracketOf K E X A (timesMap K E E r Y) (derivativeProduct K E r S Y B)) x =_E r x \Scaling_E (bracketOf K E X A Y B) x +_E (S x) (X x) \Scaling_E Y x :=
+  calc (bracketOf K E X A (timesMap K E E r Y) (derivativeProduct K E r S Y B)) x
+    =_E (S x) (X x) \Scaling_E Y x +_E r x \Scaling_E (B x) (X x) -_E r x \Scaling_E (A x) (Y x)
+        by (same_minus K E
+          ((S x) (X x) \Scaling_E Y x +_E r x \Scaling_E (B x) (X x))
+          ((A x) (r x \Scaling_E Y x))
+          (r x \Scaling_E (A x) (Y x))
+          (((snd (field_linear K E E W X A a x i)) (r x)) (Y x)))
+    =_E r x \Scaling_E (B x) (X x) +_E (-_E (r x \Scaling_E (A x) (Y x))) +_E (S x) (X x) \Scaling_E Y x
+        by product_parts (vecs E) ((S x) (X x) \Scaling_E Y x) (r x \Scaling_E (B x) (X x)) (r x \Scaling_E (A x) (Y x))
+    =_E r x \Scaling_E (bracketOf K E X A Y B) x +_E (S x) (X x) \Scaling_E Y x
+        by scaled_minus K E (r x) ((B x) (X x)) ((A x) (Y x)) ;
+
+# ---- connections ----
+
+abbrevTerm covariant (E : NormedSpace K) (G : ConnectionMap K E) (X Y : Fun K E E) (B : MapField K E E E)
+    : Fun K E E := (fn (x : Vec E) => (B x) (X x) +_E ((G x) (X x)) (Y x)) ;
+
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+Schema cancel_common (a b c : E) : a + c - (b + c) = a - b :=
+  calc a + c - (b + c)
+    = a + c + (-b - c)    by group_neg_add G b c
+    = a + (c + (-b - c))  by gassoc G a c (-b - c)
+    = a - b
+        by (calc c + (-b - c)
+          = -b + 0
+              by (calc c + (-b - c)
+                = -b + (c - c)  by group_left_comm G c (-b) (-c)
+                = -b + 0        by group_neg_right G c)
+          = -b      by group_zero_right G (-b)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema bracket_torsion_free (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E)
+    (t : IsTorsionFree K E W G) (X : Fun K E E) (A : MapField K E E E) (Y : Fun K E E) (B : MapField K E E E)
+    (x : Vec E) (i : W x) : (covariant K E G X Y B) x -_E (covariant K E G Y X A) x =_E (bracketOf K E X A Y B) x :=
+  calc (covariant K E G X Y B) x -_E (covariant K E G Y X A) x
+    =_E (B x) (X x) +_E ((G x) (X x)) (Y x) -_E ((A x) (Y x) +_E ((G x) (X x)) (Y x))
+        by (same_minus K E ((B x) (X x) +_E ((G x) (X x)) (Y x)) ((A x) (Y x) +_E ((G x) (Y x)) (X x))
+          ((A x) (Y x) +_E ((G x) (X x)) (Y x))
+          (eq_map (Vec E) (Vec E) (z. (A x) (Y x) +_E z) (((G x) (Y x)) (X x)) (((G x) (X x)) (Y x))
+            ((((t x) i) (Y x)) (X x))))
+    =_E (bracketOf K E X A Y B) x
+        by cancel_common (vecs E) ((B x) (X x)) ((A x) (Y x)) (((G x) (X x)) (Y x)) ;
+
+# ---- smoothness ----
+
+Schema applied_smooth (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (D : MapField K E E E) (f : Fun K E E) (h : FirstPart K E E W f D) (X : Fun K E E) (s : IsSmooth K E E W X)
+    : IsSmooth K E E W (applyTo K E E E D X) :=
+  (fn (k : Nat) =>
+    (((((((((((snd (snd hE)) E) E) W) o) k) D) (first_linear_field K E E W f D h))
+        (fn (v : Vec E) => ((snd h) v) k))
+       X)
+      (s k))) ;
+
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+Schema minus_as_sum (a b : E) : a + (0 - b) = a - b := eq_map E E (z. a + z) (0 - b) (-b) (gzero_left G (-b)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema smooth_minus_map (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (f g : Fun K E E)
+    (h : IsSmooth K E E W f) (l : IsSmooth K E E W g) : IsSmooth K E E W (mapDifference K E E f g) :=
+  (smooth_same K E E W o
+    (mapSum K E E f (mapAfter K E E E (negativeMap K E) g))
+    (mapDifference K E E f g)
+    (fn (x : Vec E) (i : W x) => minus_as_sum (vecs E) (f x) (g x))
+    (smooth_sum K E E W f (mapAfter K E E E (negativeMap K E) g) h
+      (fn (k : Nat) =>
+        class_linear_after K E E E W k (negativeMap K E) (negative_bounded_linear K E) g (l k)))) ;
+Schema bracket_smooth (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (X : Fun K E E) (A : MapField K E E E) (hX : FirstPart K E E W X A) (sX : IsSmooth K E E W X) (Y : Fun K E E)
+    (B : MapField K E E E) (hY : FirstPart K E E W Y B) (sY : IsSmooth K E E W Y)
+    : IsSmooth K E E W (bracketOf K E X A Y B) :=
+  (smooth_minus_map K E W o (applyTo K E E E B X) (applyTo K E E E A Y)
+    (applied_smooth K E hE W o B Y hY X sX)
+    (applied_smooth K E hE W o A X hX Y sY)) ;
+
+# ---- the action on functions ----
+
+# the derivative of X f, where (X f)(x) = D x (X x)
+abbrevTerm actionField (E F : NormedSpace K) (D : MapField K E E F) (DD : (Pi (x u : Vec E) -> Fun K E F))
+    (X : Fun K E E) (A : MapField K E E E) : MapField K E E F :=
+  (fn (x u : Vec E) => ((DD x) u) (X x) +_F (D x) ((A x) u)) ;
+Schema action_derivative (E F : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (f : Fun K E F) (D : MapField K E E F) (DD : (Pi (x u : Vec E) -> Fun K E F)) (t : TwiceOn K E F W f D DD)
+    (X : Fun K E E) (A : MapField K E E E) (a : IsDerivativeField K E E W X A) (x : Vec E) (i : W x)
+    : IsDerivative K E F (applyTo K E E F D X) x ((actionField K E F D DD X A) x) :=
+  (applied_derivative K E E F D x
+    (((first_linear_field K E F W f D (fst (snd t))) x) i)
+    X
+    (A x)
+    (fst ((a x) i))
+    (snd ((a x) i))
+    (fn (u : Vec E) => ((DD x) u) (X x))
+    (fst ((((fst (snd (snd t))) (X x)) x) i))
+    (total_at K E E F D (cylinder K E E W)
+      ((total_first_smooth K E F hE W o f D (fst (snd t))) one)
+      x
+      (X x)
+      i)) ;
+
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+Schema action_parts (s s' : E) (e : s = s') (a b : E) : s + a - (s' + b) = a - b :=
+  calc s + a - (s' + b)
+    = s' + a - (s' + b)     by e
+    = a + s' + (-b - s')
+        by (calc s' + a - (s' + b)
+          = a + s' - (s' + b)   by gcomm G s' a
+          = a + s' + (-b - s')
+              by (calc -(s' + b)
+                = -(b + s')  by gcomm G s' b
+                = -b - s'    by group_neg_add G b s'))
+    = a + (s' + (-b - s'))  by gassoc G a s' (-b - s')
+    = a - b
+        by (calc s' + (-b - s')
+          = -b + 0
+              by (calc s' + (-b - s')
+                = -b + (s' - s')  by group_left_comm G s' (-b) (-s')
+                = -b + 0          by group_neg_right G s')
+          = -b      by group_zero_right G (-b)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema action_difference (E F : NormedSpace K) (DD : (Pi (x u : Vec E) -> Fun K E F)) (D : MapField K E E F)
+    (x : Vec E) (s : SymmetricAt K E F DD x) (l : IsLinear K E F (D x)) (X : Fun K E E) (A : MapField K E E E)
+    (Y : Fun K E E) (B : MapField K E E E)
+    : ((actionField K E F D DD Y B) x) (X x) -_F ((actionField K E F D DD X A) x) (Y x) =_F (D x) ((bracketOf K E X A Y B) x) :=
+  calc ((actionField K E F D DD Y B) x) (X x) -_F ((actionField K E F D DD X A) x) (Y x)
+    =_F (D x) ((B x) (X x)) +_F (-_F (D x) ((A x) (Y x)))
+        by (action_parts (vecs F) (((DD x) (X x)) (Y x)) (((DD x) (Y x)) (X x)) ((s (X x)) (Y x))
+          ((D x) ((B x) (X x)))
+          ((D x) ((A x) (Y x))))
+    =_F (D x) ((bracketOf K E X A Y B) x)
+        by sym linear_sub K E F (D x) l ((B x) (X x)) ((A x) (Y x)) ;
+# X(Y f) - Y(X f) = [X, Y] f at x: L is the derivative of Y f, and L' that of X f
+Schema bracket_acts (E F : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (f : Fun K E F) (D : MapField K E E F) (DD : (Pi (x u : Vec E) -> Fun K E F)) (t : TwiceOn K E F W f D DD)
+    (X : Fun K E E) (A : MapField K E E E) (a : IsDerivativeField K E E W X A) (Y : Fun K E E)
+    (B : MapField K E E E) (b : IsDerivativeField K E E W Y B) (x : Vec E) (i : W x) (s : SymmetricAt K E F DD x)
+    (L : Fun K E F) (l : IsDerivative K E F (applyTo K E E F D Y) x L) (L' : Fun K E F)
+    (l' : IsDerivative K E F (applyTo K E E F D X) x L')
+    : L (X x) -_F L' (Y x) =_F (D x) ((bracketOf K E X A Y B) x) :=
+  calc L (X x) -_F L' (Y x)
+    =_F ((actionField K E F D DD Y B) x) (X x) -_F ((actionField K E F D DD X A) x) (Y x)
+        by (eq_map2 (Vec F) (Vec F) (Vec F) (p. q. p -_F q) (L (X x))
+          (((actionField K E F D DD Y B) x) (X x))
+          (L' (Y x))
+          (((actionField K E F D DD X A) x) (Y x))
+          (map_derivative_unique K E F (applyTo K E E F D Y) x L ((actionField K E F D DD Y B) x) l
+            (action_derivative K E F hE W o f D DD t Y B b x i)
+            (X x))
+          (map_derivative_unique K E F (applyTo K E E F D X) x L' ((actionField K E F D DD X A) x) l'
+            (action_derivative K E F hE W o f D DD t X A a x i)
+            (Y x)))
+    =_F (D x) ((bracketOf K E X A Y B) x)
+        by action_difference K E F DD D x s (((first_linear_field K E F W f D (fst (snd t))) x) i) X A Y B ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+# for functions with values in K, without a premise on the second derivative
+Schema bracket_acts_on_functions (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (f : Fun K E (fieldNormed K)) (D : MapField K E E (fieldNormed K))
+    (DD : (Pi (x u : Vec E) -> Fun K E (fieldNormed K))) (t : TwiceOn K E (fieldNormed K) W f D DD) (X : Fun K E E)
+    (A : MapField K E E E) (a : IsDerivativeField K E E W X A) (Y : Fun K E E) (B : MapField K E E E)
+    (b : IsDerivativeField K E E W Y B) (x : Vec E) (i : W x) (L : Fun K E (fieldNormed K))
+    (l : IsDerivative K E (fieldNormed K) (applyTo K E E (fieldNormed K) D Y) x L) (L' : Fun K E (fieldNormed K))
+    (l' : IsDerivative K E (fieldNormed K) (applyTo K E E (fieldNormed K) D X) x L')
+    : L (X x) - L' (Y x) = (D x) ((bracketOf K E X A Y B) x) :=
+  (bracket_acts K E (fieldNormed K) hE W o f D DD t X A a Y B b x i
+    (second_symmetric_scalar em K complete E hE W o f D DD t x i)
+    L
+    l
+    L'
+    l') ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the Jacobi identity ----
+
+abbrevTerm bracketField (E : NormedSpace K) (X : Fun K E E) (A : MapField K E E E) (AA : ConnectionMap K E)
+    (Y : Fun K E E) (B : MapField K E E E) (BB : ConnectionMap K E) : MapField K E E E :=
+  (fn (x : Vec E) => mapDifference K E E ((actionField K E E B BB X A) x) ((actionField K E E A AA Y B) x)) ;
+Schema derivative_minus (E : NormedSpace K) (f g : Fun K E E) (x : Vec E) (L M : Fun K E E)
+    (l : IsDerivative K E E f x L) (m : IsDerivative K E E g x M) (bm : Bounded K E E M)
+    : IsDerivative K E E (mapDifference K E E f g) x (mapDifference K E E L M) :=
+  (derivative_equal_map K E E (mapDifference K E E f g) x
+    (mapSum K E E L (mapAfter K E E E (negativeMap K E) M))
+    (mapDifference K E E L M)
+    (fn (u : Vec E) => minus_as_sum (vecs E) (L u) (M u))
+    (derivative_of_same K E E
+      (mapSum K E E f (mapAfter K E E E (negativeMap K E) g))
+      (mapDifference K E E f g)
+      (y. minus_as_sum (vecs E) (f y) (g y))
+      x
+      (mapSum K E E L (mapAfter K E E E (negativeMap K E) M))
+      (map_derivative_sum K E E f (mapAfter K E E E (negativeMap K E) g) x L
+        (mapAfter K E E E (negativeMap K E) M)
+        l
+        (map_derivative_chain K E E E (negativeMap K E) g x (negativeMap K E) M
+          (map_derivative_linear K E E (negativeMap K E) (fst (negative_bounded_linear K E)) (g x))
+          m
+          (snd (negative_bounded_linear K E))
+          bm)))) ;
+Schema action_bounded (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (X : Fun K E E) (A : MapField K E E E) (AA : ConnectionMap K E) (tX : TwiceOn K E E W X A AA) (Y : Fun K E E)
+    (B : MapField K E E E) (BB : ConnectionMap K E) (tY : TwiceOn K E E W Y B BB) (x : Vec E) (i : W x)
+    : Bounded K E E ((actionField K E E A AA Y B) x) :=
+  ((((fst (snd hE)) E) ((actionField K E E A AA Y B) x))
+    (fst (action_derivative K E E hE W o X A AA tX Y B (fst (fst (snd tY))) x i))) ;
+Schema bracket_derivative (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (X : Fun K E E) (A : MapField K E E E) (AA : ConnectionMap K E) (tX : TwiceOn K E E W X A AA) (Y : Fun K E E)
+    (B : MapField K E E E) (BB : ConnectionMap K E) (tY : TwiceOn K E E W Y B BB) (x : Vec E) (i : W x)
+    : IsDerivative K E E (bracketOf K E X A Y B) x ((bracketField K E X A AA Y B BB) x) :=
+  (derivative_minus K E (applyTo K E E E B X) (applyTo K E E E A Y) x ((actionField K E E B BB X A) x)
+    ((actionField K E E A AA Y B) x)
+    (action_derivative K E E hE W o Y B BB tY X A (fst (fst (snd tX))) x i)
+    (action_derivative K E E hE W o X A AA tX Y B (fst (fst (snd tY))) x i)
+    (action_bounded K E hE W o X A AA tX Y B BB tY x i)) ;
+# [X, [Y, Z]] at x: L is the derivative of [Y, Z]
+abbrevTerm doubleBracket (E : NormedSpace K) (X : Fun K E E) (A : MapField K E E E) (Y : Fun K E E)
+    (B : MapField K E E E) (BB : ConnectionMap K E) (Z : Fun K E E) (C : MapField K E E E) (CC : ConnectionMap K E)
+    : Fun K E E := bracketOf K E X A (bracketOf K E Y B Z C) (bracketField K E Y B BB Z C CC) ;
+
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+Schema cyclic_sum (cxy cbx bxz bcx acy abz ayz cay baz : E)
+    : cxy + cbx - (bxz + bcx) - (acy - abz) + (ayz + acy - (cxy + cay) - (baz - bcx)) + (bxz + baz - (ayz + abz) - (cbx - cay)) = 0 :=
+  calc cxy + cbx - (bxz + bcx) - (acy - abz) + (ayz + acy - (cxy + cay) - (baz - bcx)) + (bxz + baz - (ayz + abz) - (cbx - cay))
+    = abz + (ayz + (-baz + (-bxz + (-cay + cbx)))) + (-abz + (-ayz + (baz + (bxz + (cay - cbx)))))
+        by (calc cxy + cbx - (bxz + bcx) - (acy - abz) + (ayz + acy - (cxy + cay) - (baz - bcx)) + (bxz + baz - (ayz + abz) - (cbx - cay))
+          = abz + (ayz + (-baz + (-bxz + (-cay + cbx)))) + (bxz + baz - (ayz + abz) - (cbx - cay))
+              by (calc cxy + cbx - (bxz + bcx) - (acy - abz) + (ayz + acy - (cxy + cay) - (baz - bcx))
+                = abz + (-acy + (-bcx + (-bxz + (cbx + cxy)))) + (acy + (ayz + (-baz + (bcx + (-cay - cxy)))))
+                    by (calc cxy + cbx - (bxz + bcx) - (acy - abz) + (ayz + acy - (cxy + cay) - (baz - bcx))
+                      = abz + (-acy + (-bcx + (-bxz + (cbx + cxy)))) + (ayz + acy - (cxy + cay) - (baz - bcx))
+                          by (calc cxy + cbx - (bxz + bcx) - (acy - abz)
+                            = -bcx + (-bxz + (cbx + cxy)) + (abz - acy)
+                                by (calc cxy + cbx - (bxz + bcx) - (acy - abz)
+                                  = -bcx + (-bxz + (cbx + cxy)) - (acy - abz)
+                                      by (calc cxy + cbx - (bxz + bcx)
+                                        = cbx + cxy + (-bcx - bxz)
+                                            by (calc cxy + cbx - (bxz + bcx)
+                                              = cbx + cxy - (bxz + bcx)   by gcomm G cxy cbx
+                                              = cbx + cxy + (-bcx - bxz)
+                                                  by (calc -(bxz + bcx)
+                                                    = -(bcx + bxz)  by gcomm G bxz bcx
+                                                    = -bcx - bxz    by group_neg_add G bcx bxz))
+                                        = cbx + (cxy + (-bcx - bxz))   by gassoc G cbx cxy (-bcx - bxz)
+                                        = cbx + (-bcx + (-bxz + cxy))
+                                            by (calc cxy + (-bcx - bxz)
+                                              = -bcx + (cxy - bxz)   by group_left_comm G cxy (-bcx) (-bxz)
+                                              = -bcx + (-bxz + cxy)  by gcomm G cxy (-bxz))
+                                        = -bcx + (cbx + (-bxz + cxy))  by group_left_comm G cbx (-bcx) (-bxz + cxy)
+                                        = -bcx + (-bxz + (cbx + cxy))  by group_left_comm G cbx (-bxz) cxy)
+                                  = -bcx + (-bxz + (cbx + cxy)) + (abz - acy)
+                                      by (calc -(acy - abz)
+                                        = -(-abz + acy)  by gcomm G acy (-abz)
+                                        = -(-abz) - acy  by group_neg_add G (-abz) acy
+                                        = abz - acy      by group_neg_neg G abz))
+                            = -bcx + (-bxz + (cbx + cxy) + (abz - acy))
+                                by gassoc G (-bcx) (-bxz + (cbx + cxy)) (abz - acy)
+                            = -bcx + (abz + (-acy + (-bxz + (cbx + cxy))))
+                                by (calc -bxz + (cbx + cxy) + (abz - acy)
+                                  = -bxz + (cbx + cxy + (abz - acy))     by gassoc G (-bxz) (cbx + cxy) (abz - acy)
+                                  = -bxz + (abz + (-acy + (cbx + cxy)))
+                                      by (calc cbx + cxy + (abz - acy)
+                                        = cbx + (cxy + (abz - acy))   by gassoc G cbx cxy (abz - acy)
+                                        = cbx + (abz + (-acy + cxy))
+                                            by (calc cxy + (abz - acy)
+                                              = abz + (cxy - acy)   by group_left_comm G cxy abz (-acy)
+                                              = abz + (-acy + cxy)  by gcomm G cxy (-acy))
+                                        = abz + (cbx + (-acy + cxy))  by group_left_comm G cbx abz (-acy + cxy)
+                                        = abz + (-acy + (cbx + cxy))  by group_left_comm G cbx (-acy) cxy)
+                                  = abz + (-bxz + (-acy + (cbx + cxy)))
+                                      by group_left_comm G (-bxz) abz (-acy + (cbx + cxy))
+                                  = abz + (-acy + (-bxz + (cbx + cxy)))
+                                      by group_left_comm G (-bxz) (-acy) (cbx + cxy))
+                            = abz + (-bcx + (-acy + (-bxz + (cbx + cxy))))
+                                by group_left_comm G (-bcx) abz (-acy + (-bxz + (cbx + cxy)))
+                            = abz + (-acy + (-bcx + (-bxz + (cbx + cxy))))
+                                by group_left_comm G (-bcx) (-acy) (-bxz + (cbx + cxy)))
+                      = abz + (-acy + (-bcx + (-bxz + (cbx + cxy)))) + (acy + (ayz + (-baz + (bcx + (-cay - cxy)))))
+                          by (calc ayz + acy - (cxy + cay) - (baz - bcx)
+                            = acy + (ayz + (-cay - cxy)) + (-baz + bcx)
+                                by (calc ayz + acy - (cxy + cay) - (baz - bcx)
+                                  = acy + (ayz + (-cay - cxy)) - (baz - bcx)
+                                      by (calc ayz + acy - (cxy + cay)
+                                        = acy + ayz + (-cay - cxy)
+                                            by (calc ayz + acy - (cxy + cay)
+                                              = acy + ayz - (cxy + cay)   by gcomm G ayz acy
+                                              = acy + ayz + (-cay - cxy)
+                                                  by (calc -(cxy + cay)
+                                                    = -(cay + cxy)  by gcomm G cxy cay
+                                                    = -cay - cxy    by group_neg_add G cay cxy))
+                                        = acy + (ayz + (-cay - cxy))  by gassoc G acy ayz (-cay - cxy))
+                                  = acy + (ayz + (-cay - cxy)) + (-baz + bcx)
+                                      by (calc -(baz - bcx)
+                                        = -baz - (-bcx)  by group_neg_add G baz (-bcx)
+                                        = -baz + bcx     by group_neg_neg G bcx))
+                            = acy + (ayz + (-cay - cxy) + (-baz + bcx))
+                                by gassoc G acy (ayz + (-cay - cxy)) (-baz + bcx)
+                            = acy + (ayz + (-baz + (bcx + (-cay - cxy))))
+                                by (calc ayz + (-cay - cxy) + (-baz + bcx)
+                                  = ayz + (-cay - cxy + (-baz + bcx))    by gassoc G ayz (-cay - cxy) (-baz + bcx)
+                                  = ayz + (-baz + (bcx + (-cay - cxy)))
+                                      by (calc -cay - cxy + (-baz + bcx)
+                                        = -cay + (-cxy + (-baz + bcx))  by gassoc G (-cay) (-cxy) (-baz + bcx)
+                                        = -cay + (-baz + (bcx - cxy))
+                                            by (calc -cxy + (-baz + bcx)
+                                              = -baz + (-cxy + bcx)  by group_left_comm G (-cxy) (-baz) bcx
+                                              = -baz + (bcx - cxy)   by gcomm G (-cxy) bcx)
+                                        = -baz + (-cay + (bcx - cxy))
+                                            by group_left_comm G (-cay) (-baz) (bcx - cxy)
+                                        = -baz + (bcx + (-cay - cxy))   by group_left_comm G (-cay) bcx (-cxy)))))
+                = abz + (-acy + (-bcx + (-bxz + (cbx + cxy))) + (acy + (ayz + (-baz + (bcx + (-cay - cxy))))))
+                    by (gassoc G abz (-acy + (-bcx + (-bxz + (cbx + cxy))))
+                      (acy + (ayz + (-baz + (bcx + (-cay - cxy))))))
+                = abz + (ayz + (-baz + (-bxz + (-cay + cbx))))
+                    by (calc -acy + (-bcx + (-bxz + (cbx + cxy))) + (acy + (ayz + (-baz + (bcx + (-cay - cxy)))))
+                      = -acy + (-bcx + (-bxz + (cbx + cxy)) + (acy + (ayz + (-baz + (bcx + (-cay - cxy))))))
+                          by (gassoc G (-acy) (-bcx + (-bxz + (cbx + cxy)))
+                            (acy + (ayz + (-baz + (bcx + (-cay - cxy))))))
+                      = -acy + (acy + (ayz + (-baz + (-bxz + (-cay + cbx)))))
+                          by (calc -bcx + (-bxz + (cbx + cxy)) + (acy + (ayz + (-baz + (bcx + (-cay - cxy)))))
+                            = -bcx + (-bxz + (cbx + cxy) + (acy + (ayz + (-baz + (bcx + (-cay - cxy))))))
+                                by (gassoc G (-bcx) (-bxz + (cbx + cxy))
+                                  (acy + (ayz + (-baz + (bcx + (-cay - cxy))))))
+                            = -bcx + (acy + (ayz + (-baz + (bcx + (-bxz + (-cay + cbx))))))
+                                by (calc -bxz + (cbx + cxy) + (acy + (ayz + (-baz + (bcx + (-cay - cxy)))))
+                                  = -bxz + (cbx + cxy + (acy + (ayz + (-baz + (bcx + (-cay - cxy))))))
+                                      by (gassoc G (-bxz) (cbx + cxy)
+                                        (acy + (ayz + (-baz + (bcx + (-cay - cxy))))))
+                                  = -bxz + (acy + (ayz + (-baz + (bcx + (-cay + cbx)))))
+                                      by (calc cbx + cxy + (acy + (ayz + (-baz + (bcx + (-cay - cxy)))))
+                                        = cbx + (cxy + (acy + (ayz + (-baz + (bcx + (-cay - cxy))))))
+                                            by gassoc G cbx cxy (acy + (ayz + (-baz + (bcx + (-cay - cxy)))))
+                                        = cbx + (acy + (ayz + (-baz + (bcx - cay))))
+                                            by (calc cxy + (acy + (ayz + (-baz + (bcx + (-cay - cxy)))))
+                                              = acy + (cxy + (ayz + (-baz + (bcx + (-cay - cxy)))))
+                                                  by (group_left_comm G cxy acy
+                                                    (ayz + (-baz + (bcx + (-cay - cxy)))))
+                                              = acy + (ayz + (-baz + (bcx - cay)))
+                                                  by (calc cxy + (ayz + (-baz + (bcx + (-cay - cxy))))
+                                                    = ayz + (cxy + (-baz + (bcx + (-cay - cxy))))
+                                                        by (group_left_comm G cxy ayz
+                                                          (-baz + (bcx + (-cay - cxy))))
+                                                    = ayz + (-baz + (bcx - cay))
+                                                        by (calc cxy + (-baz + (bcx + (-cay - cxy)))
+                                                          = -baz + (cxy + (bcx + (-cay - cxy)))
+                                                              by (group_left_comm G cxy (-baz)
+                                                                (bcx + (-cay - cxy)))
+                                                          = -baz + (bcx - cay)
+                                                              by (calc cxy + (bcx + (-cay - cxy))
+                                                                = bcx + (cxy + (-cay - cxy))
+                                                                    by group_left_comm G cxy bcx (-cay - cxy)
+                                                                = bcx - cay
+                                                                    by (calc cxy + (-cay - cxy)
+                                                                      = -cay + 0
+                                                                          by (calc cxy + (-cay - cxy)
+                                                                            = -cay + (cxy - cxy)
+                                                                                by (group_left_comm G cxy
+                                                                                  (-cay)
+                                                                                  (-cxy))
+                                                                            = -cay + 0
+                                                                                by group_neg_right G cxy)
+                                                                      = -cay      by group_zero_right G (-cay))))))
+                                        = acy + (cbx + (ayz + (-baz + (bcx - cay))))
+                                            by group_left_comm G cbx acy (ayz + (-baz + (bcx - cay)))
+                                        = acy + (ayz + (-baz + (bcx + (-cay + cbx))))
+                                            by (calc cbx + (ayz + (-baz + (bcx - cay)))
+                                              = ayz + (cbx + (-baz + (bcx - cay)))
+                                                  by group_left_comm G cbx ayz (-baz + (bcx - cay))
+                                              = ayz + (-baz + (bcx + (-cay + cbx)))
+                                                  by (calc cbx + (-baz + (bcx - cay))
+                                                    = -baz + (cbx + (bcx - cay))
+                                                        by group_left_comm G cbx (-baz) (bcx - cay)
+                                                    = -baz + (bcx + (-cay + cbx))
+                                                        by (calc cbx + (bcx - cay)
+                                                          = bcx + (cbx - cay)   by group_left_comm G cbx bcx (-cay)
+                                                          = bcx + (-cay + cbx)  by gcomm G cbx (-cay)))))
+                                  = acy + (-bxz + (ayz + (-baz + (bcx + (-cay + cbx)))))
+                                      by group_left_comm G (-bxz) acy (ayz + (-baz + (bcx + (-cay + cbx))))
+                                  = acy + (ayz + (-baz + (bcx + (-bxz + (-cay + cbx)))))
+                                      by (calc -bxz + (ayz + (-baz + (bcx + (-cay + cbx))))
+                                        = ayz + (-bxz + (-baz + (bcx + (-cay + cbx))))
+                                            by group_left_comm G (-bxz) ayz (-baz + (bcx + (-cay + cbx)))
+                                        = ayz + (-baz + (bcx + (-bxz + (-cay + cbx))))
+                                            by (calc -bxz + (-baz + (bcx + (-cay + cbx)))
+                                              = -baz + (-bxz + (bcx + (-cay + cbx)))
+                                                  by group_left_comm G (-bxz) (-baz) (bcx + (-cay + cbx))
+                                              = -baz + (bcx + (-bxz + (-cay + cbx)))
+                                                  by group_left_comm G (-bxz) bcx (-cay + cbx))))
+                            = acy + (-bcx + (ayz + (-baz + (bcx + (-bxz + (-cay + cbx))))))
+                                by group_left_comm G (-bcx) acy (ayz + (-baz + (bcx + (-bxz + (-cay + cbx)))))
+                            = acy + (ayz + (-baz + (-bxz + (-cay + cbx))))
+                                by (calc -bcx + (ayz + (-baz + (bcx + (-bxz + (-cay + cbx)))))
+                                  = ayz + (-bcx + (-baz + (bcx + (-bxz + (-cay + cbx)))))
+                                      by group_left_comm G (-bcx) ayz (-baz + (bcx + (-bxz + (-cay + cbx))))
+                                  = ayz + (-baz + (-bxz + (-cay + cbx)))
+                                      by (calc -bcx + (-baz + (bcx + (-bxz + (-cay + cbx))))
+                                        = -baz + (-bcx + (bcx + (-bxz + (-cay + cbx))))
+                                            by group_left_comm G (-bcx) (-baz) (bcx + (-bxz + (-cay + cbx)))
+                                        = -baz + (-bxz + (-cay + cbx))
+                                            by group_neg_add_cancel G bcx (-bxz + (-cay + cbx)))))
+                      = ayz + (-baz + (-bxz + (-cay + cbx)))
+                          by group_neg_add_cancel G acy (ayz + (-baz + (-bxz + (-cay + cbx))))))
+          = abz + (ayz + (-baz + (-bxz + (-cay + cbx)))) + (-abz + (-ayz + (baz + (bxz + (cay - cbx)))))
+              by (calc bxz + baz - (ayz + abz) - (cbx - cay)
+                = -abz + (-ayz + (baz + bxz)) + (cay - cbx)
+                    by (calc bxz + baz - (ayz + abz) - (cbx - cay)
+                      = -abz + (-ayz + (baz + bxz)) - (cbx - cay)
+                          by (calc bxz + baz - (ayz + abz)
+                            = baz + bxz + (-abz - ayz)
+                                by (calc bxz + baz - (ayz + abz)
+                                  = baz + bxz - (ayz + abz)   by gcomm G bxz baz
+                                  = baz + bxz + (-abz - ayz)
+                                      by (calc -(ayz + abz)
+                                        = -(abz + ayz)  by gcomm G ayz abz
+                                        = -abz - ayz    by group_neg_add G abz ayz))
+                            = baz + (bxz + (-abz - ayz))   by gassoc G baz bxz (-abz - ayz)
+                            = baz + (-abz + (-ayz + bxz))
+                                by (calc bxz + (-abz - ayz)
+                                  = -abz + (bxz - ayz)   by group_left_comm G bxz (-abz) (-ayz)
+                                  = -abz + (-ayz + bxz)  by gcomm G bxz (-ayz))
+                            = -abz + (baz + (-ayz + bxz))  by group_left_comm G baz (-abz) (-ayz + bxz)
+                            = -abz + (-ayz + (baz + bxz))  by group_left_comm G baz (-ayz) bxz)
+                      = -abz + (-ayz + (baz + bxz)) + (cay - cbx)
+                          by (calc -(cbx - cay)
+                            = -(-cay + cbx)  by gcomm G cbx (-cay)
+                            = -(-cay) - cbx  by group_neg_add G (-cay) cbx
+                            = cay - cbx      by group_neg_neg G cay))
+                = -abz + (-ayz + (baz + bxz) + (cay - cbx))    by gassoc G (-abz) (-ayz + (baz + bxz)) (cay - cbx)
+                = -abz + (-ayz + (baz + (bxz + (cay - cbx))))
+                    by (calc -ayz + (baz + bxz) + (cay - cbx)
+                      = -ayz + (baz + bxz + (cay - cbx))    by gassoc G (-ayz) (baz + bxz) (cay - cbx)
+                      = -ayz + (baz + (bxz + (cay - cbx)))  by gassoc G baz bxz (cay - cbx))))
+    = abz + (ayz + (-baz + (-bxz + (-cay + cbx))) + (-abz + (-ayz + (baz + (bxz + (cay - cbx))))))
+        by gassoc G abz (ayz + (-baz + (-bxz + (-cay + cbx)))) (-abz + (-ayz + (baz + (bxz + (cay - cbx)))))
+    = abz - abz
+        by (calc ayz + (-baz + (-bxz + (-cay + cbx))) + (-abz + (-ayz + (baz + (bxz + (cay - cbx)))))
+          = ayz + (-baz + (-bxz + (-cay + cbx)) + (-abz + (-ayz + (baz + (bxz + (cay - cbx))))))
+              by gassoc G ayz (-baz + (-bxz + (-cay + cbx))) (-abz + (-ayz + (baz + (bxz + (cay - cbx)))))
+          = ayz + (-abz - ayz)
+              by (calc -baz + (-bxz + (-cay + cbx)) + (-abz + (-ayz + (baz + (bxz + (cay - cbx)))))
+                = -baz + (-bxz + (-cay + cbx) + (-abz + (-ayz + (baz + (bxz + (cay - cbx))))))
+                    by gassoc G (-baz) (-bxz + (-cay + cbx)) (-abz + (-ayz + (baz + (bxz + (cay - cbx)))))
+                = -baz + (-abz + (-ayz + baz))
+                    by (calc -bxz + (-cay + cbx) + (-abz + (-ayz + (baz + (bxz + (cay - cbx)))))
+                      = -bxz + (-cay + cbx + (-abz + (-ayz + (baz + (bxz + (cay - cbx))))))
+                          by gassoc G (-bxz) (-cay + cbx) (-abz + (-ayz + (baz + (bxz + (cay - cbx)))))
+                      = -bxz + (-abz + (-ayz + (baz + bxz)))
+                          by (calc -cay + cbx + (-abz + (-ayz + (baz + (bxz + (cay - cbx)))))
+                            = -cay + (cbx + (-abz + (-ayz + (baz + (bxz + (cay - cbx))))))
+                                by gassoc G (-cay) cbx (-abz + (-ayz + (baz + (bxz + (cay - cbx)))))
+                            = -cay + (-abz + (-ayz + (baz + (bxz + cay))))
+                                by (calc cbx + (-abz + (-ayz + (baz + (bxz + (cay - cbx)))))
+                                  = -abz + (cbx + (-ayz + (baz + (bxz + (cay - cbx)))))
+                                      by group_left_comm G cbx (-abz) (-ayz + (baz + (bxz + (cay - cbx))))
+                                  = -abz + (-ayz + (baz + (bxz + cay)))
+                                      by (calc cbx + (-ayz + (baz + (bxz + (cay - cbx))))
+                                        = -ayz + (cbx + (baz + (bxz + (cay - cbx))))
+                                            by group_left_comm G cbx (-ayz) (baz + (bxz + (cay - cbx)))
+                                        = -ayz + (baz + (bxz + cay))
+                                            by (calc cbx + (baz + (bxz + (cay - cbx)))
+                                              = baz + (cbx + (bxz + (cay - cbx)))
+                                                  by group_left_comm G cbx baz (bxz + (cay - cbx))
+                                              = baz + (bxz + cay)
+                                                  by (calc cbx + (bxz + (cay - cbx))
+                                                    = bxz + (cbx + (cay - cbx))
+                                                        by group_left_comm G cbx bxz (cay - cbx)
+                                                    = bxz + cay
+                                                        by (calc cbx + (cay - cbx)
+                                                          = cay + 0
+                                                              by (calc cbx + (cay - cbx)
+                                                                = cay + (cbx - cbx)
+                                                                    by group_left_comm G cbx cay (-cbx)
+                                                                = cay + 0            by group_neg_right G cbx)
+                                                          = cay      by group_zero_right G cay)))))
+                            = -abz + (-cay + (-ayz + (baz + (bxz + cay))))
+                                by group_left_comm G (-cay) (-abz) (-ayz + (baz + (bxz + cay)))
+                            = -abz + (-ayz + (baz + bxz))
+                                by (calc -cay + (-ayz + (baz + (bxz + cay)))
+                                  = -ayz + (-cay + (baz + (bxz + cay)))
+                                      by group_left_comm G (-cay) (-ayz) (baz + (bxz + cay))
+                                  = -ayz + (baz + bxz)
+                                      by (calc -cay + (baz + (bxz + cay))
+                                        = baz + (-cay + (bxz + cay))  by group_left_comm G (-cay) baz (bxz + cay)
+                                        = baz + bxz
+                                            by (calc -cay + (bxz + cay)
+                                              = bxz + 0
+                                                  by (calc -cay + (bxz + cay)
+                                                    = bxz + (-cay + cay)  by group_left_comm G (-cay) bxz cay
+                                                    = bxz + 0             by gneg_left G cay)
+                                              = bxz      by group_zero_right G bxz))))
+                      = -abz + (-bxz + (-ayz + (baz + bxz)))
+                          by group_left_comm G (-bxz) (-abz) (-ayz + (baz + bxz))
+                      = -abz + (-ayz + baz)
+                          by (calc -bxz + (-ayz + (baz + bxz))
+                            = -ayz + (-bxz + (baz + bxz))  by group_left_comm G (-bxz) (-ayz) (baz + bxz)
+                            = -ayz + baz
+                                by (calc -bxz + (baz + bxz)
+                                  = baz + 0
+                                      by (calc -bxz + (baz + bxz)
+                                        = baz + (-bxz + bxz)  by group_left_comm G (-bxz) baz bxz
+                                        = baz + 0             by gneg_left G bxz)
+                                  = baz      by group_zero_right G baz)))
+                = -abz + (-baz + (-ayz + baz))
+                    by group_left_comm G (-baz) (-abz) (-ayz + baz)
+                = -abz - ayz
+                    by (calc -baz + (-ayz + baz)
+                      = -ayz + 0
+                          by (calc -baz + (-ayz + baz)
+                            = -ayz + (-baz + baz)  by group_left_comm G (-baz) (-ayz) baz
+                            = -ayz + 0             by gneg_left G baz)
+                      = -ayz      by group_zero_right G (-ayz)))
+          = -abz + 0
+              by (calc ayz + (-abz - ayz)
+                = -abz + (ayz - ayz)  by group_left_comm G ayz (-abz) (-ayz)
+                = -abz + 0            by group_neg_right G ayz)
+          = -abz                                                            by group_zero_right G (-abz))
+    = 0                                                               by group_neg_right G abz ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema double_bracket_value (E : NormedSpace K) (W : Sets (Vec E)) (X : Fun K E E) (A : MapField K E E E)
+    (a : IsDerivativeField K E E W X A) (Y : Fun K E E) (B : MapField K E E E) (BB : ConnectionMap K E)
+    (Z : Fun K E E) (C : MapField K E E E) (CC : ConnectionMap K E) (x : Vec E) (i : W x)
+    : (doubleBracket K E X A Y B BB Z C CC) x =_E ((CC x) (X x)) (Y x) +_E (C x) ((B x) (X x)) -_E (((BB x) (X x)) (Z x) +_E (B x) ((C x) (X x))) -_E ((A x) ((C x) (Y x)) -_E (A x) ((B x) (Z x))) :=
+  (same_minus K E
+    (((CC x) (X x)) (Y x) +_E (C x) ((B x) (X x)) -_E (((BB x) (X x)) (Z x) +_E (B x) ((C x) (X x))))
+    ((A x) ((C x) (Y x) -_E (B x) (Z x)))
+    ((A x) ((C x) (Y x)) -_E (A x) ((B x) (Z x)))
+    (linear_sub K E E (A x) (field_linear K E E W X A a x i) ((C x) (Y x)) ((B x) (Z x)))) ;
+Schema swapped_seconds (E : NormedSpace K) (a a' b b' p q r : Vec E) (e : a =_E a') (d : b =_E b')
+    : a +_E p -_E (b +_E q) -_E r =_E a' +_E p -_E (b' +_E q) -_E r :=
+  calc a +_E p -_E (b +_E q) -_E r
+    =_E a' +_E p -_E (b +_E q) -_E r   by e
+    =_E a' +_E p -_E (b' +_E q) -_E r  by d ;
+Schema jacobi_identity_at (E : NormedSpace K) (W : Sets (Vec E)) (X : Fun K E E) (A : MapField K E E E)
+    (AA : ConnectionMap K E) (tX : TwiceOn K E E W X A AA) (Y : Fun K E E) (B : MapField K E E E)
+    (BB : ConnectionMap K E) (tY : TwiceOn K E E W Y B BB) (Z : Fun K E E) (C : MapField K E E E)
+    (CC : ConnectionMap K E) (tZ : TwiceOn K E E W Z C CC) (x : Vec E) (i : W x) (sA : SymmetricAt K E E AA x)
+    (sB : SymmetricAt K E E BB x) (sC : SymmetricAt K E E CC x)
+    : (doubleBracket K E X A Y B BB Z C CC) x +_E (doubleBracket K E Y B Z C CC X A AA) x +_E (doubleBracket K E Z C X A AA Y B BB) x =_E 0_E :=
+  calc (doubleBracket K E X A Y B BB Z C CC) x +_E (doubleBracket K E Y B Z C CC X A AA) x +_E (doubleBracket K E Z C X A AA Y B BB) x
+    =_E ((CC x) (X x)) (Y x) +_E (C x) ((B x) (X x)) -_E (((BB x) (X x)) (Z x) +_E (B x) ((C x) (X x))) -_E ((A x) ((C x) (Y x)) -_E (A x) ((B x) (Z x))) +_E (((AA x) (Y x)) (Z x) +_E (A x) ((C x) (Y x)) -_E (((CC x) (X x)) (Y x) +_E (C x) ((A x) (Y x))) -_E ((B x) ((A x) (Z x)) -_E (B x) ((C x) (X x)))) +_E (((BB x) (X x)) (Z x) +_E (B x) ((A x) (Z x)) -_E (((AA x) (Y x)) (Z x) +_E (A x) ((B x) (Z x))) -_E ((C x) ((B x) (X x)) -_E (C x) ((A x) (Y x))))
+        by (eq_map2 (Vec E) (Vec E) (Vec E) (p. q. p +_E q)
+          ((doubleBracket K E X A Y B BB Z C CC) x +_E (doubleBracket K E Y B Z C CC X A AA) x)
+          (((CC x) (X x)) (Y x) +_E (C x) ((B x) (X x)) -_E (((BB x) (X x)) (Z x) +_E (B x) ((C x) (X x))) -_E ((A x) ((C x) (Y x)) -_E (A x) ((B x) (Z x))) +_E (((AA x) (Y x)) (Z x) +_E (A x) ((C x) (Y x)) -_E (((CC x) (X x)) (Y x) +_E (C x) ((A x) (Y x))) -_E ((B x) ((A x) (Z x)) -_E (B x) ((C x) (X x)))))
+          ((doubleBracket K E Z C X A AA Y B BB) x)
+          (((BB x) (X x)) (Z x) +_E (B x) ((A x) (Z x)) -_E (((AA x) (Y x)) (Z x) +_E (A x) ((B x) (Z x))) -_E ((C x) ((B x) (X x)) -_E (C x) ((A x) (Y x))))
+          (eq_map2 (Vec E) (Vec E) (Vec E) (p. q. p +_E q)
+            ((doubleBracket K E X A Y B BB Z C CC) x)
+            (((CC x) (X x)) (Y x) +_E (C x) ((B x) (X x)) -_E (((BB x) (X x)) (Z x) +_E (B x) ((C x) (X x))) -_E ((A x) ((C x) (Y x)) -_E (A x) ((B x) (Z x))))
+            ((doubleBracket K E Y B Z C CC X A AA) x)
+            (((AA x) (Y x)) (Z x) +_E (A x) ((C x) (Y x)) -_E (((CC x) (X x)) (Y x) +_E (C x) ((A x) (Y x))) -_E ((B x) ((A x) (Z x)) -_E (B x) ((C x) (X x))))
+            (double_bracket_value K E W X A (fst (fst (snd tX))) Y B BB Z C CC x i)
+            (calc (doubleBracket K E Y B Z C CC X A AA) x
+              =_E ((AA x) (Y x)) (Z x) +_E (A x) ((C x) (Y x)) -_E (((CC x) (Y x)) (X x) +_E (C x) ((A x) (Y x))) -_E ((B x) ((A x) (Z x)) -_E (B x) ((C x) (X x)))
+                  by double_bracket_value K E W Y B (fst (fst (snd tY))) Z C CC X A AA x i
+              =_E ((AA x) (Y x)) (Z x) +_E (A x) ((C x) (Y x)) -_E (((CC x) (X x)) (Y x) +_E (C x) ((A x) (Y x))) -_E ((B x) ((A x) (Z x)) -_E (B x) ((C x) (X x)))
+                  by (swapped_seconds K E (((AA x) (Y x)) (Z x)) (((AA x) (Y x)) (Z x)) (((CC x) (Y x)) (X x))
+                    (((CC x) (X x)) (Y x))
+                    ((A x) ((C x) (Y x)))
+                    ((C x) ((A x) (Y x)))
+                    ((B x) ((A x) (Z x)) -_E (B x) ((C x) (X x)))
+                    (refl (((AA x) (Y x)) (Z x)))
+                    ((sC (Y x)) (X x)))
+                  at ((AA x) (Y x)) (Z x) +_E (A x) ((C x) (Y x)) -_E (((CC x) (Y x)) (X x) +_E (C x) ((A x) (Y x))) -_E ((B x) ((A x) (Z x)) -_E (B x) ((C x) (X x)))))
+          (calc (doubleBracket K E Z C X A AA Y B BB) x
+            =_E ((BB x) (Z x)) (X x) +_E (B x) ((A x) (Z x)) -_E (((AA x) (Z x)) (Y x) +_E (A x) ((B x) (Z x))) -_E ((C x) ((B x) (X x)) -_E (C x) ((A x) (Y x)))
+                by double_bracket_value K E W Z C (fst (fst (snd tZ))) X A AA Y B BB x i
+            =_E ((BB x) (X x)) (Z x) +_E (B x) ((A x) (Z x)) -_E (((AA x) (Y x)) (Z x) +_E (A x) ((B x) (Z x))) -_E ((C x) ((B x) (X x)) -_E (C x) ((A x) (Y x)))
+                by (swapped_seconds K E (((BB x) (Z x)) (X x)) (((BB x) (X x)) (Z x)) (((AA x) (Z x)) (Y x))
+                  (((AA x) (Y x)) (Z x))
+                  ((B x) ((A x) (Z x)))
+                  ((A x) ((B x) (Z x)))
+                  ((C x) ((B x) (X x)) -_E (C x) ((A x) (Y x)))
+                  ((sB (Z x)) (X x))
+                  ((sA (Z x)) (Y x)))
+                at ((BB x) (Z x)) (X x) +_E (B x) ((A x) (Z x)) -_E (((AA x) (Z x)) (Y x) +_E (A x) ((B x) (Z x))) -_E ((C x) ((B x) (X x)) -_E (C x) ((A x) (Y x)))))
+    =_E 0_E
+        by (cyclic_sum (vecs E) (((CC x) (X x)) (Y x)) ((C x) ((B x) (X x))) (((BB x) (X x)) (Z x))
+          ((B x) ((C x) (X x)))
+          ((A x) ((C x) (Y x)))
+          ((A x) ((B x) (Z x)))
+          (((AA x) (Y x)) (Z x))
+          ((C x) ((A x) (Y x)))
+          ((B x) ((A x) (Z x)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema jacobi_identity (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E))
+    (o : IsNormOpen K E W) (X : Fun K E E) (A : MapField K E E E) (AA : ConnectionMap K E)
+    (tX : TwiceOn K E E W X A AA) (Y : Fun K E E) (B : MapField K E E E) (BB : ConnectionMap K E)
+    (tY : TwiceOn K E E W Y B BB) (Z : Fun K E E) (C : MapField K E E E) (CC : ConnectionMap K E)
+    (tZ : TwiceOn K E E W Z C CC) (x : Vec E) (i : W x)
+    : (doubleBracket K E X A Y B BB Z C CC) x +_E (doubleBracket K E Y B Z C CC X A AA) x +_E (doubleBracket K E Z C X A AA Y B BB) x =_E 0_E :=
+  (jacobi_identity_at K E W X A AA tX Y B BB tY Z C CC tZ x i
+    (second_symmetric em K complete E hE W o X A AA tX x i)
+    (second_symmetric em K complete E hE W o Y B BB tY x i)
+    (second_symmetric em K complete E hE W o Z C CC tZ x i)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- smooth maps and changes of charts ----
+
+abbrevFm RelatedAt (E F : NormedSpace K) (h : Fun K E F) (D : MapField K E E F) (X : Fun K E E) (X' : Fun K F F)
+    (x : Vec E) := X' (h x) =_F (D x) (X x) ;
+abbrevFm RelatedOn (E F : NormedSpace K) (W : Sets (Vec E)) (h : Fun K E F) (D : MapField K E E F) (X : Fun K E E)
+    (X' : Fun K F F) := (Forall (x : Vec E) (i : W x) -> RelatedAt K E F h D X X' x) ;
+Schema related_derivative (E F : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (h : Fun K E F) (D : MapField K E E F) (DD : (Pi (x u : Vec E) -> Fun K E F)) (t : TwiceOn K E F W h D DD)
+    (V : Sets (Vec F)) (m : MapsInto K E F W V h) (X : Fun K E E) (A : MapField K E E E)
+    (a : IsDerivativeField K E E W X A) (X' : Fun K F F) (A' : MapField K F F F)
+    (a' : IsDerivativeField K F F V X' A') (q : RelatedOn K E F W h D X X') (x : Vec E) (i : W x) (u : Vec E)
+    : (A' (h x)) ((D x) u) =_F ((actionField K E F D DD X A) x) u :=
+  (map_derivative_unique K E F (mapAfter K E F F X' h) x (mapAfter K E F F (A' (h x)) (D x))
+    ((actionField K E F D DD X A) x)
+    (map_derivative_chain K E F F X' h x (A' (h x)) (D x) (fst ((a' (h x)) ((m x) i)))
+      (fst (((fst (fst (snd t))) x) i))
+      (snd ((a' (h x)) ((m x) i)))
+      (snd (((fst (fst (snd t))) x) i)))
+    (derivative_same K E F W o (applyTo K E E F D X) (mapAfter K E F F X' h)
+      (fn (y : Vec E) (j : W y) =>
+        eq_sym (Vec F) ((mapAfter K E F F X' h) y) ((applyTo K E E F D X) y) ((q y) j))
+      x
+      i
+      ((actionField K E F D DD X A) x)
+      (action_derivative K E F hE W o h D DD t X A a x i))
+    u) ;
+Schema bracket_related (E F : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (h : Fun K E F) (D : MapField K E E F) (DD : (Pi (x u : Vec E) -> Fun K E F)) (t : TwiceOn K E F W h D DD)
+    (V : Sets (Vec F)) (m : MapsInto K E F W V h) (X : Fun K E E) (A : MapField K E E E)
+    (a : IsDerivativeField K E E W X A) (Y : Fun K E E) (B : MapField K E E E) (b : IsDerivativeField K E E W Y B)
+    (X' : Fun K F F) (A' : MapField K F F F) (a' : IsDerivativeField K F F V X' A') (Y' : Fun K F F)
+    (B' : MapField K F F F) (b' : IsDerivativeField K F F V Y' B') (q : RelatedOn K E F W h D X X')
+    (r : RelatedOn K E F W h D Y Y') (x : Vec E) (i : W x) (s : SymmetricAt K E F DD x)
+    : RelatedAt K E F h D (bracketOf K E X A Y B) (bracketOf K F X' A' Y' B') x :=
+  calc (bracketOf K F X' A' Y' B') (h x)
+    =_F ((actionField K E F D DD Y B) x) (X x) -_F ((actionField K E F D DD X A) x) (Y x)
+        by (eq_map2 (Vec F) (Vec F) (Vec F) (p. q. p -_F q) ((B' (h x)) (X' (h x)))
+          (((actionField K E F D DD Y B) x) (X x))
+          ((A' (h x)) (Y' (h x)))
+          (((actionField K E F D DD X A) x) (Y x))
+          (calc (B' (h x)) (X' (h x))
+            =_F (B' (h x)) ((D x) (X x))                by (q x) i
+            =_F ((actionField K E F D DD Y B) x) (X x)
+                by related_derivative K E F hE W o h D DD t V m Y B b Y' B' b' r x i (X x))
+          (calc (A' (h x)) (Y' (h x))
+            =_F (A' (h x)) ((D x) (Y x))                by (r x) i
+            =_F ((actionField K E F D DD X A) x) (Y x)
+                by related_derivative K E F hE W o h D DD t V m X A a X' A' a' q x i (Y x)))
+    =_F (D x) ((bracketOf K E X A Y B) x)
+        by action_difference K E F DD D x s (((first_linear_field K E F W h D (fst (snd t))) x) i) X A Y B ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+# for a change of charts between open sets of one space
+Schema bracket_in_other_chart (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (V : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E)
+    (DD : ConnectionMap K E) (t : TwiceOn K E E W h D DD) (m : MapsInto K E E W V h) (X : Fun K E E)
+    (A : MapField K E E E) (a : IsDerivativeField K E E W X A) (Y : Fun K E E) (B : MapField K E E E)
+    (b : IsDerivativeField K E E W Y B) (X' : Fun K E E) (A' : MapField K E E E)
+    (a' : IsDerivativeField K E E V X' A') (Y' : Fun K E E) (B' : MapField K E E E)
+    (b' : IsDerivativeField K E E V Y' B') (q : RelatedOn K E E W h D X X') (r : RelatedOn K E E W h D Y Y')
+    : RelatedOn K E E W h D (bracketOf K E X A Y B) (bracketOf K E X' A' Y' B') :=
+  (fn (x : Vec E) (i : W x) =>
+    (bracket_related K E E hE W o h D DD t V m X A a Y B b X' A' a' Y' B' b' q r x i
+      (second_symmetric em K complete E hE W o h D DD t x i))) ;
+
+End ;

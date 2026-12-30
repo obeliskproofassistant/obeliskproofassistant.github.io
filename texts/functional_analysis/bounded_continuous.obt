@@ -10,81 +10,161 @@ use "operator_norm.obt";
 use "../analysis/norm_topology.obt";
 use "../analysis/differentiable_map.obt";
 
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
+
 # one d > 0 for each e > 0, for all points
-abbrevFm UniformlyWithin (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (e : (rel (ring K))) (d : (rel (ring K))) := (Forall (x : (el (vecs E))) -> (NormWithin K E F T x e d)) ;
-abbrevFm UniformlyContinuous (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) := (Forall (e : (rel (ring K))) -> (Forall (h : (flt K (rzero (ring K)) e)) -> (Exists (d : (rel (ring K))) * (Both (flt K (rzero (ring K)) d) (UniformlyWithin K E F T e d))))) ;
+# At every point x, |y - x| < d gives |T y - T x| < e; the same d serves for all x. T is a map between the normed spaces E and F.
+# Example: T x = 2 x on R, e = 1, d = 1/2.
+# Counterexample: T x = x^2 on R with e = 1: no d > 0 serves for all x, as the function becomes steeper.
+abbrevFm UniformlyWithin (T : Fun K E F) (e d : Scalar) := (Forall (x : Vec E) -> NormWithin K E F T x e d) ;
+
+# For each e > 0 there is one d > 0 for all points.
+# Example: T x = 2 x on R, with d = e/2.
+# Counterexample: T x = x^2 on R, which is continuous, but not uniformly.
+abbrevFm UniformlyContinuous (T : Fun K E F) :=
+  (Forall (e : Scalar) (h : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (UniformlyWithin K E F T e d))) ;
 
 # (iii) => (iv): d = e/C, as |T y - T x| = |T (y - x)| <= C |y - x|
-Schema bounded_uniform (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (l : (IsLinear K E F T)) (b : (Bounded K E F T)) : (UniformlyContinuous K E F T) :=
-  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (c. i.
-    (exists_intro (d. (Both (flt K (rzero (ring K)) d) (UniformlyWithin K E F T e d))) (rmul (ring K) (finv K c) e)
-      (both (flt K (rzero (ring K)) (rmul (ring K) (finv K c) e)) (UniformlyWithin K E F T e (rmul (ring K) (finv K c) e)) (fquotient_pos K c e (fst i) p)
-        (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (fn (h : (flt K (norm E (nsub K E y x)) (rmul (ring K) (finv K c) e))) =>
-          (fle_lt_trans K (norm F (nsub K F (T y) (T x))) (rmul (ring K) c (norm E (nsub K E y x))) e
-            (fle_eq K (norm F (T (nsub K E y x))) (norm F (nsub K F (T y) (T x))) (rmul (ring K) c (norm E (nsub K E y x))) (rmul (ring K) c (norm E (nsub K E y x)))
-              (norm_eq K F (T (nsub K E y x)) (nsub K F (T y) (T x)) (linear_sub K E F T l y x)) (refl (rmul (ring K) c (norm E (nsub K E y x)))) ((snd i) (nsub K E y x)))
-            (fmul_lt_of_quotient K c (norm E (nsub K E y x)) e (fst i) h)))))))) b))) ;
+Schema bounded_uniform (T : Fun K E F) (l : IsLinear K E F T) (b : Bounded K E F T) : UniformlyContinuous K E F T :=
+  (fn (e : Scalar) (p : 0 < e) =>
+    (exists_elim
+      (c. i. (exists_intro
+          (d. Both (0 < d) (UniformlyWithin K E F T e d))
+          (inv c * e)
+          (both (0 < inv c * e) (UniformlyWithin K E F T e (inv c * e)) (fquotient_pos K c e (fst i) p)
+            (fn (x y : Vec E) (h : |y -_E x|_E < inv c * e) =>
+              (fle_lt_trans K (|T y -_F T x|_F) (c * |y -_E x|_E) e
+                (fle_eq K (|T (y -_E x)|_F) (|T y -_F T x|_F) (c * |y -_E x|_E) (c * |y -_E x|_E)
+                  (norm_eq K F (T (y -_E x)) (T y -_F T x) (linear_sub K E F T l y x))
+                  (refl (c * |y -_E x|_E))
+                  ((snd i) (y -_E x)))
+                (fmul_lt_of_quotient K c (|y -_E x|_E) e (fst i) h))))))
+      b)) ;
 
 # (iv) => (i), for every map
-Schema uniform_continuous (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (u : (UniformlyContinuous K E F T)) : (Continuous (normSpace K E) (normSpace K F) T) :=
-  (fn (W : (Sets (el (vecs F)))) => (fn (o : (Open (normSpace K F) W)) => (fn (x : (el (vecs E))) => (fn (w : (W (T x))) => (exists_elim (e. i. (exists_elim (d. j.
-    (has_norm_ball K E (preimage (normSpace K E) (normSpace K F) T W) x d (fst j) (fn (y : (el (vecs E))) => (fn (b : ((normBall K E x d) y)) => (((snd i) (T y)) ((((snd j) x) y) b))))))
-    ((u e) (fst i)))) ((o (T x)) w)))))) ;
+Schema uniform_continuous (T : Fun K E F) (u : UniformlyContinuous K E F T)
+    : Continuous (normSpace K E) (normSpace K F) T :=
+  (fn (W : Sets (Vec F)) (o : Open (normSpace K F) W) (x : Vec E) (w : W (T x)) =>
+    (exists_elim
+      (e. i. (exists_elim
+          (d. j. (has_norm_ball K E
+              (preimage (normSpace K E) (normSpace K F) T W)
+              x
+              d
+              (fst j)
+              (fn (y : Vec E) (b : (normBall K E x d) y) => ((snd i) (T y)) ((((snd j) x) y) b))))
+          ((u e) (fst i))))
+      ((o (T x)) w))) ;
 
 # (i) => (ii), for every map and every point
-Schema continuous_at_point (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (c : (Continuous (normSpace K E) (normSpace K F) T)) (x : (el (vecs E))) : (NormContinuousAt K E F T x) :=
-  (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) => (exists_elim (d. j.
-    (exists_intro (d. (Both (flt K (rzero (ring K)) d) (NormWithin K E F T x e d))) d
-      (both (flt K (rzero (ring K)) d) (NormWithin K E F T x e d) (fst j) (fn (y : (el (vecs E))) => (fn (h : (flt K (norm E (nsub K E y x)) d)) => (((snd j) y) h))))))
-    ((((c (normBall K F (T x) e)) (norm_ball_open K F (T x) e)) x) (norm_ball_center K F (T x) e p))))) ;
-Schema continuous_at_zero (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (c : (Continuous (normSpace K E) (normSpace K F) T)) : (NormContinuousAt K E F T (gzero (vecs E))) := (continuous_at_point K E F T c (gzero (vecs E))) ;
+Schema continuous_at_point (T : Fun K E F) (c : Continuous (normSpace K E) (normSpace K F) T) (x : Vec E)
+    : NormContinuousAt K E F T x :=
+  (fn (e : Scalar) (p : 0 < e) =>
+    (exists_elim
+      (d. j. (exists_intro
+          (d. Both (0 < d) (NormWithin K E F T x e d))
+          d
+          (both (0 < d) (NormWithin K E F T x e d) (fst j)
+            (fn (y : Vec E) (h : |y -_E x|_E < d) => ((snd j) y) h))))
+      ((((c (normBall K F (T x) e)) (norm_ball_open K F (T x) e)) x) (norm_ball_center K F (T x) e p)))) ;
+Schema continuous_at_zero (T : Fun K E F) (c : Continuous (normSpace K E) (normSpace K F) T)
+    : NormContinuousAt K E F T 0_E := continuous_at_point K E F T c 0_E ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
 
 # y - 0 = y and T y - T 0 = T y
-Schema vector_sub_zero (K : OrderedField) (E : (NormedSpace K)) (y : (el (vecs E))) : (Id (el (vecs E)) (nsub K E y (gzero (vecs E))) y) :=
-  (eq_trans (el (vecs E)) (nsub K E y (gzero (vecs E))) (gadd (vecs E) (gzero (vecs E)) (nsub K E y (gzero (vecs E)))) y
-    (eq_sym (el (vecs E)) (gadd (vecs E) (gzero (vecs E)) (nsub K E y (gzero (vecs E)))) (nsub K E y (gzero (vecs E))) (gzero_left (vecs E) (nsub K E y (gzero (vecs E))))) (group_add_sub (vecs E) (gzero (vecs E)) y)) ;
-Schema linear_sub_zero (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (l : (IsLinear K E F T)) (y : (el (vecs E))) : (Id (el (vecs F)) (nsub K F (T y) (T (gzero (vecs E)))) (T y)) :=
-  (eq_trans (el (vecs F)) (nsub K F (T y) (T (gzero (vecs E)))) (T (nsub K E y (gzero (vecs E)))) (T y) (eq_sym (el (vecs F)) (T (nsub K E y (gzero (vecs E)))) (nsub K F (T y) (T (gzero (vecs E)))) (linear_sub K E F T l y (gzero (vecs E))))
-    (eq_map (el (vecs E)) (el (vecs F)) (z. (T z)) (nsub K E y (gzero (vecs E))) y (vector_sub_zero K E y))) ;
+Schema vector_sub_zero (y : Vec E) : y -_E 0_E =_E y :=
+  calc y -_E 0_E
+    =_E 0_E +_E (y -_E 0_E)  by sym gzero_left (vecs E) (y -_E 0_E)
+    =_E y                    by group_add_sub (vecs E) 0_E y ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema linear_sub_zero (T : Fun K E F) (l : IsLinear K E F T) (y : Vec E) : T y -_F T 0_E =_F T y :=
+  calc T y -_F T 0_E
+    =_F T (y -_E 0_E)  by sym linear_sub K E F T l y 0_E
+    =_F T y            by vector_sub_zero K E y in Vec E ;
 
 # |T y| < 1 for |y| < d gives |T x| <= |x|/m for 0 < m < d: the vector (m/|x|) x has the norm m
-abbrevFm SmallNearZero (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (d : (rel (ring K))) := (Forall (y : (el (vecs E))) -> (Forall (h : (flt K (norm E y) d)) -> (flt K (norm F (T y)) (rone (ring K))))) ;
-Schema small_near_zero (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (l : (IsLinear K E F T)) (d : (rel (ring K))) (h : (NormWithin K E F T (gzero (vecs E)) (rone (ring K)) d)) : (SmallNearZero K E F T d) :=
-  (fn (y : (el (vecs E))) => (fn (k : (flt K (norm E y) d)) => (flt_eq K (norm F (nsub K F (T y) (T (gzero (vecs E))))) (norm F (T y)) (rone (ring K)) (rone (ring K))
-    (norm_eq K F (nsub K F (T y) (T (gzero (vecs E)))) (T y) (linear_sub_zero K E F T l y)) (refl (rone (ring K)))
-    ((h y) (flt_eq K (norm E y) (norm E (nsub K E y (gzero (vecs E)))) d d (eq_sym (rel (ring K)) (norm E (nsub K E y (gzero (vecs E)))) (norm E y) (norm_eq K E (nsub K E y (gzero (vecs E))) y (vector_sub_zero K E y))) (refl d) k))))) ;
+# d is a number, T a map from E to F.
+# Example: T x = 2 x on R with d = 1/2.
+# Counterexample: T x = 2 x with d = 1, as |T(3/4)| = 3/2.
+abbrevFm SmallNearZero (T : Fun K E F) (d : Scalar) := (Forall (y : Vec E) (h : |y|_E < d) -> |T y|_F < 1) ;
+Schema small_near_zero (T : Fun K E F) (l : IsLinear K E F T) (d : Scalar) (h : NormWithin K E F T 0_E 1 d)
+    : SmallNearZero K E F T d :=
+  (fn (y : Vec E) (k : |y|_E < d) =>
+    (flt_eq K (|T y -_F T 0_E|_F) (|T y|_F) 1 1
+      (norm_eq K F (T y -_F T 0_E) (T y) (linear_sub_zero K E F T l y))
+      (refl 1)
+      ((h y)
+        (flt_eq K (|y|_E) (|y -_E 0_E|_E) d d
+          (eq_sym Scalar (|y -_E 0_E|_E) (|y|_E) (norm_eq K E (y -_E 0_E) y (vector_sub_zero K E y)))
+          (refl d)
+          k)))) ;
 
-Schema bound_from_small (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (l : (IsLinear K E F T)) (m : (rel (ring K))) (d : (rel (ring K))) (p : (flt K (rzero (ring K)) m)) (k : (flt K m d)) (h : (SmallNearZero K E F T d)) : (BoundedBy K E F T (finv K m)) :=
-  (fn (x : (el (vecs E))) => (or_elim (Id (rel (ring K)) (norm E x) (rzero (ring K))) (flt K (rzero (ring K)) (norm E x)) (fle K (norm F (T x)) (rmul (ring K) (finv K m) (norm E x)))
-    (e. (fle_eq K (rzero (ring K)) (norm F (T x)) (rmul (ring K) (finv K m) (norm E x)) (rmul (ring K) (finv K m) (norm E x)) (eq_sym (rel (ring K)) (norm F (T x)) (rzero (ring K)) (operator_at_zero K E F T l x e)) (refl (rmul (ring K) (finv K m) (norm E x)))
-      (fmul_nonneg K (finv K m) (norm E x) (fst (finv_pos K m p)) (norm_nonneg K E x))))
-    (q. (fle_eq K (rmul (ring K) (rmul (ring K) (finv K m) (norm E x)) (rmul (ring K) (rmul (ring K) m (finv K (norm E x))) (norm F (T x)))) (norm F (T x)) (rmul (ring K) (rmul (ring K) (finv K m) (norm E x)) (rone (ring K))) (rmul (ring K) (finv K m) (norm E x))
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (finv K m) (norm E x)) (rmul (ring K) (rmul (ring K) m (finv K (norm E x))) (norm F (T x)))) (rmul (ring K) (rmul (ring K) (rmul (ring K) (finv K m) (norm E x)) (rmul (ring K) m (finv K (norm E x)))) (norm F (T x))) (norm F (T x))
-      (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) (rmul (ring K) (finv K m) (norm E x)) (rmul (ring K) m (finv K (norm E x)))) (norm F (T x))) (rmul (ring K) (rmul (ring K) (finv K m) (norm E x)) (rmul (ring K) (rmul (ring K) m (finv K (norm E x))) (norm F (T x)))) (rmul_assoc (ring K) (rmul (ring K) (finv K m) (norm E x)) (rmul (ring K) m (finv K (norm E x))) (norm F (T x))))
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (rmul (ring K) (finv K m) (norm E x)) (rmul (ring K) m (finv K (norm E x)))) (norm F (T x))) (rmul (ring K) (rmul (ring K) (rmul (ring K) (finv K m) m) (rmul (ring K) (norm E x) (finv K (norm E x)))) (norm F (T x))) (norm F (T x))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t (norm F (T x)))) (rmul (ring K) (rmul (ring K) (finv K m) (norm E x)) (rmul (ring K) m (finv K (norm E x)))) (rmul (ring K) (rmul (ring K) (finv K m) m) (rmul (ring K) (norm E x) (finv K (norm E x)))) (ring_mul_medial (ring K) (finv K m) (norm E x) m (finv K (norm E x))))
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (rmul (ring K) (finv K m) m) (rmul (ring K) (norm E x) (finv K (norm E x)))) (norm F (T x))) (rmul (ring K) (rmul (ring K) (rone (ring K)) (rone (ring K))) (norm F (T x))) (norm F (T x))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t (norm F (T x)))) (rmul (ring K) (rmul (ring K) (finv K m) m) (rmul (ring K) (norm E x) (finv K (norm E x)))) (rmul (ring K) (rone (ring K)) (rone (ring K))) (ring_mul_eq (ring K) (rmul (ring K) (finv K m) m) (rone (ring K)) (rmul (ring K) (norm E x) (finv K (norm E x))) (rone (ring K)) (finv_left K m (fpos_ne_zero K m p)) (finv_right K (norm E x) (fpos_ne_zero K (norm E x) q))))
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (rone (ring K)) (rone (ring K))) (norm F (T x))) (rmul (ring K) (rone (ring K)) (norm F (T x))) (norm F (T x))
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) t (norm F (T x)))) (rmul (ring K) (rone (ring K)) (rone (ring K))) (rone (ring K)) (rone_left (ring K) (rone (ring K))))
-      (rone_left (ring K) (norm F (T x)))))))
-      (ring_one_right (ring K) (rmul (ring K) (finv K m) (norm E x)))
-      (fmul_le K (rmul (ring K) (rmul (ring K) m (finv K (norm E x))) (norm F (T x))) (rone (ring K)) (rmul (ring K) (finv K m) (norm E x)) (fmul_nonneg K (finv K m) (norm E x) (fst (finv_pos K m p)) (norm_nonneg K E x))
-        (fle_eq K (norm F (T (scaled E (rmul (ring K) m (finv K (norm E x))) x))) (rmul (ring K) (rmul (ring K) m (finv K (norm E x))) (norm F (T x))) (rone (ring K)) (rone (ring K))
-          (eq_trans (rel (ring K)) (norm F (T (scaled E (rmul (ring K) m (finv K (norm E x))) x))) (norm F (scaled F (rmul (ring K) m (finv K (norm E x))) (T x))) (rmul (ring K) (rmul (ring K) m (finv K (norm E x))) (norm F (T x))) (norm_eq K F (T (scaled E (rmul (ring K) m (finv K (norm E x))) x)) (scaled F (rmul (ring K) m (finv K (norm E x))) (T x)) (((snd l) (rmul (ring K) m (finv K (norm E x)))) x)) (norm_scaled_nonneg K F (rmul (ring K) m (finv K (norm E x))) (T x) (fst (fmul_pos K m (finv K (norm E x)) p (finv_pos K (norm E x) q)))))
-          (refl (rone (ring K)))
-          (fst ((h (scaled E (rmul (ring K) m (finv K (norm E x))) x)) (flt_eq K m (norm E (scaled E (rmul (ring K) m (finv K (norm E x))) x)) d d (eq_sym (rel (ring K)) (norm E (scaled E (rmul (ring K) m (finv K (norm E x))) x)) m (eq_trans (rel (ring K)) (norm E (scaled E (rmul (ring K) m (finv K (norm E x))) x)) (rmul (ring K) (rmul (ring K) m (finv K (norm E x))) (norm E x)) m
-      (norm_scaled_nonneg K E (rmul (ring K) m (finv K (norm E x))) x (fst (fmul_pos K m (finv K (norm E x)) p (finv_pos K (norm E x) q))))
-      (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) m (finv K (norm E x))) (norm E x)) (rmul (ring K) m (rmul (ring K) (finv K (norm E x)) (norm E x))) m
-      (rmul_assoc (ring K) m (finv K (norm E x)) (norm E x))
-      (eq_trans (rel (ring K)) (rmul (ring K) m (rmul (ring K) (finv K (norm E x)) (norm E x))) (rmul (ring K) m (rone (ring K))) m
-      (eq_map (rel (ring K)) (rel (ring K)) (t. (rmul (ring K) m t)) (rmul (ring K) (finv K (norm E x)) (norm E x)) (rone (ring K)) (finv_left K (norm E x) (fpos_ne_zero K (norm E x) q)))
-      (ring_one_right (ring K) m))))) (refl d) k)))))))
-    (fzero_or_pos K (norm E x) (norm_nonneg K E x)))) ;
+Schema bound_from_small (T : Fun K E F) (l : IsLinear K E F T) (m d : Scalar) (p : 0 < m) (k : m < d)
+    (h : SmallNearZero K E F T d) : BoundedBy K E F T (inv m) :=
+  (fn (x : Vec E) =>
+    (or_elim (|x|_E = 0) (0 < |x|_E) (|T x|_F <= inv m * |x|_E)
+      (e. (fle_eq K 0 (|T x|_F) (inv m * |x|_E) (inv m * |x|_E)
+          (eq_sym Scalar (|T x|_F) 0 (operator_at_zero K E F T l x e))
+          (refl (inv m * |x|_E))
+          (fmul_nonneg K (inv m) (|x|_E) (fst (finv_pos K m p)) (norm_nonneg K E x))))
+      (q. (fle_eq K
+          (inv m * |x|_E * (m * inv (|x|_E) * |T x|_F))
+          (|T x|_F)
+          (inv m * |x|_E * 1)
+          (inv m * |x|_E)
+          (calc inv m * |x|_E * (m * inv (|x|_E) * |T x|_F)
+            = inv m * |x|_E * (m * inv (|x|_E)) * |T x|_F
+                by sym rmul_assoc Ring (inv m * |x|_E) (m * inv (|x|_E)) (|T x|_F)
+            = inv m * m * (|x|_E * inv (|x|_E)) * |T x|_F  by ring_mul_medial Ring (inv m) (|x|_E) m (inv (|x|_E))
+            = 1 * 1 * |T x|_F
+                by (ring_mul_eq Ring (inv m * m) 1 (|x|_E * inv (|x|_E)) 1 (finv_left K m (fpos_ne_zero K m p))
+                  (finv_right K (|x|_E) (fpos_ne_zero K (|x|_E) q)))
+            = 1 * |T x|_F                                  by rone_left Ring 1
+            = |T x|_F                                      by rone_left Ring (|T x|_F))
+          (ring_one_right Ring (inv m * |x|_E))
+          (fmul_le K (m * inv (|x|_E) * |T x|_F) 1 (inv m * |x|_E)
+            (fmul_nonneg K (inv m) (|x|_E) (fst (finv_pos K m p)) (norm_nonneg K E x))
+            (fle_eq K (|T ((m * inv (|x|_E)) x)|_F) (m * inv (|x|_E) * |T x|_F) 1 1
+              (calc |T ((m * inv (|x|_E)) x)|_F
+                = |m * inv (|x|_E) \Scaling_F T x|_F
+                    by (norm_eq K F (T ((m * inv (|x|_E)) x)) (m * inv (|x|_E) \Scaling_F T x)
+                      (((snd l) (m * inv (|x|_E))) x)) at |T ((m * inv (|x|_E)) x)|_F
+                = m * inv (|x|_E) * |T x|_F
+                    by (norm_scaled_nonneg K F (m * inv (|x|_E)) (T x)
+                      (fst (fmul_pos K m (inv (|x|_E)) p (finv_pos K (|x|_E) q)))))
+              (refl 1)
+              (fst
+                ((h ((m * inv (|x|_E)) x))
+                  (flt_eq K m (|(m * inv (|x|_E)) x|_E) d d
+                    (eq_sym Scalar (|(m * inv (|x|_E)) x|_E) m
+                      (calc |(m * inv (|x|_E)) x|_E
+                        = m * inv (|x|_E) * |x|_E
+                            by (norm_scaled_nonneg K E (m * inv (|x|_E)) x
+                              (fst (fmul_pos K m (inv (|x|_E)) p (finv_pos K (|x|_E) q))))
+                        = m * (inv (|x|_E) * |x|_E)  by rmul_assoc Ring m (inv (|x|_E)) (|x|_E)
+                        = m * 1                      by finv_left K (|x|_E) (fpos_ne_zero K (|x|_E) q)
+                        = m                          by ring_one_right Ring m))
+                    (refl d)
+                    k)))))))
+      (fzero_or_pos K (|x|_E) (norm_nonneg K E x)))) ;
 
 # (ii) => (iii)
-Schema bounded_of_continuous (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (T : (Fun K E F)) (l : (IsLinear K E F T)) (c : (NormContinuousAt K E F T (gzero (vecs E)))) : (Bounded K E F T) :=
-  (exists_elim (d. j.
-    (bounded K E F T (finv K (fmid K (rzero (ring K)) d)) (bound_from_small K E F T l (fmid K (rzero (ring K)) d) d (fmid_above K (rzero (ring K)) d (fst j)) (fmid_below K (rzero (ring K)) d (fst j))
-      (small_near_zero K E F T l d (snd j)))))
-    ((c (rone (ring K))) (fzero_lt_one K))) ;
+Schema bounded_of_continuous (T : Fun K E F) (l : IsLinear K E F T) (c : NormContinuousAt K E F T 0_E)
+    : Bounded K E F T :=
+  (exists_elim
+    (d. j. (bounded K E F T (inv (fmid K 0 d))
+        (bound_from_small K E F T l (fmid K 0 d) d (fmid_above K 0 d (fst j)) (fmid_below K 0 d (fst j))
+          (small_near_zero K E F T l d (snd j)))))
+    ((c 1) (fzero_lt_one K))) ;
+
+End ;

@@ -13,109 +13,469 @@
 use "nearly_linear.obt";
 use "../common/choice_on_set.obt";
 
+Section (K : OrderedField) ;
+open normed_signs K ;
+
 # ---- the image of an open set ----
 
-abbrevTerm imageOf (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) : (Sets (el (vecs F))) := (fn (y : (el (vecs F))) => (Exists (x : (el (vecs E))) * (Both (U x) (Id (el (vecs F)) (f x) y)))) ;
-Schema in_map_image (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (y : (el (vecs F))) (x : (el (vecs E))) (u : (U x)) (e : (Id (el (vecs F)) (f x) y)) : ((imageOf K E F U f) y) := (exists_intro (x. (Both (U x) (Id (el (vecs F)) (f x) y))) x (both (U x) (Id (el (vecs F)) (f x) y) u e)) ;
-Schema half_ball_within (K : OrderedField) (E : (NormedSpace K)) (U : (Sets (el (vecs E)))) (x : (el (vecs E))) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) e)) (k : (Within (el (vecs E)) (normBall K E x e) U)) : (Within (el (vecs E)) (closedBall K E x (rmul (ring K) (fhalf K) e)) U) :=
-  (fn (z : (el (vecs E))) => (fn (h : (IsNear K E (rmul (ring K) (fhalf K) e) z x)) => ((k z) (fle_lt_trans K (norm E (nsub K E z x)) (rmul (ring K) (fhalf K) e) e h (fhalf_less K e p))))) ;
-abbrevTerm imageRadius (K : OrderedField) (b : (rel (ring K))) (e : (rel (ring K))) : (rel (ring K)) := (partOf K b (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e))) ;
-Schema image_radius_pos (K : OrderedField) (b : (rel (ring K))) (p : (flt K (rzero (ring K)) b)) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) e)) : (flt K (rzero (ring K)) (imageRadius K b e)) := (fquotient_pos K b (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) p (fhalf_of_pos K (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e h))) ;
-Schema image_open (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (n : (NearlyLinear K E F U f M c)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (o : (IsNormOpen K E U)) : (IsNormOpen K F (imageOf K E F U f)) :=
-  (fn (y : (el (vecs F))) => (fn (v : ((imageOf K E F U f) y)) => (exists_elim (x. r. (transport (el (vecs F)) (z. (HasNormBall K F (imageOf K E F U f) z)) (f x) y (snd r) (exists_elim (e. k.
-    (has_norm_ball K F (imageOf K E F U f) (f x) (imageRadius K b e) (image_radius_pos K b (fst (snd (snd bi))) e (fst k)) (fn (z : (el (vecs F))) => (fn (h : (flt K (norm F (nsub K F z (f x))) (imageRadius K b e))) =>
-      (exists_elim (x'. s. (in_map_image K E F U f z x' (((half_ball_within K E U x e (fst k) (snd k)) x') (fst s)) (snd s)))
-        (nearly_linear_solution em K E F U f M A b c bi n complete B z x (rmul (ring K) (fhalf K) e) (fst (fhalf_of_pos K e (fst k))) (half_ball_within K E U x e (fst k) (snd k))
-          (fst (fmul_lt_of_quotient K b (norm F (nsub K F z (f x))) (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) e)) (fst (snd (snd bi))) h))))))))
-    ((o x) (fst r))))) v))) ;
+# The set f(U) of the values f(x) for x in U.
+# Example: f(x) = x^2 and U the numbers -1 < x < 2: the numbers 0 <= y < 4.
+abbrevTerm imageOf (E F : NormedSpace K) (U : Sets (Vec E)) (f : Fun K E F) : Sets (Vec F) :=
+  (fn (y : Vec F) => (Exists (x : Vec E) * Both (U x) (f x =_F y))) ;
+Schema in_map_image (E F : NormedSpace K) (U : Sets (Vec E)) (f : Fun K E F) (y : Vec F) (x : Vec E) (u : U x)
+    (e : f x =_F y) : (imageOf K E F U f) y :=
+  exists_intro (x. Both (U x) (f x =_F y)) x (both (U x) (f x =_F y) u e) ;
+Schema half_ball_within (E : NormedSpace K) (U : Sets (Vec E)) (x : Vec E) (e : Scalar) (p : 0 < e)
+    (k : Within (Vec E) (normBall K E x e) U) : Within (Vec E) (closedBall K E x (half * e)) U :=
+  (fn (z : Vec E) (h : IsNear K E (half * e) z x) =>
+    (k z) (fle_lt_trans K (|z -_E x|_E) (half * e) e h (fhalf_less K e p))) ;
+
+# The number e/(4 b).
+# Example: b = 2 and e = 1: 1/8.
+abbrevTerm imageRadius (b e : Scalar) : Scalar := partOf K b (half * (half * e)) ;
+Schema image_radius_pos (b : Scalar) (p : 0 < b) (e : Scalar) (h : 0 < e) : 0 < imageRadius K b e :=
+  fquotient_pos K b (half * (half * e)) p (fhalf_of_pos K (half * e) (fhalf_of_pos K e h)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema image_open (E F : NormedSpace K) (U : Sets (Vec E)) (f M : Fun K E F) (A : Fun K F E) (b c : Scalar)
+    (bi : BoundedInverse K E F M A b c) (n : NearlyLinear K E F U f M c) (complete : SupremumLaw K)
+    (B : IsBanach K E) (o : IsNormOpen K E U) : IsNormOpen K F (imageOf K E F U f) :=
+  (fn (y : Vec F) (v : (imageOf K E F U f) y) =>
+    (exists_elim
+      (x. r. (transport (Vec F)
+          (z. HasNormBall K F (imageOf K E F U f) z)
+          (f x)
+          y
+          (snd r)
+          (exists_elim
+            (e. k. (has_norm_ball K F (imageOf K E F U f) (f x) (imageRadius K b e)
+                (image_radius_pos K b (fst (snd (snd bi))) e (fst k))
+                (fn (z : Vec F) (h : |z -_F f x|_F < imageRadius K b e) =>
+                  (exists_elim
+                    (x'. s. (in_map_image K E F U f z x'
+                        (((half_ball_within K E U x e (fst k) (snd k)) x') (fst s))
+                        (snd s)))
+                    (nearly_linear_solution em K E F U f M A b c bi n complete B z x (half * e)
+                      (fst (fhalf_of_pos K e (fst k)))
+                      (half_ball_within K E U x e (fst k) (snd k))
+                      (fst
+                        (fmul_lt_of_quotient K b (|z -_F f x|_F) (half * (half * e)) (fst (snd (snd bi))) h)))))))
+            ((o x) (fst r)))))
+      v)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- the inverse map ----
 
-abbrevFm IsLocalInverse (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (g : (Fun K F E)) := (Forall (y : (el (vecs F))) -> (Forall (v : ((imageOf K E F U f) y)) -> (Both (U (g y)) (Id (el (vecs F)) (f (g y)) y)))) ;
-Schema one_solution (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (n : (NearlyLinear K E F U f M c)) (y : (el (vecs F))) (v : ((imageOf K E F U f) y)) : (OneRelated (el (vecs F)) (el (vecs E)) (y. x. (Both (U x) (Id (el (vecs F)) (f x) y))) y) :=
-  (exists_elim (x. r. (one_related (el (vecs F)) (el (vecs E)) (y. x. (Both (U x) (Id (el (vecs F)) (f x) y))) y x r (z. k. (nearly_linear_injective K E F U f M A b c bi n x (fst r) z (fst k) (eq_trans (el (vecs F)) (f z) y (f x) (snd k) (eq_sym (el (vecs F)) (f x) y (snd r))))))) v) ;
-Schema local_inverse_exists (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (n : (NearlyLinear K E F U f M c)) (uc : (UniqueChoice (el (vecs F)) (el (vecs E)))) : (Exists (g : (Fun K F E)) * (IsLocalInverse K E F U f g)) :=
-  (choice_on_set em (el (vecs F)) (el (vecs E)) uc (y. ((imageOf K E F U f) y)) (y. x. (Both (U x) (Id (el (vecs F)) (f x) y))) (gzero (vecs E)) (y. v. (one_solution K E F U f M A b c bi n y v))) ;
-Schema local_inverse_on (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (n : (NearlyLinear K E F U f M c)) (g : (Fun K F E)) (h : (IsLocalInverse K E F U f g)) : (InverseOn K E F U (imageOf K E F U f) f g) :=
-  (both (Forall (y : (el (vecs F))) -> (Forall (v : ((imageOf K E F U f) y)) -> (Both (U (g y)) (Id (el (vecs F)) (f (g y)) y)))) (Forall (x : (el (vecs E))) -> (Forall (w : (U x)) -> (Both ((imageOf K E F U f) (f x)) (Id (el (vecs E)) (g (f x)) x)))) h
-    (fn (x : (el (vecs E))) => (fn (w : (U x)) => (both ((imageOf K E F U f) (f x)) (Id (el (vecs E)) (g (f x)) x) (in_map_image K E F U f (f x) x w (refl (f x))) (nearly_linear_injective K E F U f M A b c bi n x w (g (f x)) (fst ((h (f x)) (in_map_image K E F U f (f x) x w (refl (f x))))) (snd ((h (f x)) (in_map_image K E F U f (f x) x w (refl (f x)))))))))) ;
-Schema local_inverse_distance (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (n : (NearlyLinear K E F U f M c)) (g : (Fun K F E)) (h : (IsLocalInverse K E F U f g)) (y : (el (vecs F))) (v : ((imageOf K E F U f) y)) (z : (el (vecs F))) (w : ((imageOf K E F U f) z)) : (fle K (norm E (nsub K E (g z) (g y))) (rmul (ring K) (radd (ring K) b b) (norm F (nsub K F z y)))) :=
-  (fle_eq K (norm E (nsub K E (g z) (g y))) (norm E (nsub K E (g z) (g y))) (rmul (ring K) (radd (ring K) b b) (norm F (nsub K F (f (g z)) (f (g y))))) (rmul (ring K) (radd (ring K) b b) (norm F (nsub K F z y))) (refl (norm E (nsub K E (g z) (g y))))
-    (eq_map (el (vecs F)) (rel (ring K)) (u. (rmul (ring K) (radd (ring K) b b) (norm F u))) (nsub K F (f (g z)) (f (g y))) (nsub K F z y) (group_sub_eq (vecs F) (f (g z)) z (f (g y)) y (snd ((h z) w)) (snd ((h y) v))))
+# For each y in f(U), g(y) is a point of U with f(g(y)) = y.
+# Example: f(x) = x^2, U the positive numbers and g(y) the square root of y.
+# Counterexample: the same f and U with g(y) = y, as g(4) = 4 and f(4) = 16.
+abbrevFm IsLocalInverse (E F : NormedSpace K) (U : Sets (Vec E)) (f : Fun K E F) (g : Fun K F E) :=
+  (Forall (y : Vec F) (v : (imageOf K E F U f) y) -> Both (U (g y)) (f (g y) =_F y)) ;
+Schema one_solution (E F : NormedSpace K) (U : Sets (Vec E)) (f M : Fun K E F) (A : Fun K F E) (b c : Scalar)
+    (bi : BoundedInverse K E F M A b c) (n : NearlyLinear K E F U f M c) (y : Vec F) (v : (imageOf K E F U f) y)
+    : OneRelated (Vec F) (Vec E) (y. x. Both (U x) (f x =_F y)) y :=
+  (exists_elim
+    (x. r. (one_related (Vec F) (Vec E) (y. x. Both (U x) (f x =_F y)) y x r
+        (z. k. (nearly_linear_injective K E F U f M A b c bi n x (fst r) z (fst k)
+            (calc f z
+              =_F y    by snd k
+              =_F f x  by sym snd r)))))
+    v) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema local_inverse_exists (E F : NormedSpace K) (U : Sets (Vec E)) (f M : Fun K E F) (A : Fun K F E)
+    (b c : Scalar) (bi : BoundedInverse K E F M A b c) (n : NearlyLinear K E F U f M c)
+    (uc : UniqueChoice (Vec F) (Vec E)) : (Exists (g : Fun K F E) * IsLocalInverse K E F U f g) :=
+  (choice_on_set em (Vec F) (Vec E) uc (y. (imageOf K E F U f) y) (y. x. Both (U x) (f x =_F y)) 0_E
+    (y. v. one_solution K E F U f M A b c bi n y v)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema local_inverse_on (E F : NormedSpace K) (U : Sets (Vec E)) (f M : Fun K E F) (A : Fun K F E) (b c : Scalar)
+    (bi : BoundedInverse K E F M A b c) (n : NearlyLinear K E F U f M c) (g : Fun K F E)
+    (h : IsLocalInverse K E F U f g) : InverseOn K E F U (imageOf K E F U f) f g :=
+  (both
+    (Forall (y : Vec F) (v : (imageOf K E F U f) y) -> Both (U (g y)) (f (g y) =_F y))
+    (Forall (x : Vec E) (w : U x) -> Both ((imageOf K E F U f) (f x)) (g (f x) =_E x))
+    h
+    (fn (x : Vec E) (w : U x) =>
+      (both ((imageOf K E F U f) (f x)) (g (f x) =_E x)
+        (in_map_image K E F U f (f x) x w (refl (f x)))
+        (nearly_linear_injective K E F U f M A b c bi n x w (g (f x))
+          (fst ((h (f x)) (in_map_image K E F U f (f x) x w (refl (f x)))))
+          (snd ((h (f x)) (in_map_image K E F U f (f x) x w (refl (f x))))))))) ;
+Schema local_inverse_distance (E F : NormedSpace K) (U : Sets (Vec E)) (f M : Fun K E F) (A : Fun K F E)
+    (b c : Scalar) (bi : BoundedInverse K E F M A b c) (n : NearlyLinear K E F U f M c) (g : Fun K F E)
+    (h : IsLocalInverse K E F U f g) (y : Vec F) (v : (imageOf K E F U f) y) (z : Vec F) (w : (imageOf K E F U f) z)
+    : |g z -_E g y|_E <= (b + b) * |z -_F y|_F :=
+  (fle_eq K (|g z -_E g y|_E) (|g z -_E g y|_E) ((b + b) * |f (g z) -_F f (g y)|_F) ((b + b) * |z -_F y|_F)
+    (refl (|g z -_E g y|_E))
+    (eq_map (Vec F) Scalar (u. (b + b) * |u|_F) (f (g z) -_F f (g y)) (z -_F y)
+      (group_sub_eq (vecs F) (f (g z)) z (f (g y)) y (snd ((h z) w)) (snd ((h y) v))))
     (nearly_linear_growth K E F U f M A b c bi n (g y) (fst ((h y) v)) (g z) (fst ((h z) w)))) ;
-Schema local_inverse_continuous (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (n : (NearlyLinear K E F U f M c)) (g : (Fun K F E)) (h : (IsLocalInverse K E F U f g)) (o : (IsNormOpen K F (imageOf K E F U f))) : (ContinuousOn K F E (imageOf K E F U f) g) :=
-  (fn (y : (el (vecs F))) => (fn (v : ((imageOf K E F U f) y)) => (fn (e : (rel (ring K))) => (fn (r : (flt K (rzero (ring K)) e)) => (exists_elim (d. k. (exists_elim (m. s. (norm_within_intro K F E g y e m (fst s) (fn (z : (el (vecs F))) => (fn (t : (flt K (norm F (nsub K F z y)) m)) =>
-    (fle_lt_trans K (norm E (nsub K E (g z) (g y))) (rmul (ring K) (radd (ring K) b b) (norm F (nsub K F z y))) e (local_inverse_distance K E F U f M A b c bi n g h y v z (((snd k) z) (flt_le_trans K (norm F (nsub K F z y)) m d t (snd (snd s)))))
-      (fmul_lt_of_quotient K (radd (ring K) b b) (norm F (nsub K F z y)) e (fdouble_pos K b (fst (snd (snd bi)))) (flt_le_trans K (norm F (nsub K F z y)) m (partOf K (radd (ring K) b b) e) t (fst (snd s)))))))))
-    (smaller_above K (partOf K (radd (ring K) b b) e) d (rzero (ring K)) (fquotient_pos K (radd (ring K) b b) e (fdouble_pos K b (fst (snd (snd bi)))) r) (fst k)))) ((o y) v)))))) ;
+Schema local_inverse_continuous (E F : NormedSpace K) (U : Sets (Vec E)) (f M : Fun K E F) (A : Fun K F E)
+    (b c : Scalar) (bi : BoundedInverse K E F M A b c) (n : NearlyLinear K E F U f M c) (g : Fun K F E)
+    (h : IsLocalInverse K E F U f g) (o : IsNormOpen K F (imageOf K E F U f))
+    : ContinuousOn K F E (imageOf K E F U f) g :=
+  (fn (y : Vec F) (v : (imageOf K E F U f) y) (e : Scalar) (r : 0 < e) =>
+    (exists_elim
+      (d. k. (exists_elim
+          (m. s. (norm_within_intro K F E g y e m (fst s)
+              (fn (z : Vec F) (t : |z -_F y|_F < m) =>
+                (fle_lt_trans K (|g z -_E g y|_E) ((b + b) * |z -_F y|_F) e
+                  (local_inverse_distance K E F U f M A b c bi n g h y v z
+                    (((snd k) z) (flt_le_trans K (|z -_F y|_F) m d t (snd (snd s)))))
+                  (fmul_lt_of_quotient K (b + b) (|z -_F y|_F) e (fdouble_pos K b (fst (snd (snd bi))))
+                    (flt_le_trans K (|z -_F y|_F) m (partOf K (b + b) e) t (fst (snd s))))))))
+          (smaller_above K (partOf K (b + b) e) d 0
+            (fquotient_pos K (b + b) e (fdouble_pos K b (fst (snd (snd bi)))) r)
+            (fst k))))
+      ((o y) v))) ;
 
 # ---- the inverses of the derivatives ----
 
-abbrevFm NearInvertible (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (D : (MapField K E E F)) (M : (Fun K E F)) (c : (rel (ring K))) := (Forall (x : (el (vecs E))) -> (Forall (u : (U x)) -> (Both (IsLinear K E F (D x)) (BoundedBy K E F (mapDifference K E F (D x) M) c)))) ;
-Schema invertible_solution (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (k : (IsLinear K E F L)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (h : (BoundedBy K E F (mapDifference K E F L M) c)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (y : (el (vecs F))) : (OneRelated (el (vecs F)) (el (vecs E)) (y. x. (Id (el (vecs F)) (L x) y)) y) :=
-  (exists_elim (x. e. (one_related (el (vecs F)) (el (vecs E)) (y. x. (Id (el (vecs F)) (L x) y)) y x e (z. m. (nearby_map_injective K E F L k M A b c bi h x z (eq_trans (el (vecs F)) (L z) y (L x) m (eq_sym (el (vecs F)) (L x) y e)))))) (nearby_map_onto em K E F L k M A b c bi h complete B y)) ;
-# H(y, w) solves D(g(y))(x) = w
-abbrevFm SolvesFields (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (V : (Sets (el (vecs F)))) (g : (Fun K F E)) (D : (MapField K E E F)) (H : (Pi (q : (PairOf K F F)) -> (el (vecs E)))) := (Forall (q : (PairOf K F F)) -> (Forall (v : (V (fst q))) -> (Id (el (vecs F)) ((D (g (fst q))) (H q)) (snd q)))) ;
-Schema fields_solved (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (uc : (UniqueChoice (PairOf K F F) (el (vecs E)))) (V : (Sets (el (vecs F)))) (g : (Fun K F E)) (U : (Sets (el (vecs E)))) (m : (Forall (y : (el (vecs F))) -> (Forall (v : (V y)) -> (U (g y))))) (D : (MapField K E E F)) (t : (NearInvertible K E F U D M c))
-    : (Exists (H : (Pi (q : (PairOf K F F)) -> (el (vecs E)))) * (SolvesFields K E F V g D H)) :=
-  (choice_on_set em (PairOf K F F) (el (vecs E)) uc (q. (V (fst q))) (q. x. (Id (el (vecs F)) ((D (g (fst q))) x) (snd q))) (gzero (vecs E))
-    (q. v. (invertible_solution em K E F (D (g (fst q))) (fst ((t (g (fst q))) ((m (fst q)) v))) M A b c bi (snd ((t (g (fst q))) ((m (fst q)) v))) complete B (snd q)))) ;
-abbrevTerm fieldFrom (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (Pi (q : (PairOf K F F)) -> (el (vecs E)))) : (MapField K F F E) := (fn (y : (el (vecs F))) => (fn (w : (el (vecs F))) => (H (vpair K F F y w)))) ;
-Schema solved_inverse_fields (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (V : (Sets (el (vecs F)))) (g : (Fun K F E)) (U : (Sets (el (vecs E)))) (m : (Forall (y : (el (vecs F))) -> (Forall (v : (V y)) -> (U (g y))))) (D : (MapField K E E F)) (t : (NearInvertible K E F U D M c)) (H : (Pi (q : (PairOf K F F)) -> (el (vecs E)))) (s : (SolvesFields K E F V g D H)) : (InverseFields K E F V g D (fieldFrom K E F H)) :=
-  (fn (y : (el (vecs F))) => (fn (v : (V y)) => (both (Forall (w : (el (vecs F))) -> (Id (el (vecs F)) ((D (g y)) (H (vpair K F F y w))) w)) (Forall (x : (el (vecs E))) -> (Id (el (vecs E)) (H (vpair K F F y ((D (g y)) x))) x)) (fn (w : (el (vecs F))) => ((s (vpair K F F y w)) v))
-    (fn (x : (el (vecs E))) => (nearby_map_injective K E F (D (g y)) (fst ((t (g y)) ((m y) v))) M A b c bi (snd ((t (g y)) ((m y) v))) x (H (vpair K F F y ((D (g y)) x))) ((s (vpair K F F y ((D (g y)) x))) v)))))) ;
+# For each x in U the map D(x) is linear, and |D(x)(v) - M(v)| <= c |v| for all v.
+# Example: D(x)(v) = 2 x v, M(v) = 2 v and U the numbers with |x - 1| < c/2.
+abbrevFm NearInvertible (E F : NormedSpace K) (U : Sets (Vec E)) (D : MapField K E E F) (M : Fun K E F) (c : Scalar) :=
+  (Forall (x : Vec E) (u : U x) ->
+    Both (IsLinear K E F (D x)) (BoundedBy K E F (mapDifference K E F (D x) M) c)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema invertible_solution (E F : NormedSpace K) (L : Fun K E F) (k : IsLinear K E F L) (M : Fun K E F)
+    (A : Fun K F E) (b c : Scalar) (bi : BoundedInverse K E F M A b c)
+    (h : BoundedBy K E F (mapDifference K E F L M) c) (complete : SupremumLaw K) (B : IsBanach K E) (y : Vec F)
+    : OneRelated (Vec F) (Vec E) (y. x. L x =_F y) y :=
+  (exists_elim
+    (x. e. (one_related (Vec F) (Vec E) (y. x. L x =_F y) y x e
+        (z. m. (nearby_map_injective K E F L k M A b c bi h x z
+            (calc L z
+              =_F y    by m
+              =_F L x  by sym e)))))
+    (nearby_map_onto em K E F L k M A b c bi h complete B y)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# For all y in V and w, the vector H(y, w) solves the equation D(g(y))(x) = w.
+# Example: D(x)(v) = 2 x v, g(y) the square root of y and V the positive numbers: H(y, w) = w/(2 g(y)).
+abbrevFm SolvesFields (E F : NormedSpace K) (V : Sets (Vec F)) (g : Fun K F E) (D : MapField K E E F)
+    (H : (Pi (q : PairOf K F F) -> Vec E)) :=
+  (Forall (q : PairOf K F F) (v : V (fst q)) -> (D (g (fst q))) (H q) =_F snd q) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema fields_solved (E F : NormedSpace K) (M : Fun K E F) (A : Fun K F E) (b c : Scalar)
+    (bi : BoundedInverse K E F M A b c) (complete : SupremumLaw K) (B : IsBanach K E)
+    (uc : UniqueChoice (PairOf K F F) (Vec E)) (V : Sets (Vec F)) (g : Fun K F E) (U : Sets (Vec E))
+    (m : (Forall (y : Vec F) (v : V y) -> U (g y))) (D : MapField K E E F) (t : NearInvertible K E F U D M c)
+    : (Exists (H : (Pi (q : PairOf K F F) -> Vec E)) * SolvesFields K E F V g D H) :=
+  (choice_on_set em (PairOf K F F) (Vec E) uc (q. V (fst q)) (q. x. (D (g (fst q))) x =_F snd q) 0_E
+    (q. v. (invertible_solution em K E F (D (g (fst q))) (fst ((t (g (fst q))) ((m (fst q)) v))) M A b c bi
+        (snd ((t (g (fst q))) ((m (fst q)) v)))
+        complete
+        B
+        (snd q)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# The maps y -> (w -> H(y, w)), from a function H of pairs.
+# Example: H(y, w) = y w: at y = 3 the map w -> 3 w.
+abbrevTerm fieldFrom (E F : NormedSpace K) (H : (Pi (q : PairOf K F F) -> Vec E)) : MapField K F F E :=
+  (fn (y w : Vec F) => H (vpair K F F y w)) ;
+Schema solved_inverse_fields (E F : NormedSpace K) (M : Fun K E F) (A : Fun K F E) (b c : Scalar)
+    (bi : BoundedInverse K E F M A b c) (V : Sets (Vec F)) (g : Fun K F E) (U : Sets (Vec E))
+    (m : (Forall (y : Vec F) (v : V y) -> U (g y))) (D : MapField K E E F) (t : NearInvertible K E F U D M c)
+    (H : (Pi (q : PairOf K F F) -> Vec E)) (s : SolvesFields K E F V g D H)
+    : InverseFields K E F V g D (fieldFrom K E F H) :=
+  (fn (y : Vec F) (v : V y) =>
+    (both
+      (Forall (w : Vec F) -> (D (g y)) (H (vpair K F F y w)) =_F w)
+      (Forall (x : Vec E) -> H (vpair K F F y ((D (g y)) x)) =_E x)
+      (fn (w : Vec F) => (s (vpair K F F y w)) v)
+      (fn (x : Vec E) =>
+        (nearby_map_injective K E F (D (g y)) (fst ((t (g y)) ((m y) v))) M A b c bi
+          (snd ((t (g y)) ((m y) v)))
+          x
+          (H (vpair K F F y ((D (g y)) x)))
+          ((s (vpair K F F y ((D (g y)) x))) v))))) ;
 
 # ---- the inverse on a set where f is nearly linear ----
 
-abbrevFm HasInverseOn (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (V : (Sets (el (vecs F)))) (f : (Fun K E F)) (D : (MapField K E E F)) := (Exists (g : (Fun K F E)) * (Exists (I : (MapField K F F E)) * (RegularInverse K E F U V f g D I))) ;
-Schema inverse_where_nearly_linear (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (U : (Sets (el (vecs E)))) (f : (Fun K E F)) (M : (Fun K E F)) (A : (Fun K F E)) (b : (rel (ring K))) (c : (rel (ring K))) (bi : (BoundedInverse K E F M A b c)) (n : (NearlyLinear K E F U f M c)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (uc : (UniqueChoice (el (vecs F)) (el (vecs E)))) (uc' : (UniqueChoice (PairOf K F F) (el (vecs E)))) (o : (IsNormOpen K E U)) (D : (MapField K E E F)) (d : (IsDerivativeField K E F U f D)) (t : (NearInvertible K E F U D M c)) : (HasInverseOn K E F U (imageOf K E F U f) f D) :=
-  (exists_elim (g. h. (exists_elim (H. s. (exists_intro (g. (Exists (I : (MapField K F F E)) * (RegularInverse K E F U (imageOf K E F U f) f g D I))) g (exists_intro (I. (RegularInverse K E F U (imageOf K E F U f) f g D I)) (fieldFrom K E F H)
-    (regular_inverse K E F U (imageOf K E F U f) f g D (fieldFrom K E F H) o (image_open em K E F U f M A b c bi n complete B o) (local_inverse_on K E F U f M A b c bi n g h) (local_inverse_continuous K E F U f M A b c bi n g h (image_open em K E F U f M A b c bi n complete B o)) d
-      (solved_inverse_fields K E F M A b c bi (imageOf K E F U f) g U (fn (y : (el (vecs F))) => (fn (v : ((imageOf K E F U f) y)) => (fst ((h y) v)))) D t H s)))))
-    (fields_solved em K E F M A b c bi complete B uc' (imageOf K E F U f) g U (fn (y : (el (vecs F))) => (fn (v : ((imageOf K E F U f) y)) => (fst ((h y) v)))) D t))) (local_inverse_exists em K E F U f M A b c bi n uc)) ;
+# f from U to V has an inverse g with all the properties of RegularInverse (inverse_derivative.obt), for some I.
+# Example: f(x) = x^2, with U and V the positive numbers.
+# Counterexample: f(x) = x^3, with U = V = R.
+abbrevFm HasInverseOn (E F : NormedSpace K) (U : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F)
+    (D : MapField K E E F) :=
+  (Exists (g : Fun K F E) (I : MapField K F F E) * RegularInverse K E F U V f g D I) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema inverse_where_nearly_linear (E F : NormedSpace K) (U : Sets (Vec E)) (f M : Fun K E F) (A : Fun K F E)
+    (b c : Scalar) (bi : BoundedInverse K E F M A b c) (n : NearlyLinear K E F U f M c) (complete : SupremumLaw K)
+    (B : IsBanach K E) (uc : UniqueChoice (Vec F) (Vec E)) (uc' : UniqueChoice (PairOf K F F) (Vec E))
+    (o : IsNormOpen K E U) (D : MapField K E E F) (d : IsDerivativeField K E F U f D)
+    (t : NearInvertible K E F U D M c) : HasInverseOn K E F U (imageOf K E F U f) f D :=
+  (exists_elim
+    (g. h. (exists_elim
+        (H. s. (exists_intro
+            (g. (Exists (I : MapField K F F E) * RegularInverse K E F U (imageOf K E F U f) f g D I))
+            g
+            (exists_intro
+              (I. RegularInverse K E F U (imageOf K E F U f) f g D I)
+              (fieldFrom K E F H)
+              (regular_inverse K E F U (imageOf K E F U f) f g D (fieldFrom K E F H) o
+                (image_open em K E F U f M A b c bi n complete B o)
+                (local_inverse_on K E F U f M A b c bi n g h)
+                (local_inverse_continuous K E F U f M A b c bi n g h
+                  (image_open em K E F U f M A b c bi n complete B o))
+                d
+                (solved_inverse_fields K E F M A b c bi (imageOf K E F U f) g U
+                  (fn (y : Vec F) (v : (imageOf K E F U f) y) => fst ((h y) v))
+                  D
+                  t
+                  H
+                  s)))))
+        (fields_solved em K E F M A b c bi complete B uc' (imageOf K E F U f) g U
+          (fn (y : Vec F) (v : (imageOf K E F U f) y) => fst ((h y) v))
+          D
+          t)))
+    (local_inverse_exists em K E F U f M A b c bi n uc)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- a ball where f is nearly linear ----
 
-# the ball of radius r around a is in W, and |D(x)(v) - D(a)(v)| <= (c/2) |v| there
-abbrevFm GoodBall (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (D : (MapField K E E F)) (a : (el (vecs E))) (c : (rel (ring K))) (r : (rel (ring K))) := (Both (Within (el (vecs E)) (normBall K E a r) W) (Forall (x : (el (vecs E))) -> (Forall (n : ((normBall K E a r) x)) -> (BoundedBy K E F (mapDifference K E F (D x) (D a)) (rmul (ring K) (fhalf K) c))))) ;
-Schema good_ball_exists (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (a : (el (vecs E))) (w : (W a)) (D : (MapField K E E F)) (l : (AllLinear K E E F W D)) (u : (UniformFor K E E F W)) (k : (AlongAll K E E F (classC K E F W 0) D)) (c : (rel (ring K))) (p : (flt K (rzero (ring K)) c)) : (Exists (r : (rel (ring K))) * (Both (flt K (rzero (ring K)) r) (GoodBall K E F W D a c r))) :=
-  (exists_elim (e. i. (exists_elim (d. j. (exists_elim (r. s. (exists_intro (r. (Both (flt K (rzero (ring K)) r) (GoodBall K E F W D a c r))) r (both (flt K (rzero (ring K)) r) (GoodBall K E F W D a c r) (fst s)
-    (both (Within (el (vecs E)) (normBall K E a r) W) (Forall (x : (el (vecs E))) -> (Forall (n : ((normBall K E a r) x)) -> (BoundedBy K E F (mapDifference K E F (D x) (D a)) (rmul (ring K) (fhalf K) c))))
-      (fn (x : (el (vecs E))) => (fn (n : ((normBall K E a r) x)) => (((snd i) x) (flt_le_trans K (norm E (nsub K E x a)) r e n (fst (snd s))))))
-      (fn (x : (el (vecs E))) => (fn (n : ((normBall K E a r) x)) => ((((snd j) x) (((snd i) x) (flt_le_trans K (norm E (nsub K E x a)) r e n (fst (snd s))))) (flt_le_trans K (norm E (nsub K E x a)) r d n (snd (snd s))))))))))
-    (smaller_above K e d (rzero (ring K)) (fst i) (fst j)))) (((uniform_difference K E E F W D l a w u (fn (v : (el (vecs E))) => (((k v) a) w))) (rmul (ring K) (fhalf K) c)) (fhalf_of_pos K c p)))) ((o a) w)) ;
-abbrevTerm quarterOf (K : OrderedField) (r : (rel (ring K))) : (rel (ring K)) := (rmul (ring K) (fhalf K) (rmul (ring K) (fhalf K) r)) ;
-Schema quarter_pos (K : OrderedField) (r : (rel (ring K))) (p : (flt K (rzero (ring K)) r)) : (flt K (rzero (ring K)) (quarterOf K r)) := (fhalf_of_pos K (rmul (ring K) (fhalf K) r) (fhalf_of_pos K r p)) ;
-Schema three_quarters_less (K : OrderedField) (r : (rel (ring K))) (p : (flt K (rzero (ring K)) r)) : (flt K (radd (ring K) (radd (ring K) (quarterOf K r) (quarterOf K r)) (quarterOf K r)) r) :=
-  (flt_eq K (radd (ring K) (rmul (ring K) (fhalf K) r) (quarterOf K r)) (radd (ring K) (radd (ring K) (quarterOf K r) (quarterOf K r)) (quarterOf K r)) (radd (ring K) (rmul (ring K) (fhalf K) r) (rmul (ring K) (fhalf K) r)) r
-    (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (quarterOf K r))) (rmul (ring K) (fhalf K) r) (radd (ring K) (quarterOf K r) (quarterOf K r)) (eq_sym (rel (ring K)) (radd (ring K) (quarterOf K r) (quarterOf K r)) (rmul (ring K) (fhalf K) r) (fhalf_sum K (rmul (ring K) (fhalf K) r)))) (fhalf_sum K r)
-    (flt_add_left K (quarterOf K r) (rmul (ring K) (fhalf K) r) (rmul (ring K) (fhalf K) r) (fhalf_less K (rmul (ring K) (fhalf K) r) (fhalf_of_pos K r p)))) ;
+# The ball of radius r around a is a subset of W, and |D(x)(v) - D(a)(v)| <= (c/2) |v| for all x in it and all v.
+# Example: D(x)(v) = 2 x v, W the positive numbers, a = 1, c = 1 and r = 1/4.
+# Counterexample: the same D, W, a and c with r = 1, as D(1.9)(1) - D(1)(1) = 1.8.
+abbrevFm GoodBall (E F : NormedSpace K) (W : Sets (Vec E)) (D : MapField K E E F) (a : Vec E) (c r : Scalar) :=
+  (Both (Within (Vec E) (normBall K E a r) W)
+    (Forall (x : Vec E) (n : (normBall K E a r) x) ->
+      BoundedBy K E F (mapDifference K E F (D x) (D a)) (half * c))) ;
+Schema good_ball_exists (E F : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (a : Vec E) (w : W a)
+    (D : MapField K E E F) (l : AllLinear K E E F W D) (u : UniformFor K E E F W)
+    (k : AlongAll K E E F (classC K E F W zero) D) (c : Scalar) (p : 0 < c)
+    : (Exists (r : Scalar) * Both (0 < r) (GoodBall K E F W D a c r)) :=
+  (exists_elim
+    (e. i. (exists_elim
+        (d. j. (exists_elim
+            (r. s. (exists_intro
+                (r. Both (0 < r) (GoodBall K E F W D a c r))
+                r
+                (both (0 < r) (GoodBall K E F W D a c r) (fst s)
+                  (both (Within (Vec E) (normBall K E a r) W)
+                    (Forall (x : Vec E) (n : (normBall K E a r) x) ->
+                      BoundedBy K E F (mapDifference K E F (D x) (D a)) (half * c))
+                    (fn (x : Vec E) (n : (normBall K E a r) x) =>
+                      ((snd i) x) (flt_le_trans K (|x -_E a|_E) r e n (fst (snd s))))
+                    (fn (x : Vec E) (n : (normBall K E a r) x) =>
+                      ((((snd j) x) (((snd i) x) (flt_le_trans K (|x -_E a|_E) r e n (fst (snd s)))))
+                        (flt_le_trans K (|x -_E a|_E) r d n (snd (snd s)))))))))
+            (smaller_above K e d 0 (fst i) (fst j))))
+        (((uniform_difference K E E F W D l a w u (fn (v : Vec E) => ((k v) a) w)) (half * c))
+          (fhalf_of_pos K c p))))
+    ((o a) w)) ;
+
+# The number r/4.
+# Example: r = 1: 1/4.
+abbrevTerm quarterOf (r : Scalar) : Scalar := half * (half * r) ;
+Schema quarter_pos (r : Scalar) (p : 0 < r) : 0 < quarterOf K r :=
+  fhalf_of_pos K (half * r) (fhalf_of_pos K r p) ;
+Schema three_quarters_less (r : Scalar) (p : 0 < r) : quarterOf K r + quarterOf K r + quarterOf K r < r :=
+  (flt_eq K (half * r + quarterOf K r)
+    (quarterOf K r + quarterOf K r + quarterOf K r)
+    (half * r + half * r)
+    r
+    (eq_map Scalar Scalar (z. z + quarterOf K r) (half * r) (quarterOf K r + quarterOf K r)
+      (eq_sym Scalar (quarterOf K r + quarterOf K r) (half * r) (fhalf_sum K (half * r))))
+    (fhalf_sum K r)
+    (flt_add_left K (quarterOf K r) (half * r) (half * r) (fhalf_less K (half * r) (fhalf_of_pos K r p)))) ;
 # the segment between two points of the ball of radius r/4 is in the ball of radius r
-Schema segment_in_ball (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (r : (rel (ring K))) (p : (flt K (rzero (ring K)) r)) (x : (el (vecs E))) (w : ((normBall K E a (quarterOf K r)) x)) (x' : (el (vecs E))) (w' : ((normBall K E a (quarterOf K r)) x')) : (OnSegment K E (y. ((normBall K E a r) y)) x (nsub K E x' x)) :=
-  (fn (s : (rel (ring K))) => (fn (h : (fle K (rzero (ring K)) s)) => (fn (k : (fle K s (rone (ring K)))) => (fle_lt_trans K (norm E (nsub K E ((lineThrough K E x (nsub K E x' x)) s) a)) (radd (ring K) (radd (ring K) (quarterOf K r) (quarterOf K r)) (quarterOf K r)) r
-    (near_trans K E (radd (ring K) (quarterOf K r) (quarterOf K r)) (quarterOf K r) ((lineThrough K E x (nsub K E x' x)) s) x a (fle_trans K (norm E (nsub K E ((lineThrough K E x (nsub K E x' x)) s) x)) (norm E (nsub K E x' x)) (radd (ring K) (quarterOf K r) (quarterOf K r)) (segment_nearer K E x (nsub K E x' x) s h k)
-      (near_trans K E (quarterOf K r) (quarterOf K r) x' a x (fst w') (near_flip K E (quarterOf K r) x a (fst w)))) (fst w)) (three_quarters_less K r p))))) ;
-Schema nearly_linear_in_ball (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (f : (Fun K E F)) (D : (MapField K E E F)) (d : (IsDerivativeField K E F W f D)) (a : (el (vecs E))) (w : (W a)) (c : (rel (ring K))) (p : (flt K (rzero (ring K)) c)) (r : (rel (ring K))) (p' : (flt K (rzero (ring K)) r)) (g : (GoodBall K E F W D a c r)) : (NearlyLinear K E F (normBall K E a (quarterOf K r)) f (D a) c) :=
-  (fn (x : (el (vecs E))) => (fn (v : ((normBall K E a (quarterOf K r)) x)) => (fn (x' : (el (vecs E))) => (fn (v' : ((normBall K E a (quarterOf K r)) x')) => (mean_value em K E F complete f (D a) (fst (fst ((d a) w))) c x x'
-    (fn (s : (rel (ring K))) => (fn (h : (fle K (rzero (ring K)) s)) => (fn (k : (fle K s (rone (ring K)))) => (derivative_near K E F f ((lineThrough K E x (nsub K E x' x)) s) (D ((lineThrough K E x (nsub K E x' x)) s)) (fst ((d ((lineThrough K E x (nsub K E x' x)) s)) (((fst g) ((lineThrough K E x (nsub K E x' x)) s)) ((((segment_in_ball K E a r p' x v x' v') s) h) k)))) (D a) c p (((snd g) ((lineThrough K E x (nsub K E x' x)) s)) ((((segment_in_ball K E a r p' x v x' v') s) h) k))))))))))) ;
-Schema smaller_ball (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (r : (rel (ring K))) (p : (flt K (rzero (ring K)) r)) : (Within (el (vecs E)) (normBall K E a (quarterOf K r)) (normBall K E a r)) :=
-  (fn (x : (el (vecs E))) => (fn (n : ((normBall K E a (quarterOf K r)) x)) => (flt_le_trans K (norm E (nsub K E x a)) (quarterOf K r) r n (fle_trans K (quarterOf K r) (rmul (ring K) (fhalf K) r) r (fst (fhalf_less K (rmul (ring K) (fhalf K) r) (fhalf_of_pos K r p))) (fst (fhalf_less K r p)))))) ;
-Schema near_invertible_in_ball (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (D : (MapField K E E F)) (l : (AllLinear K E E F W D)) (a : (el (vecs E))) (c : (rel (ring K))) (p : (flt K (rzero (ring K)) c)) (r : (rel (ring K))) (p' : (flt K (rzero (ring K)) r)) (g : (GoodBall K E F W D a c r)) : (NearInvertible K E F (normBall K E a (quarterOf K r)) D (D a) c) :=
-  (fn (x : (el (vecs E))) => (fn (n : ((normBall K E a (quarterOf K r)) x)) => (both (IsLinear K E F (D x)) (BoundedBy K E F (mapDifference K E F (D x) (D a)) c) ((l x) (((fst g) x) (((smaller_ball K E a r p') x) n)))
-    (fn (v : (el (vecs E))) => (fle_trans K (norm F ((mapDifference K E F (D x) (D a)) v)) (rmul (ring K) (rmul (ring K) (fhalf K) c) (norm E v)) (rmul (ring K) c (norm E v)) ((((snd g) x) (((smaller_ball K E a r p') x) n)) v) (fmul_le_right K (rmul (ring K) (fhalf K) c) c (norm E v) (norm_nonneg K E v) (fst (fhalf_less K c p)))))))) ;
+Schema segment_in_ball (E : NormedSpace K) (a : Vec E) (r : Scalar) (p : 0 < r) (x : Vec E)
+    (w : (normBall K E a (quarterOf K r)) x) (x' : Vec E) (w' : (normBall K E a (quarterOf K r)) x')
+    : OnSegment K E (y. (normBall K E a r) y) x (x' -_E x) :=
+  (fn (s : Scalar) (h : 0 <= s) (k : s <= 1) =>
+    (fle_lt_trans K
+      (|(lineThrough K E x (x' -_E x)) s -_E a|_E)
+      (quarterOf K r + quarterOf K r + quarterOf K r)
+      r
+      (near_trans K E (quarterOf K r + quarterOf K r) (quarterOf K r) ((lineThrough K E x (x' -_E x)) s) x a
+        (fle_trans K
+          (|(lineThrough K E x (x' -_E x)) s -_E x|_E)
+          (|x' -_E x|_E)
+          (quarterOf K r + quarterOf K r)
+          (segment_nearer K E x (x' -_E x) s h k)
+          (near_trans K E (quarterOf K r) (quarterOf K r) x' a x (fst w')
+            (near_flip K E (quarterOf K r) x a (fst w))))
+        (fst w))
+      (three_quarters_less K r p))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema nearly_linear_in_ball (E F : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec E)) (f : Fun K E F)
+    (D : MapField K E E F) (d : IsDerivativeField K E F W f D) (a : Vec E) (w : W a) (c : Scalar) (p : 0 < c)
+    (r : Scalar) (p' : 0 < r) (g : GoodBall K E F W D a c r)
+    : NearlyLinear K E F (normBall K E a (quarterOf K r)) f (D a) c :=
+  (fn (x : Vec E) (v : (normBall K E a (quarterOf K r)) x) (x' : Vec E) (v' : (normBall K E a (quarterOf K r)) x') =>
+    (mean_value em K E F complete f (D a) (fst (fst ((d a) w))) c x x'
+      (fn (s : Scalar) (h : 0 <= s) (k : s <= 1) =>
+        (derivative_near K E F f ((lineThrough K E x (x' -_E x)) s) (D ((lineThrough K E x (x' -_E x)) s))
+          (fst
+            ((d ((lineThrough K E x (x' -_E x)) s))
+              (((fst g) ((lineThrough K E x (x' -_E x)) s))
+                ((((segment_in_ball K E a r p' x v x' v') s) h) k))))
+          (D a)
+          c
+          p
+          (((snd g) ((lineThrough K E x (x' -_E x)) s)) ((((segment_in_ball K E a r p' x v x' v') s) h) k)))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema smaller_ball (E : NormedSpace K) (a : Vec E) (r : Scalar) (p : 0 < r)
+    : Within (Vec E) (normBall K E a (quarterOf K r)) (normBall K E a r) :=
+  (fn (x : Vec E) (n : (normBall K E a (quarterOf K r)) x) =>
+    (flt_le_trans K (|x -_E a|_E) (quarterOf K r) r n
+      (fle_trans K (quarterOf K r) (half * r) r
+        (fst (fhalf_less K (half * r) (fhalf_of_pos K r p)))
+        (fst (fhalf_less K r p))))) ;
+Schema near_invertible_in_ball (E F : NormedSpace K) (W : Sets (Vec E)) (D : MapField K E E F)
+    (l : AllLinear K E E F W D) (a : Vec E) (c : Scalar) (p : 0 < c) (r : Scalar) (p' : 0 < r)
+    (g : GoodBall K E F W D a c r) : NearInvertible K E F (normBall K E a (quarterOf K r)) D (D a) c :=
+  (fn (x : Vec E) (n : (normBall K E a (quarterOf K r)) x) =>
+    (both (IsLinear K E F (D x))
+      (BoundedBy K E F (mapDifference K E F (D x) (D a)) c)
+      ((l x) (((fst g) x) (((smaller_ball K E a r p') x) n)))
+      (fn (v : Vec E) =>
+        (fle_trans K
+          (|(mapDifference K E F (D x) (D a)) v|_F)
+          (half * c * |v|_E)
+          (c * |v|_E)
+          ((((snd g) x) (((smaller_ball K E a r p') x) n)) v)
+          (fmul_le_right K (half * c) c (|v|_E) (norm_nonneg K E v) (fst (fhalf_less K c p))))))) ;
 
 # ---- the theorem ----
 
-abbrevFm HasLocalInverse (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (W : (Sets (el (vecs E)))) (a : (el (vecs E))) (f : (Fun K E F)) (D : (MapField K E E F)) := (Exists (U : (Sets (el (vecs E)))) * (Both (Both (U a) (Within (el (vecs E)) U W)) (Exists (V : (Sets (el (vecs F)))) * (HasInverseOn K E F U V f D)))) ;
-Schema inverse_in_ball (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (uc : (UniqueChoice (el (vecs F)) (el (vecs E)))) (uc' : (UniqueChoice (PairOf K F F) (el (vecs E)))) (W : (Sets (el (vecs E)))) (a : (el (vecs E))) (w : (W a)) (f : (Fun K E F)) (D : (MapField K E E F)) (d : (IsDerivativeField K E F W f D)) (A : (Fun K F E)) (i : (InverseMaps K E F (D a) A)) (b : (rel (ring K))) (p : (flt K (rzero (ring K)) b)) (j : (BoundedBy K F E A b))
-    (r : (rel (ring K))) (p' : (flt K (rzero (ring K)) r)) (g : (GoodBall K E F W D a (partOf K b (fhalf K)) r)) : (HasLocalInverse K E F W a f D) :=
-  (exists_intro (U. (Both (Both (U a) (Within (el (vecs E)) U W)) (Exists (V : (Sets (el (vecs F)))) * (HasInverseOn K E F U V f D)))) (normBall K E a (quarterOf K r)) (both (Both ((normBall K E a (quarterOf K r)) a) (Within (el (vecs E)) (normBall K E a (quarterOf K r)) W)) (Exists (V : (Sets (el (vecs F)))) * (HasInverseOn K E F (normBall K E a (quarterOf K r)) V f D))
-    (both ((normBall K E a (quarterOf K r)) a) (Within (el (vecs E)) (normBall K E a (quarterOf K r)) W) (norm_ball_center K E a (quarterOf K r) (quarter_pos K r p')) (fn (x : (el (vecs E))) => (fn (n : ((normBall K E a (quarterOf K r)) x)) => (((fst g) x) (((smaller_ball K E a r p') x) n)))))
-    (exists_intro (V. (HasInverseOn K E F (normBall K E a (quarterOf K r)) V f D)) (imageOf K E F (normBall K E a (quarterOf K r)) f)
-      (inverse_where_nearly_linear em K E F (normBall K E a (quarterOf K r)) f (D a) A b (partOf K b (fhalf K)) (both (IsLinear K E F (D a)) (Both (InverseMaps K E F (D a) A) (Both (flt K (rzero (ring K)) b) (Both (BoundedBy K F E A b) (fle K (rmul (ring K) b (partOf K b (fhalf K))) (fhalf K))))) (fst (fst ((d a) w))) (both (InverseMaps K E F (D a) A) (Both (flt K (rzero (ring K)) b) (Both (BoundedBy K F E A b) (fle K (rmul (ring K) b (partOf K b (fhalf K))) (fhalf K)))) i (both (flt K (rzero (ring K)) b) (Both (BoundedBy K F E A b) (fle K (rmul (ring K) b (partOf K b (fhalf K))) (fhalf K))) p (both (BoundedBy K F E A b) (fle K (rmul (ring K) b (partOf K b (fhalf K))) (fhalf K)) j (part_below K b (fhalf K) (partOf K b (fhalf K)) p (fle_refl K (partOf K b (fhalf K)))))))) (nearly_linear_in_ball em K E F complete W f D d a w (partOf K b (fhalf K)) (fquotient_pos K b (fhalf K) p (fhalf_pos K)) r p' g)
-        complete B uc uc' (norm_ball_open K E a (quarterOf K r)) D (fn (x : (el (vecs E))) => (fn (n : ((normBall K E a (quarterOf K r)) x)) => ((d x) (((fn (x : (el (vecs E))) => (fn (n : ((normBall K E a (quarterOf K r)) x)) => (((fst g) x) (((smaller_ball K E a r p') x) n)))) x) n)))) (near_invertible_in_ball K E F W D (fn (x : (el (vecs E))) => (fn (v : (W x)) => (fst (fst ((d x) v))))) a (partOf K b (fhalf K)) (fquotient_pos K b (fhalf K) p (fhalf_pos K)) r p' g))))) ;
-Schema inverse_function (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (u : (AlwaysUniform K E)) (bd : (LinearBounded K F E)) (uc : (UniqueChoice (el (vecs F)) (el (vecs E)))) (uc' : (UniqueChoice (PairOf K F F) (el (vecs E))))
-    (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (a : (el (vecs E))) (w : (W a)) (f : (Fun K E F)) (D : (MapField K E E F)) (d : (IsDerivativeField K E F W f D)) (c : (AlongAll K E E F (classC K E F W 0) D)) (A : (Fun K F E)) (i : (InverseMaps K E F (D a) A)) : (HasLocalInverse K E F W a f D) :=
-  (exists_elim (b. j. (exists_elim (r. g. (inverse_in_ball em K E F complete B uc uc' W a w f D d A i b (fst j) (snd j) r (fst g) (snd g)))
-    (good_ball_exists K E F W o a w D (fn (x : (el (vecs E))) => (fn (v : (W x)) => (fst (fst ((d x) v))))) (((u E) F) W) c (partOf K b (fhalf K)) (fquotient_pos K b (fhalf K) (fst j) (fhalf_pos K)))))
+# There are a subset U of W that contains a and a set V such that f from U to V has an inverse with the properties of RegularInverse.
+# Example: f(x) = x^2 on R at a = 1.
+# Counterexample: f(x) = x^2 on R at a = 0.
+abbrevFm HasLocalInverse (E F : NormedSpace K) (W : Sets (Vec E)) (a : Vec E) (f : Fun K E F) (D : MapField K E E F) :=
+  (Exists (U : Sets (Vec E)) *
+    Both (Both (U a) (Within (Vec E) U W)) (Exists (V : Sets (Vec F)) * HasInverseOn K E F U V f D)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema inverse_in_ball (E F : NormedSpace K) (complete : SupremumLaw K) (B : IsBanach K E)
+    (uc : UniqueChoice (Vec F) (Vec E)) (uc' : UniqueChoice (PairOf K F F) (Vec E)) (W : Sets (Vec E)) (a : Vec E)
+    (w : W a) (f : Fun K E F) (D : MapField K E E F) (d : IsDerivativeField K E F W f D) (A : Fun K F E)
+    (i : InverseMaps K E F (D a) A) (b : Scalar) (p : 0 < b) (j : BoundedBy K F E A b) (r : Scalar) (p' : 0 < r)
+    (g : GoodBall K E F W D a (partOf K b half) r) : HasLocalInverse K E F W a f D :=
+  (exists_intro
+    (U. Both (Both (U a) (Within (Vec E) U W)) (Exists (V : Sets (Vec F)) * HasInverseOn K E F U V f D))
+    (normBall K E a (quarterOf K r))
+    (both
+      (Both ((normBall K E a (quarterOf K r)) a) (Within (Vec E) (normBall K E a (quarterOf K r)) W))
+      (Exists (V : Sets (Vec F)) * HasInverseOn K E F (normBall K E a (quarterOf K r)) V f D)
+      (both ((normBall K E a (quarterOf K r)) a)
+        (Within (Vec E) (normBall K E a (quarterOf K r)) W)
+        (norm_ball_center K E a (quarterOf K r) (quarter_pos K r p'))
+        (fn (x : Vec E) (n : (normBall K E a (quarterOf K r)) x) =>
+          ((fst g) x) (((smaller_ball K E a r p') x) n)))
+      (exists_intro
+        (V. HasInverseOn K E F (normBall K E a (quarterOf K r)) V f D)
+        (imageOf K E F (normBall K E a (quarterOf K r)) f)
+        (inverse_where_nearly_linear em K E F (normBall K E a (quarterOf K r)) f (D a) A b (partOf K b half)
+          (both (IsLinear K E F (D a))
+            (Both (InverseMaps K E F (D a) A)
+              (Both (0 < b) (Both (BoundedBy K F E A b) (b * partOf K b half <= half))))
+            (fst (fst ((d a) w)))
+            (both (InverseMaps K E F (D a) A)
+              (Both (0 < b) (Both (BoundedBy K F E A b) (b * partOf K b half <= half)))
+              i
+              (both (0 < b)
+                (Both (BoundedBy K F E A b) (b * partOf K b half <= half))
+                p
+                (both (BoundedBy K F E A b) (b * partOf K b half <= half) j
+                  (part_below K b half (partOf K b half) p (fle_refl K (partOf K b half)))))))
+          (nearly_linear_in_ball em K E F complete W f D d a w (partOf K b half)
+            (fquotient_pos K b half p (fhalf_pos K))
+            r
+            p'
+            g)
+          complete
+          B
+          uc
+          uc'
+          (norm_ball_open K E a (quarterOf K r))
+          D
+          (fn (x : Vec E) (n : (normBall K E a (quarterOf K r)) x) =>
+            ((d x)
+              (((fn (x : Vec E) (n : (normBall K E a (quarterOf K r)) x) => ((fst g) x) (((smaller_ball K E a r p') x) n))
+                 x)
+                n)))
+          (near_invertible_in_ball K E F W D
+            (fn (x : Vec E) (v : W x) => fst (fst ((d x) v)))
+            a
+            (partOf K b half)
+            (fquotient_pos K b half p (fhalf_pos K))
+            r
+            p'
+            g))))) ;
+Schema inverse_function (E F : NormedSpace K) (complete : SupremumLaw K) (B : IsBanach K E) (u : AlwaysUniform K E)
+    (bd : LinearBounded K F E) (uc : UniqueChoice (Vec F) (Vec E)) (uc' : UniqueChoice (PairOf K F F) (Vec E))
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (a : Vec E) (w : W a) (f : Fun K E F) (D : MapField K E E F)
+    (d : IsDerivativeField K E F W f D) (c : AlongAll K E E F (classC K E F W zero) D) (A : Fun K F E)
+    (i : InverseMaps K E F (D a) A) : HasLocalInverse K E F W a f D :=
+  (exists_elim
+    (b. j. (exists_elim
+        (r. g. inverse_in_ball em K E F complete B uc uc' W a w f D d A i b (fst j) (snd j) r (fst g) (snd g))
+        (good_ball_exists K E F W o a w D
+          (fn (x : Vec E) (v : W x) => fst (fst ((d x) v)))
+          (((u E) F) W)
+          c
+          (partOf K b half)
+          (fquotient_pos K b half (fst j) (fhalf_pos K)))))
     ((bd A) (inverse_linear K E F (D a) A (fst (fst ((d a) w))) i))) ;
+
+End ;

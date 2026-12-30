@@ -1,0 +1,256 @@
+# texts/differential_geometry/geodesic_unique_on_manifold.obt
+# C. Bär, Differential Geometry (lecture notes), Theorem 2.6.15, uniqueness, on a manifold: two geodesics on the same interval of times that have the same point
+# and the same velocity at one time are equal at each time of the interval (geodesics_on_manifold_agree). The interval need not fit into one chart.
+#
+# How to read the names:
+#   c i, W i, G i           the charts, open sets that hold their coordinates, and the Christoffel symbols in each chart
+#   X i u, V i u            the coordinates of gamma(u) in the chart i, and the coordinates of the velocity
+#   StaysInChart i u        for times near u the curve is defined and stays in the domain of the chart i
+#   CarriedAt m i j x y     the derivative at m of the change from the chart i to the chart j sends x to y
+#   IsGeodesicCurve T gamma X V   at each time u of T and in each chart around gamma(u) the coordinates satisfy the equation of geodesics
+#   SameState t             gamma(t) = delta(t), and the velocities have the same coordinates
+#
+# [WHY] SameState is constant near each time. If the points agree, both curves are geodesics in one chart for times near s (geodesics_agree in geodesic.obt). If they
+# differ, they differ for near times, since points of M are separated (apart_steady). Then steady_on_interval gives the whole interval.
+# Compared with the notes: they solve the equation in one chart and do not write out the step to the whole interval, which needs that the points of M are separated
+# (PointsSeparated). The Christoffel symbols are given in each chart; that they come from a metric is not used, and T is open, since each time has a small interval in T.
+# Premises: em (excluded middle), complete (the law of the supremum), irr (proof irrelevance), and that E is like a space of finite dimension (FiniteLike).
+use "geodesics_in_charts.obt";
+use "field_curve_unique.obt";
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (I : type) (c(i : I) : (Chart M (normSpace K E))) ;
+open normed_signs K ;
+
+abbrevTerm placeIn (i : I) (m : M) (d : (domainOf (c i)) m) : Vec E :=
+  fst ((mapOf (c i)) (part M (domainOf (c i)) m d)) ;
+abbrevFm CarriedAt (m : M) (i j : I) (x y : Vec E) :=
+  (Forall (d : (domainOf (c i)) m) (d' : (domainOf (c j)) m) ->
+    IsCarried K M E I (i. c i) m (pair (a. (domainOf (c a)) m) i d) x (pair (a. (domainOf (c a)) m) j d') y) ;
+abbrevFm StaysInChart (T : Sets Scalar) (f : (Pi (u : Scalar) -> M)) (i : I) (s r : Scalar) :=
+  (Forall (t : Scalar) (l : |t - s| < r) -> Both (T t) ((domainOf (c i)) (f t))) ;
+abbrevFm NearInChart (T : Sets Scalar) (f : (Pi (u : Scalar) -> M)) (i : I) (s : Scalar) :=
+  (Exists (r : Scalar) * Both (0 < r) (StaysInChart K M E I (i. c i) T f i s r)) ;
+abbrevFm GeodesicInChart (W : (Pi (i : I) -> Sets (Vec E))) (G : (Pi (i : I) -> ConnectionMap K E))
+    (T : Sets Scalar) (f : (Pi (u : Scalar) -> M)) (X V : (Pi (i : I) -> Path K E)) (i : I) (u : Scalar)
+    (d : (domainOf (c i)) (f u)) :=
+  (Both (NearInChart K M E I (i. c i) T f i u)
+    (Both ((X i) u =_E placeIn K M E I (i. c i) i (f u) d) (GeodesicAt K E (W i) (G i) (X i) (V i) u))) ;
+abbrevFm VelocityCarried (f : (Pi (u : Scalar) -> M)) (X V : (Pi (i : I) -> Path K E)) (u : Scalar) :=
+  (Forall (i j : I) -> CarriedAt K M E I (i. c i) (f u) i j ((V i) u) ((V j) u)) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) ;
+open normed_signs K ;
+
+abbrevFm IsGeodesicCurve (M : Large) (E : NormedSpace K) (I : type) (c(i : I) : Chart M (normSpace K E))
+    (W : (Pi (i : I) -> Sets (Vec E))) (G : (Pi (i : I) -> ConnectionMap K E)) (T : Sets Scalar)
+    (f : (Pi (u : Scalar) -> M)) (X V : (Pi (i : I) -> Path K E)) :=
+  (Forall (u : Scalar) (h : T u) ->
+    (Both
+      (SmoothAtTime irr K M E I (i. c i) (t. f t) u)
+      (Both
+        (Forall (i : I) (d : (domainOf (c i)) (f u)) -> GeodesicInChart K M E I (i. c i) W G T f X V i u d)
+        (VelocityCarried K M E I (i. c i) f X V u)))) ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (I : type) (c(i : I) : (Chart M (normSpace K E))) ;
+open normed_signs K ;
+
+abbrevFm SameState (f : (Pi (u : Scalar) -> M)) (X V : (Pi (i : I) -> Path K E)) (g : (Pi (u : Scalar) -> M))
+    (Y U : (Pi (i : I) -> Path K E)) (t : Scalar) :=
+  Both (Id M (f t) (g t)) (Forall (i : I) (d : (domainOf (c i)) (f t)) -> (V i) t =_E (U i) t) ;
+abbrevFm GeodesicData (W : (Pi (i : I) -> Sets (Vec E))) (G : (Pi (i : I) -> ConnectionMap K E)) :=
+  (Forall (i : I) -> Both (IsNormOpen K E (W i)) (IsConnectionMap K E (W i) (G i))) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema place_same (M : Large) (E : NormedSpace K) (I : type) (c(i : I) : Chart M (normSpace K E)) (i : I) (m m' : M)
+    (e : Id M m m') (d : (domainOf (c i)) m) (d' : (domainOf (c i)) m')
+    : placeIn K M E I (i. c i) i m d =_E placeIn K M E I (i. c i) i m' d' :=
+  ((transport M
+     (z. (Forall (q : (domainOf (c i)) z) ->
+         placeIn K M E I (i. c i) i m d =_E placeIn K M E I (i. c i) i z q))
+     m
+     m'
+     e
+     (fn (q : (domainOf (c i)) m) =>
+       (eq_map ((domainOf (c i)) m) (Vec E) (z. placeIn K M E I (i. c i) i m z) d q
+         (((irr ((domainOf (c i)) m)) d) q))))
+    d') ;
+Schema carried_same (M : Large) (E : NormedSpace K) (I : type) (c(i : I) : Chart M (normSpace K E))
+    (h : SmoothChartAtlas K M E I (i. c i)) (m m' : M) (e : Id M m m') (i j : I) (d : (domainOf (c i)) m)
+    (d' : (domainOf (c j)) m) (x x' : Vec E) (same : x =_E x') (y y' : Vec E)
+    (h1 : CarriedAt K M E I (i. c i) m i j x y) (h2 : CarriedAt K M E I (i. c i) m' i j x' y') : y =_E y' :=
+  ((fn (h3 : CarriedAt K M E I (i. c i) m i j x' y') => (fn (h4 : CarriedAt K M E I (i. c i) m i j x' y) => exists_elim (y0. o. (calc y =_E y0 by ((snd o) y) ((h4 d) d') =_E y' by sym ((snd o) y') ((h3 d) d'))) (carried_once irr K M E I (i. c i) m h (pair (a. (domainOf (c a)) m) i d) x' (pair (a. (domainOf (c a)) m) j d'))) (transport (Vec E) (z. CarriedAt K M E I (i. c i) m i j z y) x x' same h1))
+    (transport M (z. CarriedAt K M E I (i. c i) z i j x' y') m' m (eq_sym M m m' e) h2)) ;
+
+# ---- near a common point both curves are geodesics in one chart ----
+
+Schema geodesic_near (M : Large) (E : NormedSpace K) (I : type) (c(i : I) : Chart M (normSpace K E))
+    (W : (Pi (i : I) -> Sets (Vec E))) (G : (Pi (i : I) -> ConnectionMap K E)) (T : Sets Scalar)
+    (f : (Pi (u : Scalar) -> M)) (X V : (Pi (i : I) -> Path K E))
+    (h : IsGeodesicCurve irr K M E I (i. c i) W G T f X V) (i : I) (s r : Scalar)
+    (z : StaysInChart K M E I (i. c i) T f i s r)
+    : IsGeodesic K E (W i) (acceleration K E (G i)) (X i) (V i) (s - r) (s + r) :=
+  (fn (u : Scalar) (j : s - r < u) (j' : u < s + r) =>
+    (snd
+      (snd
+        (((fst (snd ((h u) (fst ((z u) (near_time K s r u j j')))))) i)
+          (snd ((z u) (near_time K s r u j j'))))))) ;
+Schema place_at (M : Large) (E : NormedSpace K) (I : type) (c(i : I) : Chart M (normSpace K E))
+    (W : (Pi (i : I) -> Sets (Vec E))) (G : (Pi (i : I) -> ConnectionMap K E)) (T : Sets Scalar)
+    (f : (Pi (u : Scalar) -> M)) (X V : (Pi (i : I) -> Path K E))
+    (h : IsGeodesicCurve irr K M E I (i. c i) W G T f X V) (i : I) (u : Scalar) (j : T u)
+    (d : (domainOf (c i)) (f u)) : (X i) u =_E placeIn K M E I (i. c i) i (f u) d :=
+  fst (snd (((fst (snd ((h u) j))) i) d)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (complete : (SupremumLaw K)) (M : (LargeType 0)) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (I : type) (c(i : I) : (Chart M (normSpace K E))) (atlas : (SmoothChartAtlas K M E I (i. (c i)))) (W : (Pi (i : I) -> (Sets (el (vecs E))))) (G : (Pi (i : I) -> (ConnectionMap K E))) (data : (GeodesicData K M E I (i. (c i)) W G)) (T : (Sets (rel (ring K)))) (f : (Pi (u : (rel (ring K))) -> M)) (X : (Pi (i : I) -> (Path K E))) (V : (Pi (i : I) -> (Path K E))) (g : (Pi (u : (rel (ring K))) -> M)) (Y : (Pi (i : I) -> (Path K E))) (U : (Pi (i : I) -> (Path K E))) (hf : (IsGeodesicCurve irr K M E I (i. (c i)) W G T f X V)) (hg : (IsGeodesicCurve irr K M E I (i. (c i)) W G T g Y U)) ;
+open normed_signs K ;
+
+Schema state_moves (i : I) (s r : Scalar) (z : StaysInChart K M E I (i. c i) T f i s r)
+    (z' : StaysInChart K M E I (i. c i) T g i s r) (p : Scalar) (l : |p - s| < r) (q : Scalar) (l' : |q - s| < r)
+    (e : SameState K M E I (i. c i) f X V g Y U p) : SameState K M E I (i. c i) f X V g Y U q :=
+  ((fn (h : Both ((X i) q =_E (Y i) q) ((V i) q =_E (U i) q)) => (fn (e' : Id M (f q) (g q)) => both (Id M (f q) (g q)) (Forall (i : I) (d : (domainOf (c i)) (f q)) -> (V i) q =_E (U i) q) e' (fn (j : I) (d : (domainOf (c j)) (f q)) => carried_same irr K M E I (i. c i) atlas (f q) (g q) e' i j (snd ((z q) l')) d ((V i) q) ((U i) q) (snd h) ((V j) q) ((U j) q) (((snd (snd ((hf q) (fst ((z q) l'))))) i) j) (((snd (snd ((hg q) (fst ((z' q) l'))))) i) j))) (same_place irr M (normSpace K E) (c i) (part M (domainOf (c i)) (f q) (snd ((z q) l'))) (part M (domainOf (c i)) (g q) (snd ((z' q) l'))) (eq_trans (pt (normSpace K E)) (fst ((mapOf (c i)) (part M (domainOf (c i)) (f q) (snd ((z q) l'))))) ((X i) q) (fst ((mapOf (c i)) (part M (domainOf (c i)) (g q) (snd ((z' q) l'))))) (eq_sym (pt (normSpace K E)) ((X i) q) (fst ((mapOf (c i)) (part M (domainOf (c i)) (f q) (snd ((z q) l'))))) (place_at irr K M E I (i. c i) W G T f X V hf i q (fst ((z q) l')) (snd ((z q) l')))) (eq_trans (pt (normSpace K E)) ((X i) q) ((Y i) q) (fst ((mapOf (c i)) (part M (domainOf (c i)) (g q) (snd ((z' q) l'))))) (fst h) (place_at irr K M E I (i. c i) W G T g Y U hg i q (fst ((z' q) l')) (snd ((z' q) l')))))))
+    (geodesics_agree em K E complete hE (W i) (fst (data i)) (acceleration K E (G i))
+      (acceleration_smooth K E (snd (snd hE)) (W i) (fst (data i)) (G i) (snd (data i)))
+      (X i)
+      (V i)
+      (Y i)
+      (U i)
+      (s - r)
+      (s + r)
+      (geodesic_near irr K M E I (i. c i) W G T f X V hf i s r z)
+      (geodesic_near irr K M E I (i. c i) W G T g Y U hg i s r z')
+      p
+      (near_time_left K s r p l)
+      (near_time_right K s r p l)
+      (calc (X i) p
+        =_E placeIn K M E I (i. c i) i (f p) (snd ((z p) l))
+            by place_at irr K M E I (i. c i) W G T f X V hf i p (fst ((z p) l)) (snd ((z p) l))
+        =_E placeIn K M E I (i. c i) i (g p) (snd ((z' p) l))
+            by place_same irr K M E I (i. c i) i (f p) (g p) (fst e) (snd ((z p) l)) (snd ((z' p) l))
+        =_E (Y i) p
+            by sym place_at irr K M E I (i. c i) W G T g Y U hg i p (fst ((z' p) l)) (snd ((z' p) l)))
+      (((snd e) i) (snd ((z p) l)))
+      q
+      (near_time_left K s r q l')
+      (near_time_right K s r q l'))) ;
+Schema state_steady_near (i : I) (s r : Scalar) (z : StaysInChart K M E I (i. c i) T f i s r)
+    (z' : StaysInChart K M E I (i. c i) T g i s r) (r0 : 0 < r)
+    : SteadyNear K (t. SameState K M E I (i. c i) f X V g Y U t) s :=
+  (exists_intro
+    (d. (Both (0 < d)
+        (Forall (t : Scalar) (l : |t - s| < d) ->
+          Iff (SameState K M E I (i. c i) f X V g Y U s) (SameState K M E I (i. c i) f X V g Y U t))))
+    r
+    (both (0 < r)
+      (Forall (t : Scalar) (l : |t - s| < r) ->
+        Iff (SameState K M E I (i. c i) f X V g Y U s) (SameState K M E I (i. c i) f X V g Y U t))
+      r0
+      (fn (t : Scalar) (l : |t - s| < r) =>
+        (both
+          (Forall (p : SameState K M E I (i. c i) f X V g Y U s) ->
+            SameState K M E I (i. c i) f X V g Y U t)
+          (Forall (q : SameState K M E I (i. c i) f X V g Y U t) ->
+            SameState K M E I (i. c i) f X V g Y U s)
+          (fn (e : SameState K M E I (i. c i) f X V g Y U s) =>
+            (state_moves em irr K complete M E hE I (i. c i) atlas W G data T f X V g Y U hf hg i s r z z' s
+              (time_itself K s r r0)
+              t
+              l
+              e))
+          (fn (e : SameState K M E I (i. c i) f X V g Y U t) =>
+            (state_moves em irr K complete M E hE I (i. c i) atlas W G data T f X V g Y U hf hg i s r z z' t
+              l
+              s
+              (time_itself K s r r0)
+              e)))))) ;
+Schema state_steady_same (cover : Covers M I (i. domainOf (c i))) (s : Scalar) (j : T s) (e : Id M (f s) (g s))
+    : SteadyNear K (t. SameState K M E I (i. c i) f X V g Y U t) s :=
+  (exists_elim
+    (i. d. (exists_elim
+        (r. z. (exists_elim
+            (r'. z'. (exists_elim
+                (m. l. (state_steady_near em irr K complete M E hE I (i. c i) atlas W G data T f X V g Y U hf hg
+                    i
+                    s
+                    m
+                    (fn (t : Scalar) (n : |t - s| < m) =>
+                      ((snd z) t) (flt_le_trans K (|t - s|) m r n (fst (snd l))))
+                    (fn (t : Scalar) (n : |t - s| < m) =>
+                      ((snd z') t) (flt_le_trans K (|t - s|) m r' n (snd (snd l))))
+                    (fst l)))
+                (smaller_above K r r' 0 (fst z) (fst z'))))
+            (fst (((fst (snd ((hg s) j))) i) (transport M (m. (domainOf (c i)) m) (f s) (g s) e d)))))
+        (fst (((fst (snd ((hf s) j))) i) d))))
+    (cover (f s))) ;
+Schema state_steady_apart (cover : Covers M I (i. domainOf (c i))) (sep : PointsSeparated K M E I (i. c i))
+    (s : Scalar) (j : T s) (n : Not (Id M (f s) (g s)))
+    : SteadyNear K (t. SameState K M E I (i. c i) f X V g Y U t) s :=
+  (exists_elim
+    (r. w. (exists_intro
+        (d. (Both (0 < d)
+            (Forall (t : Scalar) (l : |t - s| < d) ->
+              Iff (SameState K M E I (i. c i) f X V g Y U s) (SameState K M E I (i. c i) f X V g Y U t))))
+        r
+        (both (0 < r)
+          (Forall (t : Scalar) (l : |t - s| < r) ->
+            Iff (SameState K M E I (i. c i) f X V g Y U s) (SameState K M E I (i. c i) f X V g Y U t))
+          (fst w)
+          (fn (t : Scalar) (l : |t - s| < r) =>
+            (both
+              (Forall (p : SameState K M E I (i. c i) f X V g Y U s) ->
+                SameState K M E I (i. c i) f X V g Y U t)
+              (Forall (q : SameState K M E I (i. c i) f X V g Y U t) ->
+                SameState K M E I (i. c i) f X V g Y U s)
+              (fn (e : SameState K M E I (i. c i) f X V g Y U s) =>
+                false_elim (SameState K M E I (i. c i) f X V g Y U t) (n (fst e)))
+              (fn (e : SameState K M E I (i. c i) f X V g Y U t) =>
+                false_elim (SameState K M E I (i. c i) f X V g Y U s) (n ((snd (((snd w) t) l)) (fst e)))))))))
+    (apart_steady irr K M E I (i. c i) cover sep f g s (fst ((hf s) j)) (fst ((hg s) j)) n)) ;
+Schema state_steady (cover : Covers M I (i. domainOf (c i))) (sep : PointsSeparated K M E I (i. c i)) (s : Scalar)
+    (j : T s) : SteadyNear K (t. SameState K M E I (i. c i) f X V g Y U t) s :=
+  (or_elim (Id M (f s) (g s)) (Not (Id M (f s) (g s)))
+    (SteadyNear K (t. SameState K M E I (i. c i) f X V g Y U t) s)
+    (e. state_steady_same em irr K complete M E hE I (i. c i) atlas W G data T f X V g Y U hf hg cover s j e)
+    (n. (state_steady_apart em irr K complete M E hE I (i. c i) atlas W G data T f X V g Y U hf hg cover sep s
+        j
+        n))
+    (em (Id M (f s) (g s)))) ;
+Schema geodesics_on_manifold_agree (cover : Covers M I (i. domainOf (c i))) (sep : PointsSeparated K M E I (i. c i))
+    (convex : IsConvex K T) (s : Scalar) (j : T s) (e : SameState K M E I (i. c i) f X V g Y U s) (t : Scalar)
+    (j' : T t) : SameState K M E I (i. c i) f X V g Y U t :=
+  (or_elim (s <= t) (t <= s)
+    (SameState K M E I (i. c i) f X V g Y U t)
+    (l. ((fst
+         (steady_on_interval em K complete
+           (t. SameState K M E I (i. c i) f X V g Y U t)
+           s
+           t
+           l
+           (fn (u : Scalar) (n : s <= u) (n' : u <= t) =>
+             (state_steady em irr K complete M E hE I (i. c i) atlas W G data T f X V g Y U hf hg cover sep
+               u
+               (((((((convex s) j) t) j') u) n) n')))))
+        e))
+    (l. ((snd
+         (steady_on_interval em K complete
+           (t. SameState K M E I (i. c i) f X V g Y U t)
+           t
+           s
+           l
+           (fn (u : Scalar) (n : t <= u) (n' : u <= s) =>
+             (state_steady em irr K complete M E hE I (i. c i) atlas W G data T f X V g Y U hf hg cover sep
+               u
+               (((((((convex t) j') s) j) u) n) n')))))
+        e))
+    (fle_total K s t)) ;
+
+End ;

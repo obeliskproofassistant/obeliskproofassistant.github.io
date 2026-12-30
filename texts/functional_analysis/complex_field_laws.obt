@@ -5,18 +5,49 @@
 use "../common/ordered_field.obt";
 use "operators.obt";
 
+# The numbers of the ordered field F with their addition, as an abelian group.
+# Example: for F = the real numbers, (R, +).
 abbrevTerm Reals (F : OrderedField) : AbelianGroup := (additive (ring F)) ;
+
+# The product of the commutative ring C, as a multiplication of the scalars by themselves.
+# Example: in the complex numbers it takes i and i to -1.
 abbrevTerm RingMul (C : CommutativeRing) : (Scaling (additive C) (additive C)) :=
   (fn (a : (rel C)) => (fn (b : (rel C)) => (rmul C a b))) ;
 
-abbrevFm RealProducts (F : OrderedField) (C : CommutativeRing) (real : (Map (Reals F) (additive C))) :=
-  (Forall (a : (el (Reals F))) -> (Forall (b : (el (Reals F))) -> (Id (rel C) (real (rmul (ring F) a b)) (rmul C (real a) (real b))))) ;
-abbrevFm RealInjective (F : OrderedField) (C : CommutativeRing) (real : (Map (Reals F) (additive C))) :=
-  (Forall (a : (el (Reals F))) -> (Forall (b : (el (Reals F))) -> (Forall (e : (Id (rel C) (real a) (real b))) -> (Id (el (Reals F)) a b)))) ;
-abbrevFm RealFixed (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (Reals F) (additive C))) :=
-  (Forall (a : (el (Reals F))) -> (Id (rel C) (conj (real a)) (real a))) ;
-abbrevFm SquareModulus (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (Reals F) (additive C))) (sq : (Map (additive C) (Reals F))) :=
-  (Forall (z : (rel C)) -> (And (e : (Id (rel C) (real (sq z)) (rmul C (conj z) z))) * (fle F (rzero (ring F)) (sq z)))) ;
-abbrevFm ComplexFieldLaws (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (Reals F) (additive C))) (sq : (Map (additive C) (Reals F))) :=
-  (And (a : (Additive (Reals F) (additive C) real)) * (And (m : (RealProducts F C real)) * (And (i : (RealInjective F C real)) *
-    (And (f : (RealFixed F C conj real)) * (And (c : (Additive (additive C) (additive C) conj)) * (SquareModulus F C conj real sq)))))) ;
+Section (F : OrderedField) ;
+open scalar_signs F ;
+
+# real(a b) = real(a) real(b); real is a map from the ordered field F to the ring C.
+# Example: the inclusion of R in C.
+# Counterexample: a -> 2 a, as 2 a b is not (2 a) (2 b).
+abbrevFm RealProducts (C : CommutativeRing) (real : Map (Reals F) (additive C)) :=
+  (Forall (a b : el (Reals F)) -> Id (rel C) (real (a * b)) (rmul C (real a) (real b))) ;
+
+# Two numbers of F with the same image under real are equal.
+# Example: the inclusion of R in C.
+# Counterexample: a -> 0.
+abbrevFm RealInjective (C : CommutativeRing) (real : Map (Reals F) (additive C)) :=
+  (Forall (a b : el (Reals F)) (e : Id (rel C) (real a) (real b)) -> Id (el (Reals F)) a b) ;
+
+# conj(real(a)) = real(a): the conjugation conj of C does not change real numbers.
+# Example: conj(3) = 3.
+# Counterexample: conj(z) = -z on C, as it takes 3 to -3.
+abbrevFm RealFixed (C : CommutativeRing) (conj : Map (additive C) (additive C)) (real : Map (Reals F) (additive C)) :=
+  (Forall (a : el (Reals F)) -> Id (rel C) (conj (real a)) (real a)) ;
+
+# sq z is |z|^2 as a number of F: real(sq z) = conj(z) z, and sq z >= 0.
+# Example: sq(3 + 4 i) = 25.
+# Counterexample: conj = the identity on C, for every sq: conj(i) i = -1 is not >= 0.
+abbrevFm SquareModulus (C : CommutativeRing) (conj : Map (additive C) (additive C))
+    (real : Map (Reals F) (additive C)) (sq : Map (additive C) (Reals F)) :=
+  (Forall (z : rel C) -> (And (e : Id (rel C) (real (sq z)) (rmul C (conj z) z)) * 0 <= sq z)) ;
+
+# What the theorems use of the complex numbers: F are the real numbers, C the complex ones, conj the conjugation, real the inclusion of F in C, sq z =
+# |z|^2.
+# Example: F = R and C = the complex numbers; also F = C = R with conj and real the identity and sq a = a^2.
+abbrevFm ComplexFieldLaws (C : CommutativeRing) (conj : Map (additive C) (additive C))
+    (real : Map (Reals F) (additive C)) (sq : Map (additive C) (Reals F)) :=
+  (And (a : Additive (Reals F) (additive C) real) (m : RealProducts F C real) (i : RealInjective F C real) (f : RealFixed F C conj real) (c : Additive (additive C) (additive C) conj) *
+    SquareModulus F C conj real sq) ;
+
+End ;

@@ -9,64 +9,265 @@
 #   (variation_unique), (variation_difference), (variation_multiple), (variation_below)   w is linear in v, and |w| <= 2 |v|
 use "regular_near.obt";
 
-abbrevFm FlowValue (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (b : (rel (ring K))) (p : (el (vecs E))) (q : (el (vecs E))) := (Exists (X : (Path K E)) * (Exists (C : (rel (ring K))) * (IsFlow K E F S X b C p q))) ;
-Schema flow_value (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (b : (rel (ring K))) (p : (el (vecs E))) (q : (el (vecs E))) (X : (Path K E)) (C : (rel (ring K))) (f : (IsFlow K E F S X b C p q)) : (FlowValue K E F S b p q) :=
-  (exists_intro (X. (Exists (C : (rel (ring K))) * (IsFlow K E F S X b C p q))) X (exists_intro (C. (IsFlow K E F S X b C p q)) C f)) ;
-Schema is_flow (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (X : (Path K E)) (b : (rel (ring K))) (C : (rel (ring K))) (p : (el (vecs E))) (q : (el (vecs E))) (i : (Id (el (vecs E)) (X (rzero (ring K))) p)) (e : (Id (el (vecs E)) (X b) q)) (s : (StaysIn K E S X b)) (C0 : (fle K (rzero (ring K)) C)) (h : (HasVelocity K E X (alongPath K E F X) (rzero (ring K)) b C)) : (IsFlow K E F S X b C p q) :=
-  (both (Both (Id (el (vecs E)) (X (rzero (ring K))) p) (Id (el (vecs E)) (X b) q)) (Both (StaysIn K E S X b) (Both (fle K (rzero (ring K)) C) (HasVelocity K E X (alongPath K E F X) (rzero (ring K)) b C))) (both (Id (el (vecs E)) (X (rzero (ring K))) p) (Id (el (vecs E)) (X b) q) i e)
-    (both (StaysIn K E S X b) (Both (fle K (rzero (ring K)) C) (HasVelocity K E X (alongPath K E F X) (rzero (ring K)) b C)) s (both (fle K (rzero (ring K)) C) (HasVelocity K E X (alongPath K E F X) (rzero (ring K)) b C) C0 h))) ;
-Schema flow_value_within (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (S' : (Sets (el (vecs E)))) (s : (Within (el (vecs E)) S S')) (b : (rel (ring K))) (p : (el (vecs E))) (q : (el (vecs E))) (h : (FlowValue K E F S b p q)) : (FlowValue K E F S' b p q) :=
-  (exists_elim (X. j. (exists_elim (C. f. (flow_value K E F S' b p q X C (is_flow K E F S' X b C p q (fst (fst f)) (snd (fst f)) (fn (u : (rel (ring K))) => (fn (i : (fle K (rzero (ring K)) u)) => (fn (k : (fle K u b)) => ((s (X u)) ((((fst (snd f)) u) i) k))))) (fst (snd (snd f))) (snd (snd (snd f)))))) j)) h) ;
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# Some solution of X' = F(X) that stays in S leads from p to q in the time b.
+# Example: F(x) = x, S = R, b = 1, p = 1 and q = e.
+# Counterexample: the same with q = 2.
+abbrevFm FlowValue (F : Fun K E E) (S : Sets (Vec E)) (b : Scalar) (p q : Vec E) :=
+  (Exists (X : Path K E) (C : Scalar) * IsFlow K E F S X b C p q) ;
+Schema flow_value (F : Fun K E E) (S : Sets (Vec E)) (b : Scalar) (p q : Vec E) (X : Path K E) (C : Scalar)
+    (f : IsFlow K E F S X b C p q) : FlowValue K E F S b p q :=
+  (exists_intro
+    (X. (Exists (C : Scalar) * IsFlow K E F S X b C p q))
+    X
+    (exists_intro (C. IsFlow K E F S X b C p q) C f)) ;
+Schema is_flow (F : Fun K E E) (S : Sets (Vec E)) (X : Path K E) (b C : Scalar) (p q : Vec E) (i : X 0 =_E p)
+    (e : X b =_E q) (s : StaysIn K E S X b) (C0 : 0 <= C) (h : HasVelocity K E X (alongPath K E F X) 0 b C)
+    : IsFlow K E F S X b C p q :=
+  (both (Both (X 0 =_E p) (X b =_E q))
+    (Both (StaysIn K E S X b) (Both (0 <= C) (HasVelocity K E X (alongPath K E F X) 0 b C)))
+    (both (X 0 =_E p) (X b =_E q) i e)
+    (both (StaysIn K E S X b)
+      (Both (0 <= C) (HasVelocity K E X (alongPath K E F X) 0 b C))
+      s
+      (both (0 <= C) (HasVelocity K E X (alongPath K E F X) 0 b C) C0 h))) ;
+Schema flow_value_within (F : Fun K E E) (S S' : Sets (Vec E)) (s : Within (Vec E) S S') (b : Scalar) (p q : Vec E)
+    (h : FlowValue K E F S b p q) : FlowValue K E F S' b p q :=
+  (exists_elim
+    (X. j. (exists_elim
+        (C. f. (flow_value K E F S' b p q X C
+            (is_flow K E F S' X b C p q (fst (fst f)) (snd (fst f))
+              (fn (u : Scalar) (i : 0 <= u) (k : u <= b) => (s (X u)) ((((fst (snd f)) u) i) k))
+              (fst (snd (snd f)))
+              (snd (snd (snd f))))))
+        j))
+    h) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- short times ----
 
-abbrevFm ShortTime (K : OrderedField) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (b : (rel (ring K))) := (Both (fle K (rzero (ring K)) b) (Both (fle K (rmul (ring K) L b) (fhalf K)) (fle K (rmul (ring K) M b) (rmul (ring K) (fhalf K) r)))) ;
-Schema share_below (K : OrderedField) (a : (rel (ring K))) (a0 : (fle K (rzero (ring K)) a)) (e : (rel (ring K))) (p : (flt K (rzero (ring K)) e)) (b : (rel (ring K))) (l : (fle K b (shareOf K a e))) : (fle K (rmul (ring K) a b) e) :=
-  (fle_trans K (rmul (ring K) a b) (rmul (ring K) a (shareOf K a e)) e (fmul_le K b (shareOf K a e) a a0 l) (fle_eq K (rmul (ring K) (shareOf K a e) a) (rmul (ring K) a (shareOf K a e)) e e (rmul_comm (ring K) (shareOf K a e) a) (refl e) (share_times K a e a0 p))) ;
-abbrevFm ShortTimes (K : OrderedField) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (t : (rel (ring K))) := (Both (flt K (rzero (ring K)) t) (Forall (b : (rel (ring K))) -> (Forall (b0 : (fle K (rzero (ring K)) b)) -> (Forall (l : (fle K b t)) -> (ShortTime K r M L b))))) ;
-Schema short_times (K : OrderedField) (r : (rel (ring K))) (r0 : (flt K (rzero (ring K)) r)) (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) : (Exists (t : (rel (ring K))) * (ShortTimes K r M L t)) :=
-  (exists_elim (t. j. (exists_intro (t. (ShortTimes K r M L t)) t (both (flt K (rzero (ring K)) t) (Forall (b : (rel (ring K))) -> (Forall (b0 : (fle K (rzero (ring K)) b)) -> (Forall (l : (fle K b t)) -> (ShortTime K r M L b)))) (fst j)
-      (fn (b : (rel (ring K))) => (fn (b0 : (fle K (rzero (ring K)) b)) => (fn (l : (fle K b t)) => (both (fle K (rzero (ring K)) b) (Both (fle K (rmul (ring K) L b) (fhalf K)) (fle K (rmul (ring K) M b) (rmul (ring K) (fhalf K) r))) b0 (both (fle K (rmul (ring K) L b) (fhalf K)) (fle K (rmul (ring K) M b) (rmul (ring K) (fhalf K) r))
-        (share_below K L L0 (fhalf K) (fhalf_pos K) b (fle_trans K b t (shareOf K L (fhalf K)) l (fst (snd j)))) (share_below K M M0 (rmul (ring K) (fhalf K) r) (fhalf_of_pos K r r0) b (fle_trans K b t (shareOf K M (rmul (ring K) (fhalf K) r)) l (snd (snd j))))))))))))
-    (smaller_above K (shareOf K L (fhalf K)) (shareOf K M (rmul (ring K) (fhalf K) r)) (rzero (ring K)) (share_pos K L (fhalf K) L0 (fhalf_pos K)) (share_pos K M (rmul (ring K) (fhalf K) r) M0 (fhalf_of_pos K r r0)))) ;
-Schema room_near (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (r : (rel (ring K))) (M : (rel (ring K))) (b : (rel (ring K))) (l : (fle K (rmul (ring K) M b) (rmul (ring K) (fhalf K) r))) (p : (el (vecs E))) (n : ((normBall K E a (rmul (ring K) (fhalf K) r)) p)) : (HasRoom K E a r M p b) :=
-  (fle_eq K (radd (ring K) (norm E (nsub K E p a)) (rmul (ring K) M b)) (radd (ring K) (norm E (nsub K E p a)) (rmul (ring K) M b)) (radd (ring K) (rmul (ring K) (fhalf K) r) (rmul (ring K) (fhalf K) r)) r (refl (radd (ring K) (norm E (nsub K E p a)) (rmul (ring K) M b))) (fhalf_sum K r) (fle_add_both K (norm E (nsub K E p a)) (rmul (ring K) (fhalf K) r) (rmul (ring K) M b) (rmul (ring K) (fhalf K) r) (fst n) l)) ;
-Schema flow_value_exists (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (B : (IsBanach K E)) (uc : (UniqueChoice (rel (ring K)) (el (vecs E)))) (F : (Fun K E E)) (D : (MapField K E E E)) (a : (el (vecs E))) (r : (rel (ring K))) (M : (rel (ring K))) (L : (rel (ring K))) (Q : (rel (ring K))) (g' : (RegularOn K E F D (closedBall K E a r) M L Q)) (b : (rel (ring K))) (t : (ShortTime K r M L b)) (p : (el (vecs E))) (n : ((normBall K E a (rmul (ring K) (fhalf K) r)) p)) : (Exists (q : (el (vecs E))) * (FlowValue K E F (closedBall K E a r) b p q)) :=
-  (exists_elim (X. g. (exists_intro (q. (FlowValue K E F (closedBall K E a r) b p q)) (X b) (flow_value K E F (closedBall K E a r) b p (X b) X (rmul (ring K) L M)
-      (is_flow K E F (closedBall K E a r) X b (rmul (ring K) L M) p (X b) (fst g) (refl (X b)) (good_in_ball K E F a r M (fst (fst g')) X p b (rmul (ring K) L M) (rzero (ring K)) (room_near K E a r M b (snd (snd t)) p n) g) (fmul_nonneg K L M (fst (snd (fst g'))) (fst (fst g'))) (snd (snd g))))))
-    (solution_exists em K E complete B uc F a r M L (fst (fst g')) (fst (snd (fst g'))) (fst (snd g')) p b (fst t) (room_near K E a r M b (snd (snd t)) p n) (fst (snd t)))) ;
-Schema flow_value_unique (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (lip : (LipschitzOn K E E F S L)) (p : (el (vecs E))) (q : (el (vecs E))) (q' : (el (vecs E))) (h : (FlowValue K E F S b p q)) (k : (FlowValue K E F S b p q')) : (Id (el (vecs E)) q q') :=
-  (exists_elim (X. i. (exists_elim (C. f. (exists_elim (Y. j. (exists_elim (C'. g. (flow_unique em K E complete F S L L0 b b0 l lip X C p q f Y C' q' g)) j)) k)) i)) h) ;
-Schema flow_values_near (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (F : (Fun K E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (lip : (LipschitzOn K E E F S L)) (p : (el (vecs E))) (q : (el (vecs E))) (h : (FlowValue K E F S b p q)) (p' : (el (vecs E))) (q' : (el (vecs E))) (k : (FlowValue K E F S b p' q')) : (fle K (norm E (nsub K E q q')) (radd (ring K) (norm E (nsub K E p p')) (norm E (nsub K E p p')))) :=
-  (exists_elim (X. i. (exists_elim (C. f. (exists_elim (Y. j. (exists_elim (C'. g. (flows_near em K E complete F S L L0 b b0 l lip X C p q f Y C' p' q' g)) j)) k)) i)) h) ;
+# b >= 0, L b <= 1/2 and M b <= r/2: the time b is short enough for the theorems on solutions in a ball of radius r.
+# Example: r = 1, M = 1, L = 2 and b = 1/4.
+# Counterexample: the same with b = 1/2, as L b = 1.
+abbrevFm ShortTime (r M L b : Scalar) := Both (0 <= b) (Both (L * b <= half) (M * b <= half * r)) ;
+Schema share_below (a : Scalar) (a0 : 0 <= a) (e : Scalar) (p : 0 < e) (b : Scalar) (l : b <= shareOf K a e)
+    : a * b <= e :=
+  (fle_trans K (a * b) (a * shareOf K a e) e (fmul_le K b (shareOf K a e) a a0 l)
+    (fle_eq K (shareOf K a e * a) (a * shareOf K a e) e e (rmul_comm Ring (shareOf K a e) a) (refl e)
+      (share_times K a e a0 p))) ;
+
+# t > 0, and all times b with 0 <= b <= t are short.
+# Example: r = 1, M = 1, L = 2 and t = 1/4.
+# Counterexample: the same with t = 1/2.
+abbrevFm ShortTimes (r M L t : Scalar) :=
+  Both (0 < t) (Forall (b : Scalar) (b0 : 0 <= b) (l : b <= t) -> ShortTime K r M L b) ;
+Schema short_times (r : Scalar) (r0 : 0 < r) (M : Scalar) (M0 : 0 <= M) (L : Scalar) (L0 : 0 <= L)
+    : (Exists (t : Scalar) * ShortTimes K r M L t) :=
+  (exists_elim
+    (t. j. (exists_intro (t. ShortTimes K r M L t) t
+        (both (0 < t)
+          (Forall (b : Scalar) (b0 : 0 <= b) (l : b <= t) -> ShortTime K r M L b)
+          (fst j)
+          (fn (b : Scalar) (b0 : 0 <= b) (l : b <= t) =>
+            (both (0 <= b)
+              (Both (L * b <= half) (M * b <= half * r))
+              b0
+              (both (L * b <= half) (M * b <= half * r)
+                (share_below K L L0 half (fhalf_pos K) b
+                  (fle_trans K b t (shareOf K L half) l (fst (snd j))))
+                (share_below K M M0 (half * r) (fhalf_of_pos K r r0) b
+                  (fle_trans K b t (shareOf K M (half * r)) l (snd (snd j))))))))))
+    (smaller_above K (shareOf K L half) (shareOf K M (half * r)) 0 (share_pos K L half L0 (fhalf_pos K))
+      (share_pos K M (half * r) M0 (fhalf_of_pos K r r0)))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema room_near (a : Vec E) (r M b : Scalar) (l : M * b <= half * r) (p : Vec E)
+    (n : (normBall K E a (half * r)) p) : HasRoom K E a r M p b :=
+  (fle_eq K (|p -_E a|_E + M * b) (|p -_E a|_E + M * b) (half * r + half * r) r (refl (|p -_E a|_E + M * b))
+    (fhalf_sum K r)
+    (fle_add_both K (|p -_E a|_E) (half * r) (M * b) (half * r) (fst n) l)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema flow_value_exists (complete : SupremumLaw K) (B : IsBanach K E) (uc : UniqueChoice Scalar (Vec E))
+    (F : Fun K E E) (D : MapField K E E E) (a : Vec E) (r M L Q : Scalar)
+    (g' : RegularOn K E F D (closedBall K E a r) M L Q) (b : Scalar) (t : ShortTime K r M L b) (p : Vec E)
+    (n : (normBall K E a (half * r)) p) : (Exists (q : Vec E) * FlowValue K E F (closedBall K E a r) b p q) :=
+  (exists_elim
+    (X. g. (exists_intro
+        (q. FlowValue K E F (closedBall K E a r) b p q)
+        (X b)
+        (flow_value K E F (closedBall K E a r) b p (X b) X (L * M)
+          (is_flow K E F (closedBall K E a r) X b (L * M) p (X b) (fst g) (refl (X b))
+            (good_in_ball K E F a r M (fst (fst g')) X p b (L * M) 0
+              (room_near K E a r M b (snd (snd t)) p n)
+              g)
+            (fmul_nonneg K L M (fst (snd (fst g'))) (fst (fst g')))
+            (snd (snd g))))))
+    (solution_exists em K E complete B uc F a r M L (fst (fst g')) (fst (snd (fst g'))) (fst (snd g')) p b
+      (fst t)
+      (room_near K E a r M b (snd (snd t)) p n)
+      (fst (snd t)))) ;
+Schema flow_value_unique (complete : SupremumLaw K) (F : Fun K E E) (S : Sets (Vec E)) (L : Scalar) (L0 : 0 <= L)
+    (b : Scalar) (b0 : 0 <= b) (l : L * b <= half) (lip : LipschitzOn K E E F S L) (p q q' : Vec E)
+    (h : FlowValue K E F S b p q) (k : FlowValue K E F S b p q') : q =_E q' :=
+  (exists_elim
+    (X. i. (exists_elim
+        (C. f. (exists_elim
+            (Y. j. exists_elim (C'. g. flow_unique em K E complete F S L L0 b b0 l lip X C p q f Y C' q' g) j)
+            k))
+        i))
+    h) ;
+Schema flow_values_near (complete : SupremumLaw K) (F : Fun K E E) (S : Sets (Vec E)) (L : Scalar) (L0 : 0 <= L)
+    (b : Scalar) (b0 : 0 <= b) (l : L * b <= half) (lip : LipschitzOn K E E F S L) (p q : Vec E)
+    (h : FlowValue K E F S b p q) (p' q' : Vec E) (k : FlowValue K E F S b p' q')
+    : |q -_E q'|_E <= |p -_E p'|_E + |p -_E p'|_E :=
+  (exists_elim
+    (X. i. (exists_elim
+        (C. f. (exists_elim
+            (Y. j. exists_elim (C'. g. flows_near em K E complete F S L L0 b b0 l lip X C p q f Y C' p' q' g) j)
+            k))
+        i))
+    h) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
 
 # ---- the linear equation along a solution ----
 
-abbrevFm IsVariation (K : OrderedField) (E : (NormedSpace K)) (D : (MapField K E E E)) (X : (Path K E)) (V : (Path K E)) (b : (rel (ring K))) (A : (rel (ring K))) (v : (el (vecs E))) (w : (el (vecs E))) := (Both (Both (Id (el (vecs E)) (V (rzero (ring K))) v) (Id (el (vecs E)) (V b) w)) (Both (fle K (rzero (ring K)) A) (LinearPath K E D X V b A))) ;
-Schema is_variation (K : OrderedField) (E : (NormedSpace K)) (D : (MapField K E E E)) (X : (Path K E)) (V : (Path K E)) (b : (rel (ring K))) (A : (rel (ring K))) (v : (el (vecs E))) (w : (el (vecs E))) (i : (Id (el (vecs E)) (V (rzero (ring K))) v)) (e : (Id (el (vecs E)) (V b) w)) (A0 : (fle K (rzero (ring K)) A)) (h : (LinearPath K E D X V b A)) : (IsVariation K E D X V b A v w) :=
-  (both (Both (Id (el (vecs E)) (V (rzero (ring K))) v) (Id (el (vecs E)) (V b) w)) (Both (fle K (rzero (ring K)) A) (LinearPath K E D X V b A)) (both (Id (el (vecs E)) (V (rzero (ring K))) v) (Id (el (vecs E)) (V b) w) i e) (both (fle K (rzero (ring K)) A) (LinearPath K E D X V b A) A0 h)) ;
-abbrevFm HasVariation (K : OrderedField) (E : (NormedSpace K)) (D : (MapField K E E E)) (X : (Path K E)) (b : (rel (ring K))) (v : (el (vecs E))) (w : (el (vecs E))) := (Exists (V : (Path K E)) * (Exists (A : (rel (ring K))) * (IsVariation K E D X V b A v w))) ;
-Schema has_variation (K : OrderedField) (E : (NormedSpace K)) (D : (MapField K E E E)) (X : (Path K E)) (b : (rel (ring K))) (v : (el (vecs E))) (w : (el (vecs E))) (V : (Path K E)) (A : (rel (ring K))) (h : (IsVariation K E D X V b A v w)) : (HasVariation K E D X b v w) :=
-  (exists_intro (V. (Exists (A : (rel (ring K))) * (IsVariation K E D X V b A v w))) V (exists_intro (A. (IsVariation K E D X V b A v w)) A h)) ;
-# V along X is also a variation along each path that agrees with X on the times 0 to b
-Schema variation_same (K : OrderedField) (E : (NormedSpace K)) (D : (MapField K E E E)) (X : (Path K E)) (Y : (Path K E)) (b : (rel (ring K))) (e : (SamePath K E X Y (rzero (ring K)) b)) (v : (el (vecs E))) (w : (el (vecs E))) (h : (HasVariation K E D X b v w)) : (HasVariation K E D Y b v w) :=
-  (exists_elim (V. j. (exists_elim (A. f. (has_variation K E D Y b v w V A (is_variation K E D Y V b A v w (fst (fst f)) (snd (fst f)) (fst (snd f))
-    (velocity_same K E V (fieldAlong K E D X V) (fieldAlong K E D Y V) (rzero (ring K)) b A (fn (u : (rel (ring K))) => (fn (i : (fle K (rzero (ring K)) u)) => (fn (k : (fle K u b)) => (eq_map (el (vecs E)) (el (vecs E)) (z. ((D z) (V u))) (X u) (Y u) (((e u) i) k))))) (snd (snd f)))))) j)) h) ;
-Schema variation_difference (K : OrderedField) (E : (NormedSpace K)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (d : (LinearBelow K E D S L)) (X : (Path K E)) (b : (rel (ring K))) (i : (StaysIn K E S X b)) (v : (el (vecs E))) (w : (el (vecs E))) (h : (HasVariation K E D X b v w)) (v' : (el (vecs E))) (w' : (el (vecs E))) (k : (HasVariation K E D X b v' w')) : (HasVariation K E D X b (nsub K E v v') (nsub K E w w')) :=
-  (exists_elim (V. j. (exists_elim (A. f. (exists_elim (V'. j'. (exists_elim (A'. f'. (has_variation K E D X b (nsub K E v v') (nsub K E w w') (pathDifference K E V V') (radd (ring K) A A') (is_variation K E D X (pathDifference K E V V') b (radd (ring K) A A') (nsub K E v v') (nsub K E w w')
-      (group_sub_eq (vecs E) (V (rzero (ring K))) v (V' (rzero (ring K))) v' (fst (fst f)) (fst (fst f'))) (group_sub_eq (vecs E) (V b) w (V' b) w' (snd (fst f)) (snd (fst f'))) (fadd_nonneg K A A' (fst (snd f)) (fst (snd f')))
-      (linear_difference K E D S L d X b i V A (snd (snd f)) V' A' (snd (snd f')))))) j')) k)) j)) h) ;
-Schema variation_multiple (K : OrderedField) (E : (NormedSpace K)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (d : (LinearBelow K E D S L)) (X : (Path K E)) (b : (rel (ring K))) (i : (StaysIn K E S X b)) (c : (rel (ring K))) (v : (el (vecs E))) (w : (el (vecs E))) (h : (HasVariation K E D X b v w)) : (HasVariation K E D X b (scaled E c v) (scaled E c w)) :=
-  (exists_elim (V. j. (exists_elim (A. f. (has_variation K E D X b (scaled E c v) (scaled E c w) (pathMultiple K E c V) (rmul (ring K) (fabs K c) A) (is_variation K E D X (pathMultiple K E c V) b (rmul (ring K) (fabs K c) A) (scaled E c v) (scaled E c w)
-      (eq_map (el (vecs E)) (el (vecs E)) (z. (scaled E c z)) (V (rzero (ring K))) v (fst (fst f))) (eq_map (el (vecs E)) (el (vecs E)) (z. (scaled E c z)) (V b) w (snd (fst f))) (fmul_nonneg K (fabs K c) A (fabs_nonneg K c) (fst (snd f))) (linear_multiple K E D S L d X b i c V A (snd (snd f)))))) j)) h) ;
-Schema variation_below (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (d : (LinearBelow K E D S L)) (X : (Path K E)) (i : (StaysIn K E S X b)) (v : (el (vecs E))) (w : (el (vecs E))) (h : (HasVariation K E D X b v w)) : (fle K (norm E w) (radd (ring K) (norm E v) (norm E v))) :=
-  (exists_elim (V. j. (exists_elim (A. f. (fle_eq K (norm E (V b)) (norm E w) (radd (ring K) (norm E v) (norm E v)) (radd (ring K) (norm E v) (norm E v)) (norm_eq K E (V b) w (snd (fst f))) (refl (radd (ring K) (norm E v) (norm E v)))
-    (((((linear_small em K E complete D S L L0 b b0 l A (fst (snd f)) d X i V (snd (snd f)) (norm E v) (fle_of_eq K (norm E (V (rzero (ring K)))) (norm E v) (norm_eq K E (V (rzero (ring K))) v (fst (fst f))))) b) b0) (fle_refl K b))))) j)) h) ;
-Schema variation_unique (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (l : (fle K (rmul (ring K) L b) (fhalf K))) (d : (LinearBelow K E D S L)) (X : (Path K E)) (i : (StaysIn K E S X b)) (v : (el (vecs E))) (w : (el (vecs E))) (w' : (el (vecs E))) (h : (HasVariation K E D X b v w)) (k : (HasVariation K E D X b v w')) : (Id (el (vecs E)) w w') :=
-  (sub_norm_zero K E w w' (transport (rel (ring K)) (z. (fle K (norm E (nsub K E w w')) z)) (radd (ring K) (norm E (nsub K E v v)) (norm E (nsub K E v v))) (rzero (ring K)) (twice_nothing K E v)
-    (variation_below em K E complete D S L L0 b b0 l d X i (nsub K E v v) (nsub K E w w') (variation_difference K E D S L d X b i v w h v w' k)))) ;
+# V leads from v to w in the time b, and it has the velocity D(X(u))(V(u)) with the constant A >= 0.
+# Example: F(x) = x with D(x)(v) = v, V(u) = 3 e^u, b = 1, v = 3 and w = 3 e.
+# Counterexample: the same with V(u) = 3 and w = 3.
+abbrevFm IsVariation (D : MapField K E E E) (X V : Path K E) (b A : Scalar) (v w : Vec E) :=
+  Both (Both (V 0 =_E v) (V b =_E w)) (Both (0 <= A) (LinearPath K E D X V b A)) ;
+Schema is_variation (D : MapField K E E E) (X V : Path K E) (b A : Scalar) (v w : Vec E) (i : V 0 =_E v)
+    (e : V b =_E w) (A0 : 0 <= A) (h : LinearPath K E D X V b A) : IsVariation K E D X V b A v w :=
+  (both (Both (V 0 =_E v) (V b =_E w))
+    (Both (0 <= A) (LinearPath K E D X V b A))
+    (both (V 0 =_E v) (V b =_E w) i e)
+    (both (0 <= A) (LinearPath K E D X V b A) A0 h)) ;
 
-abbrevFm VariationValue (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (b : (rel (ring K))) (p : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) := (Exists (X : (Path K E)) * (Exists (C : (rel (ring K))) * (Exists (q : (el (vecs E))) * (Both (IsFlow K E F S X b C p q) (HasVariation K E D X b v w))))) ;
-Schema variation_value (K : OrderedField) (E : (NormedSpace K)) (F : (Fun K E E)) (D : (MapField K E E E)) (S : (Sets (el (vecs E)))) (b : (rel (ring K))) (p : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) (X : (Path K E)) (C : (rel (ring K))) (q : (el (vecs E))) (f : (IsFlow K E F S X b C p q)) (h : (HasVariation K E D X b v w)) : (VariationValue K E F D S b p v w) :=
-  (exists_intro (X. (Exists (C : (rel (ring K))) * (Exists (q : (el (vecs E))) * (Both (IsFlow K E F S X b C p q) (HasVariation K E D X b v w))))) X (exists_intro (C. (Exists (q : (el (vecs E))) * (Both (IsFlow K E F S X b C p q) (HasVariation K E D X b v w)))) C
-    (exists_intro (q. (Both (IsFlow K E F S X b C p q) (HasVariation K E D X b v w))) q (both (IsFlow K E F S X b C p q) (HasVariation K E D X b v w) f h)))) ;
+# Along the path X some solution V of V' = D(X) V leads from v to w in the time b.
+# Example: D(x)(v) = v, b = 1, v = 3 and w = 3 e, for each X.
+# Counterexample: the same with w = 4.
+abbrevFm HasVariation (D : MapField K E E E) (X : Path K E) (b : Scalar) (v w : Vec E) :=
+  (Exists (V : Path K E) (A : Scalar) * IsVariation K E D X V b A v w) ;
+Schema has_variation (D : MapField K E E E) (X : Path K E) (b : Scalar) (v w : Vec E) (V : Path K E) (A : Scalar)
+    (h : IsVariation K E D X V b A v w) : HasVariation K E D X b v w :=
+  (exists_intro
+    (V. (Exists (A : Scalar) * IsVariation K E D X V b A v w))
+    V
+    (exists_intro (A. IsVariation K E D X V b A v w) A h)) ;
+# V along X is also a variation along each path that agrees with X on the times 0 to b
+Schema variation_same (D : MapField K E E E) (X Y : Path K E) (b : Scalar) (e : SamePath K E X Y 0 b) (v w : Vec E)
+    (h : HasVariation K E D X b v w) : HasVariation K E D Y b v w :=
+  (exists_elim
+    (V. j. (exists_elim
+        (A. f. (has_variation K E D Y b v w V A
+            (is_variation K E D Y V b A v w (fst (fst f)) (snd (fst f)) (fst (snd f))
+              (velocity_same K E V (fieldAlong K E D X V) (fieldAlong K E D Y V) 0 b A
+                (fn (u : Scalar) (i : 0 <= u) (k : u <= b) =>
+                  eq_map (Vec E) (Vec E) (z. (D z) (V u)) (X u) (Y u) (((e u) i) k))
+                (snd (snd f))))))
+        j))
+    h) ;
+Schema variation_difference (D : MapField K E E E) (S : Sets (Vec E)) (L : Scalar) (d : LinearBelow K E D S L)
+    (X : Path K E) (b : Scalar) (i : StaysIn K E S X b) (v w : Vec E) (h : HasVariation K E D X b v w)
+    (v' w' : Vec E) (k : HasVariation K E D X b v' w') : HasVariation K E D X b (v -_E v') (w -_E w') :=
+  (exists_elim
+    (V. j. (exists_elim
+        (A. f. (exists_elim
+            (V'. j'. (exists_elim
+                (A'. f'. (has_variation K E D X b (v -_E v') (w -_E w') (pathDifference K E V V') (A + A')
+                    (is_variation K E D X (pathDifference K E V V') b (A + A') (v -_E v') (w -_E w')
+                      (group_sub_eq (vecs E) (V 0) v (V' 0) v' (fst (fst f)) (fst (fst f')))
+                      (group_sub_eq (vecs E) (V b) w (V' b) w' (snd (fst f)) (snd (fst f')))
+                      (fadd_nonneg K A A' (fst (snd f)) (fst (snd f')))
+                      (linear_difference K E D S L d X b i V A (snd (snd f)) V' A' (snd (snd f'))))))
+                j'))
+            k))
+        j))
+    h) ;
+Schema variation_multiple (D : MapField K E E E) (S : Sets (Vec E)) (L : Scalar) (d : LinearBelow K E D S L)
+    (X : Path K E) (b : Scalar) (i : StaysIn K E S X b) (c : Scalar) (v w : Vec E) (h : HasVariation K E D X b v w)
+    : HasVariation K E D X b (c v) (c w) :=
+  (exists_elim
+    (V. j. (exists_elim
+        (A. f. (has_variation K E D X b (c v) (c w) (pathMultiple K E c V) (|c| * A)
+            (is_variation K E D X (pathMultiple K E c V) b (|c| * A) (c v) (c w)
+              (eq_map (Vec E) (Vec E) (z. c \Scaling_E z) (V 0) v (fst (fst f)))
+              (eq_map (Vec E) (Vec E) (z. c \Scaling_E z) (V b) w (snd (fst f)))
+              (fmul_nonneg K (|c|) A (fabs_nonneg K c) (fst (snd f)))
+              (linear_multiple K E D S L d X b i c V A (snd (snd f))))))
+        j))
+    h) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema variation_below (complete : SupremumLaw K) (D : MapField K E E E) (S : Sets (Vec E)) (L : Scalar)
+    (L0 : 0 <= L) (b : Scalar) (b0 : 0 <= b) (l : L * b <= half) (d : LinearBelow K E D S L) (X : Path K E)
+    (i : StaysIn K E S X b) (v w : Vec E) (h : HasVariation K E D X b v w) : |w|_E <= |v|_E + |v|_E :=
+  (exists_elim
+    (V. j. (exists_elim
+        (A. f. (fle_eq K (|V b|_E) (|w|_E) (|v|_E + |v|_E) (|v|_E + |v|_E) (norm_eq K E (V b) w (snd (fst f)))
+            (refl (|v|_E + |v|_E))
+            ((((linear_small em K E complete D S L L0 b b0 l A (fst (snd f)) d X i V (snd (snd f)) (|v|_E)
+                 (fle_of_eq K (|V 0|_E) (|v|_E) (norm_eq K E (V 0) v (fst (fst f)))))
+                b)
+               b0)
+              (fle_refl K b))))
+        j))
+    h) ;
+Schema variation_unique (complete : SupremumLaw K) (D : MapField K E E E) (S : Sets (Vec E)) (L : Scalar)
+    (L0 : 0 <= L) (b : Scalar) (b0 : 0 <= b) (l : L * b <= half) (d : LinearBelow K E D S L) (X : Path K E)
+    (i : StaysIn K E S X b) (v w w' : Vec E) (h : HasVariation K E D X b v w) (k : HasVariation K E D X b v w')
+    : w =_E w' :=
+  (sub_norm_zero K E w w'
+    (transport Scalar (z. |w -_E w'|_E <= z) (|v -_E v|_E + |v -_E v|_E) 0 (twice_nothing K E v)
+      (variation_below em K E complete D S L L0 b b0 l d X i (v -_E v) (w -_E w')
+        (variation_difference K E D S L d X b i v w h v w' k)))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# There are a solution X of X' = F(X) in S that begins at p, and a solution V of V' = D(X) V along it that leads from v to w in the time b.
+# Example: F(x) = x^2, D(x)(v) = 2 x v, S = R, b = 1/2, p = 1, v = 1 and w = 4: X(u) = 1/(1 - u) and V(u) = 1/(1 - u)^2.
+# Counterexample: the same with w = 2.
+abbrevFm VariationValue (F : Fun K E E) (D : MapField K E E E) (S : Sets (Vec E)) (b : Scalar) (p v w : Vec E) :=
+  (Exists (X : Path K E) (C : Scalar) (q : Vec E) *
+    Both (IsFlow K E F S X b C p q) (HasVariation K E D X b v w)) ;
+Schema variation_value (F : Fun K E E) (D : MapField K E E E) (S : Sets (Vec E)) (b : Scalar) (p v w : Vec E)
+    (X : Path K E) (C : Scalar) (q : Vec E) (f : IsFlow K E F S X b C p q) (h : HasVariation K E D X b v w)
+    : VariationValue K E F D S b p v w :=
+  (exists_intro
+    (X. (Exists (C : Scalar) (q : Vec E) * Both (IsFlow K E F S X b C p q) (HasVariation K E D X b v w)))
+    X
+    (exists_intro
+      (C. (Exists (q : Vec E) * Both (IsFlow K E F S X b C p q) (HasVariation K E D X b v w)))
+      C
+      (exists_intro
+        (q. Both (IsFlow K E F S X b C p q) (HasVariation K E D X b v w))
+        q
+        (both (IsFlow K E F S X b C p q) (HasVariation K E D X b v w) f h)))) ;
+
+End ;

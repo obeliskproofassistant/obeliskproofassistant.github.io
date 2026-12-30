@@ -10,67 +10,192 @@
 # properties, not of K^n: products have them (finite_like_product), and K^n has them (finite_like_power).
 use "smooth_map.obt";
 
+Section (K : OrderedField) ;
+open normed_signs K ;
+
 # ---- small families ----
 
-# u(x) is small for x in W near a
-abbrevFm ValuesBelow (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (u : (Fun K E G)) (a : (el (vecs E))) (e : (rel (ring K))) (d : (rel (ring K))) := (Forall (x : (el (vecs E))) -> (Forall (w : (W x)) -> (Forall (n : (flt K (norm E (nsub K E x a)) d)) -> (fle K (norm G (u x)) e)))) ;
-abbrevTerm smallNear (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (a : (el (vecs E))) : (MapPredicate K E G) := (fn (u : (Fun K E G)) => (Forall (e : (rel (ring K))) -> (Forall (p : (flt K (rzero (ring K)) e)) -> (Exists (d : (rel (ring K))) * (Both (flt K (rzero (ring K)) d) (ValuesBelow K E G W u a e d)))))) ;
-abbrevFm SmallAlong (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (MapField K E F G)) (a : (el (vecs E))) := (AlongAll K E F G (smallNear K E G W a) A) ;
-abbrevFm BoundsBelow (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (MapField K E F G)) (a : (el (vecs E))) (e : (rel (ring K))) (d : (rel (ring K))) := (Forall (x : (el (vecs E))) -> (Forall (w : (W x)) -> (Forall (n : (flt K (norm E (nsub K E x a)) d)) -> (BoundedBy K F G (A x) e)))) ;
-abbrevFm SmallUniformly (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (MapField K E F G)) (a : (el (vecs E))) := (Forall (e : (rel (ring K))) -> (Forall (p : (flt K (rzero (ring K)) e)) -> (Exists (d : (rel (ring K))) * (Both (flt K (rzero (ring K)) d) (BoundsBelow K E F G W A a e d))))) ;
-abbrevFm UniformFor (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) := (Forall (A : (MapField K E F G)) -> (Forall (a : (el (vecs E))) -> (Forall (l : (AllLinear K E F G W A)) -> (Forall (s : (SmallAlong K E F G W A a)) -> (SmallUniformly K E F G W A a))))) ;
-Schema bounds_below (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (MapField K E F G)) (a : (el (vecs E))) (e : (rel (ring K))) (d : (rel (ring K))) (p : (flt K (rzero (ring K)) d)) (h : (BoundsBelow K E F G W A a e d)) : (Exists (d : (rel (ring K))) * (Both (flt K (rzero (ring K)) d) (BoundsBelow K E F G W A a e d))) :=
-  (exists_intro (d. (Both (flt K (rzero (ring K)) d) (BoundsBelow K E F G W A a e d))) d (both (flt K (rzero (ring K)) d) (BoundsBelow K E F G W A a e d) p h)) ;
+# |u(x)| <= e for all x in W with |x - a| < d.
+# Example: u(x) = x^2 on R, a = 0, d = 0.1 and e = 0.01.
+# Counterexample: the same u, a and e with d = 1, as u(0.5) = 0.25.
+abbrevFm ValuesBelow (E G : NormedSpace K) (W : Sets (Vec E)) (u : Fun K E G) (a : Vec E) (e d : Scalar) :=
+  (Forall (x : Vec E) (w : W x) (n : |x -_E a|_E < d) -> |u x|_G <= e) ;
+
+# The property of a map u that u(x) tends to 0 for x in W near a: for each e > 0 there is a d > 0 with |u(x)| <= e for all x in W with |x - a| < d.
+# Example: u(x) = x^2 for a = 0.
+# Counterexample: u(x) = x + 1 for a = 0.
+abbrevTerm smallNear (E G : NormedSpace K) (W : Sets (Vec E)) (a : Vec E) : MapPredicate K E G :=
+  (fn (u : Fun K E G) =>
+    (Forall (e : Scalar) (p : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (ValuesBelow K E G W u a e d)))) ;
+
+# For each vector v, A(x)(v) tends to 0 for x in W near a. How near x must be may depend on v.
+# Example: A(x)(v) = x v on R and a = 0.
+abbrevFm SmallAlong (E F G : NormedSpace K) (W : Sets (Vec E)) (A : MapField K E F G) (a : Vec E) :=
+  AlongAll K E F G (smallNear K E G W a) A ;
+
+# |A(x)(v)| <= e |v| for all vectors v and all x in W with |x - a| < d.
+# Example: A(x)(v) = x v on R, a = 0 and d = e.
+abbrevFm BoundsBelow (E F G : NormedSpace K) (W : Sets (Vec E)) (A : MapField K E F G) (a : Vec E) (e d : Scalar) :=
+  (Forall (x : Vec E) (w : W x) (n : |x -_E a|_E < d) -> BoundedBy K F G (A x) e) ;
+
+# For each e > 0 there is a d > 0 such that |A(x)(v)| <= e |v| for all v and all x in W with |x - a| < d. The same d serves all vectors v.
+# Example: A(x)(v) = x v on R and a = 0.
+# Counterexample: the maps A(x) in the counterexample at AppliesTo in smooth_map.obt with a = 0: A(x)(v) tends to 0 for each v, but A(1/n) has the value
+# n^2 on a vector of length 1.
+abbrevFm SmallUniformly (E F G : NormedSpace K) (W : Sets (Vec E)) (A : MapField K E F G) (a : Vec E) :=
+  (Forall (e : Scalar) (p : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (BoundsBelow K E F G W A a e d))) ;
+
+# For linear maps A(x) from F to G, x in W, SmallAlong implies SmallUniformly.
+# Example: F = R^n: the values on the n unit vectors decide.
+abbrevFm UniformFor (E F G : NormedSpace K) (W : Sets (Vec E)) :=
+  (Forall (A : MapField K E F G) (a : Vec E) (l : AllLinear K E F G W A) (s : SmallAlong K E F G W A a) ->
+    SmallUniformly K E F G W A a) ;
+Schema bounds_below (E F G : NormedSpace K) (W : Sets (Vec E)) (A : MapField K E F G) (a : Vec E) (e d : Scalar)
+    (p : 0 < d) (h : BoundsBelow K E F G W A a e d)
+    : (Exists (d : Scalar) * Both (0 < d) (BoundsBelow K E F G W A a e d)) :=
+  (exists_intro
+    (d. Both (0 < d) (BoundsBelow K E F G W A a e d))
+    d
+    (both (0 < d) (BoundsBelow K E F G W A a e d) p h)) ;
 
 # L(v) = 0 is below each bound
-Schema zero_value_below (K : OrderedField) (F : (NormedSpace K)) (G : (NormedSpace K)) (L : (Fun K F G)) (e : (rel (ring K))) (p : (fle K (rzero (ring K)) e)) (v : (el (vecs F))) (z : (Id (el (vecs G)) (L v) (gzero (vecs G)))) : (fle K (norm G (L v)) (rmul (ring K) e (norm F v))) :=
-  (fle_eq K (rzero (ring K)) (norm G (L v)) (rmul (ring K) e (norm F v)) (rmul (ring K) e (norm F v)) (eq_sym (rel (ring K)) (norm G (L v)) (rzero (ring K)) (eq_trans (rel (ring K)) (norm G (L v)) (norm G (gzero (vecs G))) (rzero (ring K)) (norm_eq K G (L v) (gzero (vecs G)) z) (norm_zero K G))) (refl (rmul (ring K) e (norm F v))) (fmul_nonneg K e (norm F v) p (norm_nonneg K F v))) ;
-Schema uniform_zero (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) : (UniformFor K E (zeroNormed K) G W) :=
-  (fn (A : (MapField K E (zeroNormed K) G)) => (fn (a : (el (vecs E))) => (fn (l : (AllLinear K E (zeroNormed K) G W A)) => (fn (s : (SmallAlong K E (zeroNormed K) G W A a)) => (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) =>
-    (bounds_below K E (zeroNormed K) G W A a e (rone (ring K)) (fzero_lt_one K) (fn (x : (el (vecs E))) => (fn (w : (W x)) => (fn (n : (flt K (norm E (nsub K E x a)) (rone (ring K)))) => (fn (v : OnePoint) =>
-      (zero_value_below K (zeroNormed K) G (A x) e (fst p) v (eq_trans (el (vecs G)) ((A x) v) ((A x) (gzero (vecs (zeroNormed K)))) (gzero (vecs G)) (eq_map OnePoint (el (vecs G)) (z. ((A x) z)) v (gzero (vecs (zeroNormed K))) (one_point_eq v (gzero (vecs (zeroNormed K))))) (linear_zero K (zeroNormed K) G (A x) ((l x) w))))))))))))))) ;
+Schema zero_value_below (F G : NormedSpace K) (L : Fun K F G) (e : Scalar) (p : 0 <= e) (v : Vec F)
+    (z : L v =_G 0_G) : |L v|_G <= e * |v|_F :=
+  (fle_eq K 0 (|L v|_G) (e * |v|_F) (e * |v|_F)
+    (eq_sym Scalar (|L v|_G) 0
+      (calc |L v|_G
+        = |0_G|_G  by norm_eq K G (L v) 0_G z at |L v|_G
+        = 0        by norm_zero K G))
+    (refl (e * |v|_F))
+    (fmul_nonneg K e (|v|_F) p (norm_nonneg K F v))) ;
+Schema uniform_zero (E G : NormedSpace K) (W : Sets (Vec E)) : UniformFor K E (zeroNormed K) G W :=
+  (fn (A : MapField K E (zeroNormed K) G) (a : Vec E) (l : AllLinear K E (zeroNormed K) G W A) (s : SmallAlong K E (zeroNormed K) G W A a) (e : Scalar) (p : 0 < e) =>
+    (bounds_below K E (zeroNormed K) G W A a e 1 (fzero_lt_one K)
+      (fn (x : Vec E) (w : W x) (n : |x -_E a|_E < 1) (v : OnePoint) =>
+        (zero_value_below K (zeroNormed K) G (A x) e (fst p) v
+          (calc (A x) v
+            =_G (A x) (gzero (vecs (zeroNormed K)))  by one_point_eq v (gzero (vecs (zeroNormed K))) in OnePoint
+            =_G 0_G                                  by linear_zero K (zeroNormed K) G (A x) ((l x) w)))))) ;
 # |L(t)| = |t| |L(1)| <= e |t|
-Schema bound_from_one (K : OrderedField) (G : (NormedSpace K)) (L : (Fun K (fieldNormed K) G)) (l : (IsLinear K (fieldNormed K) G L)) (e : (rel (ring K))) (h : (fle K (norm G (L (rone (ring K)))) e)) : (BoundedBy K (fieldNormed K) G L e) :=
-  (fn (t : (rel (ring K))) => (fle_eq K (rmul (ring K) (norm G (L (rone (ring K)))) (fabs K t)) (norm G (L t)) (rmul (ring K) e (fabs K t)) (rmul (ring K) e (fabs K t))
-    (eq_trans (rel (ring K)) (rmul (ring K) (norm G (L (rone (ring K)))) (fabs K t)) (rmul (ring K) (fabs K t) (norm G (L (rone (ring K))))) (norm G (L t))
-      (rmul_comm (ring K) (norm G (L (rone (ring K)))) (fabs K t))
-      (eq_trans (rel (ring K)) (rmul (ring K) (fabs K t) (norm G (L (rone (ring K))))) (norm G (scaled G t (L (rone (ring K))))) (norm G (L t))
-      (eq_sym (rel (ring K)) (norm G (scaled G t (L (rone (ring K))))) (rmul (ring K) (fabs K t) (norm G (L (rone (ring K))))) (norm_scaled K G t (L (rone (ring K)))))
-      (norm_eq K G (scaled G t (L (rone (ring K)))) (L t) (eq_sym (el (vecs G)) (L t) (scaled G t (L (rone (ring K)))) (linear_at_one K G L l t)))))
-    (refl (rmul (ring K) e (fabs K t))) (fmul_le_right K (norm G (L (rone (ring K)))) e (fabs K t) (fabs_nonneg K t) h))) ;
-Schema uniform_field (K : OrderedField) (E : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) : (UniformFor K E (fieldNormed K) G W) :=
-  (fn (A : (MapField K E (fieldNormed K) G)) => (fn (a : (el (vecs E))) => (fn (l : (AllLinear K E (fieldNormed K) G W A)) => (fn (s : (SmallAlong K E (fieldNormed K) G W A a)) => (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) =>
-    (exists_elim (d. i. (bounds_below K E (fieldNormed K) G W A a e d (fst i) (fn (x : (el (vecs E))) => (fn (w : (W x)) => (fn (n : (flt K (norm E (nsub K E x a)) d)) => (bound_from_one K G (A x) ((l x) w) e ((((snd i) x) w) n)))))))
-      (((s (rone (ring K))) e) p)))))))) ;
-Schema bound_from_parts (K : OrderedField) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (L : (Fun K (normedProduct K F H) G)) (l : (IsLinear K (normedProduct K F H) G L)) (e : (rel (ring K))) (h : (BoundedBy K F G (fn (y : (el (vecs F))) => (L (vpair K F H y (gzero (vecs H))))) e)) (k : (BoundedBy K H G (fn (z : (el (vecs H))) => (L (vpair K F H (gzero (vecs F)) z))) e)) (p : (PairOf K F H)) : (fle K (norm G (L p)) (rmul (ring K) e (pairNorm K F H p))) :=
-  (fle_eq K (norm G (gadd (vecs G) (L (vpair K F H (fst p) (gzero (vecs H)))) (L (vpair K F H (gzero (vecs F)) (snd p))))) (norm G (L p)) (radd (ring K) (rmul (ring K) e (norm F (fst p))) (rmul (ring K) e (norm H (snd p)))) (rmul (ring K) e (pairNorm K F H p))
-    (norm_eq K G (gadd (vecs G) (L (vpair K F H (fst p) (gzero (vecs H)))) (L (vpair K F H (gzero (vecs F)) (snd p)))) (L p) (linear_parts K F H G L l p)) (eq_sym (rel (ring K)) (rmul (ring K) e (radd (ring K) (norm F (fst p)) (norm H (snd p)))) (radd (ring K) (rmul (ring K) e (norm F (fst p))) (rmul (ring K) e (norm H (snd p)))) (rdistrib (ring K) e (norm F (fst p)) (norm H (snd p))))
-    (fle_trans K (norm G (gadd (vecs G) (L (vpair K F H (fst p) (gzero (vecs H)))) (L (vpair K F H (gzero (vecs F)) (snd p))))) (radd (ring K) (norm G (L (vpair K F H (fst p) (gzero (vecs H))))) (norm G (L (vpair K F H (gzero (vecs F)) (snd p))))) (radd (ring K) (rmul (ring K) e (norm F (fst p))) (rmul (ring K) e (norm H (snd p)))) (norm_triangle K G (L (vpair K F H (fst p) (gzero (vecs H)))) (L (vpair K F H (gzero (vecs F)) (snd p))))
-      (fle_add_both K (norm G (L (vpair K F H (fst p) (gzero (vecs H))))) (rmul (ring K) e (norm F (fst p))) (norm G (L (vpair K F H (gzero (vecs F)) (snd p)))) (rmul (ring K) e (norm H (snd p))) (h (fst p)) (k (snd p))))) ;
-Schema uniform_product (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (H : (NormedSpace K)) (G : (NormedSpace K)) (W : (Sets (el (vecs E)))) (h : (UniformFor K E F G W)) (k : (UniformFor K E H G W)) : (UniformFor K E (normedProduct K F H) G W) :=
-  (fn (A : (MapField K E (normedProduct K F H) G)) => (fn (a : (el (vecs E))) => (fn (l : (AllLinear K E (normedProduct K F H) G W A)) => (fn (s : (SmallAlong K E (normedProduct K F H) G W A a)) => (fn (e : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) e)) =>
-    (exists_elim (d. i. (exists_elim (d'. j. (exists_elim (m. q. (bounds_below K E (normedProduct K F H) G W A a e m (fst q) (fn (x : (el (vecs E))) => (fn (w : (W x)) => (fn (n : (flt K (norm E (nsub K E x a)) m)) =>
-      (fn (z : (PairOf K F H)) => (bound_from_parts K F H G (A x) ((l x) w) e ((((snd i) x) w) (flt_le_trans K (norm E (nsub K E x a)) m d n (fst (snd q)))) ((((snd j) x) w) (flt_le_trans K (norm E (nsub K E x a)) m d' n (snd (snd q)))) z)))))))
-      (smaller_above K d d' (rzero (ring K)) (fst i) (fst j))))
-      ((((((k (fieldOnSecond K E F H G A)) a) (all_linear_second K E F H G W A l)) (along_second K E F H G (smallNear K E G W a) A s)) e) p)))
-      ((((((h (fieldOnFirst K E F H G A)) a) (all_linear_first K E F H G W A l)) (along_first K E F H G (smallNear K E G W a) A s)) e) p)))))))) ;
+Schema bound_from_one (G : NormedSpace K) (L : Fun K (fieldNormed K) G) (l : IsLinear K (fieldNormed K) G L)
+    (e : Scalar) (h : |L 1|_G <= e) : BoundedBy K (fieldNormed K) G L e :=
+  (fn (t : Scalar) =>
+    (fle_eq K (|L 1|_G * |t|) (|L t|_G) (e * |t|) (e * |t|)
+      (calc |L 1|_G * |t|
+        = |t| * |L 1|_G  by rmul_comm Ring (|L 1|_G) (|t|)
+        = |t \Scaling_G L 1|_G  by sym norm_scaled K G t (L 1)
+        = |L t|_G
+            by norm_eq K G (t \Scaling_G L 1) (L t) (eq_sym (Vec G) (L t) (t \Scaling_G L 1) (linear_at_one K G L l t)) at |t \Scaling_G L 1|_G)
+      (refl (e * |t|))
+      (fmul_le_right K (|L 1|_G) e (|t|) (fabs_nonneg K t) h))) ;
+Schema uniform_field (E G : NormedSpace K) (W : Sets (Vec E)) : UniformFor K E (fieldNormed K) G W :=
+  (fn (A : MapField K E (fieldNormed K) G) (a : Vec E) (l : AllLinear K E (fieldNormed K) G W A) (s : SmallAlong K E (fieldNormed K) G W A a) (e : Scalar) (p : 0 < e) =>
+    (exists_elim
+      (d. i. (bounds_below K E (fieldNormed K) G W A a e d (fst i)
+          (fn (x : Vec E) (w : W x) (n : |x -_E a|_E < d) =>
+            bound_from_one K G (A x) ((l x) w) e ((((snd i) x) w) n))))
+      (((s 1) e) p))) ;
+Schema bound_from_parts (F H G : NormedSpace K) (L : Fun K (normedProduct K F H) G)
+    (l : IsLinear K (normedProduct K F H) G L) (e : Scalar)
+    (h : BoundedBy K F G (fn (y : Vec F) => L (vpair K F H y 0_H)) e)
+    (k : BoundedBy K H G (fn (z : Vec H) => L (vpair K F H 0_F z)) e) (p : PairOf K F H)
+    : |L p|_G <= e * pairNorm K F H p :=
+  (fle_eq K
+    (|L (vpair K F H (fst p) 0_H) +_G L (vpair K F H 0_F (snd p))|_G)
+    (|L p|_G)
+    (e * |fst p|_F + e * |snd p|_H)
+    (e * pairNorm K F H p)
+    (norm_eq K G
+      (L (vpair K F H (fst p) 0_H) +_G L (vpair K F H 0_F (snd p)))
+      (L p)
+      (linear_parts K F H G L l p))
+    (eq_sym Scalar (e * (|fst p|_F + |snd p|_H)) (e * |fst p|_F + e * |snd p|_H)
+      (rdistrib Ring e (|fst p|_F) (|snd p|_H)))
+    (fle_trans K
+      (|L (vpair K F H (fst p) 0_H) +_G L (vpair K F H 0_F (snd p))|_G)
+      (|L (vpair K F H (fst p) 0_H)|_G + |L (vpair K F H 0_F (snd p))|_G)
+      (e * |fst p|_F + e * |snd p|_H)
+      (norm_triangle K G (L (vpair K F H (fst p) 0_H)) (L (vpair K F H 0_F (snd p))))
+      (fle_add_both K (|L (vpair K F H (fst p) 0_H)|_G) (e * |fst p|_F) (|L (vpair K F H 0_F (snd p))|_G)
+        (e * |snd p|_H)
+        (h (fst p))
+        (k (snd p))))) ;
+Schema uniform_product (E F H G : NormedSpace K) (W : Sets (Vec E)) (h : UniformFor K E F G W)
+    (k : UniformFor K E H G W) : UniformFor K E (normedProduct K F H) G W :=
+  (fn (A : MapField K E (normedProduct K F H) G) (a : Vec E) (l : AllLinear K E (normedProduct K F H) G W A) (s : SmallAlong K E (normedProduct K F H) G W A a) (e : Scalar) (p : 0 < e) =>
+    (exists_elim
+      (d. i. (exists_elim
+          (d'. j. (exists_elim
+              (m. q. (bounds_below K E (normedProduct K F H) G W A a e m (fst q)
+                  (fn (x : Vec E) (w : W x) (n : |x -_E a|_E < m) (z : PairOf K F H) =>
+                    (bound_from_parts K F H G (A x) ((l x) w) e
+                      ((((snd i) x) w) (flt_le_trans K (|x -_E a|_E) m d n (fst (snd q))))
+                      ((((snd j) x) w) (flt_le_trans K (|x -_E a|_E) m d' n (snd (snd q))))
+                      z))))
+              (smaller_above K d d' 0 (fst i) (fst j))))
+          ((((((k (fieldOnSecond K E F H G A)) a) (all_linear_second K E F H G W A l))
+              (along_second K E F H G (smallNear K E G W a) A s))
+             e)
+            p)))
+      ((((((h (fieldOnFirst K E F H G A)) a) (all_linear_first K E F H G W A l))
+          (along_first K E F H G (smallNear K E G W a) A s))
+         e)
+        p))) ;
 
 # ---- spaces like K^n ----
 
-abbrevFm AlwaysUniform (K : OrderedField) (F : (NormedSpace K)) := (Forall (E : (NormedSpace K)) -> (Forall (G : (NormedSpace K)) -> (Forall (W : (Sets (el (vecs E)))) -> (UniformFor K E F G W)))) ;
-abbrevFm AlwaysBounded (K : OrderedField) (F : (NormedSpace K)) := (Forall (G : (NormedSpace K)) -> (LinearBounded K F G)) ;
-abbrevFm AlwaysApplies (K : OrderedField) (F : (NormedSpace K)) := (Forall (E : (NormedSpace K)) -> (Forall (G : (NormedSpace K)) -> (Forall (W : (Sets (el (vecs E)))) -> (Forall (o : (IsNormOpen K E W)) -> (AppliesAll K E F G W))))) ;
-abbrevFm FiniteLike (K : OrderedField) (F : (NormedSpace K)) := (Both (AlwaysUniform K F) (Both (AlwaysBounded K F) (AlwaysApplies K F))) ;
-Schema finite_like (K : OrderedField) (F : (NormedSpace K)) (u : (AlwaysUniform K F)) (b : (AlwaysBounded K F)) (c : (AlwaysApplies K F)) : (FiniteLike K F) := (both (AlwaysUniform K F) (Both (AlwaysBounded K F) (AlwaysApplies K F)) u (both (AlwaysBounded K F) (AlwaysApplies K F) b c)) ;
-Schema finite_like_zero (K : OrderedField) : (FiniteLike K (zeroNormed K)) :=
-  (finite_like K (zeroNormed K) (fn (E : (NormedSpace K)) => (fn (G : (NormedSpace K)) => (fn (W : (Sets (el (vecs E)))) => (uniform_zero K E G W)))) (fn (G : (NormedSpace K)) => (linear_bounded_zero K G))
-    (fn (E : (NormedSpace K)) => (fn (G : (NormedSpace K)) => (fn (W : (Sets (el (vecs E)))) => (fn (o : (IsNormOpen K E W)) => (fn (k : Nat) => (applies_zero K E G W o k))))))) ;
-Schema finite_like_field (K : OrderedField) : (FiniteLike K (fieldNormed K)) :=
-  (finite_like K (fieldNormed K) (fn (E : (NormedSpace K)) => (fn (G : (NormedSpace K)) => (fn (W : (Sets (el (vecs E)))) => (uniform_field K E G W)))) (fn (G : (NormedSpace K)) => (linear_bounded_field K G))
-    (fn (E : (NormedSpace K)) => (fn (G : (NormedSpace K)) => (fn (W : (Sets (el (vecs E)))) => (fn (o : (IsNormOpen K E W)) => (fn (k : Nat) => (applies_field K E G W o k))))))) ;
-Schema finite_like_product (K : OrderedField) (F : (NormedSpace K)) (H : (NormedSpace K)) (h : (FiniteLike K F)) (k : (FiniteLike K H)) : (FiniteLike K (normedProduct K F H)) :=
-  (finite_like K (normedProduct K F H) (fn (E : (NormedSpace K)) => (fn (G : (NormedSpace K)) => (fn (W : (Sets (el (vecs E)))) => (uniform_product K E F H G W ((((fst h) E) G) W) ((((fst k) E) G) W)))))
-    (fn (G : (NormedSpace K)) => (linear_bounded_product K F H G ((fst (snd h)) G) ((fst (snd k)) G)))
-    (fn (E : (NormedSpace K)) => (fn (G : (NormedSpace K)) => (fn (W : (Sets (el (vecs E)))) => (fn (o : (IsNormOpen K E W)) => (fn (k' : Nat) => (applies_product K E F H G W o k' ((((((snd (snd h)) E) G) W) o) k') ((((((snd (snd k)) E) G) W) o) k')))))))) ;
-Schema finite_like_power (K : OrderedField) (n : Nat) : (FiniteLike K (normedPower K n)) :=
-  (nat_rec (j. (FiniteLike K (normedPower K j))) (finite_like_zero K) (j. r. (finite_like_product K (normedPower K j) (fieldNormed K) r (finite_like_field K))) n) ;
+# The property UniformFor of the space F, for all E, G and W.
+# Example: R^n.
+# Counterexample: the sequences with finitely many terms that are not 0, by the counterexample at SmallUniformly.
+abbrevFm AlwaysUniform (F : NormedSpace K) :=
+  (Forall (E G : NormedSpace K) (W : Sets (Vec E)) -> UniformFor K E F G W) ;
+
+# Each linear map from F to a normed space is bounded.
+# Example: R^n.
+# Counterexample: the sequences with finitely many terms that are not 0, with the largest absolute value as norm: the sum of the terms is linear, and it
+# is n on the sequence of n ones, which has the norm 1.
+abbrevFm AlwaysBounded (F : NormedSpace K) := (Forall (G : NormedSpace K) -> LinearBounded K F G) ;
+
+# If W is open, x -> A(x)(v) is C^k on W for each v, and u is C^k on W, then x -> A(x)(u(x)) is C^k on W, for all linear maps A(x) from F and each k.
+# Example: R^n.
+# Counterexample: the space F in the counterexample at AppliesTo in smooth_map.obt.
+abbrevFm AlwaysApplies (F : NormedSpace K) :=
+  (Forall (E G : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) -> AppliesAll K E F G W) ;
+
+# F has the three properties AlwaysUniform, AlwaysBounded and AlwaysApplies, as K^n has.
+# Example: R^n, and products of such spaces.
+# Counterexample: the sequences with finitely many terms that are not 0.
+abbrevFm FiniteLike (F : NormedSpace K) :=
+  Both (AlwaysUniform K F) (Both (AlwaysBounded K F) (AlwaysApplies K F)) ;
+Schema finite_like (F : NormedSpace K) (u : AlwaysUniform K F) (b : AlwaysBounded K F) (c : AlwaysApplies K F)
+    : FiniteLike K F :=
+  (both (AlwaysUniform K F)
+    (Both (AlwaysBounded K F) (AlwaysApplies K F))
+    u
+    (both (AlwaysBounded K F) (AlwaysApplies K F) b c)) ;
+Schema finite_like_zero : FiniteLike K (zeroNormed K) :=
+  (finite_like K (zeroNormed K)
+    (fn (E G : NormedSpace K) (W : Sets (Vec E)) => uniform_zero K E G W)
+    (fn (G : NormedSpace K) => linear_bounded_zero K G)
+    (fn (E G : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (k : Nat) =>
+      applies_zero K E G W o k)) ;
+Schema finite_like_field : FiniteLike K (fieldNormed K) :=
+  (finite_like K (fieldNormed K)
+    (fn (E G : NormedSpace K) (W : Sets (Vec E)) => uniform_field K E G W)
+    (fn (G : NormedSpace K) => linear_bounded_field K G)
+    (fn (E G : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (k : Nat) =>
+      applies_field K E G W o k)) ;
+Schema finite_like_product (F H : NormedSpace K) (h : FiniteLike K F) (k : FiniteLike K H)
+    : FiniteLike K (normedProduct K F H) :=
+  (finite_like K (normedProduct K F H)
+    (fn (E G : NormedSpace K) (W : Sets (Vec E)) =>
+      uniform_product K E F H G W ((((fst h) E) G) W) ((((fst k) E) G) W))
+    (fn (G : NormedSpace K) => linear_bounded_product K F H G ((fst (snd h)) G) ((fst (snd k)) G))
+    (fn (E G : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (k' : Nat) =>
+      applies_product K E F H G W o k' ((((((snd (snd h)) E) G) W) o) k') ((((((snd (snd k)) E) G) W) o) k'))) ;
+Schema finite_like_power (n : Nat) : FiniteLike K (normedPower K n) :=
+  (nat_rec (j. FiniteLike K (normedPower K j)) (finite_like_zero K)
+    (j. r. finite_like_product K (normedPower K j) (fieldNormed K) r (finite_like_field K))
+    n) ;
+
+End ;

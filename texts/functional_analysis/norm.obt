@@ -9,16 +9,25 @@
 use "cauchy_schwarz.obt";
 use "../common/complete_ordered_field.obt";
 
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
 # r is |x|
-abbrevFm IsNorm (E : InnerProductSpace) (x : (Vector E)) (r : (el (Rx E))) := (IsSquareRoot (RealField E) (nsq E x) r) ;
+# r is a real number >= 0 with r^2 = <x, x>, for a vector x of E.
+# Example: x = (3, 4) in R^2 and r = 5.
+# Counterexample: the same x and r = -5.
+abbrevFm IsNorm (x : Vec) (r : Real) := IsSquareRoot Reals (sqnorm x) r ;
 
 # every vector has exactly one norm
-Schema norm_value (E : InnerProductSpace) (sup : (SupremumLaw (RealField E))) (x : (Vector E))
-    : (Exists (r : (el (Rx E))) * (Both (IsNorm E x r) (Forall (t : (el (Rx E))) -> (Forall (h : (IsNorm E x t)) -> (Id (el (Rx E)) t r))))) :=
-  (square_root (mkCompleteOrderedField (RealField E) sup) (nsq E x) (square_nonneg E x)) ;
+Schema norm_value (sup : SupremumLaw Reals) (x : Vec)
+    : (Exists (r : Real) * Both (IsNorm E x r) (Forall (t : Real) (h : IsNorm E x t) -> t =_R r)) :=
+  square_root (mkCompleteOrderedField Reals sup) (sqnorm x) (square_nonneg E x) ;
 
 # so there is a norm, and the results of cauchy_schwarz.obt hold for it
-Schema norm_exists (E : InnerProductSpace) (uc : (UniqueChoice (Vector E) (el (Rx E)))) (sup : (SupremumLaw (RealField E)))
-    : (Exists (n : (Map (vectors E) (Rx E))) * (NormOf E n)) :=
-  (exists_elim (n. a. (exists_intro (n. (NormOf E n)) n (fn (x : (Vector E)) => (pair (e. (le E (gzero (Rx E)) (n x))) (snd (a x)) (fst (a x)))))) 
-    ((uc (fn (x : (Vector E)) => (fn (r : (el (Rx E))) => (IsNorm E x r)))) (fn (x : (Vector E)) => (norm_value E sup x)))) ;
+Schema norm_exists (uc : UniqueChoice Vec Real) (sup : SupremumLaw Reals)
+    : (Exists (n : Map (vectors E) R) * NormOf E n) :=
+  (exists_elim
+    (n. a. exists_intro (n. NormOf E n) n (fn (x : Vec) => pair (e. 0_R <=_R n x) (snd (a x)) (fst (a x))))
+    ((uc (fn (x : Vec) (r : Real) => IsNorm E x r)) (fn (x : Vec) => norm_value E sup x))) ;
+
+End ;

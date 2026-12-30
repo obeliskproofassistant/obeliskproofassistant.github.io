@@ -1,0 +1,1188 @@
+# texts/functional_analysis/spectrum_not_empty.obt
+# S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), chapter 6: the spectrum of a
+# bounded linear operator T on a complex normed space E with a vector different from 0 is not empty (spectrum_not_empty).
+#
+# How to read the names:
+#   SolvesAt S z x u              u = x + z S(u), so u is the value of the inverse of 1 - z S at x
+#   SolvableOnCircle i S          for each z on the unit circle and each x there is such a u
+#   SolutionsNear S S' e z        |u' - u| <= e |x| for the solutions u for S and u' for S'; NearOnCircle: for each z on the unit circle
+#   squareOf S, squaredTimes S n  S S, and S^(2^n)
+#   quarterPart, eighthPart, sixteenthPart   the numbers 1/4, 1/8 and 1/16
+#   pointMultiple i T a b         the operator (a + i b) T; radiusMultiple T r: the operator r T
+#   PointGood S                   |v| <= C |v - S v| for some C, and u = x + S(u) has a solution for each x
+#   AllInResolventSet T           s - T has a bounded inverse for each s, so the spectrum is empty
+#   SmallPower T r                |(r T)^(2^n) v| <= |v| / 8 for some n
+#
+# [WHY] The proof has no complex analysis and no sum over roots of unity. It is the proof of C. E. Rickart with squares only. Let the spectrum be empty.
+#   1. If w w = z, then the inverse of 1 - z S^2 is the mean of the inverses of 1 - w S and 1 + w S (solution_for_root, half_sum_near). So if the inverses
+#      for S and S' differ by at most e on the unit circle, they do for S^2 and S'^2 with the same e, and for all S^(2^n) (squared_near).
+#   2. 1 - (a + i b) T has a bounded inverse for all a and b, with one bound for the disc a^2 + b^2 <= q^2 (bound_on_disc). So there is a d > 0 such that the
+#      inverses for r T and r' T differ by at most 1/16 on the circle if |r - r'| <= d and r, r' lie in [0, q] (radius_near).
+#   3. If (r T)^(2^n) is small, (r' T)^(2^n) is at most 1/2 (near_small_operator), and two more squares make it small. So SmallPower goes from r = 0 to r = q.
+#   4. T has a bounded inverse, so |v| <= |q T v| for some q, and then |v| <= |(q T)^(2^n) v| <= |v| / 8. So v = 0 for all v.
+# [WHY] The theorem does not need that E is complete, because the solutions in 1 and 2 come from the inverses of s - T; so it holds for each Banach space E.
+# Compared with the notes: this is "non-empty" in Theorem 6.1.8. The notes prove it with the theorem of Liouville and Corollary 5.2.2 of the theorem of
+# Hahn and Banach, and assume that the space is complete. That the vector different from 0 and the complex scalars are needed: Remarks 6.1.7 and 6.1.11.
+# Premises: em (excluded middle), complete (the law of the supremum for the real scalars), and ii: the scalars have a number i with i i = -1. Without i the
+# scalars can be real, and then the theorem is false (a quarter turn of the plane). No choice is used.
+use "resolvent_set.obt";
+use "uniform_lower_bound.obt";
+use "imaginary_unit.obt";
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# ---- the equation u = x + z S(u) ----
+
+# S is a map of E into itself, m the multiplication by scalars, z a scalar, x and u are vectors.
+# Example: on C, S v = v/2 with z = 1 and u = 2 x.
+# Counterexample: S v = v with z = 1 and x ≠ 0: no u has u = x + u.
+abbrevFm SolvesAt (m : ScalingOn Z E) (S : Fun (cf_reals Z) E E) (z : Complex) (x u : Vec E) :=
+  u =_E x +_E (m z) (S u) ;
+
+# For each z on the unit circle and each x the equation u = x + z S(u) has a solution u.
+# Example: S v = v/2 on C.
+# Counterexample: S v = v on C, for z = 1.
+abbrevFm SolvableOnCircle (m : ScalingOn Z E) (i : Complex) (S : Fun (cf_reals Z) E E) :=
+  (Forall (z : Complex) (h : OnUnitCircle Z i z) (x : Vec E) ->
+    (Exists (u : Vec E) * SolvesAt Z E m S z x u)) ;
+
+# The solutions u for S and u' for S' at the same z and x differ by at most e |x|.
+# Example: on C, S = 0 with u = x, S' v = v/2 with u' = 2 x for z = 1, and e = 1.
+# Counterexample: the same with e = 1/2.
+abbrevFm SolutionsNear (m : ScalingOn Z E) (S S' : Fun (cf_reals Z) E E) (e : Scalar) (z : Complex) :=
+  (Forall (x u u' : Vec E) (h : SolvesAt Z E m S z x u) (k : SolvesAt Z E m S' z x u') ->
+    |u' -_E u|_E <= e * |x|_E) ;
+
+# This holds for each z on the unit circle.
+# Example: on C, S = 0 and S' v = v/2 with e = 1.
+# Counterexample: the same with e = 1/2, for z = 1.
+abbrevFm NearOnCircle (m : ScalingOn Z E) (i : Complex) (S S' : Fun (cf_reals Z) E E) (e : Scalar) :=
+  (Forall (z : Complex) (h : OnUnitCircle Z i z) -> SolutionsNear Z E m S S' e z) ;
+
+# The map v -> S(S v).
+# Example: for S v = 3 v it is v -> 9 v.
+abbrevTerm squareOf (S : Fun (cf_reals Z) E E) : Fun (cf_reals Z) E E :=
+  operatorProduct (cf_reals Z) E E E S S ;
+
+# w S (w S u) = w^2 S (S u)
+Schema turned_twice (m : ScalingOn Z E) (l : ComplexScaling Z E m) (S : Fun (cf_reals Z) E E)
+    (k : IsComplexLinear Z E m E m S) (w z : Complex) (e : w *_Z w =_Z z) (u : Vec E)
+    : (m w) (S ((m w) (S u))) =_E (m z) (S (S u)) :=
+  calc (m w) (S ((m w) (S u)))
+    =_E (m w) ((m w) (S (S u)))  by ((snd k) w) (S u)
+    =_E (m (w *_Z w)) (S (S u))  by sym (((fst (snd l)) w) w) (S (S u))
+    =_E (m z) (S (S u))          by eq_map (el (additive (cf_ring Z))) (Vec E) (y. (m y) (S (S u))) (w *_Z w) z e ;
+# if u = x + w^2 S(S u), then u + w S(u) solves the equation for S and w
+Schema solution_for_root (m : ScalingOn Z E) (l : ComplexScaling Z E m) (S : Fun (cf_reals Z) E E)
+    (k : IsComplexLinear Z E m E m S) (w z : Complex) (e : w *_Z w =_Z z) (x u : Vec E)
+    (h : SolvesAt Z E m (squareOf Z E S) z x u) : SolvesAt Z E m S w x (u +_E (m w) (S u)) :=
+  calc u +_E (m w) (S u)
+    =_E x +_E (m z) ((squareOf Z E S) u) +_E (m w) (S u)
+        by eq_map (Vec E) (Vec E) (y. y +_E (m w) (S u)) u (x +_E (m z) ((squareOf Z E S) u)) h at u +_E (m w) (S u)
+    =_E x +_E ((m z) (S (S u)) +_E (m w) (S u))           by gassoc (vecs E) x ((m z) (S (S u))) ((m w) (S u))
+    =_E x +_E (m w) (S (u +_E (m w) (S u)))
+        by (calc (m z) (S (S u)) +_E (m w) (S u)
+          =_E (m w) (S u) +_E (m z) (S (S u))          by gcomm (vecs E) ((m z) (S (S u))) ((m w) (S u))
+          =_E (m w) (S u) +_E (m w) (S ((m w) (S u)))
+              by (eq_map (Vec E) (Vec E) (y. (m w) (S u) +_E y) ((m z) (S (S u))) ((m w) (S ((m w) (S u))))
+                (eq_sym (Vec E) ((m w) (S ((m w) (S u)))) ((m z) (S (S u)))
+                  (turned_twice Z E m l S k w z e u))) at (m w) (S u) +_E (m z) (S (S u))
+          =_E (m w) (S (u +_E (m w) (S u)))
+              by sym (calc (m w) (S (u +_E (m w) (S u)))
+                =_E (m w) (S u +_E S ((m w) (S u)))          by ((fst k) u) ((m w) (S u))
+                =_E (m w) (S u) +_E (m w) (S ((m w) (S u)))  by (((fst (fst l)) w) (S u)) (S ((m w) (S u))))) ;
+Schema negative_turn (m : ScalingOn Z E) (l : ComplexScaling Z E m) (w : Complex) (y : Vec E)
+    : (m (-_Z w)) y =_E -_E (m w) y :=
+  group_hom_neg (additive (cf_ring Z)) (vecs E) (c. (m c) y) (c. d. (((snd (fst l)) c) d) y) w ;
+# if v solves the equation for w and x, and u the one for -w and v, then u = x + w^2 S(S u)
+Schema square_solution (m : ScalingOn Z E) (l : ComplexScaling Z E m) (S : Fun (cf_reals Z) E E)
+    (k : IsComplexLinear Z E m E m S) (w z : Complex) (e : w *_Z w =_Z z) (x v u : Vec E)
+    (h : SolvesAt Z E m S w x v) (j : SolvesAt Z E m S (-_Z w) v u) : SolvesAt Z E m (squareOf Z E S) z x u :=
+  ((fn (a : v =_E u +_E (m w) (S u)) => group_cancel_right (vecs E) u (x +_E (m z) ((squareOf Z E S) u)) ((m w) (S u)) (calc u +_E (m w) (S u) =_E v by sym a =_E x +_E (m w) (S v) by h =_E x +_E (m w) (S (u +_E (m w) (S u))) by a =_E x +_E ((m w) (S u) +_E (m z) (S (S u))) by (calc (m w) (S (u +_E (m w) (S u))) =_E (m w) (S u +_E S ((m w) (S u))) by ((fst k) u) ((m w) (S u)) =_E (m w) (S u) +_E (m w) (S ((m w) (S u))) by (((fst (fst l)) w) (S u)) (S ((m w) (S u))) =_E (m w) (S u) +_E (m z) (S (S u)) by eq_map (Vec E) (Vec E) (y. (m w) (S u) +_E y) ((m w) (S ((m w) (S u)))) ((m z) (S (S u))) (turned_twice Z E m l S k w z e u) at (m w) (S u) +_E (m w) (S ((m w) (S u)))) =_E x +_E (m z) ((squareOf Z E S) u) +_E (m w) (S u) by (calc x +_E ((m w) (S u) +_E (m z) (S (S u))) =_E (m w) (S u) +_E ((m z) (S (S u)) +_E x) by (calc x +_E ((m w) (S u) +_E (m z) (S (S u))) =_E (m w) (S u) +_E (x +_E (m z) (S (S u))) by group_left_comm (vecs E) x ((m w) (S u)) ((m z) (S (S u))) =_E (m w) (S u) +_E ((m z) (S (S u)) +_E x) by eq_map (Vec E) (Vec E) (z. (m w) (S u) +_E z) (x +_E (m z) (S (S u))) ((m z) (S (S u)) +_E x) (gcomm (vecs E) x ((m z) (S (S u)))) at (m w) (S u) +_E (x +_E (m z) (S (S u)))) =_E x +_E (m z) (S (S u)) +_E (m w) (S u) by sym (calc x +_E (m z) (S (S u)) +_E (m w) (S u) =_E (m z) (S (S u)) +_E x +_E (m w) (S u) by eq_map (Vec E) (Vec E) (z. z +_E (m w) (S u)) (x +_E (m z) (S (S u))) ((m z) (S (S u)) +_E x) (gcomm (vecs E) x ((m z) (S (S u)))) at x +_E (m z) (S (S u)) +_E (m w) (S u) =_E (m z) (S (S u)) +_E (x +_E (m w) (S u)) by gassoc (vecs E) ((m z) (S (S u))) x ((m w) (S u)) =_E (m z) (S (S u)) +_E ((m w) (S u) +_E x) by eq_map (Vec E) (Vec E) (z'. (m z) (S (S u)) +_E z') (x +_E (m w) (S u)) ((m w) (S u) +_E x) (gcomm (vecs E) x ((m w) (S u))) at (m z) (S (S u)) +_E (x +_E (m w) (S u)) =_E (m w) (S u) +_E ((m z) (S (S u)) +_E x) by group_left_comm (vecs E) ((m z) (S (S u))) ((m w) (S u)) x))))
+    (eq_sym (Vec E) (u +_E (m w) (S u)) v
+      (calc u +_E (m w) (S u)
+        =_E v +_E (-_E (m w) (S u)) +_E (m w) (S u)
+            by (eq_map (Vec E) (Vec E) (y. y +_E (m w) (S u)) u (v +_E (-_E (m w) (S u)))
+              (calc u
+                =_E v +_E (m (-_Z w)) (S u)  by j
+                =_E v +_E (-_E (m w) (S u))  by negative_turn Z E m l w (S u))) at u +_E (m w) (S u)
+        =_E -_E (m w) (S u) +_E v +_E (m w) (S u)
+            by (eq_map (Vec E) (Vec E) (z. z +_E (m w) (S u)) (v +_E (-_E (m w) (S u))) (-_E (m w) (S u) +_E v)
+              (gcomm (vecs E) v (-_E (m w) (S u)))) at v +_E (-_E (m w) (S u)) +_E (m w) (S u)
+        =_E -_E (m w) (S u) +_E (v +_E (m w) (S u))  by gassoc (vecs E) (-_E (m w) (S u)) v ((m w) (S u))
+        =_E -_E (m w) (S u) +_E ((m w) (S u) +_E v)
+            by (eq_map (Vec E) (Vec E) (z. -_E (m w) (S u) +_E z) (v +_E (m w) (S u)) ((m w) (S u) +_E v)
+              (gcomm (vecs E) v ((m w) (S u)))) at -_E (m w) (S u) +_E (v +_E (m w) (S u))
+        =_E v                                        by group_neg_add_cancel (vecs E) ((m w) (S u)) v))) ;
+Schema square_solvable (m : ScalingOn Z E) (l : ComplexScaling Z E m) (complete : SupremumLaw (cf_reals Z))
+    (i : Complex) (ii : IsImaginaryUnit Z i) (S : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m S)
+    (h : SolvableOnCircle Z E m i S) : SolvableOnCircle Z E m i (squareOf Z E S) :=
+  (fn (z : Complex) (q : OnUnitCircle Z i z) (x : Vec E) =>
+    (exists_elim
+      (w. j. (exists_elim
+          (v. a. (exists_elim
+              (u. b. (exists_intro
+                  (u. SolvesAt Z E m (squareOf Z E S) z x u)
+                  u
+                  (square_solution Z E m l S k w z (snd j) x v u a b)))
+              (((h (-_Z w)) (unit_circle_neg Z i w (fst j))) v)))
+          (((h w) (fst j)) x)))
+      (unit_circle_root Z complete i ii z q))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- solutions stay near when both operators are squared ----
+
+Schema double_le_cancel (a b : Scalar) (h : a + a <= b + b) : a <= b :=
+  fle_of_not_lt K a b (fn (p : b < a) => flt_not_le K (b + b) (a + a) (flt_add_both K b a b a p p) h) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema norm_of_double (d : Vec E) : |d +_E d|_E = |d|_E + |d|_E :=
+  calc |d +_E d|_E
+    = |(1 + 1) d|_E
+        by (norm_eq K E (d +_E d) ((1 + 1) d)
+          (calc d +_E d
+            =_E 1 d +_E 1 d
+                by (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y +_E z) d (1 d) d (1 d)
+                  (eq_sym (Vec E) (1 d) d (one_scaled K E d))
+                  (eq_sym (Vec E) (1 d) d (one_scaled K E d)))
+            =_E (1 + 1) d        by sym add_scaled K E 1 1 d)) at |d +_E d|_E
+    = (1 + 1) * |d|_E    by norm_scaled_nonneg K E (1 + 1) d (fst (ftwo_pos K))
+    = |d|_E + |d|_E      by ring_double Ring (|d|_E) ;
+
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+Schema sum_and_difference (d p : E) : d + p + (d - p) = d + d :=
+  calc d + p + (d - p)
+    = d + (p + (d - p))  by gassoc G d p (d - p)
+    = d + d
+        by (calc p + (d - p)
+          = d + 0
+              by (calc p + (d - p)
+                = d + (p - p)  by group_left_comm G p d (-p)
+                = d + 0        by group_neg_right G p)
+          = d      by group_zero_right G d) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema half_sum_near (u u' p p' : Vec E) (b : Scalar) (h : |u' +_E p' -_E (u +_E p)|_E <= b)
+    (k : |u' +_E (-_E p') -_E (u +_E (-_E p))|_E <= b) : |u' -_E u|_E <= b :=
+  (double_le_cancel K (|u' -_E u|_E) b
+    (fle_eq K
+      (|u' +_E p' +_E (-_E (u +_E p)) +_E (u' +_E (-_E p') +_E (-_E (u +_E (-_E p))))|_E)
+      (|u' -_E u|_E + |u' -_E u|_E)
+      (b + b)
+      (b + b)
+      (calc |u' +_E p' +_E (-_E (u +_E p)) +_E (u' +_E (-_E p') +_E (-_E (u +_E (-_E p))))|_E
+        = |u' -_E u +_E (u' -_E u)|_E
+            by (norm_eq K E
+              (u' +_E p' +_E (-_E (u +_E p)) +_E (u' +_E (-_E p') +_E (-_E (u +_E (-_E p)))))
+              (u' -_E u +_E (u' -_E u))
+              (calc u' +_E p' +_E (-_E (u +_E p)) +_E (u' +_E (-_E p') +_E (-_E (u +_E (-_E p))))
+                =_E u' +_E (-_E u) +_E (p' +_E (-_E p)) +_E (u' +_E (-_E u) +_E (-_E (p' +_E (-_E p))))
+                    by (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y +_E z) (u' +_E p' +_E (-_E (u +_E p)))
+                      (u' +_E (-_E u) +_E (p' +_E (-_E p)))
+                      (u' +_E (-_E p') +_E (-_E (u +_E (-_E p))))
+                      (u' +_E (-_E u) +_E (-_E (p' +_E (-_E p))))
+                      (group_sum_sub (vecs E) u' p' u p)
+                      (group_sub_exchange (vecs E) u' p' u p))
+                =_E u' -_E u +_E (u' -_E u)
+                    by sum_and_difference (vecs E) (u' -_E u) (p' -_E p)))
+            at |u' +_E p' +_E (-_E (u +_E p)) +_E (u' +_E (-_E p') +_E (-_E (u +_E (-_E p))))|_E
+        = |u' -_E u|_E + |u' -_E u|_E  by norm_of_double K E (u' -_E u))
+      (refl (b + b))
+      (fle_trans K
+        (|u' +_E p' +_E (-_E (u +_E p)) +_E (u' +_E (-_E p') +_E (-_E (u +_E (-_E p))))|_E)
+        (|u' +_E p' +_E (-_E (u +_E p))|_E + |u' +_E (-_E p') +_E (-_E (u +_E (-_E p)))|_E)
+        (b + b)
+        (norm_triangle K E (u' +_E p' +_E (-_E (u +_E p))) (u' +_E (-_E p') +_E (-_E (u +_E (-_E p)))))
+        (fle_add_both K (|u' +_E p' +_E (-_E (u +_E p))|_E) b
+          (|u' +_E (-_E p') +_E (-_E (u +_E (-_E p)))|_E)
+          b
+          h
+          k)))) ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema square_near (m : ScalingOn Z E) (l : ComplexScaling Z E m) (complete : SupremumLaw (cf_reals Z))
+    (i : Complex) (ii : IsImaginaryUnit Z i) (S : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m S)
+    (S' : Fun (cf_reals Z) E E) (k' : IsComplexLinear Z E m E m S') (e : Scalar) (h : NearOnCircle Z E m i S S' e)
+    : NearOnCircle Z E m i (squareOf Z E S) (squareOf Z E S') e :=
+  (fn (z : Complex) (q : OnUnitCircle Z i z) (x u u' : Vec E) (a : SolvesAt Z E m (squareOf Z E S) z x u) (b : SolvesAt Z E m (squareOf Z E S') z x u') =>
+    (exists_elim
+      (w. j. (half_sum_near (cf_reals Z) E u u' ((m w) (S u)) ((m w) (S' u')) (e * |x|_E)
+          (((((((h w) (fst j)) x) (u +_E (m w) (S u))) (u' +_E (m w) (S' u')))
+             (solution_for_root Z E m l S k w z (snd j) x u a))
+            (solution_for_root Z E m l S' k' w z (snd j) x u' b))
+          (fle_eq (cf_reals Z)
+            (|u' +_E (m (-_Z w)) (S' u') +_E (-_E (u +_E (m (-_Z w)) (S u)))|_E)
+            (|u' +_E (-_E (m w) (S' u')) -_E (u +_E (-_E (m w) (S u)))|_E)
+            (e * |x|_E)
+            (e * |x|_E)
+            (norm_eq (cf_reals Z) E
+              (u' +_E (m (-_Z w)) (S' u') +_E (-_E (u +_E (m (-_Z w)) (S u))))
+              (u' +_E (-_E (m w) (S' u')) -_E (u +_E (-_E (m w) (S u))))
+              (group_sub_eq (vecs E) (u' +_E (m (-_Z w)) (S' u')) (u' +_E (-_E (m w) (S' u')))
+                (u +_E (m (-_Z w)) (S u))
+                (u +_E (-_E (m w) (S u)))
+                (eq_map (Vec E) (Vec E) (y. u' +_E y) ((m (-_Z w)) (S' u')) (-_E (m w) (S' u'))
+                  (negative_turn Z E m l w (S' u')))
+                (eq_map (Vec E) (Vec E) (y. u +_E y) ((m (-_Z w)) (S u)) (-_E (m w) (S u))
+                  (negative_turn Z E m l w (S u)))))
+            (refl (e * |x|_E))
+            ((fn (s : (-_Z w) *_Z (-_Z w) =_Z z) => ((((((h (-_Z w)) (unit_circle_neg Z i w (fst j))) x) (u +_E (m (-_Z w)) (S u))) (u' +_E (m (-_Z w)) (S' u'))) (solution_for_root Z E m l S k (-_Z w) z s x u a)) (solution_for_root Z E m l S' k' (-_Z w) z s x u' b))
+              (calc (-_Z w) *_Z (-_Z w)
+                =_Z w *_Z w  by ring_neg_mul_neg (cf_ring Z) w w
+                =_Z z        by snd j)))))
+      (unit_circle_root Z complete i ii z q))) ;
+
+# ---- S, S^2, S^4, S^8, ... ----
+
+# S^(2^n): S squared n times.
+# Example: for S v = 3 v and n = 2 it is v -> 81 v.
+abbrevTerm squaredTimes (S : Fun (cf_reals Z) E E) (n : Nat) : Fun (cf_reals Z) E E :=
+  nat_rec (k. Fun (cf_reals Z) E E) S (k. V. squareOf Z E V) n ;
+Schema squared_linear (m : ScalingOn Z E) (S : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m S) (n : Nat)
+    : IsComplexLinear Z E m E m (squaredTimes Z E S n) :=
+  (nat_rec
+    (n. IsComplexLinear Z E m E m (squaredTimes Z E S n))
+    k
+    (n. h. (complex_product_linear Z E m E m E m
+        (nat_rec (k. Fun (cf_reals Z) E E) S (k. V. squareOf Z E V) n)
+        (nat_rec (k. Fun (cf_reals Z) E E) S (k. V. squareOf Z E V) n)
+        h
+        h))
+    n) ;
+Schema squared_solvable (m : ScalingOn Z E) (l : ComplexScaling Z E m) (complete : SupremumLaw (cf_reals Z))
+    (i : Complex) (ii : IsImaginaryUnit Z i) (S : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m S)
+    (h : SolvableOnCircle Z E m i S) (n : Nat) : SolvableOnCircle Z E m i (squaredTimes Z E S n) :=
+  (nat_rec
+    (n. SolvableOnCircle Z E m i (squaredTimes Z E S n))
+    h
+    (n. j. square_solvable Z E m l complete i ii (squaredTimes Z E S n) (squared_linear Z E m S k n) j)
+    n) ;
+Schema squared_near (m : ScalingOn Z E) (l : ComplexScaling Z E m) (complete : SupremumLaw (cf_reals Z))
+    (i : Complex) (ii : IsImaginaryUnit Z i) (S : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m S)
+    (S' : Fun (cf_reals Z) E E) (k' : IsComplexLinear Z E m E m S') (e : Scalar) (h : NearOnCircle Z E m i S S' e)
+    (n : Nat) : NearOnCircle Z E m i (squaredTimes Z E S n) (squaredTimes Z E S' n) e :=
+  (nat_rec
+    (n. NearOnCircle Z E m i (squaredTimes Z E S n) (squaredTimes Z E S' n) e)
+    h
+    (n. j. (square_near Z E m l complete i ii (squaredTimes Z E S n) (squared_linear Z E m S k n)
+        (squaredTimes Z E S' n)
+        (squared_linear Z E m S' k' n)
+        e
+        j))
+    n) ;
+# |v| <= |S v| for all v gives the same for the squares
+Schema squared_expands (S : Fun (cf_reals Z) E E) (h : (Forall (v : Vec E) -> |v|_E <= |S v|_E)) (n : Nat)
+    : (Forall (v : Vec E) -> |v|_E <= |(squaredTimes Z E S n) v|_E) :=
+  (nat_rec
+    (n. (Forall (v : Vec E) -> |v|_E <= |(squaredTimes Z E S n) v|_E))
+    h
+    (n. j. (fn (v : Vec E) =>
+        (fle_trans (cf_reals Z) (|v|_E) (|(squaredTimes Z E S n) v|_E) (|(squaredTimes Z E S (succ n)) v|_E)
+          (j v)
+          (j ((squaredTimes Z E S n) v)))))
+    n) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- a small operator S and a near operator S' ----
+
+# The number 1/4 of the ordered field K.
+# Example: quarterPart + quarterPart = 1/2.
+abbrevTerm quarterPart : Scalar := half * half ;
+
+# The number 1/8.
+# Example: eighthPart + eighthPart = 1/4.
+abbrevTerm eighthPart : Scalar := half * quarterPart K ;
+
+# The number 1/16.
+# Example: sixteenthPart + sixteenthPart = 1/8.
+abbrevTerm sixteenthPart : Scalar := half * eighthPart K ;
+Schema half_below_one : half <= 1 :=
+  (fle_eq K (gadd Group half (gzero Group)) half (half + half) 1 (group_zero_right Group half)
+    (fhalf_and_half K)
+    (fle_add_both K half half (gzero Group) half (fle_refl K half) (fst (fhalf_pos K)))) ;
+Schema below_one_times (a x : Scalar) (a0 : 0 <= a) (a1 : a <= 1) (p : 0 <= x) : a * x <= x :=
+  (fle_eq K (a * x) (a * x) (1 * x) x (refl (a * x)) (rone_left Ring x)
+    (fmul_le_both K a 1 x x a0 a1 p (fle_refl K x))) ;
+Schema half_nonneg (x : Scalar) (p : 0 <= x) : 0 <= half * x := fmul_nonneg K half x (fst (fhalf_pos K)) p ;
+Schema half_of_le (x : Scalar) (p : 0 <= x) : half * x <= x :=
+  below_one_times K half x (fst (fhalf_pos K)) (half_below_one K) p ;
+Schema quarter_nonneg : 0 <= quarterPart K := half_nonneg K half (fst (fhalf_pos K)) ;
+Schema eighth_nonneg : 0 <= eighthPart K := half_nonneg K (quarterPart K) (quarter_nonneg K) ;
+Schema sixteenth_pos : 0 < sixteenthPart K :=
+  ((fn (h : 0 < half) => fmul_pos K half (eighthPart K) h (fmul_pos K half (quarterPart K) h (fmul_pos K half half h h)))
+    (fhalf_pos K)) ;
+Schema eighth_below_half : eighthPart K <= half :=
+  (fle_trans K (eighthPart K) (quarterPart K) half
+    (half_of_le K (quarterPart K) (quarter_nonneg K))
+    (half_of_le K half (fst (fhalf_pos K)))) ;
+Schema halves_of_product (a x : Scalar) : half * a * x + half * a * x = a * x :=
+  calc half * a * x + half * a * x
+    = half * (a * x) + half * (a * x)
+        by (eq_map2 Scalar Scalar Scalar (y. z. y + z) (half * a * x) (half * (a * x)) (half * a * x)
+          (half * (a * x))
+          (rmul_assoc Ring half a x)
+          (rmul_assoc Ring half a x))
+    = a * x                            by fhalf_sum K (a * x) ;
+Schema near_small_sum (Y W : Scalar)
+    : sixteenthPart K * (Y + W) + (eighthPart K * Y + sixteenthPart K * (Y + W)) = quarterPart K * Y + eighthPart K * W :=
+  calc sixteenthPart K * (Y + W) + (eighthPart K * Y + sixteenthPart K * (Y + W))
+    = gadd Group (eighthPart K * Y) (gadd Group (sixteenthPart K * (Y + W)) (sixteenthPart K * (Y + W)))
+        by group_left_comm Group (sixteenthPart K * (Y + W)) (eighthPart K * Y) (sixteenthPart K * (Y + W))
+    = eighthPart K * Y + (eighthPart K * Y + eighthPart K * W)
+        by (eq_map Scalar Scalar (z. eighthPart K * Y + z)
+          (gadd Group (sixteenthPart K * (Y + W)) (sixteenthPart K * (Y + W)))
+          (eighthPart K * Y + eighthPart K * W)
+          (calc gadd Group (sixteenthPart K * (Y + W)) (sixteenthPart K * (Y + W))
+            = eighthPart K * (Y + W)               by halves_of_product K (eighthPart K) (Y + W)
+            = eighthPart K * Y + eighthPart K * W  by rdistrib Ring (eighthPart K) Y W))
+    = gadd Group (gadd Group (eighthPart K * Y) (eighthPart K * Y)) (eighthPart K * W)
+        by sym gassoc Group (eighthPart K * Y) (eighthPart K * Y) (eighthPart K * W)
+    = quarterPart K * Y + eighthPart K * W
+        by (eq_map Scalar Scalar (z. z + eighthPart K * W)
+          (gadd Group (eighthPart K * Y) (eighthPart K * Y))
+          (quarterPart K * Y)
+          (halves_of_product K (quarterPart K) Y)) ;
+# W <= e X + c (Y + e X) and X <= Y + W, with c = 1/8 and e = 1/16, give W <= Y / 2
+Schema near_small_number (Y W X : Scalar) (W0 : 0 <= W) (X0 : 0 <= X) (h : X <= Y + W)
+    (g : W <= sixteenthPart K * X + eighthPart K * (Y + sixteenthPart K * X)) : W <= half * Y :=
+  ((fn (e0 : 0 <= sixteenthPart K) => (fn (p : sixteenthPart K * X <= sixteenthPart K * (Y + W)) => fle_eq K W W (half * half * Y + half * half * Y) (half * Y) (refl W) (halves_of_product K half Y) (half_moved K (half * half * Y) W (fle_trans K W (sixteenthPart K * X + eighthPart K * (Y + sixteenthPart K * X)) (half * half * Y + half * W) g (fle_trans K (sixteenthPart K * X + eighthPart K * (Y + sixteenthPart K * X)) (sixteenthPart K * (Y + W) + (eighthPart K * Y + sixteenthPart K * (Y + W))) (half * half * Y + half * W) (fle_add_both K (sixteenthPart K * X) (sixteenthPart K * (Y + W)) (eighthPart K * (Y + sixteenthPart K * X)) (eighthPart K * Y + sixteenthPart K * (Y + W)) p (fle_eq K (eighthPart K * Y + eighthPart K * (sixteenthPart K * X)) (eighthPart K * (Y + sixteenthPart K * X)) (eighthPart K * Y + sixteenthPart K * (Y + W)) (eighthPart K * Y + sixteenthPart K * (Y + W)) (eq_sym Scalar (eighthPart K * (Y + sixteenthPart K * X)) (eighthPart K * Y + eighthPart K * (sixteenthPart K * X)) (rdistrib Ring (eighthPart K) Y (sixteenthPart K * X))) (refl (eighthPart K * Y + sixteenthPart K * (Y + W))) (fle_add_both K (eighthPart K * Y) (eighthPart K * Y) (eighthPart K * (sixteenthPart K * X)) (sixteenthPart K * (Y + W)) (fle_refl K (eighthPart K * Y)) (fle_trans K (eighthPart K * (sixteenthPart K * X)) (sixteenthPart K * X) (sixteenthPart K * (Y + W)) (below_one_times K (eighthPart K) (sixteenthPart K * X) (eighth_nonneg K) (fle_trans K (eighthPart K) half 1 (eighth_below_half K) (half_below_one K)) (fmul_nonneg K (sixteenthPart K) X e0 X0)) p)))) (fle_eq K (quarterPart K * Y + eighthPart K * W) (sixteenthPart K * (Y + W) + (eighthPart K * Y + sixteenthPart K * (Y + W))) (half * half * Y + half * W) (half * half * Y + half * W) (eq_sym Scalar (sixteenthPart K * (Y + W) + (eighthPart K * Y + sixteenthPart K * (Y + W))) (quarterPart K * Y + eighthPart K * W) (near_small_sum K Y W)) (refl (half * half * Y + half * W)) (fle_add_both K (quarterPart K * Y) (half * half * Y) (eighthPart K * W) (half * W) (fle_refl K (quarterPart K * Y)) (fmul_le_both K (eighthPart K) half W W (eighth_nonneg K) (eighth_below_half K) W0 (fle_refl K W)))))))) (fmul_le K X (Y + W) (sixteenthPart K) e0 h))
+    (fst (sixteenth_pos K))) ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema real_one_turns (m : ScalingOn Z E) (l : ComplexScaling Z E m) (x : Vec E) : (m (complex 1)) x =_E x :=
+  calc (m (complex 1)) x
+    =_E 1 x  by ((fst (snd (snd l))) 1) x
+    =_E x        by one_scaled (cf_reals Z) E x ;
+
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+Schema value_from_solutions (y w s u : E) (q : u = y - w + s) : y - u + s = w :=
+  calc y - u + s
+    = y - (y - w + s) + s  by q
+    = -s + w + s
+        by (calc y - (y - w + s)
+          = y + (-s + (w - y))
+              by (calc -(y - w + s)
+                = -(s + (-w + y))
+                    by (calc y - w + s
+                      = -w + y + s    by gcomm G y (-w)
+                      = -w + (y + s)  by gassoc G (-w) y s
+                      = -w + (s + y)  by gcomm G y s
+                      = s + (-w + y)  by group_left_comm G (-w) s y)
+                = -s - (-w + y)    by group_neg_add G s (-w + y)
+                = -s + (w - y)
+                    by (calc -(-w + y)
+                      = -(-w) - y  by group_neg_add G (-w) y
+                      = w - y      by group_neg_neg G w))
+          = -s + (y + (w - y))  by group_left_comm G y (-s) (w - y)
+          = -s + w
+              by (calc y + (w - y)
+                = w + 0
+                    by (calc y + (w - y)
+                      = w + (y - y)  by group_left_comm G y w (-y)
+                      = w + 0        by group_neg_right G y)
+                = w      by group_zero_right G w))
+    = -s + (w + s)         by gassoc G (-s) w s
+    = -s + (s + w)         by gcomm G w s
+    = w                    by group_neg_add_cancel G s w ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# |S u| <= |u| / 8, and the solutions for S and S' differ by at most |x| / 16: then |S' y| <= |y| / 2
+Schema near_small_operator (m : ScalingOn Z E) (l : ComplexScaling Z E m) (S : Fun (cf_reals Z) E E)
+    (b : BoundedBy (cf_reals Z) E E S (eighthPart (cf_reals Z))) (S' : Fun (cf_reals Z) E E)
+    (h : SolutionsNear Z E m S S' (sixteenthPart (cf_reals Z)) (complex 1))
+    (s : (Forall (x : Vec E) -> (Exists (u : Vec E) * SolvesAt Z E m S (complex 1) x u)))
+    : BoundedBy (cf_reals Z) E E S' half :=
+  (fn (y : Vec E) =>
+    (exists_elim
+      (u. j. ((fn (q : u =_E y -_E S' y +_E S u) => (fn (d : |y -_E u|_E <= sixteenthPart (cf_reals Z) * |y -_E S' y|_E) => near_small_number (cf_reals Z) (|y|_E) (|S' y|_E) (|y -_E S' y|_E) (norm_nonneg (cf_reals Z) E (S' y)) (norm_nonneg (cf_reals Z) E (y -_E S' y)) (norm_sub_le (cf_reals Z) E y (S' y)) (fle_trans (cf_reals Z) (|S' y|_E) (|y -_E u|_E + |S u|_E) (sixteenthPart (cf_reals Z) * |y -_E S' y|_E + eighthPart (cf_reals Z) * (|y|_E + sixteenthPart (cf_reals Z) * |y -_E S' y|_E)) (fle_eq (cf_reals Z) (|y +_E (-_E u) +_E S u|_E) (|S' y|_E) (|y -_E u|_E + |S u|_E) (|y -_E u|_E + |S u|_E) (norm_eq (cf_reals Z) E (y +_E (-_E u) +_E S u) (S' y) (value_from_solutions (vecs E) y (S' y) (S u) u q)) (refl (|y -_E u|_E + |S u|_E)) (norm_triangle (cf_reals Z) E (y -_E u) (S u))) (fle_add_both (cf_reals Z) (|y -_E u|_E) (sixteenthPart (cf_reals Z) * |y -_E S' y|_E) (|S u|_E) (eighthPart (cf_reals Z) * (|y|_E + sixteenthPart (cf_reals Z) * |y -_E S' y|_E)) d (fle_trans (cf_reals Z) (|S u|_E) (eighthPart (cf_reals Z) * |u|_E) (eighthPart (cf_reals Z) * (|y|_E + sixteenthPart (cf_reals Z) * |y -_E S' y|_E)) (b u) (fmul_le (cf_reals Z) (|u|_E) (|y|_E + sixteenthPart (cf_reals Z) * |y -_E S' y|_E) (eighthPart (cf_reals Z)) (eighth_nonneg (cf_reals Z)) (fle_trans (cf_reals Z) (|u|_E) (|y|_E + |y -_E u|_E) (|y|_E + sixteenthPart (cf_reals Z) * |y -_E S' y|_E) (fle_eq (cf_reals Z) (|y -_E (y -_E u)|_E) (|u|_E) (|y|_E + |y -_E u|_E) (|y|_E + |y -_E u|_E) (norm_eq (cf_reals Z) E (y -_E (y -_E u)) u (calc y +_E (-_E (y +_E (-_E u))) =_E y +_E (u +_E (-_E y)) by (calc -_E (y +_E (-_E u)) =_E -_E (-_E u +_E y) by gcomm (vecs E) y (-_E u) =_E -_E (-_E u) +_E (-_E y) by group_neg_add (vecs E) (-_E u) y =_E u +_E (-_E y) by group_neg_neg (vecs E) u) =_E u +_E 0_E by (calc y +_E (u +_E (-_E y)) =_E u +_E (y +_E (-_E y)) by group_left_comm (vecs E) y u (-_E y) =_E u +_E 0_E by eq_map (Vec E) (Vec E) (z. u +_E z) (y +_E (-_E y)) 0_E (group_neg_right (vecs E) y) at u +_E (y +_E (-_E y))) =_E u by group_zero_right (vecs E) u)) (refl (|y|_E + |y -_E u|_E)) (norm_sub_le (cf_reals Z) E y (y -_E u))) (fle_add_both (cf_reals Z) (|y|_E) (|y|_E) (|y -_E u|_E) (sixteenthPart (cf_reals Z) * |y -_E S' y|_E) (fle_refl (cf_reals Z) (|y|_E)) d))))))) (((((h (y -_E S' y)) u) y) j) (eq_sym (Vec E) (y -_E S' y +_E (m (complex 1)) (S' y)) y (calc y -_E S' y +_E (m (complex 1)) (S' y) =_E y -_E S' y +_E S' y by real_one_turns Z E m l (S' y) =_E y by (calc y +_E (-_E S' y) +_E S' y =_E -_E S' y +_E y +_E S' y by gcomm (vecs E) y (-_E S' y) =_E -_E S' y +_E (y +_E S' y) by gassoc (vecs E) (-_E S' y) y (S' y) =_E -_E S' y +_E (S' y +_E y) by gcomm (vecs E) y (S' y) =_E y by group_neg_add_cancel (vecs E) (S' y) y)))))
+          (calc u
+            =_E y -_E S' y +_E (m (complex 1)) (S u)  by j
+            =_E y -_E S' y +_E S u                    by real_one_turns Z E m l (S u))))
+      (s (y -_E S' y)))) ;
+Schema half_squared_twice (S : Fun (cf_reals Z) E E) (b : BoundedBy (cf_reals Z) E E S half)
+    : BoundedBy (cf_reals Z) E E (squareOf Z E (squareOf Z E S)) (eighthPart (cf_reals Z)) :=
+  ((fn (q : BoundedBy (cf_reals Z) E E (squareOf Z E S) (quarterPart (cf_reals Z))) => larger_bound (cf_reals Z) E E (squareOf Z E (squareOf Z E S)) (half * half * quarterPart (cf_reals Z)) (eighthPart (cf_reals Z)) (fle_eq (cf_reals Z) (half * (half * quarterPart (cf_reals Z))) (half * half * quarterPart (cf_reals Z)) (eighthPart (cf_reals Z)) (eighthPart (cf_reals Z)) (eq_sym Scalar (half * half * quarterPart (cf_reals Z)) (half * (half * quarterPart (cf_reals Z))) (rmul_assoc Ring half half (quarterPart (cf_reals Z)))) (refl (eighthPart (cf_reals Z))) (half_of_le (cf_reals Z) (half * quarterPart (cf_reals Z)) (eighth_nonneg (cf_reals Z)))) (product_bound (cf_reals Z) E E E (squareOf Z E S) (squareOf Z E S) (half * half) (quarterPart (cf_reals Z)) (quarter_nonneg (cf_reals Z)) q q))
+    (product_bound (cf_reals Z) E E E S S half half (fst (fhalf_pos (cf_reals Z))) b b)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# |x| <= |S x| <= |x| / 8 only for x = 0
+Schema small_not_expanding (S : Fun K E E) (b : BoundedBy K E E S (eighthPart K)) (x : Vec E) (h : |x|_E <= |S x|_E)
+    : x =_E 0_E :=
+  ((fn (n : 0 <= |x|_E) => (fn (a : |x|_E <= half * |x|_E) => (fn (c : half * |x|_E <= 0) => norm_definite K E x (fle_zero K (|x|_E) n (fle_trans K (|x|_E) (half * |x|_E) 0 a c))) (fle_add_cancel K (half * |x|_E) 0 (half * |x|_E) (fle_eq K (|x|_E) (half * |x|_E + half * |x|_E) (half * |x|_E) (0 + half * |x|_E) (eq_sym Scalar (half * |x|_E + half * |x|_E) (|x|_E) (fhalf_sum K (|x|_E))) (eq_sym Scalar (0 + half * |x|_E) (half * |x|_E) (gzero_left Group (half * |x|_E))) a))) (fle_trans K (|x|_E) (|S x|_E) (half * |x|_E) h (fle_trans K (|S x|_E) (eighthPart K * |x|_E) (half * |x|_E) (b x) (fmul_le_both K (eighthPart K) half (|x|_E) (|x|_E) (eighth_nonneg K) (eighth_below_half K) n (fle_refl K (|x|_E))))))
+    (norm_nonneg K E x)) ;
+
+End ;
+
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# ---- the operators v |-> (a + i b) T v ----
+
+# The number 2 + |i|^2, for a scalar i.
+# Example: 3 for the imaginary unit i.
+abbrevTerm turnBound (i : Complex) : Scalar := 1 + (sqabs i + 1) ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# For real numbers a and b the operator (a + i b) T.
+# Example: for T v = v on C, a = 2 and b = 3 it is v -> (2 + 3 i) v.
+abbrevTerm pointMultiple (m : ScalingOn Z E) (i : Complex) (T : Fun (cf_reals Z) E E)
+    : OperatorFamily (cf_reals Z) E := (fn (a b : Scalar) (v : Vec E) => (m (complexOf Z i a b)) (T v)) ;
+
+End ;
+
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema modulus_bound_pos (i : Complex) : 0 <= sqabs i + 1 :=
+  fst (fsuccessor_pos (cf_reals Z) (sqabs i) (square_modulus_nonneg Z i)) ;
+Schema turn_bound_nonneg (i : Complex) : 0 <= turnBound Z i :=
+  fadd_nonneg (cf_reals Z) 1 (sqabs i + 1) (fst (fzero_lt_one (cf_reals Z))) (modulus_bound_pos Z i) ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema complex_applied (m : ScalingOn Z E) (l : ComplexScaling Z E m) (i : Complex) (a b : Scalar) (w : Vec E)
+    : (m (complexOf Z i a b)) w =_E a w +_E (m i) (b w) :=
+  calc (m (complexOf Z i a b)) w
+    =_E (m (complex a)) w +_E (m (i *_Z complex b)) w  by (((snd (fst l)) (complex a)) (i *_Z complex b)) w
+    =_E a w +_E (m i) (b w)
+        by (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y +_E z) ((m (complex a)) w) (a w)
+          ((m (i *_Z complex b)) w)
+          ((m i) (b w))
+          (((fst (snd (snd l))) a) w)
+          (calc (m (i *_Z complex b)) w
+            =_E (m i) ((m (complex b)) w)  by (((fst (snd l)) i) (complex b)) w
+            =_E (m i) (b w)            by ((fst (snd (snd l))) b) w)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema scaled_norm_below (a t : Scalar) (h : |a| <= t) (w : Vec E) : |a w|_E <= t * |w|_E :=
+  (fle_eq K (|w|_E * |a|) (|a w|_E) (|w|_E * t) (t * |w|_E)
+    (calc |w|_E * |a|
+      = |a| * |w|_E  by rmul_comm Ring (|w|_E) (|a|)
+      = |a w|_E  by sym norm_scaled K E a w)
+    (rmul_comm Ring (|w|_E) t)
+    (fmul_le K (|a|) t (|w|_E) (norm_nonneg K E w) h)) ;
+
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+
+Schema factor_out (t w c : F) : t * w + c * (t * w) = t * ((1 + c) * w) :=
+  calc t * w + c * (t * w)
+    = c * (t * w) + t * w  by gcomm G (t * w) (c * (t * w))
+    = t * ((1 + c) * w)
+        by sym (calc t * ((1 + c) * w)
+          = t * (c * w + w)
+              by (calc (1 + c) * w
+                = 1 * w + c * w  by ring_distrib_right R 1 c w
+                = w + c * w      by rone_left R w
+                = c * w + w      by gcomm G w (c * w))
+          = t * (c * w) + t * w  by rdistrib R t (c * w) w
+          = c * (t * w) + t * w  by ring_mul_left_comm R t c w) ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema complex_of_bound (m : ScalingOn Z E) (l : ComplexScaling Z E m) (i : Complex) (a b t : Scalar) (h : |a| <= t)
+    (j : |b| <= t) (w : Vec E) : |(m (complexOf Z i a b)) w|_E <= t * (turnBound Z i * |w|_E) :=
+  (fle_eq (cf_reals Z) (|a w +_E (m i) (b w)|_E) (|(m (complexOf Z i a b)) w|_E)
+    (t * |w|_E + (sqabs i + 1) * (t * |w|_E))
+    (t * (turnBound Z i * |w|_E))
+    (norm_eq (cf_reals Z) E (a w +_E (m i) (b w)) ((m (complexOf Z i a b)) w)
+      (eq_sym (Vec E) ((m (complexOf Z i a b)) w) (a w +_E (m i) (b w))
+        (complex_applied Z E m l i a b w)))
+    (factor_out Ring t (|w|_E) (sqabs i + 1))
+    (fle_trans (cf_reals Z) (|a w +_E (m i) (b w)|_E) (|a w|_E + |(m i) (b w)|_E)
+      (t * |w|_E + (sqabs i + 1) * (t * |w|_E))
+      (norm_triangle (cf_reals Z) E (a w) ((m i) (b w)))
+      (fle_add_both (cf_reals Z) (|a w|_E) (t * |w|_E) (|(m i) (b w)|_E)
+        ((sqabs i + 1) * (t * |w|_E))
+        (scaled_norm_below (cf_reals Z) E a t h w)
+        (fle_trans (cf_reals Z) (|(m i) (b w)|_E) ((sqabs i + 1) * |b w|_E)
+          ((sqabs i + 1) * (t * |w|_E))
+          (complex_scaled_bound Z E m l i (b w))
+          (fmul_le (cf_reals Z) (|b w|_E) (t * |w|_E) (sqabs i + 1) (modulus_bound_pos Z i)
+            (scaled_norm_below (cf_reals Z) E b t j w)))))) ;
+# |(a + i b) T v - (a' + i b') T v| <= t N M |v| if |a - a'| <= t and |b - b'| <= t
+Schema points_near (m : ScalingOn Z E) (l : ComplexScaling Z E m) (i : Complex) (T : Fun (cf_reals Z) E E)
+    (M : Scalar) (B : BoundedBy (cf_reals Z) E E T M) (a b a' b' t : Scalar) (h : |a - a'| <= t) (j : |b - b'| <= t)
+    : MapsWithin (cf_reals Z) E (((pointMultiple Z E m i T) a) b) (((pointMultiple Z E m i T) a') b') (t * (turnBound Z i * M)) :=
+  (fn (v : Vec E) =>
+    ((fn (t0 : 0 <= t) => fle_eq (cf_reals Z) (|(m (complexOf Z i (a - a') (b - b'))) (T v)|_E) (|(((pointMultiple Z E m i T) a) b) v -_E (((pointMultiple Z E m i T) a') b') v|_E) (t * (turnBound Z i * M) * |v|_E) (t * (turnBound Z i * M) * |v|_E) (norm_eq (cf_reals Z) E ((m (complexOf Z i (a - a') (b - b'))) (T v)) ((((pointMultiple Z E m i T) a) b) v -_E (((pointMultiple Z E m i T) a') b') v) (calc (m (complexOf Z i (a - a') (b - b'))) (T v) =_E (m (complexOf Z i a b -_Z complexOf Z i a' b')) (T v) by eq_map (el (additive (cf_ring Z))) (Vec E) (z. (m z) (T v)) (complexOf Z i (a - a') (b - b')) (complexOf Z i a b -_Z complexOf Z i a' b') (eq_sym (el (additive (cf_ring Z))) (complexOf Z i a b -_Z complexOf Z i a' b') (complexOf Z i (a - a') (b - b')) (complex_of_difference Z i a b a' b')) =_E (((pointMultiple Z E m i T) a) b) v -_E (((pointMultiple Z E m i T) a') b') v by group_hom_sub (additive (cf_ring Z)) (vecs E) (c. (m c) (T v)) (c. d. (((snd (fst l)) c) d) (T v)) (complexOf Z i a b) (complexOf Z i a' b'))) (refl (t * (turnBound Z i * M) * |v|_E)) (fle_trans (cf_reals Z) (|(m (complexOf Z i (a - a') (b - b'))) (T v)|_E) (t * (turnBound Z i * |T v|_E)) (t * (turnBound Z i * M) * |v|_E) (complex_of_bound Z E m l i (a - a') (b - b') t h j (T v)) (fle_eq (cf_reals Z) (t * (turnBound Z i * |T v|_E)) (t * (turnBound Z i * |T v|_E)) (t * (turnBound Z i * (M * |v|_E))) (t * (turnBound Z i * M) * |v|_E) (refl (t * (turnBound Z i * |T v|_E))) (calc t * (turnBound Z i * (M * |v|_E)) = t * (turnBound Z i * M * |v|_E) by eq_map (el Group) (el Group) (z. t * z) (turnBound Z i * (M * |v|_E)) (turnBound Z i * M * |v|_E) (eq_sym (el Group) (turnBound Z i * M * |v|_E) (turnBound Z i * (M * |v|_E)) (rmul_assoc Ring (turnBound Z i) M (|v|_E))) at t * (turnBound Z i * (M * |v|_E)) = t * (turnBound Z i * M) * |v|_E by sym rmul_assoc Ring t (turnBound Z i * M) (|v|_E)) (fmul_le (cf_reals Z) (turnBound Z i * |T v|_E) (turnBound Z i * (M * |v|_E)) t t0 (fmul_le (cf_reals Z) (|T v|_E) (M * |v|_E) (turnBound Z i) (turn_bound_nonneg Z i) (B v))))))
+      (fle_trans (cf_reals Z) 0 (|a - a'|) t (fabs_nonneg (cf_reals Z) (a - a')) h))) ;
+Schema points_steady (m : ScalingOn Z E) (l : ComplexScaling Z E m) (i : Complex) (T : Fun (cf_reals Z) E E)
+    (M : Scalar) (B : BoundedBy (cf_reals Z) E E T M)
+    : SteadyFamily (cf_reals Z) E (pointMultiple Z E m i T) (turnBound Z i * M) :=
+  (fn (t s t' s' e : Scalar) (h : |t - t'| <= e) (k : |s - s'| <= e) =>
+    points_near Z E m l i T M B t s t' s' e h k) ;
+
+# ---- 1 - w T is invertible for every w, if every s is in the resolvent set ----
+
+# s - T has a bounded inverse for each scalar s.
+# Example: the quarter turn T(x1, x2) = (-x2, x1) of R^2 with real scalars.
+# Counterexample: each T on C^n with n >= 1; spectrum_not_empty says so for each bounded linear T on a complex space other than {0}.
+abbrevFm AllInResolventSet (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) :=
+  (Forall (s : Complex) -> InResolventSet Z E m T s) ;
+Schema turned_back (m : ScalingOn Z E) (l : ComplexScaling Z E m) (s w : Complex) (e : s *_Z w =_Z complex 1)
+    (x : Vec E) : (m s) ((m w) x) =_E x :=
+  calc (m s) ((m w) x)
+    =_E (m (s *_Z w)) x    by sym (((fst (snd l)) s) w) x
+    =_E (m (complex 1)) x  by eq_map (el (additive (cf_ring Z))) (Vec E) (z. (m z) x) (s *_Z w) (complex 1) e
+    =_E x                  by real_one_turns Z E m l x ;
+Schema shift_turned (m : ScalingOn Z E) (l : ComplexScaling Z E m) (T : Fun (cf_reals Z) E E) (s w : Complex)
+    (e : s *_Z w =_Z complex 1) (v : Vec E) : (m s) (v -_E (m w) (T v)) =_E (m s) v -_E T v :=
+  calc (m s) (v -_E (m w) (T v))
+    =_E (m s) v -_E (m s) ((m w) (T v))
+        by linear_sub (cf_reals Z) E E (m s) (complex_scaling_linear Z E m l s) v ((m w) (T v))
+    =_E (m s) v -_E T v                  by turned_back Z E m l s w e (T v) ;
+
+# |v| <= C |v - S v| for some C, and u = x + S(u) has a solution for each x: 1 - S has a bounded inverse.
+# Example: S v = v/2.
+# Counterexample: S v = v on C; the shift S(x1, x2, ...) = (0, x1, ...) on l^2.
+abbrevFm PointGood (S : Fun (cf_reals Z) E E) :=
+  (Both
+    (Exists (C : Scalar) * Both (0 <= C) (KeepsApart (cf_reals Z) E S C))
+    (Forall (x : Vec E) -> (Exists (u : Vec E) * u =_E x +_E S u))) ;
+Schema point_solution (m : ScalingOn Z E) (l : ComplexScaling Z E m) (T : Fun (cf_reals Z) E E) (s w : Complex)
+    (e : s *_Z w =_Z complex 1) (J : Fun (cf_reals Z) E E)
+    (h : (Forall (y : Vec E) -> (shifted Z E m T s) (J y) =_E y)) (x : Vec E)
+    : (Exists (u : Vec E) * u =_E x +_E (m w) (T u)) :=
+  ((fn (e' : w *_Z s =_Z complex 1) => exists_intro (u. u =_E x +_E (m w) (T u)) (J ((m s) x)) (calc J ((m s) x) =_E J ((m s) x) -_E (m w) (T (J ((m s) x))) +_E (m w) (T (J ((m s) x))) by eq_sym (Vec E) (J ((m s) x) +_E (-_E (m w) (T (J ((m s) x)))) +_E (m w) (T (J ((m s) x)))) (J ((m s) x)) (calc J ((m s) x) +_E (-_E (m w) (T (J ((m s) x)))) +_E (m w) (T (J ((m s) x))) =_E -_E (m w) (T (J ((m s) x))) +_E J ((m s) x) +_E (m w) (T (J ((m s) x))) by gcomm (vecs E) (J ((m s) x)) (-_E (m w) (T (J ((m s) x)))) =_E -_E (m w) (T (J ((m s) x))) +_E (J ((m s) x) +_E (m w) (T (J ((m s) x)))) by gassoc (vecs E) (-_E (m w) (T (J ((m s) x)))) (J ((m s) x)) ((m w) (T (J ((m s) x)))) =_E -_E (m w) (T (J ((m s) x))) +_E ((m w) (T (J ((m s) x))) +_E J ((m s) x)) by gcomm (vecs E) (J ((m s) x)) ((m w) (T (J ((m s) x)))) =_E J ((m s) x) by group_neg_add_cancel (vecs E) ((m w) (T (J ((m s) x)))) (J ((m s) x))) =_E x +_E (m w) (T (J ((m s) x))) by (calc J ((m s) x) -_E (m w) (T (J ((m s) x))) =_E (m w) ((m s) (J ((m s) x) -_E (m w) (T (J ((m s) x))))) by sym turned_back Z E m l w s e' (J ((m s) x) -_E (m w) (T (J ((m s) x)))) =_E (m w) ((m s) x) by (calc (m s) (J ((m s) x) -_E (m w) (T (J ((m s) x)))) =_E (m s) (J ((m s) x)) -_E T (J ((m s) x)) by shift_turned Z E m l T s w e (J ((m s) x)) =_E (m s) x by h ((m s) x)) at (m s) (J ((m s) x) -_E (m w) (T (J ((m s) x)))) =_E x by turned_back Z E m l w s e' x)))
+    (calc w *_Z s
+      =_Z s *_Z w    by rmul_comm (cf_ring Z) w s
+      =_Z complex 1  by e)) ;
+Schema point_with_inverse (m : ScalingOn Z E) (l : ComplexScaling Z E m) (T : Fun (cf_reals Z) E E) (s w : Complex)
+    (e : s *_Z w =_Z complex 1) (r : InResolventSet Z E m T s) : PointGood Z E (fn (v : Vec E) => (m w) (T v)) :=
+  (exists_elim
+    (J. r'. (exists_elim
+        (C. i. (both
+            (Exists (C : Scalar) *
+              Both (0 <= C) (KeepsApart (cf_reals Z) E (fn (v : Vec E) => (m w) (T v)) C))
+            (Forall (x : Vec E) -> (Exists (u : Vec E) * u =_E x +_E (fn (v : Vec E) => (m w) (T v)) u))
+            (exists_intro
+              (C. Both (0 <= C) (KeepsApart (cf_reals Z) E (fn (v : Vec E) => (m w) (T v)) C))
+              (C * (sqabs s + 1))
+              (both (0 <= C * (sqabs s + 1))
+                (KeepsApart (cf_reals Z) E (fn (v : Vec E) => (m w) (T v)) (C * (sqabs s + 1)))
+                (fmul_nonneg (cf_reals Z) C (sqabs s + 1) (fst (snd i)) (modulus_bound_pos Z s))
+                (fn (v : Vec E) =>
+                  (fle_trans (cf_reals Z) (|v|_E) (C * |(shifted Z E m T s) v|_E)
+                    (C * (sqabs s + 1) * |v -_E (fn (v : Vec E) => (m w) (T v)) v|_E)
+                    (fle_eq (cf_reals Z) (|J ((shifted Z E m T s) v)|_E) (|v|_E)
+                      (C * |(shifted Z E m T s) v|_E)
+                      (C * |(shifted Z E m T s) v|_E)
+                      (norm_eq (cf_reals Z) E (J ((shifted Z E m T s) v)) v ((snd (fst i)) v))
+                      (refl (C * |(shifted Z E m T s) v|_E))
+                      ((snd (snd i)) ((shifted Z E m T s) v)))
+                    (fle_eq (cf_reals Z) (C * |(m s) (v -_E (m w) (T v))|_E) (C * |(shifted Z E m T s) v|_E)
+                      (C * ((sqabs s + 1) * |v -_E (fn (v : Vec E) => (m w) (T v)) v|_E))
+                      (C * (sqabs s + 1) * |v -_E (fn (v : Vec E) => (m w) (T v)) v|_E)
+                      (eq_map (el Group) (el Group) (z. C * z) (|(m s) (v -_E (m w) (T v))|_E)
+                        (|(shifted Z E m T s) v|_E)
+                        (norm_eq (cf_reals Z) E ((m s) (v -_E (m w) (T v))) ((shifted Z E m T s) v)
+                          (shift_turned Z E m l T s w e v)))
+                      (eq_sym Scalar
+                        (C * (sqabs s + 1) * |v -_E (fn (v : Vec E) => (m w) (T v)) v|_E)
+                        (C * ((sqabs s + 1) * |v -_E (fn (v : Vec E) => (m w) (T v)) v|_E))
+                        (rmul_assoc Ring C (sqabs s + 1) (|v -_E (fn (v : Vec E) => (m w) (T v)) v|_E)))
+                      (fmul_le (cf_reals Z) (|(m s) (v -_E (m w) (T v))|_E)
+                        ((sqabs s + 1) * |v -_E (fn (v : Vec E) => (m w) (T v)) v|_E)
+                        C
+                        (fst (snd i))
+                        (complex_scaled_bound Z E m l s (v -_E (m w) (T v)))))))))
+            (fn (x : Vec E) => point_solution Z E m l T s w e J (fst (fst i)) x)))
+        r'))
+    r) ;
+Schema point_without_inverse (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (w : Complex)
+    (h : (Forall (x : Vec E) -> (m w) x =_E 0_E)) : PointGood Z E (fn (v : Vec E) => (m w) (T v)) :=
+  (both
+    (Exists (C : Scalar) * Both (0 <= C) (KeepsApart (cf_reals Z) E (fn (v : Vec E) => (m w) (T v)) C))
+    (Forall (x : Vec E) -> (Exists (u : Vec E) * u =_E x +_E (fn (v : Vec E) => (m w) (T v)) u))
+    (exists_intro
+      (C. Both (0 <= C) (KeepsApart (cf_reals Z) E (fn (v : Vec E) => (m w) (T v)) C))
+      1
+      (both (0 <= 1)
+        (KeepsApart (cf_reals Z) E (fn (v : Vec E) => (m w) (T v)) 1)
+        (fst (fzero_lt_one (cf_reals Z)))
+        (fn (v : Vec E) =>
+          (fle_of_eq (cf_reals Z) (|v|_E)
+            (1 * |v -_E (fn (v : Vec E) => (m w) (T v)) v|_E)
+            (calc |v|_E
+              = |v -_E (m w) (T v)|_E
+                  by (norm_eq (cf_reals Z) E v (v -_E (m w) (T v))
+                    (eq_sym (Vec E) (v -_E (m w) (T v)) v
+                      (calc v -_E (m w) (T v)
+                        =_E v -_E 0_E  by h (T v)
+                        =_E v          by vector_sub_zero (cf_reals Z) E v))) at |v|_E
+              = 1 * |v -_E (fn (v : Vec E) => (m w) (T v)) v|_E
+                  by sym rone_left Ring (|v -_E (fn (v : Vec E) => (m w) (T v)) v|_E))))))
+    (fn (x : Vec E) =>
+      (exists_intro
+        (u. u =_E x +_E (fn (v : Vec E) => (m w) (T v)) u)
+        x
+        (eq_sym (Vec E)
+          (x +_E (fn (v : Vec E) => (m w) (T v)) x)
+          x
+          (calc x +_E (fn (v : Vec E) => (m w) (T v)) x
+            =_E x +_E 0_E  by h (T x)
+            =_E x          by group_zero_right (vecs E) x))))) ;
+
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+
+Schema inverse_real_part (x y q : F) : x * q * x - (-(y * q)) * y = q * (x * x + y * y) :=
+  calc x * q * x + (-((-(y * q)) * y))
+    = q * (x * x) + q * (y * y)
+        by (calc x * q * x + (-((-(y * q)) * y))
+          = q * (x * x) + (-((-(y * q)) * y))
+              by (calc x * q * x
+                = q * x * x    by rmul_comm R x q
+                = q * (x * x)  by rmul_assoc R q x x)
+          = q * (x * x) + q * (y * y)
+              by (calc -((-(y * q)) * y)
+                = -(-(q * (y * y)))
+                    by (calc (-(y * q)) * y
+                      = (-(q * y)) * y  by eq_map F F (z. -z) (y * q) (q * y) (rmul_comm R y q) at -(y * q)
+                      = -(q * y * y)    by ring_neg_mul R (q * y) y
+                      = -(q * (y * y))  by rmul_assoc R q y y)
+                = q * (y * y)        by group_neg_neg G (q * (y * y))))
+    = q * (x * x + y * y)        by sym rdistrib R q (x * x) (y * y) ;
+Schema inverse_imaginary_part (x y q : F) : x * q * y + (-(y * q)) * x = 0 :=
+  calc x * q * y + (-(y * q)) * x
+    = q * (x * y) + (-(q * (x * y)))
+        by (calc x * q * y + (-(y * q)) * x
+          = q * (x * y) + (-(y * q)) * x
+              by (calc x * q * y
+                = q * x * y    by rmul_comm R x q
+                = q * (x * y)  by rmul_assoc R q x y)
+          = q * (x * y) + (-(q * (x * y)))
+              by (calc (-(y * q)) * x
+                = (-(q * y)) * x  by eq_map F F (z. -z) (y * q) (q * y) (rmul_comm R y q) at -(y * q)
+                = -(q * y * x)    by ring_neg_mul R (q * y) x
+                = -(q * (x * y))
+                    by (calc q * y * x
+                      = q * (y * x)  by rmul_assoc R q y x
+                      = q * (x * y)  by rmul_comm R y x)))
+    = 0                               by group_neg_right G (q * (x * y)) ;
+
+End ;
+
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# (x - i y) / (x^2 + y^2) is the inverse of x + i y
+Schema point_inverse (i : Complex) (ii : IsImaginaryUnit Z i) (x y : Scalar) (n : x * x + y * y ≠ 0)
+    : (Exists (s : Complex) * s *_Z complexOf Z i x y =_Z complex 1) :=
+  ((fn (q : inv (x * x + y * y) * (x * x + y * y) = 1) => exists_intro (s. s *_Z complexOf Z i x y =_Z complex 1) (complexOf Z i (x * inv (x * x + y * y)) (-(y * inv (x * x + y * y)))) (calc complexOf Z i (x * inv (x * x + y * y)) (-(y * inv (x * x + y * y))) *_Z complexOf Z i x y =_Z complexOf Z i (x * inv (x * x + y * y) * x - (-(y * inv (x * x + y * y))) * y) (x * inv (x * x + y * y) * y + (-(y * inv (x * x + y * y))) * x) by complex_of_product Z i ii (x * inv (x * x + y * y)) (-(y * inv (x * x + y * y))) x y =_Z complexOf Z i 1 0 by complex_of_eq Z i (x * inv (x * x + y * y) * x - (-(y * inv (x * x + y * y))) * y) 1 (x * inv (x * x + y * y) * y + (-(y * inv (x * x + y * y))) * x) 0 (calc x * inv (x * x + y * y) * x - (-(y * inv (x * x + y * y))) * y = inv (x * x + y * y) * (x * x + y * y) by inverse_real_part Ring x y (inv (x * x + y * y)) = 1 by q) (inverse_imaginary_part Ring x y (inv (x * x + y * y))) =_Z complex 1 by complex_of_real Z i 1))
+    (finv_left (cf_reals Z) (x * x + y * y) n)) ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema point_zero (m : ScalingOn Z E) (l : ComplexScaling Z E m) (i : Complex) (x y : Scalar)
+    (e : x * x + y * y = 0) (w : Vec E) : (m (complexOf Z i x y)) w =_E 0_E :=
+  ((fn (z' : Both (x * x = 0) (y * y = 0)) => (calc (m (complexOf Z i x y)) w =_E (m 0_Z) w by eq_map (el (additive (cf_ring Z))) (Vec E) (z. (m z) w) (complexOf Z i x y) 0_Z (eq_trans (el (additive (cf_ring Z))) (complexOf Z i x y) (complexOf Z i 0 0) 0_Z (complex_of_eq Z i x 0 y 0 (fsquare_zero (cf_reals Z) x (fst z')) (fsquare_zero (cf_reals Z) y (snd z'))) (eq_trans (el (additive (cf_ring Z))) (complexOf Z i 0 0) (complex 0) 0_Z (complex_of_real Z i 0) (real_zero_law Z))) =_E 0_E by group_hom_zero (additive (cf_ring Z)) (vecs E) (c. (m c) w) (c. d. (((snd (fst l)) c) d) w)))
+    (both (x * x = 0) (y * y = 0)
+      (fsum_zero (cf_reals Z) (x * x) (y * y) (fsquare_nonneg (cf_reals Z) x)
+        (fsquare_nonneg (cf_reals Z) y)
+        e)
+      (fsum_zero (cf_reals Z) (y * y) (x * x) (fsquare_nonneg (cf_reals Z) y)
+        (fsquare_nonneg (cf_reals Z) x)
+        (calc y * y + x * x
+          = gadd Group (x * x) (y * y)  by gcomm Group (y * y) (x * x)
+          = 0                           by e)))) ;
+Schema every_point_good (m : ScalingOn Z E) (l : ComplexScaling Z E m) (i : Complex) (ii : IsImaginaryUnit Z i)
+    (T : Fun (cf_reals Z) E E) (r : AllInResolventSet Z E m T) (x y : Scalar)
+    : PointGood Z E (((pointMultiple Z E m i T) x) y) :=
+  (or_elim (x * x + y * y = 0) (x * x + y * y ≠ 0)
+    (PointGood Z E (((pointMultiple Z E m i T) x) y))
+    (e. point_without_inverse Z E m T (complexOf Z i x y) (fn (w : Vec E) => point_zero Z E m l i x y e w))
+    (n. (exists_elim
+        (s. e. point_with_inverse Z E m l T s (complexOf Z i x y) e (r s))
+        (point_inverse Z i ii x y n)))
+    (feq_or_ne (cf_reals Z) (x * x + y * y) 0)) ;
+
+# ---- the operators r T for r in [0, q] ----
+
+# 1 - (x + i y) T has a bounded inverse for all x and y with x^2 + y^2 <= q^2.
+# Example: T v = v on C with q = 1/2.
+# Counterexample: T v = v on C with q = 1, for x = 1 and y = 0.
+abbrevFm DiscGood (m : ScalingOn Z E) (i : Complex) (T : Fun (cf_reals Z) E E) (q : Scalar) :=
+  (Forall (x y : Scalar) (h : InDisc (cf_reals Z) q x y) -> PointGood Z E (((pointMultiple Z E m i T) x) y)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# (a t)^2 + (b t)^2 = t^2 <= q^2 if a^2 + b^2 = 1
+Schema turned_in_disc (a b : Scalar) (e : UnitParts K a b) (t q : Scalar) (t0 : 0 <= t) (l : t <= q)
+    : InDisc K q (a * t) (b * t) :=
+  (fle_eq K (t * t) (a * t * (a * t) + b * t * (b * t)) (q * q) (q * q)
+    (calc t * t
+      = 1 * (t * t)                            by sym rone_left Ring (t * t)
+      = (a * a + b * b) * (t * t)
+          by (eq_map (el Group) (el Group) (z. z * (t * t)) 1 (a * a + b * b)
+            (eq_sym (el Group) (a * a + b * b) 1 e)) at 1 * (t * t)
+      = a * (a * (t * t)) + b * (b * (t * t))
+          by (calc (a * a + b * b) * (t * t)
+            = a * a * (t * t) + b * b * (t * t)      by ring_distrib_right Ring (a * a) (b * b) (t * t)
+            = a * (a * (t * t)) + b * b * (t * t)    by rmul_assoc Ring a a (t * t)
+            = a * (a * (t * t)) + b * (b * (t * t))  by rmul_assoc Ring b b (t * t))
+      = a * t * (a * t) + b * t * (b * t)
+          by sym (calc a * t * (a * t) + b * t * (b * t)
+            = a * (a * (t * t)) + b * t * (b * t)
+                by (calc a * t * (a * t)
+                  = a * (t * (a * t))  by rmul_assoc Ring a t (a * t)
+                  = a * (a * (t * t))  by ring_mul_left_comm Ring t a t)
+            = a * (a * (t * t)) + b * (b * (t * t))
+                by (calc b * t * (b * t)
+                  = b * (t * (b * t))  by rmul_assoc Ring b t (b * t)
+                  = b * (b * (t * t))  by ring_mul_left_comm Ring t b t)))
+    (refl (q * q))
+    (fsquare_le K t q t0 l)) ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# The operator r T for a real number r.
+# Example: for T v = 3 v and r = 2 it is v -> 6 v.
+abbrevTerm radiusMultiple (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (r : Scalar) : Fun (cf_reals Z) E E :=
+  complexMultiple Z E E m (complex r) T ;
+Schema radius_turned (m : ScalingOn Z E) (l : ComplexScaling Z E m) (i : Complex) (T : Fun (cf_reals Z) E E)
+    (a b r : Scalar) (z : Complex) (e : z =_Z complexOf Z i a b) (v : Vec E)
+    : (m z) ((radiusMultiple Z E m T r) v) =_E (((pointMultiple Z E m i T) (a * r)) (b * r)) v :=
+  calc (m z) ((radiusMultiple Z E m T r) v)
+    =_E (m (z *_Z complex r)) (T v)                      by sym (((fst (snd l)) z) (complex r)) (T v)
+    =_E (((pointMultiple Z E m i T) (a * r)) (b * r)) v
+        by (eq_map (el (additive (cf_ring Z))) (Vec E) (y. (m y) (T v)) (z *_Z complex r)
+          (complexOf Z i (a * r) (b * r))
+          (eq_trans (el (additive (cf_ring Z))) (z *_Z complex r) (complexOf Z i a b *_Z complex r)
+            (complexOf Z i (a * r) (b * r))
+            (eq_map (el (additive (cf_ring Z))) (el (additive (cf_ring Z))) (y. y *_Z complex r) z
+              (complexOf Z i a b)
+              e)
+            (complex_of_times_real Z i a b r))) ;
+Schema radius_solvable (m : ScalingOn Z E) (l : ComplexScaling Z E m) (i : Complex) (ii : IsImaginaryUnit Z i)
+    (T : Fun (cf_reals Z) E E) (q : Scalar) (r : DiscGood Z E m i T q) (t : Scalar) (t0 : 0 <= t) (tq : t <= q)
+    : SolvableOnCircle Z E m i (radiusMultiple Z E m T t) :=
+  (fn (z : Complex) (h : OnUnitCircle Z i z) (x : Vec E) =>
+    (exists_elim
+      (a. h'. (exists_elim
+          (b. j. (exists_elim
+              (u. e. (exists_intro
+                  (u. SolvesAt Z E m (radiusMultiple Z E m T t) z x u)
+                  u
+                  (calc u
+                    =_E x +_E (((pointMultiple Z E m i T) (a * t)) (b * t)) u  by e
+                    =_E x +_E (m z) ((radiusMultiple Z E m T t) u)
+                        by sym radius_turned Z E m l i T a b t z (snd j) u)))
+              ((snd (((r (a * t)) (b * t)) (turned_in_disc (cf_reals Z) a b (fst j) t q t0 tq))) x)))
+          h'))
+      h)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema parts_distance (a : Scalar) (h : |a| <= 1) (t s : Scalar) : |a * t - a * s| <= |t - s| :=
+  (fle_eq K (|a| * |t - s|) (|a * t - a * s|) (1 * |t - s|) (|t - s|)
+    (eq_sym Scalar (|a * t - a * s|) (|a| * |t - s|)
+      (calc |a * t - a * s|
+        = |a * (t + (-s))|  by sym ring_mul_sub Ring a t s
+        = |a| * |t - s|     by fabs_mul K a (t - s)))
+    (rone_left Ring (|t - s|))
+    (fmul_le_both K (|a|) 1 (|t - s|) (|t - s|) (fabs_nonneg K a) h (fabs_nonneg K (t - s))
+      (fle_refl K (|t - s|)))) ;
+
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+
+Schema near_factor (C d L x : F) : C * (d * L * (C * x)) = C * (L * C) * d * x :=
+  calc C * (d * L * (C * x))
+    = C * (C * (L * (d * x)))
+        by (calc d * L * (C * x)
+          = L * d * (C * x)    by rmul_comm R d L
+          = L * (d * (C * x))  by rmul_assoc R L d (C * x)
+          = L * (C * (d * x))  by ring_mul_left_comm R d C x
+          = C * (L * (d * x))  by ring_mul_left_comm R L C (d * x))
+    = C * (L * C) * d * x
+        by sym (calc C * (L * C) * d * x
+          = C * (C * (L * d)) * x
+              by (calc C * (L * C) * d
+                = C * (C * L) * d    by eq_map F F (z. C * z) (L * C) (C * L) (rmul_comm R L C) at C * (L * C)
+                = C * (C * L * d)    by rmul_assoc R C (C * L) d
+                = C * (C * (L * d))  by rmul_assoc R C L d)
+          = C * (C * (L * d) * x)    by rmul_assoc R C (C * (L * d)) x
+          = C * (C * (L * (d * x)))
+              by (calc C * (L * d) * x
+                = C * (L * d * x)    by rmul_assoc R C (L * d) x
+                = C * (L * (d * x))  by rmul_assoc R L d x)) ;
+
+End ;
+
+# (2 + |i|^2) M: the number L of SteadyFamily for the family (a + i b) T, if M is a bound of T.
+# Example: 9 for the imaginary unit i and M = 3.
+abbrevTerm steadiness (Z : ComplexField) (i : (rel (cf_ring Z))) (M : (rel (ring (cf_reals Z)))) : (rel (ring (cf_reals Z))) :=
+  (rmul (ring (cf_reals Z)) (turnBound Z i) M) ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# One C >= 0 serves in |v| <= C |v - (x + i y) T v| for all x and y with x^2 + y^2 <= q^2.
+# Example: T v = v on C with q = 1/2 and C = 2.
+# Counterexample: T v = v on C with q = 1, for every C.
+abbrevFm BoundOnDisc (m : ScalingOn Z E) (i : Complex) (T : Fun (cf_reals Z) E E) (q C : Scalar) :=
+  Both (0 <= C) (Forall (x y : Scalar) -> ApartInDisc (cf_reals Z) E (pointMultiple Z E m i T) q C x y) ;
+
+End ;
+
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# C (2 + |i|^2) M C, by which the inverses of 1 - z T change at most, for each unit by which z changes. M is a bound of T, C one of the inverses.
+# Example: 12 for the imaginary unit i, M = 1 and C = 2.
+abbrevTerm costOf (i : Complex) (M C : Scalar) : Scalar := C * (steadiness Z i M * C) ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema radius_near (m : ScalingOn Z E) (l : ComplexScaling Z E m) (i : Complex) (T : Fun (cf_reals Z) E E)
+    (k : IsComplexLinear Z E m E m T) (M : Scalar) (M0 : 0 <= M) (B : BoundedBy (cf_reals Z) E E T M) (q C : Scalar)
+    (h : BoundOnDisc Z E m i T q C) (s : Scalar) (s0 : 0 <= s) (sq : s <= q) (t : Scalar) (t0 : 0 <= t)
+    (tq : t <= q) (n : costOf Z i M C * |t - s| <= sixteenthPart (cf_reals Z))
+    : NearOnCircle Z E m i (radiusMultiple Z E m T s) (radiusMultiple Z E m T t) (sixteenthPart (cf_reals Z)) :=
+  (fn (z : Complex) (g : OnUnitCircle Z i z) =>
+    (exists_elim
+      (a. g'. (exists_elim
+          (b. j. ((fn (a1 : |a| <= 1) => (fn (b1 : |b| <= 1) (x u u' : Vec E) (e : SolvesAt Z E m (radiusMultiple Z E m T s) z x u) (e' : SolvesAt Z E m (radiusMultiple Z E m T t) z x u') => fle_trans (cf_reals Z) (|u' -_E u|_E) (C * (|t - s| * steadiness Z i M * (C * |x|_E))) (sixteenthPart (cf_reals Z) * |x|_E) (solutions_compare (cf_reals Z) E (((pointMultiple Z E m i T) (a * s)) (b * s)) (((pointMultiple Z E m i T) (a * t)) (b * t)) (linear_compose (cf_reals Z) E E E (m (complexOf Z i (a * t) (b * t))) T (complex_scaling_linear Z E m l (complexOf Z i (a * t) (b * t))) (complex_is_linear Z E m l E m l T k)) C (fst h) ((((snd h) (a * s)) (b * s)) (turned_in_disc (cf_reals Z) a b (fst j) s q s0 sq)) ((((snd h) (a * t)) (b * t)) (turned_in_disc (cf_reals Z) a b (fst j) t q t0 tq)) (|t - s| * steadiness Z i M) (fmul_nonneg (cf_reals Z) (|t - s|) (steadiness Z i M) (fabs_nonneg (cf_reals Z) (t - s)) (fmul_nonneg (cf_reals Z) (turnBound Z i) M (turn_bound_nonneg Z i) M0)) (points_near Z E m l i T M B (a * t) (b * t) (a * s) (b * s) (|t - s|) (parts_distance (cf_reals Z) a a1 t s) (parts_distance (cf_reals Z) b b1 t s)) x u u' (calc u =_E x +_E (m z) ((radiusMultiple Z E m T s) u) by e =_E x +_E (((pointMultiple Z E m i T) (a * s)) (b * s)) u by radius_turned Z E m l i T a b s z (snd j) u) (calc u' =_E x +_E (m z) ((radiusMultiple Z E m T t) u') by e' =_E x +_E (((pointMultiple Z E m i T) (a * t)) (b * t)) u' by radius_turned Z E m l i T a b t z (snd j) u')) (fle_eq (cf_reals Z) (C * (steadiness Z i M * C) * |t - s| * |x|_E) (C * (|t - s| * steadiness Z i M * (C * |x|_E))) (sixteenthPart (cf_reals Z) * |x|_E) (sixteenthPart (cf_reals Z) * |x|_E) (eq_sym Scalar (C * (|t - s| * steadiness Z i M * (C * |x|_E))) (C * (steadiness Z i M * C) * |t - s| * |x|_E) (near_factor Ring C (|t - s|) (steadiness Z i M) (|x|_E))) (refl (sixteenthPart (cf_reals Z) * |x|_E)) (fle_eq (cf_reals Z) (|x|_E * (C * (steadiness Z i M * C) * |t - s|)) (C * (steadiness Z i M * C) * |t - s| * |x|_E) (|x|_E * sixteenthPart (cf_reals Z)) (sixteenthPart (cf_reals Z) * |x|_E) (rmul_comm Ring (|x|_E) (C * (steadiness Z i M * C) * |t - s|)) (rmul_comm Ring (|x|_E) (sixteenthPart (cf_reals Z))) (fmul_le (cf_reals Z) (C * (steadiness Z i M * C) * |t - s|) (sixteenthPart (cf_reals Z)) (|x|_E) (norm_nonneg (cf_reals Z) E x) n)))) (unit_part_bound (cf_reals Z) b a (unit_parts_swap (cf_reals Z) a b (fst j))))
+              (unit_part_bound (cf_reals Z) a b (fst j))))
+          g'))
+      g)) ;
+
+# ---- some power (r T)^(2^n) has a bound 1/8, for every r in [0, q] ----
+
+# |(r T)^(2^n) v| <= |v|/8 for some n.
+# Example: T v = v with r = 1/2 and n = 2, as (1/2)^4 = 1/16.
+# Counterexample: T v = v on C with r = 1.
+abbrevFm SmallPower (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (r : Scalar) :=
+  (Exists (n : Nat) *
+    BoundedBy (cf_reals Z) E E (squaredTimes Z E (radiusMultiple Z E m T r) n) (eighthPart (cf_reals Z))) ;
+Schema small_power_moves (m : ScalingOn Z E) (l : ComplexScaling Z E m) (complete : SupremumLaw (cf_reals Z))
+    (i : Complex) (ii : IsImaginaryUnit Z i) (T : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m T)
+    (q : Scalar) (r : DiscGood Z E m i T q) (s : Scalar) (s0 : 0 <= s) (sq : s <= q) (t : Scalar)
+    (n : NearOnCircle Z E m i (radiusMultiple Z E m T s) (radiusMultiple Z E m T t) (sixteenthPart (cf_reals Z)))
+    (h : SmallPower Z E m T s) : SmallPower Z E m T t :=
+  (exists_elim
+    (j. b. (exists_intro
+        (n. (BoundedBy (cf_reals Z) E E
+            (squaredTimes Z E (radiusMultiple Z E m T t) n)
+            (eighthPart (cf_reals Z))))
+        (succ (succ j))
+        (half_squared_twice Z E
+          (squaredTimes Z E (radiusMultiple Z E m T t) j)
+          (near_small_operator Z E m l
+            (squaredTimes Z E (radiusMultiple Z E m T s) j)
+            b
+            (squaredTimes Z E (radiusMultiple Z E m T t) j)
+            (((squared_near Z E m l complete i ii (radiusMultiple Z E m T s)
+                (complex_multiple_linear Z E m E m l (complex s) T k)
+                (radiusMultiple Z E m T t)
+                (complex_multiple_linear Z E m E m l (complex t) T k)
+                (sixteenthPart (cf_reals Z))
+                n
+                j)
+               (complex 1))
+              (unit_circle_one Z i))
+            (((squared_solvable Z E m l complete i ii (radiusMultiple Z E m T s)
+                (complex_multiple_linear Z E m E m l (complex s) T k)
+                (radius_solvable Z E m l i ii T q r s s0 sq)
+                j)
+               (complex 1))
+              (unit_circle_one Z i))))))
+    h) ;
+Schema small_power_zero (m : ScalingOn Z E) (l : ComplexScaling Z E m) (T : Fun (cf_reals Z) E E)
+    : SmallPower Z E m T 0 :=
+  (exists_intro
+    (n. BoundedBy (cf_reals Z) E E (squaredTimes Z E (radiusMultiple Z E m T 0) n) (eighthPart (cf_reals Z)))
+    zero
+    (fn (v : Vec E) =>
+      (fle_eq (cf_reals Z) 0
+        (|(squaredTimes Z E (radiusMultiple Z E m T 0) zero) v|_E)
+        (eighthPart (cf_reals Z) * |v|_E)
+        (eighthPart (cf_reals Z) * |v|_E)
+        (eq_sym Scalar
+          (|(squaredTimes Z E (radiusMultiple Z E m T 0) zero) v|_E)
+          0
+          (calc |(squaredTimes Z E (radiusMultiple Z E m T 0) zero) v|_E
+            = |0_E|_E
+                by (norm_eq (cf_reals Z) E
+                  ((squaredTimes Z E (radiusMultiple Z E m T 0) zero) v)
+                  0_E
+                  (calc (squaredTimes Z E (radiusMultiple Z E m T 0) zero) v
+                    =_E (m 0_Z) (T v)
+                        by (eq_map (el (additive (cf_ring Z))) (Vec E) (z. (m z) (T v)) (complex 0) 0_Z
+                          (real_zero_law Z))
+                    =_E 0_E
+                        by (group_hom_zero (additive (cf_ring Z)) (vecs E) (c. (m c) (T v))
+                          (c. d. (((snd (fst l)) c) d) (T v)))))
+                at |(squaredTimes Z E (radiusMultiple Z E m T 0) zero) v|_E
+            = 0        by norm_zero (cf_reals Z) E))
+        (refl (eighthPart (cf_reals Z) * |v|_E))
+        (fmul_nonneg (cf_reals Z) (eighthPart (cf_reals Z)) (|v|_E) (eighth_nonneg (cf_reals Z))
+          (norm_nonneg (cf_reals Z) E v))))) ;
+
+# s <= t, and if 0 <= s and t <= q, SmallPower goes over from s to t.
+# Example: T v = v with s = 1/4, t = 1/2 and q = 1/2.
+# Counterexample: T v = v on C with s = 1/2, t = 1 and q = 1.
+abbrevFm CarriesSmall (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (q s t : Scalar) :=
+  Both (s <= t) (Forall (h : 0 <= s) (k : t <= q) (p : SmallPower Z E m T s) -> SmallPower Z E m T t) ;
+Schema carries_joined (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (q : Scalar)
+    : TransitiveRelation (cf_reals Z) (s. t. CarriesSmall Z E m T q s t) :=
+  (fn (r s t : Scalar) (h : CarriesSmall Z E m T q r s) (j : CarriesSmall Z E m T q s t) =>
+    (both (r <= t)
+      (Forall (h : 0 <= r) (k : t <= q) (p : SmallPower Z E m T r) -> SmallPower Z E m T t)
+      (fle_trans (cf_reals Z) r s t (fst h) (fst j))
+      (fn (r0 : 0 <= r) (tq : t <= q) (p : SmallPower Z E m T r) =>
+        ((((snd j) (fle_trans (cf_reals Z) 0 r s r0 (fst h))) tq)
+          ((((snd h) r0) (fle_trans (cf_reals Z) s t q (fst j) tq)) p))))) ;
+Schema carries_near (m : ScalingOn Z E) (l : ComplexScaling Z E m) (complete : SupremumLaw (cf_reals Z))
+    (i : Complex) (ii : IsImaginaryUnit Z i) (T : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m T)
+    (M : Scalar) (M0 : 0 <= M) (B : BoundedBy (cf_reals Z) E E T M) (q : Scalar) (r : DiscGood Z E m i T q)
+    (C : Scalar) (h : BoundOnDisc Z E m i T q C) (s t : Scalar) (st : s <= t)
+    (n : |t - s| <= shareOf (cf_reals Z) (costOf Z i M C) (sixteenthPart (cf_reals Z)))
+    : CarriesSmall Z E m T q s t :=
+  (both (s <= t)
+    (Forall (h : 0 <= s) (k : t <= q) (p : SmallPower Z E m T s) -> SmallPower Z E m T t)
+    st
+    (fn (s0 : 0 <= s) (tq : t <= q) (p : SmallPower Z E m T s) =>
+      (small_power_moves Z E m l complete i ii T k q r s s0 (fle_trans (cf_reals Z) s t q st tq) t
+        (radius_near Z E m l i T k M M0 B q C h s s0 (fle_trans (cf_reals Z) s t q st tq) t
+          (fle_trans (cf_reals Z) 0 s t s0 st)
+          tq
+          ((fn (c0 : 0 <= costOf Z i M C) => fle_trans (cf_reals Z) (costOf Z i M C * |t - s|) (costOf Z i M C * shareOf (cf_reals Z) (costOf Z i M C) (sixteenthPart (cf_reals Z))) (sixteenthPart (cf_reals Z)) (fmul_le (cf_reals Z) (|t - s|) (shareOf (cf_reals Z) (costOf Z i M C) (sixteenthPart (cf_reals Z))) (costOf Z i M C) c0 n) (fle_eq (cf_reals Z) (shareOf (cf_reals Z) (costOf Z i M C) (sixteenthPart (cf_reals Z)) * costOf Z i M C) (costOf Z i M C * shareOf (cf_reals Z) (costOf Z i M C) (sixteenthPart (cf_reals Z))) (sixteenthPart (cf_reals Z)) (sixteenthPart (cf_reals Z)) (rmul_comm Ring (shareOf (cf_reals Z) (costOf Z i M C) (sixteenthPart (cf_reals Z))) (costOf Z i M C)) (refl (sixteenthPart (cf_reals Z))) (share_times (cf_reals Z) (costOf Z i M C) (sixteenthPart (cf_reals Z)) c0 (sixteenth_pos (cf_reals Z)))))
+            (fmul_nonneg (cf_reals Z) C (steadiness Z i M * C) (fst h)
+              (fmul_nonneg (cf_reals Z) (steadiness Z i M) C
+                (fmul_nonneg (cf_reals Z) (turnBound Z i) M (turn_bound_nonneg Z i) M0)
+                (fst h)))))
+        p))) ;
+Schema small_power_reaches (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (i : Complex) (ii : IsImaginaryUnit Z i) (T : Fun (cf_reals Z) E E)
+    (k : IsComplexLinear Z E m E m T) (M : Scalar) (M0 : 0 <= M) (B : BoundedBy (cf_reals Z) E E T M) (q : Scalar)
+    (r : DiscGood Z E m i T q) (q0 : 0 <= q) (C : Scalar) (h : BoundOnDisc Z E m i T q C) : SmallPower Z E m T q :=
+  ((((snd
+       (interval_chain em (cf_reals Z) complete (s. t. CarriesSmall Z E m T q s t) 0 q q0
+         (carries_joined Z E m T q)
+         (fn (s : Scalar) (a : 0 <= s) (b : s <= q) =>
+           (exists_intro
+             (d. Both (0 < d) (RelatedWithin (cf_reals Z) (s. t. CarriesSmall Z E m T q s t) s d))
+             (shareOf (cf_reals Z) (costOf Z i M C) (sixteenthPart (cf_reals Z)))
+             (both
+               (0 < shareOf (cf_reals Z) (costOf Z i M C) (sixteenthPart (cf_reals Z)))
+               (RelatedWithin (cf_reals Z) (s. t. CarriesSmall Z E m T q s t) s
+                 (shareOf (cf_reals Z) (costOf Z i M C) (sixteenthPart (cf_reals Z))))
+               (share_pos (cf_reals Z) (costOf Z i M C) (sixteenthPart (cf_reals Z))
+                 (fmul_nonneg (cf_reals Z) C (steadiness Z i M * C) (fst h)
+                   (fmul_nonneg (cf_reals Z) (steadiness Z i M) C
+                     (fmul_nonneg (cf_reals Z) (turnBound Z i) M (turn_bound_nonneg Z i) M0)
+                     (fst h)))
+                 (sixteenth_pos (cf_reals Z)))
+               (fn (t : Scalar) (n : |t - s| < shareOf (cf_reals Z) (costOf Z i M C) (sixteenthPart (cf_reals Z))) =>
+                 (both
+                   (Forall (l : s <= t) -> CarriesSmall Z E m T q s t)
+                   (Forall (l : t <= s) -> CarriesSmall Z E m T q t s)
+                   (fn (st : s <= t) =>
+                     carries_near Z E m l complete i ii T k M M0 B q r C h s t st (fst n))
+                   (fn (ts : t <= s) =>
+                     (carries_near Z E m l complete i ii T k M M0 B q r C h t s ts
+                       (fle_trans (cf_reals Z) (|s - t|) (|t - s|)
+                         (shareOf (cf_reals Z) (costOf Z i M C) (sixteenthPart (cf_reals Z)))
+                         (distance_flip (cf_reals Z) s t)
+                         (fst n)))))))))))
+      (fle_refl (cf_reals Z) 0))
+     (fle_refl (cf_reals Z) q))
+    (small_power_zero Z E m l T)) ;
+
+# ---- the spectrum ----
+
+# one bound for the disc
+Schema bound_on_disc (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (i : Complex) (T : Fun (cf_reals Z) E E) (M : Scalar) (M0 : 0 <= M)
+    (B : BoundedBy (cf_reals Z) E E T M) (q : Scalar) (q0 : 0 <= q) (r : DiscGood Z E m i T q)
+    : (Exists (C : Scalar) * BoundOnDisc Z E m i T q C) :=
+  (apart_in_disc em (cf_reals Z) E complete (pointMultiple Z E m i T) (steadiness Z i M)
+    (fmul_nonneg (cf_reals Z) (turnBound Z i) M (turn_bound_nonneg Z i) M0)
+    (points_steady Z E m l i T M B)
+    q
+    q0
+    (fn (x y : Scalar) (h : InDisc (cf_reals Z) q x y) => fst (((r x) y) h))) ;
+# if 1 - (x + i y) T has a bounded inverse for all x^2 + y^2 <= q^2, some power (q T)^(2^n) is small
+Schema disc_small_power (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (i : Complex) (ii : IsImaginaryUnit Z i) (T : Fun (cf_reals Z) E E)
+    (k : IsComplexLinear Z E m E m T) (B : Bounded (cf_reals Z) E E T) (q : Scalar) (q0 : 0 <= q)
+    (r : DiscGood Z E m i T q) : SmallPower Z E m T q :=
+  (exists_elim
+    (M. B'. (exists_elim
+        (C. h. small_power_reaches Z E m l em complete i ii T k M (fst (fst B')) (snd B') q r q0 C h)
+        (bound_on_disc Z E m l em complete i T M (fst (fst B')) (snd B') q q0 r)))
+    B) ;
+# 0 in the resolvent set gives |v| <= q |T v|
+Schema bounded_below_at_zero (m : ScalingOn Z E) (l : ComplexScaling Z E m) (T : Fun (cf_reals Z) E E)
+    (r : InResolventSet Z E m T (complex 0))
+    : (Exists (q : Scalar) * Both (0 <= q) (Forall (v : Vec E) -> |v|_E <= |(radiusMultiple Z E m T q) v|_E)) :=
+  (exists_elim
+    (J. r'. (exists_elim
+        (C. j. (exists_intro
+            (q. Both (0 <= q) (Forall (v : Vec E) -> |v|_E <= |(radiusMultiple Z E m T q) v|_E))
+            C
+            (both (0 <= C)
+              (Forall (v : Vec E) -> |v|_E <= |(radiusMultiple Z E m T C) v|_E)
+              (fst (snd j))
+              (fn (v : Vec E) =>
+                (fle_eq (cf_reals Z)
+                  (|J ((shifted Z E m T (complex 0)) v)|_E)
+                  (|v|_E)
+                  (C * |T v|_E)
+                  (|(radiusMultiple Z E m T C) v|_E)
+                  (norm_eq (cf_reals Z) E (J ((shifted Z E m T (complex 0)) v)) v ((snd (fst j)) v))
+                  (eq_sym Scalar (|(radiusMultiple Z E m T C) v|_E) (C * |T v|_E)
+                    (calc |(radiusMultiple Z E m T C) v|_E
+                      = |C \Scaling_E T v|_E
+                          by (norm_eq (cf_reals Z) E ((radiusMultiple Z E m T C) v) (C \Scaling_E T v)
+                            (((fst (snd (snd l))) C) (T v))) at |(radiusMultiple Z E m T C) v|_E
+                      = C * |T v|_E    by norm_scaled_nonneg (cf_reals Z) E C (T v) (fst (snd j))))
+                  (fle_eq (cf_reals Z)
+                    (|J ((shifted Z E m T (complex 0)) v)|_E)
+                    (|J ((shifted Z E m T (complex 0)) v)|_E)
+                    (C * |(m (complex 0)) v -_E T v|_E)
+                    (C * |T v|_E)
+                    (refl (|J ((shifted Z E m T (complex 0)) v)|_E))
+                    (eq_map (el Group) (el Group) (z. C * z) (|(m (complex 0)) v -_E T v|_E) (|T v|_E)
+                      (eq_trans (el Group) (|(m (complex 0)) v -_E T v|_E) (| -_E T v|_E) (|T v|_E)
+                        (norm_eq (cf_reals Z) E ((m (complex 0)) v -_E T v) (-_E T v)
+                          (calc (m (complex 0)) v -_E T v
+                            =_E 0_E -_E T v
+                                by (calc (m (complex 0)) v
+                                  =_E (m 0_Z) v
+                                      by (eq_map (el (additive (cf_ring Z))) (Vec E) (z. (m z) v) (complex 0)
+                                        0_Z
+                                        (real_zero_law Z))
+                                  =_E 0_E
+                                      by (group_hom_zero (additive (cf_ring Z)) (vecs E) (c. (m c) v)
+                                        (c. d. (((snd (fst l)) c) d) v)))
+                            =_E -_E T v      by gzero_left (vecs E) (-_E T v)))
+                        (norm_neg (cf_reals Z) E (T v))))
+                    ((snd (snd j)) ((shifted Z E m T (complex 0)) v))))))))
+        r'))
+    r) ;
+Schema all_resolvent_trivial (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (i : Complex) (ii : IsImaginaryUnit Z i) (T : Fun (cf_reals Z) E E)
+    (k : IsComplexLinear Z E m E m T) (B : Bounded (cf_reals Z) E E T) (r : AllInResolventSet Z E m T) (x : Vec E)
+    : x =_E 0_E :=
+  (exists_elim
+    (q. e. (exists_elim
+        (n. b. (small_not_expanding (cf_reals Z) E
+            (squaredTimes Z E (radiusMultiple Z E m T q) n)
+            b
+            x
+            ((squared_expands Z E (radiusMultiple Z E m T q) (snd e) n) x)))
+        (disc_small_power Z E m l em complete i ii T k B q (fst e)
+          (fn (x y : Scalar) (h : InDisc (cf_reals Z) q x y) => every_point_good Z E m l i ii T r x y))))
+    (bounded_below_at_zero Z E m l T (r (complex 0)))) ;
+Schema spectrum_not_empty (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (i : Complex) (ii : IsImaginaryUnit Z i) (T : Fun (cf_reals Z) E E)
+    (k : IsComplexLinear Z E m E m T) (B : Bounded (cf_reals Z) E E T) (x : Vec E) (nz : x ≠_E 0_E)
+    : (Exists (s : Complex) * InSpectrum Z E m T s) :=
+  (by_contradiction em
+    (Exists (s : Complex) * InSpectrum Z E m T s)
+    (n. (nz
+        (all_resolvent_trivial Z E m l em complete i ii T k B
+          (fn (s : Complex) =>
+            (by_contradiction em (InResolventSet Z E m T s)
+              (d. n (exists_intro (s. InSpectrum Z E m T s) s d))))
+          x)))) ;
+
+End ;
