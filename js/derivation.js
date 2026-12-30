@@ -81,7 +81,7 @@ export function drawDerivation(data) {
   const proof = element('div', { id: 'proof', class: 'derivation' });
   if (data.postulates.length) {
     proof.append(element('div', {},
-      element('span', { class: 'ol-comment' }, element('span', { class: 'hash' }, '#'), ' unchecked postulates: ' + data.postulates.join(', '))));
+      element('span', { class: 'ol-comment' }, '# unchecked postulates: ' + data.postulates.join(', '))));
   }
   const names = namesOf(lines), steps = lines.length - names.length;
   let name = 0, step = 0;
