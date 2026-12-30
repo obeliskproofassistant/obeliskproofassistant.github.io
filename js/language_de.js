@@ -46,6 +46,7 @@ siteLanguage.german({
 
   // about.html, the left side of the portal
   "Obelisk Logo": "Logo von Obelisk",
+  "Download everything as one zip file (about 100 MB, renewed each month): the proof assistant, the book, Theory chain and this website": "Alles in einer Zip-Datei herunterladen (etwa 100 MB, jeden Monat neu): der Beweisassistent, das Buch, die Theorienkette und diese Website",
   "Switch left pane to Dark Mode": "Linke Seite dunkel anzeigen",
   "Switch left pane to Light Mode": "Linke Seite hell anzeigen",
   "Dark": "Dunkel",
