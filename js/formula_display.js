@@ -197,3 +197,59 @@ document.addEventListener('click', event => {
   link.after(open);
   link.setAttribute('aria-expanded', 'true');
 });
+
+// Comments in an outline are green and the formulas in them are not (css/obelisk_pages.css, .formula). The comments of theory files are
+// plain text, so their formulas are found here. A piece between spaces belongs to a formula if it has a sign, a digit, the form
+// f(x), or is a name of a theory, such as isSet or by_cases, or a single letter; "a" and "A" only where they are no article.
+const SIGN = /^([-+*/=<>≤≥≠∈∉⊆∩∪→⟶↔⟷∧∨¬⋅×∘≡]+=?|:=|c=)$/;
+function belongsToFormula(pieces, i) {
+  const piece = pieces[i] ?? '', next = pieces[i + 1] ?? '', before = pieces[i - 1] ?? '';
+  const bare = piece.replace(/^["(\[{]+|[".,;:)\]}]+$/g, '');
+  if (SIGN.test(piece)) return !(piece === '-' && before === '#');     // a line of a list
+  if (!bare || /^https?:|\.(obt|ML|mktd\d)$|^\d{4}$|^\p{Lu}{3,}\d?$/u.test(bare)) return false;
+  // the number of a theorem in a book: Proposition 7.2.2 (e)
+  if (/^\d+(\.\d+){2,}$/.test(bare) || /^\(\w\)/.test(piece) && /^\d+(\.\d+)+$/.test(before)) return false;
+  if (/^\p{Lu}\.$/u.test(piece) && /^\p{Lu}\p{Ll}{2}/u.test(next) && !/^(The|For|Example|Counterexample)/.test(next)) return false;     // C. Bär
+  if (bare === 'a' || bare === 'A' || bare === 'I') {
+    return SIGN.test(before) || SIGN.test(next) || !next || /[,.;:)]$/.test(piece) ||
+      /^(is|are|and|or|gives?|has|have|in|of|on|to|with)$/.test(next) || bare === 'A' && !/^#$|[.:!?]$/.test(before);
+  }
+  return /^\p{L}['′]?$/u.test(bare) || /[=<>^_+*|∈∉⊆∩∪∀∃λΠΣ⋅≤≥≠∅𝒫ω]/u.test(bare) || /\d/.test(bare) && !/\p{L}{4,}-/u.test(bare) ||
+    /^-?[\p{L}\d]*\(.+/u.test(bare) || /^-\p{L}$/u.test(bare) || /^\p{Ll}+\p{Lu}/u.test(bare) || /^(sin|cos|exp|log|inv|sqrt|max|min)$/.test(bare);
+}
+// [text, is a formula] for the parts of a comment. A formula ends before a comma or a full stop, but not before the comma in f(x, y) or <x, y>.
+function formulaParts(text) {
+  const pieces = text.split(' '), parts = [];
+  const add = (piece, formula) => {
+    if (!piece) return;
+    const last = parts.at(-1);
+    if (last?.[1] === formula) last[0] += piece; else parts.push([piece, formula]);
+  };
+  let depth = 0, wasFormula = false;
+  pieces.forEach((piece, i) => {
+    const formula = belongsToFormula(pieces, i);
+    const inside = formula && wasFormula;
+    if (i) add(' ', inside && parts.at(-1)[1]);
+    wasFormula = formula;
+    if (!formula) { depth = 0; return add(piece, false); }
+    const [, quote, body, end] = piece.match(/^("?)(.*?)([".,;:]*)$/s);
+    depth += (body.match(/\(|<(?=[\p{L}\d(])/gu) ?? []).length - (body.match(/\)|(?<=[\p{L}\d)])>/gu) ?? []).length;
+    add(quote, false);
+    add(body, true);
+    add(end, end === ',' && depth > 0 && belongsToFormula(pieces, i + 1));
+  });
+  return parts;
+}
+for (const comment of document.querySelectorAll('.ol-comment')) {
+  if (comment.querySelector('.formula')) continue;     // the generator has marked them
+  for (const node of [...comment.childNodes]) {
+    if (node.nodeType !== 3) continue;
+    node.replaceWith(...formulaParts(node.data).map(([text, formula]) => {
+      if (!formula) return text;
+      const span = document.createElement('span');
+      span.className = 'formula';
+      span.textContent = text;
+      return span;
+    }));
+  }
+}

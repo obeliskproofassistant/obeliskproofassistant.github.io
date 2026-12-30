@@ -7,8 +7,9 @@ class TextNode {
   get textContent() { return this.data; }
   cloneNode() { return new TextNode(this.data); }
 }
-// The selectors in use: [name] and tag[name^="start"].
+// The selectors in use: [name], tag[name^="start"] and .class.
 function matcher(selector) {
+  if (selector.startsWith('.')) return e => (e.getAttribute('class') ?? '').split(' ').includes(selector.slice(1));
   const [, tag, name, start] = /^(\w*)\[([\w-]+)(?:\^="([^"]*)")?\]$/.exec(selector);
   return e => (!tag || e.tag === tag) && e.attributes.has(name) && e.attributes.get(name).startsWith(start ?? '');
 }
