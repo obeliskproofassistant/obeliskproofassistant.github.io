@@ -13,7 +13,8 @@ same directory (MKTD1A/outline.html; set_theory_prover/tools/publish_pages.py). 
 page is scanned once; every symlink must point to a stored page next to it.
 
 A big outline has parts: MKTD1A/outline.html, MKTD1A/outline-2.html, ... A link to outline.html#NAME leads to the part with
-that row, by a script in outline.html.
+that row, by a script in outline.html. A long theory file has the pages NAME.html, NAME-2.html, ... in the same way, and NAME.html#L123 leads to
+the page with that line (set_theory_prover/tools/view_obt.py).
 
 MKTD1A/derivation.html?name=NAME draws the data MKTD1A/proofs/NAME.json (js/derivation.js), so a link to it needs that
 file, and its anchors are the places of that derivation.
@@ -46,6 +47,8 @@ RULE_RE = re.compile(r"  (([^\s.]+)\.(?:form|intro|elim|comp|uniq)(?:\.\d+)?)  +
 # A big outline: the title of a part, and the rows of the other parts in the first one.
 PART_RE = re.compile(r"<title>[^<]*, part 1 of (\d+)</title>")
 ROWS_RE = re.compile(r'<script id="outline-rows" type="application/json">(.*?)</script>', re.S)
+# The first line of each page of a long theory file, in the first page.
+LINES_RE = re.compile(r'<script id="line-parts" type="application/json">(\[[\d, ]+\])</script>')
 SCROLL_RE = re.compile(r"\bscrollToText\(\s*(['\"])(.*?)\1\s*\)")
 
 
@@ -104,6 +107,15 @@ def rows_of_parts(path):
     """{part: names} of the rows that the script of the first part finds in the others."""
     data = ROWS_RE.search(path.read_text(encoding="utf-8"))
     return {path.with_name(f"outline-{n}.html"): names.split() for n, names in json.loads(data[1]).items()} if data else {}
+
+
+def lines_of_parts(path):
+    """{part: ids} of the lines that the script of the first page of a long theory file finds in the others."""
+    data = LINES_RE.search(path.read_text(encoding="utf-8")[:20000])
+    starts = json.loads(data[1]) if data else []
+    parts = {path.with_name(f"{path.stem}-{n}.html"): start for n, start in enumerate(starts, 1) if n > 1}
+    return {part: re.findall(r'<span id="(L\d+)">', part.read_text(encoding="utf-8")) if part.is_file() else [f"L{start}"]
+            for part, start in parts.items()}
 
 
 def outline_errors(path):
@@ -259,13 +271,15 @@ def run_verification(root=SITE_DIR):
             errors.append((str(outline.relative_to(root)), system, "missing HTML outline"))
         elif outline.is_file():
             errors.extend((str(outline.relative_to(root)), name, reason) for name, reason in outline_errors(outline))
-    # A link to outline.html#NAME from another page reaches a row of any part.
+    # A link to the first page from another page reaches a row, or a line, of any part.
     moved = {}
-    for outline in sorted(root.glob("*/outline.html")):
-        for part, names in rows_of_parts(outline).items():
+    in_parts = [(path, rows_of_parts(path)) for path in sorted(root.glob("*/outline.html"))]
+    in_parts += [(path, lines_of_parts(path)) for folder in ("texts", "compiler") for path in sorted((root / folder).rglob("*.html"))]
+    for first, parts in in_parts:
+        for part, names in parts.items():
             found = parse(part.resolve()).anchors if part.is_file() else set()
-            errors.extend((str(outline.relative_to(root)), name, f"not in {part.name}") for name in names if name not in found)
-            moved.setdefault(outline.resolve(), set()).update(names)
+            errors.extend((str(first.relative_to(root)), name, f"not in {part.name}") for name in names if name not in found)
+            moved.setdefault(first.resolve(), set()).update(names)
     scroll_errors = []
     checked_references = 0
     checked_anchors = 0

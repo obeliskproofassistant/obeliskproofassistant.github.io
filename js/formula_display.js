@@ -72,7 +72,8 @@ document.addEventListener('click', event => {
 // local file and for a very long proof, (...) is an ordinary link to that page.
 const LONG_PROOF = 500000;  // characters of the page
 const LONG_PROOF_TEXT = 200000;  // characters of a derivation, which has no tags in its data
-const DERIVATION_SCRIPT = new URL('derivation.js', document.currentScript.src).href;
+// In a downloaded outline this script stands in the file and has no address.
+const DERIVATION_SCRIPT = new URL('derivation.js', document.currentScript.src || 'https://obeliskproofassistant.github.io/js/').href;
 
 // Prepare a part of the fetched page at url for this page: links keep their targets, ids get a prefix.
 function moveTo(part, page, url, prefix) {
@@ -101,14 +102,21 @@ async function loadProof(address, last) {
     if (proof.textContent.length > LONG_PROOF_TEXT) throw new Error('long proof');
     return [proof, proof, address];
   }
-  const response = await fetch(address);
-  if (!response.ok) throw new Error(response.statusText);
-  const text = await response.text();
-  if (!last && text.length > LONG_PROOF) throw new Error('long proof');
-  const page = new DOMParser().parseFromString(text, 'text/html');
+  const load = async address => {
+    const response = await fetch(address);
+    if (!response.ok) throw new Error(response.statusText);
+    const text = await response.text();
+    if (!last && text.length > LONG_PROOF) throw new Error('long proof');
+    return [new DOMParser().parseFromString(text, 'text/html'), response.url];
+  };
+  let [page, url] = await load(address);
+  // A long theory file has several pages, NAME.html, NAME-2.html, ...; the first one lists the first line of each, and a proof is on one page.
+  const starts = last && page.getElementById('line-parts');
+  const part = starts ? JSON.parse(starts.textContent).filter(line => line <= Number(last.slice(1))).length : 1;
+  if (part > 1) [page, url] = await load(address.replace(/\.html(?=#|$)/, `-${part}.html`));
   const proof = last ? linesOf(page, new URL(address).hash.slice(1), last) : page.getElementById('proof');
   if (!proof) throw new Error('no proof on the page');
-  return [proof, page, response.url];
+  return [proof, page, url];
 }
 
 // The lines of a theory file (tools/view_obt.py) from the one with the id first to the one with the id last, without their numbers.
