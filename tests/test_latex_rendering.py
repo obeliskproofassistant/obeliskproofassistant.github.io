@@ -146,11 +146,24 @@ class TestLatexRendering(unittest.TestCase):
         # in MKTD1A/entries.html were rewritten (set_theory_prover f9397a9) and no longer repeat it.
         with open(os.path.join(SITE_DIR, "MKTD1A/symbols", "index.html"), "r", encoding="utf-8") as f:
             self.assertIn("μ_", f.read())
+        # [WHY] Until 2026-12-28 these two were postulates that no rule checked; they are proved in 𝒯 now
+        # (set_theory_prover docs/decided/decisions.txt, mktd1/arithmetised-provability).
+        with open(DB_PATH, "r", encoding="utf-8") as f:
+            entries = {e["name"]: e for e in json.load(f)["entries"]}
         for name in ("thm_loeb", "thm_second_incompleteness"):
-            with open(os.path.join(SITE_DIR, "MKTD1A", "theorems", name + ".html"),
-                      encoding="utf-8") as page:
-                self.assertIn("Postulated (Unchecked Pedestal Schema, Not Derived)", page.read())
-        self.assertIn("axm_meta_conecessitation", mtxt)
+            entry = entries[name]
+            self.assertEqual((entry["kind"], entry["status"]), ("Theorem", "Verified"), name)
+            for axiom in entry["axioms_used"]:
+                self.assertEqual((axiom, entries[axiom]["kind"]), (axiom, "Axiom"), name)
+            self.assertIn("Proved in 𝒯 from the premise", entry["comment"])
+            with open(os.path.join(SITE_DIR, "MKTD1A", "theorems", name + ".html"), encoding="utf-8") as f:
+                page = f.read()
+            self.assertIn("Proved in 𝒯 from the premise", re.sub(r"<[^>]+>", "", page))
+            self.assertIn(f'derivation.html?name={name}"', page)
+            self.assertGreater(os.path.getsize(os.path.join(SITE_DIR, "MKTD1A", "proofs", name + ".json")), 500)
+        # Nothing on the pages of the entries is a postulate of the old kind.
+        self.assertNotIn("Unchecked Pedestal Schema", mtxt)
+        self.assertIn("stm_meta_conecessitation", mtxt)
 
         for dep_rel in [
             "embedding_anti.html",

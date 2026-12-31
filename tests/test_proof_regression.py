@@ -2,6 +2,7 @@
 """Check the published theorem catalogs, formulas, certificates, and links against pedestal exports."""
 
 import unittest
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -30,18 +31,58 @@ def section_names(section):
     return [e if isinstance(e, str) else e["name"] for e in section["entries"]]
 
 
+def git_text(repository, *arguments):
+    """What git prints in a sibling clone; a failure of git is a failure of the test."""
+    result = subprocess.run(["git", "-C", os.path.join(WORKSPACE, repository), *arguments], capture_output=True, text=True)
+    if result.returncode:
+        raise AssertionError(f"git {' '.join(arguments)} in {repository}: {result.stderr.strip()}")
+    return result.stdout
+
+
+def pages_commit():
+    """The commit of set_theory_prover from which the pages of MKTD1A and theory_db.json were made.
+
+    [WHY] The sibling clone is often newer than the pages (entries are added before the next export), so its working
+    tree is no measure for them. The export of MKTD1A writes BUILD.json together with theory_db.json."""
+    return json.loads(Path(SITE_DIR, "generated", "BUILD.json").read_text())["commit"]
+
+
+def section_orders():
+    """The names of the entries of each section, 1 to 5, in the order files of the commit of the pages."""
+    folder = "program/mktd1/library/"
+    files = git_text("set_theory_prover", "ls-tree", "--name-only", pages_commit(), folder).split()
+    orders = {}
+    for path in files:
+        if number := re.fullmatch(re.escape(folder) + r"order_sec(\d+)\.txt", path):
+            lines = git_text("set_theory_prover", "show", f"{pages_commit()}:{path}").splitlines()
+            orders[int(number[1])] = [ln.strip() for ln in lines if ln.strip() and not ln.strip().startswith("#")]
+    return orders
+
+
 def entry_number(name):
     """The MKTD1A number of an entry, from the order files of set_theory_prover (a sibling clone).
 
     [WHY] numbers are positions and change when entries are inserted; the test checks that the
     page shows the number the order files give, not a number typed here (2026-12-10)."""
-    import sys
-    tools = os.path.join(WORKSPACE, "set_theory_prover", "tools")
-    if not os.path.isdir(tools):
+    if not os.path.isdir(os.path.join(WORKSPACE, "set_theory_prover")):
         raise unittest.SkipTest("set_theory_prover is not a sibling clone")
-    sys.path.insert(0, tools)
-    import entry_numbers
-    return entry_numbers.table()[name]
+    return next(f"{section}.{names.index(name) + 1:02d}" for section, names in section_orders().items() if name in names)
+
+
+def book_statements():
+    """The names of the statement files that the export of the pages left in the clone of foundations.
+
+    [WHY] foundations names the prover commit only in the message of the commit, and an export that changes no statement
+    makes no commit. So this is the newest generated commit whose prover commit is that of the pages or older."""
+    for line in git_text("foundations", "log", "--format=%H %s", "--", "generated/latex").splitlines():
+        made = re.match(r"([0-9a-f]{40}) Regenerate \S+ from set_theory_prover ([0-9a-f]{7,40})\b", line)
+        if made and subprocess.run(["git", "-C", os.path.join(WORKSPACE, "set_theory_prover"), "merge-base", "--is-ancestor",
+                                    made[2], pages_commit()], capture_output=True).returncode == 0:
+            files = git_text("foundations", "ls-tree", "--name-only", made[1], "generated/latex/").split()
+            return {Path(file).stem for file in files if file.endswith(".tex")}
+    raise AssertionError("foundations has no statements of the commit of the pages or an older one")
+
+
 GENERATED_DB_PATH = os.path.join(SITE_DIR, "generated/theory_db.json")
 GENERATED_ENTRIES_PATH = os.path.join(SITE_DIR, "MKTD1A/entries.html")
 
@@ -102,10 +143,10 @@ class TestProofRegression(unittest.TestCase):
         entry_ids = set(re.findall(r'\bid="([^"]+)"', Path(SITE_DIR, "MKTD1A/entries.html").read_text()))
         # Operator 2026-12-09: the statement files are only the book's input, not part of the site.
         self.assertFalse(Path(gen, "latex").exists(), "generated/latex is back on the site")
-        latex = Path(WORKSPACE) / "foundations" / "generated" / "latex"
+        latex = book_statements()
         for entry in self.gen_db["entries"]:
             self.assertIn(entry["name"], entry_ids)
-            self.assertTrue((latex / (entry["name"] + ".tex")).is_file())
+            self.assertIn(entry["name"], latex)
 
     def test_ml_generated_subpages_and_nbg_library(self):
         """All system subpages must exist and carry the ML provenance comment, and no table of an entry."""
@@ -160,18 +201,14 @@ class TestProofRegression(unittest.TestCase):
         self.assertNotIn("rel-in\">∈", self.all_entries_html)
 
     def test_database_entries_count(self):
-        """Database sections and entry order must derive directly from set_theory_prover/program/mktd1/library/order_sec*.txt."""
-        types_dir = os.path.join(WORKSPACE, "set_theory_prover", "program", "mktd1", "library")
+        """Sections and order of theory_db.json are those of program/mktd1/library/order_sec*.txt at the commit of the pages."""
+        orders = section_orders()
+        self.assertEqual(sorted(orders), list(range(1, len(self.gen_db["sections"]) + 1)))
         sec_orders = {}
-        for idx, sid in enumerate(s["id"] for s in self.gen_db["sections"]):
-            sec_idx = idx + 1
-            order_path = os.path.join(types_dir, f"order_sec{sec_idx}.txt")
-            self.assertTrue(os.path.isfile(order_path), f"Missing section order file: {order_path}")
-            with open(order_path, "r", encoding="utf-8") as f:
-                names = [ln.strip() for ln in f if ln.strip() and not ln.strip().startswith("#")]
-            for nm in names:
+        for sec_idx, sid in enumerate((s["id"] for s in self.gen_db["sections"]), 1):
+            for nm in orders[sec_idx]:
                 self.assertRegex(nm, r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$", f"Invalid index name {nm!r}")
-            sec_orders[sid] = names
+            sec_orders[sid] = orders[sec_idx]
 
         expected_total = sum(len(v) for v in sec_orders.values())
         total_entries = sum(len(s["entries"]) for s in self.gen_db["sections"])
@@ -342,10 +379,15 @@ class TestProofRegression(unittest.TestCase):
 
     def test_retired_symbol_pages_absent(self):
         """One glyph, one meaning: page 03 (a second meaning of the antiquotation brackets) and the
-        tau binder (no pedestal constructor; duplicate of epsilon) are retired."""
+        tau binder (no pedestal constructor; duplicate of epsilon) are retired. Since 2026-12-29 there is no
+        eval: outside a quotation ⟦u⟧ has its meaning (docs/decided/decisions.txt, mktd1/restriction-r)."""
         sym_dir = os.path.join(SITE_DIR, "MKTD1A", "symbols")
-        for page in ("binder-brackets.html", "tau-binder.html", "typing-colon.html", "prop-bool.html", "variable-expression.html", "hygiene-ffi-fv.html", "code.html", "in-let-kw.html"):
+        for page in ("binder-brackets.html", "tau-binder.html", "typing-colon.html", "prop-bool.html", "variable-expression.html", "hygiene-ffi-fv.html", "code.html", "in-let-kw.html",
+                     "eval.html"):
             self.assertFalse(os.path.exists(os.path.join(sym_dir, page)), page)
+        self.assertNotIn("symbols/eval.html", self.all_entries_html)
+        for e in self.gen_db["entries"]:
+            self.assertNotRegex(e["pedestal_ast_unicode"] + e["side_condition_unicode"], r"\beval\b", e["name"])
 
     def test_personal_symbol_pages_and_links(self):
         """Directive 15: Personal symbol reference pages exist in MKTD1A/symbols/ and symbols link to them."""
@@ -358,7 +400,6 @@ class TestProofRegression(unittest.TestCase):
             "enc.html",
             "emb.html",
             "mu-interpretation.html",
-            "eval.html",
             "class-type.html",
             "type-sort.html",
             "fm-sort.html",
@@ -439,8 +480,15 @@ class TestProofRegression(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(sym_dir, page)), f"Missing symbol page: {page}")
         self.assertTrue(Path(SITE_DIR, "MKTD3/symbols/prop-sort.html").is_file())
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
-        self.assertIn("¬Fm.IFV(v,𝛙)", by_name["def_class_conditional"]["formula_unicode"])
-        self.assertIn("¬Ctx.IFV(v,C)", by_name["axm_meta_generalisation"]["formula_unicode"])
+        # A hygiene predicate has its sort and the unquoted variable.
+        self.assertIn("¬Fm.IFV(v,𝛗)", by_name["stm_semantic_completeness_of_full_theory"]["formula_unicode"])
+        # [WHY] The class conditional is one closed formula for a Boolean variable and two class variables, so nothing can
+        # be captured in it; the conditions on the bound variable stand at the pedestal rule for every formula and class.
+        self.assertEqual(by_name["def_class_conditional"]["formula_unicode"],
+                         "(∀(p:Truth)∀(A:Class)∀(B:Class)(⟦CIF p THEN A ELSE B FI⟧={z|(p∧(z∈A))∨((¬p)∧(z∈B))}))")
+        self.assertEqual(by_name["def_class_conditional"]["side_condition_unicode"], "")
+        rule = re.sub(r"<[^>]+>", "", Path(SITE_DIR, "MKTD1A/proofs/rule_PIfDef_prf.html").read_text(encoding="utf-8"))
+        self.assertEqual(re.findall(r"Condition: (¬IFV\(z, .\))", rule), ["¬IFV(z, φ)", "¬IFV(z, A)", "¬IFV(z, B)"])
         # Side conditions render the variable unquoted: FFI((t:X.Expression),x,(𝛗:Fm)) (HARDEST_INVARIANTS_REMINDER.md 4)
         self.assertEqual(by_name["rul_forall_instantiation"]["side_condition_unicode"], "Fm.FFI((t:X.Expression),x,𝛗)")
 
@@ -504,6 +552,17 @@ class TestProofRegression(unittest.TestCase):
                 by_name[kdef_name]["prf_constructor"].startswith('PPedestalDef_prf ("' + kdef_name + '")'),
                 by_name[kdef_name]["prf_constructor"])
 
+    def test_report_fingerprint_belongs_to_the_reports(self):
+        """REPORT_FINGERPRINT.json names the commit of BUILD.json and the bytes of the published reports."""
+        generated = Path(SITE_DIR, "generated")
+        fingerprint = json.loads((generated / "REPORT_FINGERPRINT.json").read_text())
+        self.assertEqual(sorted(fingerprint["sha256"]), ["MKTD2_library.json", "MKTD3_library.json", "theory_db.json"])
+        for name, digest in fingerprint["sha256"].items():
+            with self.subTest(report=name):
+                self.assertEqual(digest, hashlib.sha256((generated / name).read_bytes()).hexdigest())
+        with self.subTest("commit"):
+            self.assertEqual(fingerprint["sources"]["commit"][:len(pages_commit())], pages_commit())
+
     def test_tickets_t6_t7_w6_verification(self):
         """Verify complete implementation of tickets T6, T7, and W6."""
         # W6: build hash and date live in generated/BUILD.json (one file, #8086);
@@ -514,10 +573,7 @@ class TestProofRegression(unittest.TestCase):
             build = json.load(fh)
         self.assertTrue(build.get("commit"))
         self.assertTrue(build.get("datetime_iso"))
-        generated = Path(SITE_DIR, "generated")
-        fingerprint = json.loads((generated / "REPORT_FINGERPRINT.json").read_text())
-        revision = fingerprint["sources"]["commit"]
-        self.assertTrue(revision.startswith(build["commit"]))
+        revision = git_text("set_theory_prover", "rev-parse", "--verify", build["commit"] + "^{commit}").strip()
         constructor = Path(SITE_DIR, "MKTD1A/proofs/rule_PIdent_prf.html").read_text()
         self.assertRegex(constructor, r"program/mktd1/pedestal/typetheory\.ML:[1-9][0-9]*")
         for system in ("MKTD1A", "MKTD2", "MKTD3"):
@@ -527,7 +583,13 @@ class TestProofRegression(unittest.TestCase):
                     if stamp.encode() in content:
                         self.fail(f"{page.relative_to(SITE_DIR)} embeds the build stamp {stamp}")
         self.assertIn("program/mktd1/library/entries.ML:", self.definition_html)
-        self.assertNotIn("github.com/georgydunaev/set_theory_prover", self.all_entries_html)
+        # [WHY] The last row of an entry page, "Question", opens an issue with the name of the entry (since 2026-12-31,
+        # docs/want/PRESENTATION_RULES.md); no other link leads to the repository of the prover.
+        repository = "github.com/georgydunaev/set_theory_prover"
+        self.assertNotIn(repository, self.gen_entries_html)
+        for name, page in self.entry_pages.items():
+            question = f'<a href="https://{repository}/issues/new?title=MKTD1A%2C%20{name}%3A%20&amp;body=Entry%3A%20{name}%20of%20MKTD1A%0A'
+            self.assertEqual((page.count(question), page.count(repository)), (1, 1), name)
 
         # W6: Changelog artifact and page
         changelog_md = os.path.join(SITE_DIR, "CHANGELOG.md")
@@ -581,7 +643,8 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(sem_comp_f["kind"], "Statement")
         self.assertEqual(sem_comp_f["status"], "Metatheorem (Holds by the Definition of F, Not a Pedestal Rule)")
         self.assertIn("no proof term", sem_comp_f["prf_constructor"])
-        self.assertIn("eval", sem_comp_f["formula_unicode"])
+        # [WHY] The meaning of 𝛗 is written ⟦𝛗⟧ since eval is gone (2026-12-29); 𝛗 has no free variable.
+        self.assertEqual(sem_comp_f["formula_unicode"], "(∀(𝛗:Fm)((∀(v:Variable)¬Fm.IFV(v,𝛗))⟶(⟦𝛗⟧⟶(ℱ,[]⊢𝛗))))")
 
         self.assertIn("stm_negation_completeness_of_full_theory", by_name)
         neg_comp_f = by_name["stm_negation_completeness_of_full_theory"]
@@ -589,7 +652,9 @@ class TestProofRegression(unittest.TestCase):
         self.assertEqual(neg_comp_f["kind"], "Statement")
         self.assertEqual(neg_comp_f["status"], "Metatheorem (Holds by the Definition of F, Not a Pedestal Rule)")
         self.assertIn("no proof term", neg_comp_f["prf_constructor"])
-        self.assertNotIn("eval", neg_comp_f["formula_unicode"])
+        # It speaks of derivability only: 𝛗 has a meaning nowhere outside a quotation.
+        self.assertEqual(neg_comp_f["formula_unicode"],
+                         "(∀(𝛗:Fm)((∀(v:Variable)¬Fm.IFV(v,𝛗))⟶((¬(ℱ,[]⊢‹¬⟦𝛗⟧›))⟶(ℱ,[]⊢𝛗))))")
 
         # Entry count must match the database header (a frozen 118 went stale as entries were added)
         self.assertEqual(len(db), self.gen_db["entry_count"])

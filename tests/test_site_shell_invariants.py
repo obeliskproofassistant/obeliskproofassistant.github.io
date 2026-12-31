@@ -10,6 +10,7 @@ across non-generated site-shell files in obeliskproofassistant.github.io:
   4. Zero CSS/JS formula-token swapping hacks (e.g. mode-membership / mode-typing).
 """
 
+from functools import cache
 from html.parser import HTMLParser
 from pathlib import Path
 import os
@@ -34,6 +35,9 @@ SKIP_DIRS = {
     "vendor",
     "images",
 }
+
+# The libraries over MKTD3 and MKTDS (tools/library_outlines.py of set_theory_prover) and the pages of their theory files.
+LIBRARIES = {"Analysis", "DifferentialGeometry", "FunctionalAnalysis", "SelectorProofs", "texts"}
 
 DIRECTIONAL_ARROW_PATTERN = re.compile(
     r"(?:"
@@ -147,6 +151,35 @@ def iter_site_shell_files(suffixes=None):
     return results
 
 
+def names_of_the_texts():
+    """The names that the theory files of the libraries declare, from their pages in texts/."""
+    names = set()
+    for page in (REPO_DIR / "texts").rglob("*.html"):
+        names.update(re.findall(r'<span class="name">(\w+)</span>', page.read_text(encoding="utf-8")))
+    return names
+
+
+def plain(html_text):
+    return " ".join(re.sub(r"<[^>]*>", "", html_text).split())
+
+
+@cache
+def headings(path):
+    """The headings of a page: of each section with an id, and under "" the name of a part of an outline."""
+    text = path.read_text(encoding="utf-8")
+    found = {id_: plain(title) for id_, title in
+             re.findall(r'(?s)<section id="([^"]+)">\s*<h[1-4]\b[^>]*>(.*?)</h[1-4]>', text)}
+    part = re.search(r'<nav class="outline-parts".*?<summary>\d+ of \d+: (.*?)</summary>', text, re.S)
+    return {**found, "": plain(part[1]) if part else None}
+
+
+def is_heading_of_target(path, href, label):
+    """The text of a link to a page of this site is the heading of the place where it leads."""
+    file, _, anchor = href.partition("#")
+    target = path.parent / file
+    return target.is_file() and headings(target).get(anchor) == label
+
+
 class TestSiteShellInvariants(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -173,12 +206,20 @@ class TestSiteShellInvariants(unittest.TestCase):
 
     def test_zero_informal_first_order_terminology_and_strict_mktd_taxonomy(self) -> None:
         offenders = []
+        # [WHY] In the libraries over MKTD3 "first order" is the order of an approximation (first_order_value) or of an
+        # integration: a name that a theory file declares names no system. Everything else on these pages is checked.
+        declared = names_of_the_texts()
+        self.assertGreater(len(declared), 1000)
         for path in self.html_files:
             rel = str(path.relative_to(REPO_DIR))
+            in_library = path.relative_to(REPO_DIR).parts[0] in LIBRARIES
             text = path.read_text(encoding="utf-8")
             for lineno, line_txt in enumerate(text.splitlines(), 1):
-                m = INFORMAL_FIRST_ORDER_PATTERN.search(line_txt)
-                if m:
+                for m in INFORMAL_FIRST_ORDER_PATTERN.finditer(line_txt):
+                    word = re.search(r"\w*$", line_txt[:m.start()])[0] + re.match(r"\w*", line_txt[m.start():])[0]
+                    # the whole match lies in the name: "first" is a declared name too, and "first-order prover" is no name
+                    if in_library and m.group(0) in word and word in declared:
+                        continue
                     offenders.append(f"{rel}:{lineno} ({m.group(0)!r}): {line_txt.strip()[:120]}")
         self.assertEqual(
             offenders,
@@ -255,7 +296,11 @@ class TestSiteShellInvariants(unittest.TestCase):
             parser.feed(text)
             for tag, line, attr_map, inner_text in parser.elements:
                 m = DIRECTIONAL_ARROW_PATTERN.search(inner_text)
-                if m:
+                # [WHY] "Inside formulas arrows are syntax" (docs/want/PRESENTATION_RULES.md of set_theory_prover): the
+                # sign of the function type of a type theory, alone in its link to the entry of that type.
+                is_sign = (tag == "a" and attr_map.get("class") == "sym-link" and inner_text == "\u2192"
+                           and attr_map.get("href") in ("#Pi", "../types/Pi.html"))
+                if m and not is_sign:
                     offenders.append(f"{rel}:{line} <{tag}> text has arrow {m.group(0)!r}: {inner_text[:100]}")
                 title_attr = attr_map.get("title", "")
                 m_title = DIRECTIONAL_ARROW_PATTERN.search(title_attr)
@@ -280,9 +325,12 @@ class TestSiteShellInvariants(unittest.TestCase):
                 if tag != "a":
                     continue
                 # [WHY] a link to another site shows the title or the address of the work, a link to a part
-                # of the same page its heading: neither is a label that this site may shorten
-                names_its_target = re.match(r"https?://|#", attr_map.get("href") or "")
-                if len(inner_text) > 70 and not names_its_target:
+                # of the same page its heading: neither is a label that this site may shorten. The same holds for the
+                # heading of another page: the question of a decision, or a part of an outline in the list of parts
+                # (operator, 2026-12-29: number and name).
+                href = attr_map.get("href") or ""
+                names_its_target = re.match(r"https?://|#", href)
+                if len(inner_text) > 70 and not names_its_target and not is_heading_of_target(path, href, inner_text):
                     offenders.append(f"{rel}:{line} link text too verbose ({len(inner_text)} chars): {inner_text[:90]}")
                 if re.search(r"\bvariant\s+[12]\b", inner_text, re.IGNORECASE):
                     offenders.append(f"{rel}:{line} link text uses Variant 1/2 instead of MKTD1A/MKTD3: {inner_text}")
