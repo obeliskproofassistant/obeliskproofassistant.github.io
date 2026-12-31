@@ -212,7 +212,7 @@ document.addEventListener('click', event => {
 const SIGN = /^([-+*/=<>≤≥≠∈∉⊆∩∪→⟶↔⟷∧∨¬⋅×∘≡]+=?|:=|c=)$/;
 function belongsToFormula(pieces, i) {
   const piece = pieces[i] ?? '', next = pieces[i + 1] ?? '', before = pieces[i - 1] ?? '';
-  const bare = piece.replace(/^["(\[{]+|[".,;:)\]}]+$/g, '');
+  const bare = piece.replace(/^["'(\[{]+|[".,;:)\]}]+$/g, '');
   if (SIGN.test(piece)) return !(piece === '-' && before === '#');     // a line of a list
   if (!bare || /^https?:|\.(obt|ML|mktd\d)$|^\d{4}$|^\p{Lu}{3,}\d?$/u.test(bare)) return false;
   // the number of a theorem in a book: Proposition 7.2.2 (e)
@@ -220,10 +220,11 @@ function belongsToFormula(pieces, i) {
   if (/^\d+(\.\d+)*$/.test(bare) && /^(Sections?|Chapters?|Propositions?|Theorems?|Lemmas?|Examples?|Definitions?|Corollary|Remark)$/.test(before)) return false;
   if (/^\p{Lu}\.$/u.test(piece) && /^\p{Lu}\p{Ll}{2}/u.test(next) && !/^(The|For|Example|Counterexample)/.test(next)) return false;     // C. Bär
   if (bare === 'a' || bare === 'A' || bare === 'I') {
-    return SIGN.test(before) || SIGN.test(next) || i === pieces.length - 1 || /[,.;:)]$/.test(piece) ||
-      /^(is|are|and|or|gives?|has|have|in|of|on|to|with)$/.test(next) || bare === 'A' && !/^#$|[.:!?]$/.test(before);
+    return SIGN.test(before) || /\|$|^(each|every|all|sets?|class|tree|terms?|formulas?|sentence|axiom|theory)$/.test(before) || SIGN.test(next) || i === pieces.length - 1 || /[,.;:)]$/.test(piece) ||
+      /^(is|are|and|or|gives?|has|have|in|of|on|to|with|as|for|if|where|when|then|from|by|at|that|into|itself|belongs?|proves?|holds?|says)$/.test(next) || bare === 'A' && !/^#$|[.:!?]$/.test(before);
   }
-  return /^\p{L}['′]?$/u.test(bare) || /[=<>^_+*|∈∉⊆∩∪∀∃λΠΣ⋅≤≥≠∅𝒫ω]/u.test(bare) || /\d/.test(bare) && !/\p{L}{4,}-/u.test(bare) ||
+  if (/^(\p{Lu}{2}|Bot|omega)$/u.test(bare) && /^(=|\+|∈|⟶|-->)$/.test(next)) return true;     // PA + Con(PA)
+  return /^\p{L}['′]?$/u.test(bare) || /[=<>^_+*|∈∉⊆∩∪∀∃λΠΣ⋅≤≥≠∅𝒫ω¬∧∨⟶⟷⋀⋁⊥⊤⟨⟩⋃]|[\p{L})]\[/u.test(bare) || /\d/.test(bare) && !/\p{L}{4,}-/u.test(bare) ||
     /^-?[\p{L}\d]*\(.+/u.test(bare) || /^-\p{L}$/u.test(bare) || /^\p{Ll}+\p{Lu}/u.test(bare) || /^(sin|cos|exp|log|inv|sqrt|max|min)$/.test(bare);
 }
 // [text, is a formula] for the parts of a comment. A formula ends before a comma or a full stop, but not before the comma in f(x, y) or <x, y>.
@@ -241,8 +242,8 @@ function formulaParts(text) {
     if (i) add(' ', inside && parts.at(-1)[1]);
     wasFormula = formula;
     if (!formula) { depth = 0; return add(piece, false); }
-    const [, quote, body, end] = piece.match(/^("?)(.*?)([".,;:]*)$/s);
-    depth += (body.match(/\(|<(?=[\p{L}\d(])/gu) ?? []).length - (body.match(/\)|(?<=[\p{L}\d)])>/gu) ?? []).length;
+    const [, quote, body, end] = piece.match(/^((?:"|'(?![01]*'b))?)(.*?)([".,;:]*)$/s);
+    depth += (body.match(/[([{⟨]|<(?=[\p{L}\d(])/gu) ?? []).length - (body.match(/[)\]}⟩]|(?<=[\p{L}\d)])>/gu) ?? []).length;
     add(quote, false);
     add(body, true);
     add(end, end === ',' && depth > 0 && belongsToFormula(pieces, i + 1));
@@ -251,9 +252,22 @@ function formulaParts(text) {
 }
 for (const comment of document.querySelectorAll('.ol-comment')) {
   if (comment.querySelector('.formula')) continue;     // the generator has marked them
-  for (const node of [...comment.childNodes]) {
-    if (node.nodeType !== 3) continue;
-    node.replaceWith(...formulaParts(node.data).map(([text, formula]) => {
+  // The whole text decides what is a formula, also where some of its signs are links and cut it into several nodes.
+  const marks = formulaParts(comment.textContent).flatMap(([text, formula]) => Array(text.length).fill(formula));
+  const texts = document.createTreeWalker(comment, NodeFilter.SHOW_TEXT), nodes = [];
+  while (texts.nextNode()) nodes.push(texts.currentNode);
+  let at = 0;
+  for (const node of nodes) {
+    const start = at, text = node.data;
+    at += text.length;
+    if (node.parentElement.closest('a')) continue;
+    const parts = [];
+    [...text].reduce((k, sign) => {
+      const formula = marks[start + k];
+      if (parts.at(-1)?.[1] === formula) parts.at(-1)[0] += sign; else parts.push([sign, formula]);
+      return k + sign.length;
+    }, 0);
+    node.replaceWith(...parts.map(([text, formula]) => {
       if (!formula) return text;
       const span = document.createElement('span');
       span.className = 'formula';
@@ -268,6 +282,12 @@ for (const comment of document.querySelectorAll('.ol-comment')) {
 const COLOURED = ['MKTD3', 'Analysis', 'FunctionalAnalysis', 'DifferentialGeometry', 'MKTDS', 'SelectorProofs'];
 // The class theories among them write predicates and connectives with signs of their own, and every variable is a link.
 const CLASS_THEORIES = ['MKTDS', 'SelectorProofs'];
+// [text, role] for the signs of a formula in a comment, "" for what has no colour of its own, such as a bracket or a number.
+function commentSigns(text) {
+  return text.split(/('[01]+'b|"[^"\s]+"|\p{L}[\p{L}\d_]*['′₀-₉ₖₙ]*|[^\p{L}\d\s])/u).filter(part => part).map(part => [part,
+    /^('[01]|")/.test(part) && part.length > 1 ? 'literal' : /^\p{L}['′₀-₉ₖₙ]*$/u.test(part) && part !== 'ω' ? 'variable' :
+    /^\p{L}/u.test(part) || /^[∅⋃ω𝒫+*·⋅]$/u.test(part) ? signRole('', part, true) : /^[\d\s"'.;/]/.test(part) ? '' : signRole('', part, true).replace('function', 'mark')]);
+}
 const ofClasses = CLASS_THEORIES.includes(document.body?.dataset.theory);
 // The role of a sign that is a link: href is the link and text the sign.
 function signRole(href, text, ofClasses = false) {
@@ -303,6 +323,16 @@ for (const statements of COLOURED.includes(document.body?.dataset.theory) ? docu
   }
   for (const place of statements.querySelectorAll('[id^="term-binding-"]')) {
     if (!place.closest(other)) place.classList.add('sign-variable');
+  }
+  // The formulas in comments have no links on their variables; they get the colours of the statements (Morty, 2026-12-31).
+  for (const formula of ofClasses ? statements.querySelectorAll('.ol-comment .formula') : []) {
+    formula.replaceChildren(...commentSigns(formula.textContent).map(([text, role]) => {
+      if (!role) return text;
+      const span = document.createElement('span');
+      span.className = 'sign-' + role;
+      span.textContent = text;
+      return span;
+    }));
   }
   if (ofClasses) continue;     // what is no link there is a word, such as "from" and "infer"
   const texts = document.createTreeWalker(statements, NodeFilter.SHOW_TEXT), found = [];
