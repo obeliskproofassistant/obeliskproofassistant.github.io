@@ -2295,8 +2295,22 @@ struct
   local
     val table : Definition list ref = ref pedestalDefinitions
     val taken : bool ref = ref false
+    val lock = Thread.Mutex.mutex ()
   in
     fun definitionTable () : Definition list = !table
+    (* f (), while no other thread is in f () of another call. f must not call alone.
+       [WHY] GitHub #317: with a test that a name is new and then, in a second step, its entry, two threads could both pass the
+       test, and one name had two definitions. Threads are an addition of Poly/ML; Standard ML without them needs no lock. *)
+    fun alone (f : unit -> 'a) : 'a = ThreadLib.protect lock f ()
+    (* f (), computed with one state of the table: if another thread has added a definition in between, it is computed again.
+       [WHY] The type checker compares the context with the definitions first and unfolds them later. A definition that came
+       between the two would be unfolded without that comparison. The table only grows, so its length is its state. *)
+    fun withOneTable (f : unit -> 'a) : 'a =
+      let
+        fun state () = alone (fn () => List.length (!table))
+        val before' = state ()
+        val result = f ()
+      in if state () = before' then result else withOneTable f end
     fun takeAppendDefinition () : Definition -> unit =
       if !taken then raise Fail "only DependentTypeChecker.define adds a definition"
       else (taken := true; fn d => table := !table @ [d])
@@ -2365,6 +2379,24 @@ struct
       andalso only isSuccDefinition "Succ" andalso only isIndClassDefinition "isIndClass"
   end
 
+  (* t with a new name for every binder: no two binders have one name, and none has the name of a free variable of t. *)
+  fun bindersApart (t : Term) : Term =
+    let
+      val used = ref (freeVars t)
+      fun apart t = mapTerm open' t
+      and opened (x, b) =
+        let val x' = fresh "%b" (!used)
+        in used := x' :: !used; (x', apart (subst x (Var x') b)) end
+      and open' (Pi (x, a, b)) = let val (x', b') = opened (x, b) in SOME (Pi (x', apart a, b')) end
+        | open' (Sigma (x, a, b)) = let val (x', b') = opened (x, b) in SOME (Sigma (x', apart a, b')) end
+        | open' (Lam (x, a, b)) = let val (x', b') = opened (x, b) in SOME (Lam (x', apart a, b')) end
+        | open' (Let (x, ty, e1, e2)) = let val (x', e2') = opened (x, e2) in SOME (Let (x', apart ty, apart e1, e2')) end
+        | open' _ = NONE
+    in apart t end
+
+  (* [WHY] GitHub #316: go compares names, so it reads the body with its binders apart: then equal names are the same variable,
+     whatever the names in the definition. Before, a variable %0 bound by a Sigma counted as the member %0:
+     z in R == not (z in z) and (Sigma (%0 : Class) * isSet %0) was accepted, and R is Russell's class. *)
   fun properClassFalse (m: string) (body: Term) : bool =
     let
       fun isM (Var x) = x = m
@@ -2373,18 +2405,18 @@ struct
         case t of
           App (Const "isSet", x) => isM x
         | App (App (Const "In", x), _) => isM x
-        | Sigma (_, App (Const "isSet", a), Id (TClass, x, a')) => isM x andalso a = a'
+        | Sigma (_, App (Const "isSet", a), Id (TClass, x, a')) => isM x andalso alphaEq a a'
         | Sigma (_, a, b) => go a orelse go b
         | App (App (Const "Or", a), b) => go a andalso go b
         (* orP: Pi C:Prop. (a -> C) -> (b -> C) -> C *)
         | Pi (c, TProp, Pi (_, Pi (_, a, Var c1), Pi (_, Pi (_, b, Var c2), Var c3))) =>
             c = c1 andalso c = c2 andalso c = c3 andalso go a andalso go b
-        (* existsP: Pi C:Prop. (Pi x:A. b -> C) -> C, with x not the member variable *)
-        | Pi (c, TProp, Pi (_, Pi (x, _, Pi (_, b, Var c1)), Var c2)) =>
-            c = c1 andalso c = c2 andalso x <> m andalso go b
+        (* existsP: Pi C:Prop. (Pi x:A. b -> C) -> C, *)
+        | Pi (c, TProp, Pi (_, Pi (_, _, Pi (_, b, Var c1)), Var c2)) =>
+            c = c1 andalso c = c2 andalso go b
         | _ => false
     in
-      go body
+      go (bindersApart body)
     end
 
   (* NONE when the definition passes the membership guard condition, SOME reason otherwise *)
@@ -2804,7 +2836,8 @@ struct
     else raise TypeError (name ^ ": the name is already used")
   fun projectionSignature ctx = List.app declared ctx
 
-  (* The names that assume and checkDecl have declared, in any signature. define refuses them.
+  (* The names that assume and checkDecl have declared, in any signature. define refuses them. extend and define each test
+     a name and enter it in one step (DependentDefinitions.alone).
      [WHY] GitHub #207: conversion unfolds a definition by its name in every signature. With P declared in one signature
      and defined in another, the definition changed what was already checked in the first one, and two such
      definitions made a cycle P == Q == (P -> False), which proves False. So a name is declared or defined, never both. *)
@@ -2813,7 +2846,10 @@ struct
   in
     fun wasDeclared name = List.exists (fn n => n = name) (!names)
     fun extend (ctx : Context) (name, ty) : Context =
-      (if wasDeclared name then () else names := name :: !names; ctx @ [(name, ty)])
+      (alone (fn () =>
+         if not (List.null (definitionsOf name)) then raise TypeError (name ^ ": the name is already used")
+         else if wasDeclared name then () else names := name :: !names);
+       ctx @ [(name, ty)])
   end
 
   (* Every free variable of a type in ctx and of the terms is the name of an entry of ctx.
@@ -3416,7 +3452,8 @@ struct
 
   (* [WHY] #8231: the strict rules of MKTD2 (docs/reference/rules/mktd2_rules.tex, R1, R4, R5, R7) as a
      pass over a term the liberal checker has accepted. Strict is a restriction of liberal, and
-     every type a term forms occurs in the term or in a definition it uses (checked separately), except the types of
+     every type a term forms occurs in the term or in a definition it uses (whose body
+     MKTD2Classification.constantFault judges, GitHub #349), except the types of
      Pair and Refl, which dataValue checks through their components (GitHub #211), so
      "liberal check + no violation" is the strict check, and the liberal rules stay unchanged.
      Motives of recursors and W arities are parts of their formers, not data values: they are
@@ -3628,16 +3665,16 @@ struct
   in
     (* A caller-supplied context is the signature for this invocation. Recursion
        below binders cannot promote local variables into constants. *)
-    fun infer ctx t = (projectionSignature ctx; scoped ctx [t]; inferIn ctx ctx t)
-    fun check ctx t expectedTy = (projectionSignature ctx; scoped ctx [t, expectedTy]; checkIn ctx ctx t expectedTy)
-    fun sortOf ctx a = (projectionSignature ctx; scoped ctx [a]; sortOfIn ctx ctx a)
-    fun setElemented ctx a = (scoped ctx [a]; setElementedIn ctx ctx a)
+    fun infer ctx t = withOneTable (fn () => (projectionSignature ctx; scoped ctx [t]; inferIn ctx ctx t))
+    fun check ctx t expectedTy = withOneTable (fn () => (projectionSignature ctx; scoped ctx [t, expectedTy]; checkIn ctx ctx t expectedTy))
+    fun sortOf ctx a = withOneTable (fn () => (projectionSignature ctx; scoped ctx [a]; sortOfIn ctx ctx a))
+    fun setElemented ctx a = withOneTable (fn () => (scoped ctx [a]; setElementedIn ctx ctx a))
     (* strict MKTD2 (#8231): violations of a term already accepted by check/infer in ctx *)
-    fun strictViolations ctx t = (scoped ctx [t]; strictViolationsIn ctx ctx t)
+    fun strictViolations ctx t = withOneTable (fn () => (scoped ctx [t]; strictViolationsIn ctx ctx t))
     (* the same for a schema: returns its type and symbol parameters and the violations *)
-    fun strictSchema ctx t = (scoped ctx [t]; strictSchemaIn ctx ctx t)
+    fun strictSchema ctx t = withOneTable (fn () => (scoped ctx [t]; strictSchemaIn ctx ctx t))
     (* R7: the type of an MKTD1A symbol (a constant with class arguments, used only applied) *)
-    fun symbolType ctx t = (scoped ctx [t]; symbolTypeIn ctx ctx t)
+    fun symbolType ctx t = withOneTable (fn () => (scoped ctx [t]; symbolTypeIn ctx ctx t))
   end
 
   (* Check declaration and return new context entry *)
@@ -3741,13 +3778,17 @@ struct
           else case List.find mentions (definitionTable ()) of
                  NONE => ()
                | SOME d' => raise TypeError ("definition " ^ c ^ ": the name is already used in the definition of " ^ definitionHead d')
+        val state = List.length (definitionTable ())
         val _ = checkDefinition ctx d
+        (* false: another thread has added a definition since the check, which then does not count (withOneTable) *)
+        fun enter () =
+          List.length (definitionTable ()) = state andalso
+          (case definitionsOf c of
+             [] => (unused (); recordTypesUsed ctx d; appendDefinition d; true)
+           | [d'] => d = d' orelse raise TypeError ("definition " ^ c ^ ": there is another definition of it")
+           | _ => raise TypeError ("definition " ^ c ^ ": the name is already used"))
       in
-        (case definitionsOf c of
-           [] => (unused (); recordTypesUsed ctx d; appendDefinition d)
-         | [d'] => if d = d' then () else raise TypeError ("definition " ^ c ^ ": there is another definition of it")
-         | _ => raise TypeError ("definition " ^ c ^ ": the name is already used"));
-        ctx @ [(c, ty)]
+        if alone enter then ctx @ [(c, ty)] else define ctx d
       end
   end
 
@@ -6779,8 +6820,9 @@ struct
       | Arrow => "->" | DArrow => "=>" | Star => "*" | Equals => "=" | Semi => ";"
       | Word w => w | Num n => IntInf.toString n
 
+  (* [WHY] No %: the pedestal names the parameters of a definition %0, %1, ..., and printed text shall not mix them with names of the file (GitHub #316). *)
   fun isNameChar (c : char) : bool =
-    Char.isAlphaNum c orelse c = #"_" orelse c = #"'" orelse c = #"%"
+    Char.isAlphaNum c orelse c = #"_" orelse c = #"'"
 
   fun allDigits (s : string) : bool = List.all Char.isDigit (String.explode s)
 
@@ -7765,10 +7807,9 @@ struct
       "      (And (In x A) (edge_from B R p x))))));\n",
       "\n",
       "# For an injection f from omega into n + 1: v + 1 goes to w, or, when v + 1 goes to n, 0 goes to w.\n",
-      "abbrevFm shrink_kept (f n v w : Class) := (And (In (DOPair (Succ v) w) f) (Not (Id Class w n)));\n",
-      "abbrevFm shrink_moved (f n v w : Class) := (And (In (DOPair (Succ v) n) f) (In (DOPair EmptySet w) f));\n",
-      "abbrevFm shrink_case (f n v w : Class) := (Or (shrink_kept f n v w) (shrink_moved f n v w));\n",
-      "abbrevFm shrink_relation (f n v w : Class) := (And (In v omega) (shrink_case f n v w));\n",
+      "abbrevFm shrink_kept (f n v w : Class) := (And (In v omega) (And (In (DOPair (Succ v) w) f) (Not (Id Class w n))));\n",
+      "abbrevFm shrink_moved (f n v w : Class) := (And (In v omega) (And (In (DOPair (Succ v) n) f) (In (DOPair EmptySet w) f)));\n",
+      "abbrevFm shrink_relation (f n v w : Class) := (Or (shrink_kept f n v w) (shrink_moved f n v w));\n",
       "\n",
       "term theorem thm_relation_graph_edge :\n",
       "  (Pi (A B : Class) (R : (Pi (_ : Class) (_ : Class) -> Prop)) (s t : Class) ->\n",
@@ -8530,79 +8571,62 @@ struct
       "                                       (thm_card_bound_on U y hb)\n",
       "                                       (thm_card_bound_le U y hb)))))) z hz)))))));\n",
       "\n",
+      "# If P and Q each hold of at most one class and never of two at once, then P or Q holds of at most one class.\n",
+      "term theorem thm_at_most_one_of_two_cases :\n",
+      "  (Pi (P Q : (Pi (_ : Class) -> Prop)) (_ : (AtMostOne P)) (_ : (AtMostOne Q)) (_ : (Pi (x u : Class) (_ : (P x)) (_ : (Q u)) -> False)) -> (AtMostOne (fn (x : Class) => (Or (P x) (Q x)))))\n",
+      "  := (fn (P Q : (Pi (_ : Class) -> Prop)) (oneP : (AtMostOne P)) (oneQ : (AtMostOne Q)) (dis : (Pi (x u : Class) (_ : (P x)) (_ : (Q u)) -> False)) =>\n",
+      "       (typed (AtMostOne (fn (x : Class) => (Or (P x) (Q x))))\n",
+      "         (fn (x u : Class) (hx : (Or (P x) (Q x))) (hu : (Or (P u) (Q u))) =>\n",
+      "           (or_elim (P x) (Q x) hx (Id Class x u)\n",
+      "             (fn (px : (P x)) =>\n",
+      "               (or_elim (P u) (Q u) hu (Id Class x u) (fn (pu : (P u)) => ((typed (Pi (x u : Class) (_ : (P x)) (_ : (P u)) -> (Id Class x u)) oneP) x u px pu))\n",
+      "                 (fn (qu : (Q u)) => (false_elim (Id Class x u) (dis x u px qu)))))\n",
+      "             (fn (qx : (Q x)) =>\n",
+      "               (or_elim (P u) (Q u) hu (Id Class x u) (fn (pu : (P u)) => (false_elim (Id Class x u) (dis u x pu qx)))\n",
+      "                 (fn (qu : (Q u)) => ((typed (Pi (x u : Class) (_ : (Q x)) (_ : (Q u)) -> (Id Class x u)) oneQ) x u qx qu))))))));\n",
+      "\n",
       "term theorem thm_omega_injection_shrinks :\n",
       "  (Pi (n : Class) (_ : (CardLessEq omega (Succ n))) -> (CardLessEq omega n))\n",
       "  := (fn (n : Class) (h : (CardLessEq omega (Succ n))) =>\n",
       "       ((typed (Exists Class (fn (x : Class) => (And (ClassMap x omega (Succ n)) (isInjective x)))) h)\n",
       "         (CardLessEq omega n)\n",
       "         (fn (f : Class) (mf : (And (ClassMap f omega (Succ n)) (isInjective f))) =>\n",
-      "           (thm_card_less_eq_by_relation omega n (fn (v w : Class) => (shrink_relation f n v w))\n",
-      "             (fn (x : Class) (hx : (In x omega)) =>\n",
-      "               ((thm_class_map_total f omega (Succ n) (fst mf)) (Succ x)\n",
-      "                 (thm_successor_in_omega x hx)\n",
-      "                 (Exists Class (fn (x1 : Class) => (And (In x1 n) (shrink_relation f n x x1))))\n",
-      "                 (fn (y : Class) (hy : (And (In y (Succ n)) (In (DOPair (Succ x) y) f))) =>\n",
-      "                   (or_elim (In y n) (Id Class y n) (thm_successor_member_cases y n (fst hy)) (Exists Class (fn (x1 : Class) => (And (In x1 n) (shrink_relation f n x x1)))) (fn (s1 : (In y n)) =>\n",
-      "                       (ex_intro Class (fn (x1 : Class) => (And (In x1 n) (shrink_relation f n x x1))) y\n",
-      "                         (typed (And (In y n) (shrink_relation f n x y))\n",
-      "                           (s1,\n",
-      "                             (typed (shrink_relation f n x y)\n",
-      "                               (hx,\n",
-      "                                 (or_inl (shrink_kept f n x y)\n",
-      "                                   (shrink_moved f n x y)\n",
-      "                                   (typed (shrink_kept f n x y)\n",
-      "                                     ((snd hy),\n",
-      "                                       (fn (e : (Id Class y n)) =>\n",
-      "                                         (thm_no_class_in_itself n (transport Class (fn (q : Class) => (In q n)) y n e s1)))))))))))) (fn (s2 : (Id Class y n)) => ((thm_class_map_total f omega (Succ n) (fst mf)) EmptySet\n",
-      "                         thm_emptyset_in_omega\n",
-      "                         (Exists Class (fn (x1 : Class) => (And (In x1 n) (shrink_relation f n x x1))))\n",
-      "                         (fn (z : Class) (hz : (And (In z (Succ n)) (In (DOPair EmptySet z) f))) =>\n",
-      "                           (or_elim (In z n) (Id Class z n) (thm_successor_member_cases z n (fst hz)) (Exists Class (fn (x1 : Class) => (And (In x1 n) (shrink_relation f n x x1)))) (fn (t1 : (In z n)) =>\n",
-      "                               (ex_intro Class (fn (x1 : Class) => (And (In x1 n) (shrink_relation f n x x1))) z\n",
-      "                                 (typed (And (In z n) (shrink_relation f n x z))\n",
-      "                                   (t1,\n",
-      "                                     (typed (shrink_relation f n x z)\n",
-      "                                       (hx,\n",
-      "                                         (or_inr (shrink_kept f n x z)\n",
-      "                                           (shrink_moved f n x z)\n",
-      "                                           (typed (shrink_moved f n x z)\n",
-      "                                             ((transport Class (fn (q : Class) => (In (DOPair (Succ x) q) f)) y n s2 (snd hy)),\n",
-      "                                               (snd hz)))))))))) (fn (t2 : (Id Class z n)) => (false_elim (Exists Class (fn (x1 : Class) => (And (In x1 n) (shrink_relation f n x x1))))\n",
-      "                                 (dp_not_empty x (Succ x)\n",
-      "                                   (thm_member_of_successor x (thm_member_is_set x omega hx))\n",
-      "                                   (thm_injective_unique f (snd mf) n (Succ x) EmptySet (transport Class (fn (q : Class) => (In (DOPair (Succ x) q) f)) y n s2 (snd hy)) (transport Class (fn (q : Class) => (In (DOPair EmptySet q) f)) z n t2 (snd hz))))))))))))))\n",
-      "             (fn (x y z : Class) (e1 : (shrink_relation f n x y)) (e2 : (shrink_relation f n x z)) =>\n",
-      "               (or_elim (shrink_kept f n x y) (shrink_moved f n x y) (snd e1) (Id Class y z) (fn (l1 : (shrink_kept f n x y)) =>\n",
-      "                   (or_elim (shrink_kept f n x z) (shrink_moved f n x z) (snd e2) (Id Class y z) (fn (l2 : (shrink_kept f n x z)) =>\n",
-      "                       (thm_func_unique f (thm_class_map_func f omega (Succ n) (fst mf)) (Succ x) y z (typed (And (In (DOPair (Succ x) y) f) (In (DOPair (Succ x) z) f)) ((fst l1), (fst l2))))) (fn (r2 : (shrink_moved f n x z)) =>\n",
-      "                       (false_elim (Id Class y z)\n",
-      "                         ((snd l1)\n",
-      "                           (thm_func_unique f (thm_class_map_func f omega (Succ n) (fst mf)) (Succ x) y n (typed (And (In (DOPair (Succ x) y) f) (In (DOPair (Succ x) n) f)) ((fst l1), (fst r2))))))))) (fn (r1 : (shrink_moved f n x y)) =>\n",
-      "                   (or_elim (shrink_kept f n x z) (shrink_moved f n x z) (snd e2) (Id Class y z) (fn (l2 : (shrink_kept f n x z)) =>\n",
-      "                       (false_elim (Id Class y z)\n",
-      "                         ((snd l2)\n",
-      "                           (thm_func_unique f (thm_class_map_func f omega (Succ n) (fst mf)) (Succ x) z n (typed (And (In (DOPair (Succ x) z) f) (In (DOPair (Succ x) n) f)) ((fst l2), (fst r1))))))) (fn (r2 : (shrink_moved f n x z)) =>\n",
-      "                       (thm_func_unique f (thm_class_map_func f omega (Succ n) (fst mf)) EmptySet y z (typed (And (In (DOPair EmptySet y) f) (In (DOPair EmptySet z) f)) ((snd r1), (snd r2)))))))))\n",
-      "             (fn (y x u : Class) (e1 : (shrink_relation f n x y)) (e2 : (shrink_relation f n u y)) =>\n",
-      "               (or_elim (shrink_kept f n x y) (shrink_moved f n x y) (snd e1) (Id Class x u) (fn (l1 : (shrink_kept f n x y)) =>\n",
-      "                   (or_elim (shrink_kept f n u y) (shrink_moved f n u y) (snd e2) (Id Class x u) (fn (l2 : (shrink_kept f n u y)) =>\n",
-      "                       (thm_successor_injective x u\n",
-      "                         (thm_member_is_set x omega (fst e1))\n",
-      "                         (thm_member_is_set u omega (fst e2))\n",
-      "                         (thm_injective_unique f (snd mf) y (Succ x) (Succ u) (fst l1) (fst l2)))) (fn (r2 : (shrink_moved f n u y)) =>\n",
-      "                       (false_elim (Id Class x u)\n",
-      "                         (dp_not_empty x (Succ x)\n",
-      "                           (thm_member_of_successor x (thm_member_is_set x omega (fst e1)))\n",
-      "                           (thm_injective_unique f (snd mf) y (Succ x) EmptySet (fst l1) (snd r2))))))) (fn (r1 : (shrink_moved f n x y)) =>\n",
-      "                   (or_elim (shrink_kept f n u y) (shrink_moved f n u y) (snd e2) (Id Class x u) (fn (l2 : (shrink_kept f n u y)) =>\n",
-      "                       (false_elim (Id Class x u)\n",
-      "                         (dp_not_empty u (Succ u)\n",
-      "                           (thm_member_of_successor u (thm_member_is_set u omega (fst e2)))\n",
-      "                           (thm_injective_unique f (snd mf) y (Succ u) EmptySet (fst l2) (snd r1))))) (fn (r2 : (shrink_moved f n u y)) =>\n",
-      "                       (thm_successor_injective x u\n",
-      "                         (thm_member_is_set x omega (fst e1))\n",
-      "                         (thm_member_is_set u omega (fst e2))\n",
-      "                         (thm_injective_unique f (snd mf) n (Succ x) (Succ u) (fst r1) (fst r2))))))))))));\n",
+      "           ((fn (func : (isFunc f)) (inj : (isInjective f)) (total : (Pi (x : Class) (_ : (In x omega)) -> (Exists Class (fn (y : Class) => (And (In y (Succ n)) (In (DOPair x y) f))))))\n",
+      "                (not_zero : (Pi (x y : Class) (_ : (In x omega)) (_ : (In (DOPair (Succ x) y) f)) (_ : (In (DOPair EmptySet y) f)) -> False))\n",
+      "                (same : (Pi (x u y : Class) (_ : (In x omega)) (_ : (In u omega)) (_ : (In (DOPair (Succ x) y) f)) (_ : (In (DOPair (Succ u) y) f)) -> (Id Class x u))) =>\n",
+      "              (thm_card_less_eq_by_relation omega n (fn (v w : Class) => (shrink_relation f n v w))\n",
+      "                (fn (x : Class) (hx : (In x omega)) =>\n",
+      "                  (total (Succ x) (thm_successor_in_omega x hx) (Exists Class (fn (w : Class) => (And (In w n) (shrink_relation f n x w))))\n",
+      "                    (fn (y : Class) (hy : (And (In y (Succ n)) (In (DOPair (Succ x) y) f))) =>\n",
+      "                      (or_elim (In y n) (Id Class y n) (thm_successor_member_cases y n (fst hy)) (Exists Class (fn (w : Class) => (And (In w n) (shrink_relation f n x w))))\n",
+      "                        (fn (below : (In y n)) =>\n",
+      "                          (ex_intro Class (fn (w : Class) => (And (In w n) (shrink_relation f n x w))) y\n",
+      "                            (below, (or_inl (shrink_kept f n x y) (shrink_moved f n x y)\n",
+      "                              (hx, ((snd hy), (fn (e : (Id Class y n)) => (thm_no_class_in_itself n (transport Class (fn (q : Class) => (In q n)) y n e below)))))))))\n",
+      "                        (fn (last : (Id Class y n)) =>\n",
+      "                          ((fn (at_n : (In (DOPair (Succ x) n) f)) =>\n",
+      "                             (total EmptySet thm_emptyset_in_omega (Exists Class (fn (w : Class) => (And (In w n) (shrink_relation f n x w))))\n",
+      "                               (fn (z : Class) (hz : (And (In z (Succ n)) (In (DOPair EmptySet z) f))) =>\n",
+      "                                 (or_elim (In z n) (Id Class z n) (thm_successor_member_cases z n (fst hz)) (Exists Class (fn (w : Class) => (And (In w n) (shrink_relation f n x w))))\n",
+      "                                   (fn (below : (In z n)) =>\n",
+      "                                     (ex_intro Class (fn (w : Class) => (And (In w n) (shrink_relation f n x w))) z (below, (or_inr (shrink_kept f n x z) (shrink_moved f n x z) (hx, (at_n, (snd hz)))))))\n",
+      "                                   (fn (e : (Id Class z n)) => (false_elim (Exists Class (fn (w : Class) => (And (In w n) (shrink_relation f n x w)))) (not_zero x n hx at_n (transport Class (fn (q : Class) => (In (DOPair EmptySet q) f)) z n e (snd hz)))))))))\n",
+      "                            (transport Class (fn (q : Class) => (In (DOPair (Succ x) q) f)) y n last (snd hy))))))))\n",
+      "                (fn (x : Class) =>\n",
+      "                  (thm_at_most_one_of_two_cases (fn (y : Class) => (shrink_kept f n x y)) (fn (y : Class) => (shrink_moved f n x y))\n",
+      "                    (fn (y z : Class) (p : (shrink_kept f n x y)) (q : (shrink_kept f n x z)) => (thm_func_unique f func (Succ x) y z ((fst (snd p)), (fst (snd q)))))\n",
+      "                    (fn (y z : Class) (p : (shrink_moved f n x y)) (q : (shrink_moved f n x z)) => (thm_func_unique f func EmptySet y z ((snd (snd p)), (snd (snd q)))))\n",
+      "                    (fn (y z : Class) (p : (shrink_kept f n x y)) (q : (shrink_moved f n x z)) => ((snd (snd p)) (thm_func_unique f func (Succ x) y n ((fst (snd p)), (fst (snd q))))))))\n",
+      "                (fn (y : Class) =>\n",
+      "                  (thm_at_most_one_of_two_cases (fn (x : Class) => (shrink_kept f n x y)) (fn (x : Class) => (shrink_moved f n x y))\n",
+      "                    (fn (x u : Class) (p : (shrink_kept f n x y)) (q : (shrink_kept f n u y)) => (same x u y (fst p) (fst q) (fst (snd p)) (fst (snd q))))\n",
+      "                    (fn (x u : Class) (p : (shrink_moved f n x y)) (q : (shrink_moved f n u y)) => (same x u n (fst p) (fst q) (fst (snd p)) (fst (snd q))))\n",
+      "                    (fn (x u : Class) (p : (shrink_kept f n x y)) (q : (shrink_moved f n u y)) => (not_zero x y (fst p) (fst (snd p)) (snd (snd q))))))))\n",
+      "             (thm_class_map_func f omega (Succ n) (fst mf)) (snd mf) (thm_class_map_total f omega (Succ n) (fst mf))\n",
+      "             (fn (x y : Class) (hx : (In x omega)) (p : (In (DOPair (Succ x) y) f)) (q : (In (DOPair EmptySet y) f)) =>\n",
+      "               (dp_not_empty x (Succ x) (thm_member_of_successor x (thm_member_is_set x omega hx)) (thm_injective_unique f (snd mf) y (Succ x) EmptySet p q)))\n",
+      "             (fn (x u y : Class) (hx : (In x omega)) (hu : (In u omega)) (p : (In (DOPair (Succ x) y) f)) (q : (In (DOPair (Succ u) y) f)) =>\n",
+      "               (thm_successor_injective x u (thm_member_is_set x omega hx) (thm_member_is_set u omega hu) (thm_injective_unique f (snd mf) y (Succ x) (Succ u) p q)))))));\n",
       "\n",
       "abbrevFm below_omega (n : Class) := (And (In n omega) (Not (CardLessEq omega n)));\n",
       "term theorem thm_omega_not_card_less_eq_member :\n",
@@ -9015,6 +9039,17 @@ struct
       "    (has_value_in f x B))\n",
       "  := (fn (f A B : Class) (m : (ClassMap f A B)) => (snd (snd (typed (class_map_unfolded f A B) m))));\n",
       "\n",
+      "term theorem thm_pigraph_domain :\n",
+      "  (Pi (F f : Class) (_ : (In f (PiGraph F))) -> (Id Class (Dom f) (Dom F)))\n",
+      "  := (fn (F f : Class) (h : (In f (PiGraph F))) =>\n",
+      "       (thm_subset_antisym (Dom f) (Dom F)\n",
+      "         (((snd (def_subclass (Dom f) (Dom F)))\n",
+      "             (fn (x : Class) (hx : (In x (Dom f))) =>\n",
+      "               ((snd (typed (And (isSet x) (has_value f x)) hx)) (In x (Dom F)) (fn (y : Class) (hy : (In (DOPair x y) f)) => (fst (thm_pigraph_value F f x y h hy)))))),\n",
+      "           ((snd (def_subclass (Dom F) (Dom f)))\n",
+      "             (fn (x : Class) (hx : (In x (Dom F))) =>\n",
+      "               (typed (In x (Dom f)) (typed (And (isSet x) (has_value f x)) ((thm_member_is_set x (Dom F) hx), (thm_pigraph_total F f x h hx)))))))));\n",
+      "\n",
       "# The members of the product are the set functions f with FamIn f F, as in MKTD1A.\n",
       "term theorem thm_pigraph_characterization :\n",
       "  (Pi (F f : Class) -> (Iff (In f (PiGraph F)) (And (isSet f) (And (isClassFunction f) (FamIn f F)))))\n",
@@ -9043,14 +9078,7 @@ struct
       "                  (domains,\n",
       "                    (fn (x : Class) (hx : (In x (BinInter (Dom f) (Dom F)))) =>\n",
       "                      (thm_pigraph_application F f x h (snd ((fst (def_binary_inter (Dom f) (Dom F) x)) hx))))))))\n",
-      "             (thm_subset_antisym (Dom f) (Dom F)\n",
-      "               (((snd (def_subclass (Dom f) (Dom F)))\n",
-      "                   (fn (x : Class) (hx : (In x (Dom f))) =>\n",
-      "                     ((snd (typed (And (isSet x) (has_value f x)) hx)) (In x (Dom F))\n",
-      "                       (fn (y : Class) (hy : (In (DOPair x y) f)) => (fst (thm_pigraph_value F f x y h hy)))))),\n",
-      "                 ((snd (def_subclass (Dom F) (Dom f)))\n",
-      "                   (fn (x : Class) (hx : (In x (Dom F))) =>\n",
-      "                     (typed (In x (Dom f)) (typed (And (isSet x) (has_value f x)) ((thm_member_is_set x (Dom F) hx), (thm_pigraph_total F f x h hx)))))))))),\n",
+      "             (thm_pigraph_domain F f h))),\n",
       "         (fn (h : (And (isSet f) (And (isClassFunction f) (FamIn f F)))) =>\n",
       "           ((fn (m : (ClassMap f (Dom f) V)) (domains : (Id Class (Dom f) (Dom F))) (values : (FamInOver f F (BinInter (Dom f) (Dom F)))) =>\n",
       "              (thm_pigraph_intro F f (fst h)\n",
@@ -9848,6 +9876,14 @@ struct
       "use \"families.mktd3\";\n",
       "\n",
       "section \"Natural numbers, lists and trees encoded as W-types\";\n",
+      "\n",
+      "type Sum;\n",
+      "type Tree;\n",
+      "type W;\n",
+      "type SetSort;\n",
+      "type Level;\n",
+      "type SmallType;\n",
+      "type LargeType;\n",
       "\n",
       "constant pst_proof_irrelevance : (Pi (P : Prop) (p q : P) -> (Id P p q));\n",
       "\n",
@@ -10738,6 +10774,8 @@ struct
       "\n",
       "section \"Conjunction and disjunction of a list of propositions\";\n",
       "\n",
+      "type List;\n",
+      "\n",
       "definition ConjList (l : (List Prop)) : Prop :=\n",
       "  (list_rec Prop (fn (_ : (List Prop)) => Prop) True (fn (P : Prop) (_ : (List Prop)) (rest : Prop) => (And P rest)) l);\n",
       "\n",
@@ -11609,6 +11647,8 @@ struct
       "use \"set_axioms.mktd3\";\n",
       "\n",
       "section \"The natural numbers and omega\";\n",
+      "\n",
+      "type Nat;\n",
       "\n",
       "term theorem thm_zero_is_nat :\n",
       "  (Id Nat 0 0)\n",
@@ -12753,53 +12793,13 @@ struct
       "  (Pi (A : Class) (F : (Pi (_ : Class) -> Class)) (b c : Class) (_ : (iterable ON A (repeat F))) (_ : (In b ON)) (_ : (In c ON)) ->\n",
       "    (Id Class (OrdIter A (repeat F) (OrdSum b c)) (OrdIter (OrdIter A (repeat F) b) (repeat F) c)))\n",
       "  := (fn (A : Class) (F : (Pi (_ : Class) -> Class)) (b c : Class) (H : (iterable ON A (repeat F))) (hb : (In b ON)) =>\n",
-      "       ((fn (K : (iterable ON (OrdIter A (repeat F) b) (repeat F))) =>\n",
-      "         (thm_transfinite_induction (fn (c : Class) => (Id Class (OrdIter A (repeat F) (OrdSum b c)) (OrdIter (OrdIter A (repeat F) b) (repeat F) c)))\n",
-      "           (fn (c : Class) (hc : (In c ON)) (ih : (Pi (d : Class) (_ : (In d c)) -> (Id Class (OrdIter A (repeat F) (OrdSum b d)) (OrdIter (OrdIter A (repeat F) b) (repeat F) d)))) =>\n",
-      "             ((fn (os : (In (OrdSum b c) ON))\n",
-      "                 (value : (Pi (d : Class) (_ : (In d c)) -> (Id Class (F (OrdIter A (repeat F) (OrdSum b d))) (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d))))) =>\n",
-      "                (axm_extensionality (OrdIter A (repeat F) (OrdSum b c)) (OrdIter (OrdIter A (repeat F) b) (repeat F) c)\n",
-      "                  (fn (x : Class) =>\n",
-      "                    ((fn (h : (In x (OrdIter A (repeat F) (OrdSum b c)))) =>\n",
-      "                        ((fn (low : (Pi (_ : (In x (OrdIter A (repeat F) b))) -> (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c)))) =>\n",
-      "                           (or_elim (In x A) (Exists Class (fn (e : Class) => (below_iterated A (repeat F) (OrdSum b c) x e)))\n",
-      "                             ((fst (thm_iteration_member ON A (repeat F) (OrdSum b c) H os x)) h) (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))\n",
-      "                             (fn (l : (In x A)) => (low (ms_restrict A (OrdIter A (repeat F) b) x (thm_iteration_start_subset ON A (repeat F) b H hb) l)))\n",
-      "                             (fn (r : (Exists Class (fn (e : Class) => (below_iterated A (repeat F) (OrdSum b c) x e)))) =>\n",
-      "                               (r (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))\n",
-      "                                 (fn (e : Class) (he : (below_iterated A (repeat F) (OrdSum b c) x e)) =>\n",
-      "                                   (or_elim (In e b) (sum_tail b c e) ((fst (thm_ordinal_sum_member b c hb hc e)) (fst he)) (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))\n",
-      "                                     (fn (k : (In e b)) => (low (ms_restrict (F (OrdIter A (repeat F) e)) (OrdIter A (repeat F) b) x (thm_iteration_below_subset ON A (repeat F) b e H hb k) (snd he))))\n",
-      "                                     (fn (t : (sum_tail b c e)) =>\n",
-      "                                       (t (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))\n",
-      "                                         (fn (d : Class) (hd : (is_sum b c e d)) =>\n",
-      "                                           (ms_restrict (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d)) (OrdIter (OrdIter A (repeat F) b) (repeat F) c) x\n",
-      "                                             (thm_iteration_below_subset ON (OrdIter A (repeat F) b) (repeat F) c d K hc (fst hd))\n",
-      "                                             (in_equal x (F (OrdIter A (repeat F) (OrdSum b d))) (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d))\n",
-      "                                               (transport Class (fn (w : Class) => (In x (F (OrdIter A (repeat F) w)))) e (OrdSum b d) (snd hd) (snd he))\n",
-      "                                               (value d (fst hd)))))))))))))\n",
-      "                          (fn (l : (In x (OrdIter A (repeat F) b))) =>\n",
-      "                            (ms_restrict (OrdIter A (repeat F) b) (OrdIter (OrdIter A (repeat F) b) (repeat F) c) x\n",
-      "                              (thm_iteration_start_subset ON (OrdIter A (repeat F) b) (repeat F) c K hc) l)))),\n",
-      "                      (fn (h : (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))) =>\n",
-      "                        (or_elim (In x (OrdIter A (repeat F) b)) (Exists Class (fn (d : Class) => (below_iterated (OrdIter A (repeat F) b) (repeat F) c x d)))\n",
-      "                          ((fst (thm_iteration_member ON (OrdIter A (repeat F) b) (repeat F) c K hc x)) h) (In x (OrdIter A (repeat F) (OrdSum b c)))\n",
-      "                          (fn (l : (In x (OrdIter A (repeat F) b))) =>\n",
-      "                            (ms_restrict (OrdIter A (repeat F) b) (OrdIter A (repeat F) (OrdSum b c)) x\n",
-      "                              (thm_iteration_monotone ON A (repeat F) (OrdSum b c) b H os hb (thm_ordinal_sum_left_subset b c hb hc)) l))\n",
-      "                          (fn (r : (Exists Class (fn (d : Class) => (below_iterated (OrdIter A (repeat F) b) (repeat F) c x d)))) =>\n",
-      "                            (r (In x (OrdIter A (repeat F) (OrdSum b c)))\n",
-      "                              (fn (d : Class) (hd : (below_iterated (OrdIter A (repeat F) b) (repeat F) c x d)) =>\n",
-      "                                (ms_restrict (F (OrdIter A (repeat F) (OrdSum b d))) (OrdIter A (repeat F) (OrdSum b c)) x\n",
-      "                                  (thm_iteration_below_subset ON A (repeat F) (OrdSum b c) (OrdSum b d) H os (thm_ordinal_sum_strictly_monotone b c d hb hc (fst hd)))\n",
-      "                                  (in_equal x (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d)) (F (OrdIter A (repeat F) (OrdSum b d))) (snd hd)\n",
-      "                                    (eq_sym (F (OrdIter A (repeat F) (OrdSum b d))) (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d)) (value d (fst hd))))))))))))))\n",
-      "               (thm_ordinal_sum_is_ordinal b c hb hc)\n",
-      "               (fn (d : Class) (hd : (In d c)) =>\n",
-      "                 (transport Class (fn (w : Class) => (Id Class (F (OrdIter A (repeat F) (OrdSum b d))) (F w))) (OrdIter A (repeat F) (OrdSum b d)) (OrdIter (OrdIter A (repeat F) b) (repeat F) d)\n",
-      "                   (ih d hd) (refl (F (OrdIter A (repeat F) (OrdSum b d))))))))\n",
-      "           c))\n",
-      "         ((fst H), ((thm_iteration_in_class ON A (repeat F) b H hb), (snd (snd H))))));\n",
+      "       (thm_iteration_general_transfer A b (OrdIter A (repeat F) b) (repeat F) sum_step (repeat F) H (thm_sum_iterable b hb)\n",
+      "         ((fst H), ((thm_iteration_in_class ON A (repeat F) b H hb), (snd (snd H))))\n",
+      "         ((refl (OrdIter A (repeat F) b)),\n",
+      "           (fn (d x : Class) (hd : (In d ON)) (hx : (In x ON)) =>\n",
+      "             ((thm_iteration_below_subset ON A (repeat F) (Succ x) x H (thm_successor_is_ordinal x hx) (thm_member_of_successor x (fst hx))),\n",
+      "               (thm_iteration_successor_subset ON A (repeat F) x H hx))))\n",
+      "         c));\n",
       "\n",
       "term theorem thm_ordinal_sum_associative :\n",
       "  (Pi (a b c : Class) (_ : (In a ON)) (_ : (In b ON)) (_ : (In c ON)) -> (Id Class (OrdSum (OrdSum a b) c) (OrdSum a (OrdSum b c))))\n",
@@ -13460,6 +13460,34 @@ struct
       "         (thm_iteration_is_recursion_value A S b)\n",
       "         ((snd (thm_iteration_is_function_on_ordinals C A S H)) b ob)));\n",
       "\n",
+      "# z is S applied to the value of the iteration at c in b.\n",
+      "abbrevFm iterated_value (A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (b z c : Class) := (And (In c b) (Id Class z (S c (OrdIter A S c))));\n",
+      "\n",
+      "term theorem thm_iteration_applied_value :\n",
+      "  (Pi (C A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (b : Class) (_ : (iterable C A S)) (_ : (In b ON)) (z : Class) ->\n",
+      "    (Iff (In z (applied_values S (Restrict (iteration_graph A S) b))) (Exists Class (fn (c : Class) => (iterated_value A S b z c)))))\n",
+      "  := (fn (C A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (b : Class) (H : (iterable C A S)) (ob : (In b ON)) (z : Class) =>\n",
+      "       ((fn (h : (In z (applied_values S (Restrict (iteration_graph A S) b)))) =>\n",
+      "           ((snd h) (Exists Class (fn (c : Class) => (iterated_value A S b z c)))\n",
+      "             (fn (c : Class) (hc : (applied_at S (Restrict (iteration_graph A S) b) z c)) =>\n",
+      "               (hc (Exists Class (fn (c : Class) => (iterated_value A S b z c)))\n",
+      "                 (fn (y : Class) (hy : (applied_pair S (Restrict (iteration_graph A S) b) z c y)) =>\n",
+      "                   ((fn (k : (And (In c b) (In (DOPair c y) (iteration_graph A S)))) =>\n",
+      "                      (ex_intro Class (fn (c : Class) => (iterated_value A S b z c)) c\n",
+      "                        ((fst k), (transport Class (fn (w : Class) => (Id Class z (S c w))) y (OrdIter A S c) (thm_iteration_graph_pair C A S c y H (snd k)) (snd hy)))))\n",
+      "                     (thm_pair_of_restriction (iteration_graph A S) b c y (fst hy)))))))),\n",
+      "         (fn (h : (Exists Class (fn (c : Class) => (iterated_value A S b z c)))) =>\n",
+      "           (h (In z (applied_values S (Restrict (iteration_graph A S) b)))\n",
+      "             (fn (c : Class) (hc : (iterated_value A S b z c)) =>\n",
+      "               ((fn (oc : (In c ON)) =>\n",
+      "                  (typed (In z (applied_values S (Restrict (iteration_graph A S) b)))\n",
+      "                    (typed (And (isSet z) (Exists Class (fn (d : Class) => (applied_at S (Restrict (iteration_graph A S) b) z d))))\n",
+      "                      ((thm_member_is_set z C (ms_member_from_eq (S c (OrdIter A S c)) C z (snd hc) ((snd (snd H)) c (OrdIter A S c) oc (thm_iteration_in_class C A S c H oc)))),\n",
+      "                        (ex_intro Class (fn (d : Class) => (applied_at S (Restrict (iteration_graph A S) b) z d)) c\n",
+      "                          (ex_intro Class (fn (y : Class) => (applied_pair S (Restrict (iteration_graph A S) b) z c y)) (OrdIter A S c)\n",
+      "                            ((thm_pair_in_restriction (iteration_graph A S) b c (OrdIter A S c) (fst hc) (thm_iteration_pair_in_graph C A S c H oc)), (snd hc))))))))\n",
+      "                 (thm_ordinal_member_in_on b c (snd ob) (fst hc))))))));\n",
+      "\n",
       "# x is a member of some z among the applied values.\n",
       "abbrevFm in_applied_value (S : (Pi (_ : Class) (_ : Class) -> Class)) (f x z : Class) := (And (In z (applied_values S f)) (In x z));\n",
       "\n",
@@ -13470,48 +13498,31 @@ struct
       "       ((fn (h : (In x (OrdIter A S b))) =>\n",
       "           (or_elim (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b))))\n",
       "             (typed (Or (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))))\n",
-      "               (transport Class (fn (w : Class) => (In x w)) (OrdIter A S b) (iteration_step A S (Restrict (iteration_graph A S) b))\n",
-      "                 (thm_iteration_equation C A S b H ob) h))\n",
+      "               (transport Class (fn (w : Class) => (In x w)) (OrdIter A S b) (iteration_step A S (Restrict (iteration_graph A S) b)) (thm_iteration_equation C A S b H ob) h))\n",
       "             (iterated_member A S b x)\n",
       "             (fn (hA : (In x A)) => (or_inl (In x A) (Exists Class (fn (c : Class) => (below_iterated A S b x c))) hA))\n",
       "             (fn (hU : (In x (Union (applied_values S (Restrict (iteration_graph A S) b))))) =>\n",
       "               ((typed (Exists Class (fn (z : Class) => (in_applied_value S (Restrict (iteration_graph A S) b) x z))) hU) (iterated_member A S b x)\n",
       "                 (fn (z : Class) (hz : (in_applied_value S (Restrict (iteration_graph A S) b) x z)) =>\n",
-      "                   ((snd (fst hz)) (iterated_member A S b x)\n",
-      "                     (fn (c : Class) (hc : (applied_at S (Restrict (iteration_graph A S) b) z c)) =>\n",
-      "                       (hc (iterated_member A S b x)\n",
-      "                         (fn (y : Class) (hy : (applied_pair S (Restrict (iteration_graph A S) b) z c y)) =>\n",
-      "                           ((fn (k : (And (In c b) (In (DOPair c y) (iteration_graph A S)))) =>\n",
-      "                              (or_inr (In x A) (Exists Class (fn (c : Class) => (below_iterated A S b x c)))\n",
-      "                                (ex_intro Class (fn (c : Class) => (below_iterated A S b x c)) c\n",
-      "                                  ((fst k),\n",
-      "                                    (transport Class (fn (w : Class) => (In x (S c w))) y (OrdIter A S c) (thm_iteration_graph_pair C A S c y H (snd k))\n",
-      "                                      (transport Class (fn (w : Class) => (In x w)) z (S c y) (snd hy) (snd hz)))))))\n",
-      "                             (thm_pair_of_restriction (iteration_graph A S) b c y (fst hy)))))))))))),\n",
+      "                   ((fst (thm_iteration_applied_value C A S b H ob z)) (fst hz) (iterated_member A S b x)\n",
+      "                     (fn (c : Class) (hc : (iterated_value A S b z c)) =>\n",
+      "                       (or_inr (In x A) (Exists Class (fn (c : Class) => (below_iterated A S b x c)))\n",
+      "                         (ex_intro Class (fn (c : Class) => (below_iterated A S b x c)) c\n",
+      "                           ((fst hc), (transport Class (fn (w : Class) => (In x w)) z (S c (OrdIter A S c)) (snd hc) (snd hz)))))))))))),\n",
       "         (fn (h : (iterated_member A S b x)) =>\n",
       "           (transport Class (fn (w : Class) => (In x w)) (iteration_step A S (Restrict (iteration_graph A S) b)) (OrdIter A S b)\n",
       "             (eq_sym (OrdIter A S b) (iteration_step A S (Restrict (iteration_graph A S) b)) (thm_iteration_equation C A S b H ob))\n",
       "             (typed (In x (iteration_step A S (Restrict (iteration_graph A S) b)))\n",
-      "               (typed (Or (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))))\n",
-      "                 (or_elim (In x A) (Exists Class (fn (c : Class) => (below_iterated A S b x c))) h\n",
-      "                   (Or (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))))\n",
-      "                   (fn (hA : (In x A)) => (or_inl (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))) hA))\n",
-      "                   (fn (hE : (Exists Class (fn (c : Class) => (below_iterated A S b x c)))) =>\n",
-      "                     (hE (Or (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))))\n",
-      "                       (fn (c : Class) (hc : (below_iterated A S b x c)) =>\n",
-      "                         ((fn (oc : (In c ON)) =>\n",
-      "                            (or_inr (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b))))\n",
-      "                              (typed (In x (Union (applied_values S (Restrict (iteration_graph A S) b))))\n",
-      "                                (ex_intro Class (fn (z : Class) => (in_applied_value S (Restrict (iteration_graph A S) b) x z)) (S c (OrdIter A S c))\n",
-      "                                  ((typed (In (S c (OrdIter A S c)) (applied_values S (Restrict (iteration_graph A S) b)))\n",
-      "                                     (typed (And (isSet (S c (OrdIter A S c))) (Exists Class (fn (d : Class) => (applied_at S (Restrict (iteration_graph A S) b) (S c (OrdIter A S c)) d))))\n",
-      "                                       ((thm_member_is_set (S c (OrdIter A S c)) C ((snd (snd H)) c (OrdIter A S c) oc (thm_iteration_in_class C A S c H oc))),\n",
-      "                                         (ex_intro Class (fn (d : Class) => (applied_at S (Restrict (iteration_graph A S) b) (S c (OrdIter A S c)) d)) c\n",
-      "                                           (ex_intro Class (fn (y : Class) => (applied_pair S (Restrict (iteration_graph A S) b) (S c (OrdIter A S c)) c y)) (OrdIter A S c)\n",
-      "                                             ((thm_pair_in_restriction (iteration_graph A S) b c (OrdIter A S c) (fst hc) (thm_iteration_pair_in_graph C A S c H oc)),\n",
-      "                                               (refl (S c (OrdIter A S c))))))))),\n",
-      "                                    (snd hc))))))\n",
-      "                           (thm_ordinal_member_in_on b c (snd ob) (fst hc)))))))))))));\n",
+      "               (or_elim (In x A) (Exists Class (fn (c : Class) => (below_iterated A S b x c))) h (Or (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))))\n",
+      "                 (fn (hA : (In x A)) => (or_inl (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))) hA))\n",
+      "                 (fn (hE : (Exists Class (fn (c : Class) => (below_iterated A S b x c)))) =>\n",
+      "                   (hE (Or (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))))\n",
+      "                     (fn (c : Class) (hc : (below_iterated A S b x c)) =>\n",
+      "                       (or_inr (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b))))\n",
+      "                         (typed (In x (Union (applied_values S (Restrict (iteration_graph A S) b))))\n",
+      "                           (ex_intro Class (fn (z : Class) => (in_applied_value S (Restrict (iteration_graph A S) b) x z)) (S c (OrdIter A S c))\n",
+      "                             (((snd (thm_iteration_applied_value C A S b H ob (S c (OrdIter A S c)))) (ex_intro Class (fn (d : Class) => (iterated_value A S b (S c (OrdIter A S c)) d)) c ((fst hc), (refl (S c (OrdIter A S c)))))),\n",
+      "                               (snd hc))))))))))))));\n",
       "\n",
       "subsection \"Monotonicity, zero, successors and limits\";\n",
       "term theorem thm_iteration_start_subset :\n",
@@ -13558,6 +13569,29 @@ struct
       "                   (thm_subset_member (S d (OrdIter A S d)) (OrdIter A S b)\n",
       "                     (thm_iteration_below_subset C A S b d H ob (thm_subset_member c b s d (fst hd))) x (snd hd)))))))));\n",
       "\n",
+      "# The value at b + 1 has no elements but those of the value at b and those of the step at b.\n",
+      "term theorem thm_iteration_successor_subset :\n",
+      "  (Pi (C A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (b : Class) (_ : (iterable C A S)) (_ : (In b ON)) ->\n",
+      "    (Subclass (OrdIter A S (Succ b)) (BinUnion (OrdIter A S b) (S b (OrdIter A S b)))))\n",
+      "  := (fn (C A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (b : Class) (H : (iterable C A S)) (ob : (In b ON)) =>\n",
+      "       (typed (Subclass (OrdIter A S (Succ b)) (BinUnion (OrdIter A S b) (S b (OrdIter A S b))))\n",
+      "         (fn (x : Class) (h : (In x (OrdIter A S (Succ b)))) =>\n",
+      "           ((fn (old : (Pi (_ : (In x (OrdIter A S b))) -> (In x (BinUnion (OrdIter A S b) (S b (OrdIter A S b)))))) =>\n",
+      "              (or_elim (In x A) (Exists Class (fn (c : Class) => (below_iterated A S (Succ b) x c)))\n",
+      "                ((fst (thm_iteration_member C A S (Succ b) H (thm_successor_is_ordinal b ob) x)) h) (In x (BinUnion (OrdIter A S b) (S b (OrdIter A S b))))\n",
+      "                (fn (hA : (In x A)) => (old (thm_subset_member A (OrdIter A S b) (thm_iteration_start_subset C A S b H ob) x hA)))\n",
+      "                (fn (hE : (Exists Class (fn (c : Class) => (below_iterated A S (Succ b) x c)))) =>\n",
+      "                  (hE (In x (BinUnion (OrdIter A S b) (S b (OrdIter A S b))))\n",
+      "                    (fn (c : Class) (hc : (below_iterated A S (Succ b) x c)) =>\n",
+      "                      (or_elim (In c b) (Id Class c b) (thm_successor_member_cases c b (fst hc)) (In x (BinUnion (OrdIter A S b) (S b (OrdIter A S b))))\n",
+      "                        (fn (l : (In c b)) =>\n",
+      "                          (old (thm_subset_member (S c (OrdIter A S c)) (OrdIter A S b) (thm_iteration_below_subset C A S b c H ob l) x (snd hc))))\n",
+      "                        (fn (e : (Id Class c b)) =>\n",
+      "                          (thm_subset_member (S b (OrdIter A S b)) (BinUnion (OrdIter A S b) (S b (OrdIter A S b)))\n",
+      "                            (thm_union_subset_right (OrdIter A S b) (S b (OrdIter A S b))) x\n",
+      "                            (transport Class (fn (w : Class) => (In x (S w (OrdIter A S w)))) c b e (snd hc))))))))))\n",
+      "             (thm_subset_member (OrdIter A S b) (BinUnion (OrdIter A S b) (S b (OrdIter A S b))) (thm_union_subset_left (OrdIter A S b) (S b (OrdIter A S b))) x)))));\n",
+      "\n",
       "term theorem thm_iteration_successor :\n",
       "  (Pi (C A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (b : Class) (_ : (iterable C A S)) (_ : (In b ON)) (_ : (Subclass (OrdIter A S b) (S b (OrdIter A S b)))) ->\n",
       "    (Id Class (OrdIter A S (Succ b)) (S b (OrdIter A S b))))\n",
@@ -13565,19 +13599,10 @@ struct
       "       (axm_extensionality (OrdIter A S (Succ b)) (S b (OrdIter A S b))\n",
       "         (fn (x : Class) =>\n",
       "           ((fn (h : (In x (OrdIter A S (Succ b)))) =>\n",
-      "               (or_elim (In x A) (Exists Class (fn (c : Class) => (below_iterated A S (Succ b) x c)))\n",
-      "                 ((fst (thm_iteration_member C A S (Succ b) H (thm_successor_is_ordinal b ob) x)) h) (In x (S b (OrdIter A S b)))\n",
-      "                 (fn (hA : (In x A)) =>\n",
-      "                   (thm_subset_member (OrdIter A S b) (S b (OrdIter A S b)) inc x\n",
-      "                     (thm_subset_member A (OrdIter A S b) (thm_iteration_start_subset C A S b H ob) x hA)))\n",
-      "                 (fn (hE : (Exists Class (fn (c : Class) => (below_iterated A S (Succ b) x c)))) =>\n",
-      "                   (hE (In x (S b (OrdIter A S b)))\n",
-      "                     (fn (c : Class) (hc : (below_iterated A S (Succ b) x c)) =>\n",
-      "                       (or_elim (In c b) (Id Class c b) (thm_successor_member_cases c b (fst hc)) (In x (S b (OrdIter A S b)))\n",
-      "                         (fn (l : (In c b)) =>\n",
-      "                           (thm_subset_member (OrdIter A S b) (S b (OrdIter A S b)) inc x\n",
-      "                             (thm_subset_member (S c (OrdIter A S c)) (OrdIter A S b) (thm_iteration_below_subset C A S b c H ob l) x (snd hc))))\n",
-      "                         (fn (e : (Id Class c b)) => (transport Class (fn (w : Class) => (In x (S w (OrdIter A S w)))) c b e (snd hc))))))))),\n",
+      "               (or_elim (In x (OrdIter A S b)) (In x (S b (OrdIter A S b)))\n",
+      "                 ((fst (def_binary_union (OrdIter A S b) (S b (OrdIter A S b)) x)) (ms_restrict (OrdIter A S (Succ b)) (BinUnion (OrdIter A S b) (S b (OrdIter A S b))) x (thm_iteration_successor_subset C A S b H ob) h)) (In x (S b (OrdIter A S b)))\n",
+      "                 (fn (old : (In x (OrdIter A S b))) => (thm_subset_member (OrdIter A S b) (S b (OrdIter A S b)) inc x old))\n",
+      "                 (fn (new : (In x (S b (OrdIter A S b)))) => new))),\n",
       "             (fn (h : (In x (S b (OrdIter A S b)))) =>\n",
       "               (thm_subset_member (S b (OrdIter A S b)) (OrdIter A S (Succ b))\n",
       "                 (thm_iteration_below_subset C A S (Succ b) b H (thm_successor_is_ordinal b ob) (thm_member_of_successor b (fst ob))) x h))))));\n",
@@ -13619,23 +13644,25 @@ struct
       "subsection \"An iteration of an iteration\";\n",
       "# [WHY] The sum, the product and the power are iterations, so h below is each of a + x, a . x and a ^ x; the\n",
       "# laws of ordinal arithmetic follow from this theorem and thm_iteration_of_sum without an induction of their own.\n",
-      "# With h x = OrdIter B R x: if h A = D and h (S d x) = T d (h x), then h carries the iteration of S from A to\n",
-      "# the iteration of T from D.\n",
-      "abbrevFm carries_iteration (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) :=\n",
+      "# u has the elements of t, and else only elements of w.\n",
+      "abbrevFm equal_over (w t u : Class) := (And (Subclass t u) (Subclass u (BinUnion w t)));\n",
+      "# With h x = OrdIter B R x: if h A = D and h (S d x) = T d (h x), up to elements of h x, then h carries the\n",
+      "# iteration of S from A to the iteration of T from D.\n",
+      "abbrevFm nearly_carries_iteration (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) :=\n",
       "  (And (Id Class (OrdIter B R A) D)\n",
-      "    (Pi (d x : Class) (_ : (In d ON)) (_ : (In x ON)) -> (Id Class (OrdIter B R (S d x)) (T d (OrdIter B R x)))));\n",
-      "term theorem thm_iteration_transfer :\n",
+      "    (Pi (d x : Class) (_ : (In d ON)) (_ : (In x ON)) -> (equal_over (OrdIter B R x) (T d (OrdIter B R x)) (OrdIter B R (S d x)))));\n",
+      "term theorem thm_iteration_general_transfer :\n",
       "  (Pi (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) (_ : (iterable ON B R)) (_ : (iterable ON A S)) (_ : (iterable ON D T))\n",
-      "      (_ : (carries_iteration B A D R S T))\n",
+      "      (_ : (nearly_carries_iteration B A D R S T))\n",
       "      (c : Class) (_ : (In c ON)) ->\n",
       "    (Id Class (OrdIter B R (OrdIter A S c)) (OrdIter D T c)))\n",
       "  := (fn (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) (HR : (iterable ON B R)) (HS : (iterable ON A S)) (HT : (iterable ON D T))\n",
-      "         (carried : (carries_iteration B A D R S T)) =>\n",
+      "         (carried : (nearly_carries_iteration B A D R S T)) =>\n",
       "       (thm_transfinite_induction (fn (c : Class) => (Id Class (OrdIter B R (OrdIter A S c)) (OrdIter D T c)))\n",
       "         (fn (c : Class) (hc : (In c ON)) (ih : (Pi (d : Class) (_ : (In d c)) -> (Id Class (OrdIter B R (OrdIter A S d)) (OrdIter D T d)))) =>\n",
       "           ((fn (oa : (In A ON)) (ov : (In (OrdIter A S c) ON))\n",
       "               (next : (Pi (d : Class) (_ : (In d c)) -> (In (S d (OrdIter A S d)) ON)))\n",
-      "               (value : (Pi (d : Class) (_ : (In d c)) -> (Id Class (OrdIter B R (S d (OrdIter A S d))) (T d (OrdIter D T d))))) =>\n",
+      "               (value : (Pi (d : Class) (_ : (In d c)) -> (equal_over (OrdIter D T d) (T d (OrdIter D T d)) (OrdIter B R (S d (OrdIter A S d)))))) =>\n",
       "              (axm_extensionality (OrdIter B R (OrdIter A S c)) (OrdIter D T c)\n",
       "                (fn (x : Class) =>\n",
       "                  ((fn (h : (In x (OrdIter B R (OrdIter A S c)))) =>\n",
@@ -13652,11 +13679,15 @@ struct
       "                                   (fn (t : (Exists Class (fn (d : Class) => (below_iterated A S c e d)))) =>\n",
       "                                     (t (In x (OrdIter D T c))\n",
       "                                       (fn (d : Class) (hd : (below_iterated A S c e d)) =>\n",
-      "                                         (ms_restrict (T d (OrdIter D T d)) (OrdIter D T c) x (thm_iteration_below_subset ON D T c d HT hc (fst hd))\n",
-      "                                           (in_equal x (OrdIter B R (S d (OrdIter A S d))) (T d (OrdIter D T d))\n",
-      "                                             (ms_restrict (R e (OrdIter B R e)) (OrdIter B R (S d (OrdIter A S d))) x\n",
-      "                                               (thm_iteration_below_subset ON B R (S d (OrdIter A S d)) e HR (next d (fst hd)) (snd hd)) (snd he))\n",
-      "                                             (value d (fst hd)))))))))))))\n",
+      "                                         (or_elim (In x (OrdIter D T d)) (In x (T d (OrdIter D T d)))\n",
+      "                                           ((fst (def_binary_union (OrdIter D T d) (T d (OrdIter D T d)) x))\n",
+      "                                             (ms_restrict (OrdIter B R (S d (OrdIter A S d))) (BinUnion (OrdIter D T d) (T d (OrdIter D T d))) x (snd (value d (fst hd)))\n",
+      "                                               (ms_restrict (R e (OrdIter B R e)) (OrdIter B R (S d (OrdIter A S d))) x\n",
+      "                                                 (thm_iteration_below_subset ON B R (S d (OrdIter A S d)) e HR (next d (fst hd)) (snd hd)) (snd he))))\n",
+      "                                           (In x (OrdIter D T c))\n",
+      "                                           (thm_subset_member (OrdIter D T d) (OrdIter D T c)\n",
+      "                                             (thm_iteration_monotone ON D T c d HT hc (on_below c d hc (fst hd)) (thm_trans_member_subset c d (fst (snd hc)) (fst hd))) x)\n",
+      "                                           (thm_subset_member (T d (OrdIter D T d)) (OrdIter D T c) (thm_iteration_below_subset ON D T c d HT hc (fst hd)) x)))))))))))\n",
       "                        (fn (l : (In x (OrdIter B R A))) =>\n",
       "                          (ms_restrict D (OrdIter D T c) x (thm_iteration_start_subset ON D T c HT hc) (in_equal x (OrdIter B R A) D l (fst carried)))))),\n",
       "                    (fn (h : (In x (OrdIter D T c))) =>\n",
@@ -13671,13 +13702,30 @@ struct
       "                            (fn (d : Class) (hd : (below_iterated D T c x d)) =>\n",
       "                              (ms_restrict (OrdIter B R (S d (OrdIter A S d))) (OrdIter B R (OrdIter A S c)) x\n",
       "                                (thm_iteration_monotone ON B R (OrdIter A S c) (S d (OrdIter A S d)) HR ov (next d (fst hd)) (thm_iteration_below_subset ON A S c d HS hc (fst hd)))\n",
-      "                                (in_equal x (T d (OrdIter D T d)) (OrdIter B R (S d (OrdIter A S d))) (snd hd)\n",
-      "                                  (eq_sym (OrdIter B R (S d (OrdIter A S d))) (T d (OrdIter D T d)) (value d (fst hd))))))))))))))\n",
+      "                                (ms_restrict (T d (OrdIter D T d)) (OrdIter B R (S d (OrdIter A S d))) x (fst (value d (fst hd))) (snd hd))))))))))))\n",
       "             (fst (snd HS)) (thm_iteration_in_class ON A S c HS hc)\n",
       "             (fn (d : Class) (hd : (In d c)) => ((snd (snd HS)) d (OrdIter A S d) (on_below c d hc hd) (thm_iteration_in_class ON A S d HS (on_below c d hc hd))))\n",
       "             (fn (d : Class) (hd : (In d c)) =>\n",
-      "               (transport Class (fn (w : Class) => (Id Class (OrdIter B R (S d (OrdIter A S d))) (T d w))) (OrdIter B R (OrdIter A S d)) (OrdIter D T d) (ih d hd)\n",
-      "                 ((snd carried) d (OrdIter A S d) (on_below c d hc hd) (thm_iteration_in_class ON A S d HS (on_below c d hc hd)))))))));\n"]),
+      "               (transport Class (fn (w : Class) => (equal_over w (T d w) (OrdIter B R (S d (OrdIter A S d))))) (OrdIter B R (OrdIter A S d)) (OrdIter D T d) (ih d hd)\n",
+      "                 ((snd carried) d (OrdIter A S d) (on_below c d hc hd) (thm_iteration_in_class ON A S d HS (on_below c d hc hd)))))))));\n",
+      "\n",
+      "abbrevFm carries_iteration (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) :=\n",
+      "  (And (Id Class (OrdIter B R A) D)\n",
+      "    (Pi (d x : Class) (_ : (In d ON)) (_ : (In x ON)) -> (Id Class (OrdIter B R (S d x)) (T d (OrdIter B R x)))));\n",
+      "term theorem thm_iteration_transfer :\n",
+      "  (Pi (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) (_ : (iterable ON B R)) (_ : (iterable ON A S)) (_ : (iterable ON D T))\n",
+      "      (_ : (carries_iteration B A D R S T))\n",
+      "      (c : Class) (_ : (In c ON)) ->\n",
+      "    (Id Class (OrdIter B R (OrdIter A S c)) (OrdIter D T c)))\n",
+      "  := (fn (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) (HR : (iterable ON B R)) (HS : (iterable ON A S)) (HT : (iterable ON D T))\n",
+      "         (carried : (carries_iteration B A D R S T)) =>\n",
+      "       (thm_iteration_general_transfer B A D R S T HR HS HT\n",
+      "         ((fst carried),\n",
+      "           (fn (d x : Class) (hd : (In d ON)) (hx : (In x ON)) =>\n",
+      "             (transport Class (fn (u : Class) => (equal_over (OrdIter B R x) (T d (OrdIter B R x)) u)) (T d (OrdIter B R x)) (OrdIter B R (S d x))\n",
+      "               (eq_sym (OrdIter B R (S d x)) (T d (OrdIter B R x)) ((snd carried) d x hd hx))\n",
+      "               ((typed (Subclass (T d (OrdIter B R x)) (T d (OrdIter B R x))) (fn (z : Class) (hz : (In z (T d (OrdIter B R x)))) => hz)),\n",
+      "                 (thm_union_subset_right (OrdIter B R x) (T d (OrdIter B R x)))))))));\n"]),
     ("ordinals.mktd3", String.concat [
       "theory MKTD3;\n",
       "use \"class_algebra.mktd3\";\n",
@@ -14175,6 +14223,17 @@ struct
       "\n"]),
     ("prelude.mktd3", String.concat [
       "theory MKTD3;\n",
+      "\n",
+      "# The place of a type: the outline shows its rules here. The rules are in mktd3_types.obt.\n",
+      "type Prop;\n",
+      "type Class;\n",
+      "type Forall;\n",
+      "type Pi;\n",
+      "type False;\n",
+      "type And;\n",
+      "type Exists;\n",
+      "type Id;\n",
+      "\n",
       "# Notations and proof abbreviations shared by the .mktd3 files of the MKTD3 library. Each one is\n",
       "# replaced by its body before the pedestal checks anything (pedestal_term_reader.ML.dev.md); the types of\n",
       "# the parameters are read for the reader of the file, and the pedestal checks every expansion.\n",
@@ -14264,6 +14323,19 @@ struct
       "             (snd (snd (thm_times_member A B p hp)))))\n",
       "         (eq_sym q (DOPair (DunaevPr1 q) (DunaevPr2 q)) (snd (snd (thm_times_member C D q hq))))));\n",
       "\n",
+      "# Two operations that together tell the members of X apart give an injection into B x C.\n",
+      "term theorem thm_card_less_eq_into_times :\n",
+      "  (Pi (X B C : Class) (h k : (Pi (_ : Class) -> Class)) (_ : (Pi (x : Class) (_ : (In x X)) -> (In (h x) B))) (_ : (Pi (x : Class) (_ : (In x X)) -> (In (k x) C)))\n",
+      "      (_ : (Pi (x y : Class) (_ : (In x X)) (_ : (In y X)) (_ : (Id Class (h x) (h y))) (_ : (Id Class (k x) (k y))) -> (Id Class x y))) ->\n",
+      "    (CardLessEq X (Times B C)))\n",
+      "  := (fn (X B C : Class) (h k : (Pi (_ : Class) -> Class)) (inh : (Pi (x : Class) (_ : (In x X)) -> (In (h x) B))) (ink : (Pi (x : Class) (_ : (In x X)) -> (In (k x) C)))\n",
+      "         (inj : (Pi (x y : Class) (_ : (In x X)) (_ : (In y X)) (_ : (Id Class (h x) (h y))) (_ : (Id Class (k x) (k y))) -> (Id Class x y))) =>\n",
+      "       (thm_card_less_eq_by_operation X (Times B C) (fn (x : Class) => (DOPair (h x) (k x)))\n",
+      "         (fn (x : Class) (hx : (In x X)) => (thm_times_pair B C (h x) (k x) (inh x hx) (ink x hx)))\n",
+      "         (fn (x y : Class) (hx : (In x X)) (hy : (In y X)) (e : (Id Class (DOPair (h x) (k x)) (DOPair (h y) (k y)))) =>\n",
+      "           ((fn (both : (And (Id Class (h x) (h y)) (Id Class (k x) (k y)))) => (inj x y hx hy (fst both) (snd both)))\n",
+      "             (thm_dunaev_pair_injectivity (h x) (k x) (h y) (k y) e)))));\n",
+      "\n",
       "term theorem thm_times_monotone :\n",
       "  (Pi (A B C D : Class) (_ : (CardLessEq A C)) (_ : (CardLessEq B D)) -> (CardLessEq (Times A B) (Times C D)))\n",
       "  := (fn (A B C D : Class) (hA : (CardLessEq A C)) (hB : (CardLessEq B D)) =>\n",
@@ -14271,49 +14343,40 @@ struct
       "         (fn (f : Class) (hf : (injects f A C)) =>\n",
       "           (thm_card_less_eq_gives_operation B D hB (CardLessEq (Times A B) (Times C D))\n",
       "             (fn (g : Class) (hg : (injects g B D)) =>\n",
-      "               (thm_card_less_eq_by_operation (Times A B) (Times C D) (fn (p : Class) => (DOPair (ValOf f (DunaevPr1 p)) (ValOf g (DunaevPr2 p))))\n",
-      "                 (fn (p : Class) (hp : (In p (Times A B))) =>\n",
-      "                   (thm_times_pair C D (ValOf f (DunaevPr1 p)) (ValOf g (DunaevPr2 p))\n",
-      "                     ((fst hf) (DunaevPr1 p) (fst (thm_times_member A B p hp)))\n",
-      "                     ((fst hg) (DunaevPr2 p) (fst (snd (thm_times_member A B p hp))))))\n",
+      "               (thm_card_less_eq_into_times (Times A B) C D (fn (p : Class) => (ValOf f (DunaevPr1 p))) (fn (p : Class) => (ValOf g (DunaevPr2 p)))\n",
+      "                 (fn (p : Class) (hp : (In p (Times A B))) => ((fst hf) (DunaevPr1 p) (fst (thm_times_member A B p hp))))\n",
+      "                 (fn (p : Class) (hp : (In p (Times A B))) => ((fst hg) (DunaevPr2 p) (fst (snd (thm_times_member A B p hp)))))\n",
       "                 (fn (p q : Class) (hp : (In p (Times A B))) (hq : (In q (Times A B)))\n",
-      "                     (e : (Id Class (DOPair (ValOf f (DunaevPr1 p)) (ValOf g (DunaevPr2 p))) (DOPair (ValOf f (DunaevPr1 q)) (ValOf g (DunaevPr2 q))))) =>\n",
-      "                   ((fn (both : (And (Id Class (ValOf f (DunaevPr1 p)) (ValOf f (DunaevPr1 q))) (Id Class (ValOf g (DunaevPr2 p)) (ValOf g (DunaevPr2 q))))) =>\n",
-      "                      (thm_pairs_with_equal_parts A B A B p q hp hq\n",
-      "                        ((snd hf) (DunaevPr1 p) (DunaevPr1 q) (fst (thm_times_member A B p hp)) (fst (thm_times_member A B q hq)) (fst both))\n",
-      "                        ((snd hg) (DunaevPr2 p) (DunaevPr2 q) (fst (snd (thm_times_member A B p hp))) (fst (snd (thm_times_member A B q hq))) (snd both))))\n",
-      "                     (thm_dunaev_pair_injectivity (ValOf f (DunaevPr1 p)) (ValOf g (DunaevPr2 p)) (ValOf f (DunaevPr1 q)) (ValOf g (DunaevPr2 q)) e)))))))));\n",
+      "                     (e1 : (Id Class (ValOf f (DunaevPr1 p)) (ValOf f (DunaevPr1 q)))) (e2 : (Id Class (ValOf g (DunaevPr2 p)) (ValOf g (DunaevPr2 q)))) =>\n",
+      "                   (thm_pairs_with_equal_parts A B A B p q hp hq\n",
+      "                     ((snd hf) (DunaevPr1 p) (DunaevPr1 q) (fst (thm_times_member A B p hp)) (fst (thm_times_member A B q hq)) e1)\n",
+      "                     ((snd hg) (DunaevPr2 p) (DunaevPr2 q) (fst (snd (thm_times_member A B p hp))) (fst (snd (thm_times_member A B q hq))) e2)))))))));\n",
       "\n",
       "term theorem thm_times_commutes :\n",
       "  (Pi (A B : Class) -> (CardLessEq (Times A B) (Times B A)))\n",
       "  := (fn (A B : Class) =>\n",
-      "       (thm_card_less_eq_by_operation (Times A B) (Times B A) (fn (p : Class) => (DOPair (DunaevPr2 p) (DunaevPr1 p)))\n",
-      "         (fn (p : Class) (hp : (In p (Times A B))) =>\n",
-      "           (thm_times_pair B A (DunaevPr2 p) (DunaevPr1 p) (fst (snd (thm_times_member A B p hp))) (fst (thm_times_member A B p hp))))\n",
-      "         (fn (p q : Class) (hp : (In p (Times A B))) (hq : (In q (Times A B))) (e : (Id Class (DOPair (DunaevPr2 p) (DunaevPr1 p)) (DOPair (DunaevPr2 q) (DunaevPr1 q)))) =>\n",
-      "           ((fn (both : (And (Id Class (DunaevPr2 p) (DunaevPr2 q)) (Id Class (DunaevPr1 p) (DunaevPr1 q)))) =>\n",
-      "              (thm_pairs_with_equal_parts A B A B p q hp hq (snd both) (fst both)))\n",
-      "             (thm_dunaev_pair_injectivity (DunaevPr2 p) (DunaevPr1 p) (DunaevPr2 q) (DunaevPr1 q) e)))));\n",
+      "       (thm_card_less_eq_into_times (Times A B) B A (fn (p : Class) => (DunaevPr2 p)) (fn (p : Class) => (DunaevPr1 p))\n",
+      "         (fn (p : Class) (hp : (In p (Times A B))) => (fst (snd (thm_times_member A B p hp))))\n",
+      "         (fn (p : Class) (hp : (In p (Times A B))) => (fst (thm_times_member A B p hp)))\n",
+      "         (fn (p q : Class) (hp : (In p (Times A B))) (hq : (In q (Times A B))) (e2 : (Id Class (DunaevPr2 p) (DunaevPr2 q))) (e1 : (Id Class (DunaevPr1 p) (DunaevPr1 q))) =>\n",
+      "           (thm_pairs_with_equal_parts A B A B p q hp hq e1 e2))));\n",
       "\n",
       "term theorem thm_times_associates :\n",
       "  (Pi (A B C : Class) -> (CardLessEq (Times (Times A B) C) (Times A (Times B C))))\n",
       "  := (fn (A B C : Class) =>\n",
-      "       (thm_card_less_eq_by_operation (Times (Times A B) C) (Times A (Times B C)) (fn (p : Class) => (DOPair (DunaevPr1 (DunaevPr1 p)) (DOPair (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p))))\n",
+      "       (thm_card_less_eq_into_times (Times (Times A B) C) A (Times B C) (fn (p : Class) => (DunaevPr1 (DunaevPr1 p))) (fn (p : Class) => (DOPair (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p)))\n",
+      "         (fn (p : Class) (hp : (In p (Times (Times A B) C))) => (fst (thm_times_member A B (DunaevPr1 p) (fst (thm_times_member (Times A B) C p hp)))))\n",
       "         (fn (p : Class) (hp : (In p (Times (Times A B) C))) =>\n",
       "           ((fn (s : (splits (Times A B) C p)) =>\n",
-      "              (thm_times_pair A (Times B C) (DunaevPr1 (DunaevPr1 p)) (DOPair (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p))\n",
-      "                (fst (thm_times_member A B (DunaevPr1 p) (fst s)))\n",
-      "                (thm_times_pair B C (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p) (fst (snd (thm_times_member A B (DunaevPr1 p) (fst s)))) (fst (snd s)))))\n",
+      "              (thm_times_pair B C (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p) (fst (snd (thm_times_member A B (DunaevPr1 p) (fst s)))) (fst (snd s))))\n",
       "             (thm_times_member (Times A B) C p hp)))\n",
-      "         (fn (p q : Class) (hp : (In p (Times (Times A B) C))) (hq : (In q (Times (Times A B) C)))\n",
-      "             (e : (Id Class (DOPair (DunaevPr1 (DunaevPr1 p)) (DOPair (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p))) (DOPair (DunaevPr1 (DunaevPr1 q)) (DOPair (DunaevPr2 (DunaevPr1 q)) (DunaevPr2 q))))) =>\n",
-      "           ((fn (a : (And (Id Class (DunaevPr1 (DunaevPr1 p)) (DunaevPr1 (DunaevPr1 q))) (Id Class (DOPair (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p)) (DOPair (DunaevPr2 (DunaevPr1 q)) (DunaevPr2 q))))) =>\n",
-      "              ((fn (b : (And (Id Class (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 (DunaevPr1 q))) (Id Class (DunaevPr2 p) (DunaevPr2 q)))) =>\n",
-      "                 (thm_pairs_with_equal_parts (Times A B) C (Times A B) C p q hp hq\n",
-      "                   (thm_pairs_with_equal_parts A B A B (DunaevPr1 p) (DunaevPr1 q) (fst (thm_times_member (Times A B) C p hp)) (fst (thm_times_member (Times A B) C q hq)) (fst a) (fst b))\n",
-      "                   (snd b)))\n",
-      "                (thm_dunaev_pair_injectivity (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p) (DunaevPr2 (DunaevPr1 q)) (DunaevPr2 q) (snd a))))\n",
-      "             (thm_dunaev_pair_injectivity (DunaevPr1 (DunaevPr1 p)) (DOPair (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p)) (DunaevPr1 (DunaevPr1 q)) (DOPair (DunaevPr2 (DunaevPr1 q)) (DunaevPr2 q)) e)))));\n",
+      "         (fn (p q : Class) (hp : (In p (Times (Times A B) C))) (hq : (In q (Times (Times A B) C))) (e : (Id Class (DunaevPr1 (DunaevPr1 p)) (DunaevPr1 (DunaevPr1 q))))\n",
+      "             (e23 : (Id Class (DOPair (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p)) (DOPair (DunaevPr2 (DunaevPr1 q)) (DunaevPr2 q)))) =>\n",
+      "           ((fn (b : (And (Id Class (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 (DunaevPr1 q))) (Id Class (DunaevPr2 p) (DunaevPr2 q)))) =>\n",
+      "              (thm_pairs_with_equal_parts (Times A B) C (Times A B) C p q hp hq\n",
+      "                (thm_pairs_with_equal_parts A B A B (DunaevPr1 p) (DunaevPr1 q) (fst (thm_times_member (Times A B) C p hp)) (fst (thm_times_member (Times A B) C q hq)) e (fst b))\n",
+      "                (snd b)))\n",
+      "             (thm_dunaev_pair_injectivity (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p) (DunaevPr2 (DunaevPr1 q)) (DunaevPr2 q) e23)))));\n",
       "\n",
       "term theorem thm_second_factor_card_less_eq :\n",
       "  (Pi (A B a : Class) (_ : (In a A)) -> (CardLessEq B (Times A B)))\n",
@@ -14416,35 +14479,18 @@ struct
       "                              (or_inr (glued_first f A x (ValOf g x)) (glued_second g A B x (ValOf g x)) (r, (b, (refl (ValOf g x))))))))\n",
       "                         (or_elim (In x A) (In x B) ((fst (def_binary_union A B x)) hx) (In x B) (fn (l : (In x A)) => (false_elim (In x B) (r l))) (fn (b : (In x B)) => b))))))\n",
       "                 (fn (x : Class) =>\n",
-      "                   (typed (AtMostOne (fn (y : Class) => (glued f g A B x y)))\n",
-      "                     (fn (y z : Class) (p : (glued f g A B x y)) (q : (glued f g A B x z)) =>\n",
-      "                       (or_elim (glued_first f A x y) (glued_second g A B x y) p (Id Class y z)\n",
-      "                         (fn (p1 : (glued_first f A x y)) =>\n",
-      "                           (or_elim (glued_first f A x z) (glued_second g A B x z) q (Id Class y z)\n",
-      "                             (fn (q1 : (glued_first f A x z)) => (eq_trans y (ValOf f x) z (snd p1) (eq_sym z (ValOf f x) (snd q1))))\n",
-      "                             (fn (q2 : (glued_second g A B x z)) => (false_elim (Id Class y z) ((fst q2) (fst p1))))))\n",
-      "                         (fn (p2 : (glued_second g A B x y)) =>\n",
-      "                           (or_elim (glued_first f A x z) (glued_second g A B x z) q (Id Class y z)\n",
-      "                             (fn (q1 : (glued_first f A x z)) => (false_elim (Id Class y z) ((fst p2) (fst q1))))\n",
-      "                             (fn (q2 : (glued_second g A B x z)) => (eq_trans y (ValOf g x) z (snd (snd p2)) (eq_sym z (ValOf g x) (snd (snd q2)))))))))))\n",
+      "                   (thm_at_most_one_of_two_cases (fn (y : Class) => (glued_first f A x y)) (fn (y : Class) => (glued_second g A B x y))\n",
+      "                     (fn (y z : Class) (p : (glued_first f A x y)) (q : (glued_first f A x z)) => (eq_trans y (ValOf f x) z (snd p) (eq_sym z (ValOf f x) (snd q))))\n",
+      "                     (fn (y z : Class) (p : (glued_second g A B x y)) (q : (glued_second g A B x z)) => (eq_trans y (ValOf g x) z (snd (snd p)) (eq_sym z (ValOf g x) (snd (snd q)))))\n",
+      "                     (fn (y z : Class) (p : (glued_first f A x y)) (q : (glued_second g A B x z)) => ((fst q) (fst p)))))\n",
       "                 (fn (y : Class) =>\n",
-      "                   (typed (AtMostOne (fn (x : Class) => (glued f g A B x y)))\n",
-      "                     (fn (x z : Class) (p : (glued f g A B x y)) (q : (glued f g A B z y)) =>\n",
-      "                       (or_elim (glued_first f A x y) (glued_second g A B x y) p (Id Class x z)\n",
-      "                         (fn (p1 : (glued_first f A x y)) =>\n",
-      "                           (or_elim (glued_first f A z y) (glued_second g A B z y) q (Id Class x z)\n",
-      "                             (fn (q1 : (glued_first f A z y)) =>\n",
-      "                               ((snd hf) x z (fst p1) (fst q1) (eq_trans (ValOf f x) y (ValOf f z) (eq_sym y (ValOf f x) (snd p1)) (snd q1))))\n",
-      "                             (fn (q2 : (glued_second g A B z y)) =>\n",
-      "                               (false_elim (Id Class x z)\n",
-      "                                 (dis y (ms_member_from_eq (ValOf f x) C y (snd p1) ((fst hf) x (fst p1))) (ms_member_from_eq (ValOf g z) D y (snd (snd q2)) ((fst hg) z (fst (snd q2)))))))))\n",
-      "                         (fn (p2 : (glued_second g A B x y)) =>\n",
-      "                           (or_elim (glued_first f A z y) (glued_second g A B z y) q (Id Class x z)\n",
-      "                             (fn (q1 : (glued_first f A z y)) =>\n",
-      "                               (false_elim (Id Class x z)\n",
-      "                                 (dis y (ms_member_from_eq (ValOf f z) C y (snd q1) ((fst hf) z (fst q1))) (ms_member_from_eq (ValOf g x) D y (snd (snd p2)) ((fst hg) x (fst (snd p2)))))))\n",
-      "                             (fn (q2 : (glued_second g A B z y)) =>\n",
-      "                               ((snd hg) x z (fst (snd p2)) (fst (snd q2)) (eq_trans (ValOf g x) y (ValOf g z) (eq_sym y (ValOf g x) (snd (snd p2))) (snd (snd q2)))))))))))))))));\n",
+      "                   (thm_at_most_one_of_two_cases (fn (x : Class) => (glued_first f A x y)) (fn (x : Class) => (glued_second g A B x y))\n",
+      "                     (fn (x z : Class) (p : (glued_first f A x y)) (q : (glued_first f A z y)) =>\n",
+      "                       ((snd hf) x z (fst p) (fst q) (eq_trans (ValOf f x) y (ValOf f z) (eq_sym y (ValOf f x) (snd p)) (snd q))))\n",
+      "                     (fn (x z : Class) (p : (glued_second g A B x y)) (q : (glued_second g A B z y)) =>\n",
+      "                       ((snd hg) x z (fst (snd p)) (fst (snd q)) (eq_trans (ValOf g x) y (ValOf g z) (eq_sym y (ValOf g x) (snd (snd p))) (snd (snd q)))))\n",
+      "                     (fn (x z : Class) (p : (glued_first f A x y)) (q : (glued_second g A B z y)) =>\n",
+      "                       (dis y (ms_member_from_eq (ValOf f x) C y (snd p) ((fst hf) x (fst p))) (ms_member_from_eq (ValOf g z) D y (snd (snd q)) ((fst hg) z (fst (snd q))))))))))))));\n",
       "\n",
       "abbrevTerm left_copy (A : Class) : Class := (Times set1 A);\n",
       "abbrevTerm right_copy (B : Class) : Class := (Times (Singleton set1) B);\n",
@@ -14544,25 +14590,27 @@ struct
       "                (thm_times_pair A C (DunaevPr1 p) (DunaevPr2 p) (fst q) (ms_restrict B C (DunaevPr2 p) s (fst (snd q))))))\n",
       "             (thm_times_member A B p hp)))));\n",
       "\n",
+      "# A product with a union is in the union of the products.\n",
+      "term theorem thm_times_of_union :\n",
+      "  (Pi (A B C : Class) -> (Subclass (Times A (BinUnion B C)) (BinUnion (Times A B) (Times A C))))\n",
+      "  := (fn (A B C : Class) =>\n",
+      "       (typed (Subclass (Times A (BinUnion B C)) (BinUnion (Times A B) (Times A C)))\n",
+      "         (fn (p : Class) (hp : (In p (Times A (BinUnion B C)))) =>\n",
+      "           ((fn (q : (splits A (BinUnion B C) p)) =>\n",
+      "              ((fn (into : (Pi (X : Class) (_ : (In (DunaevPr2 p) X)) -> (In p (Times A X)))) =>\n",
+      "                 (or_elim (In (DunaevPr2 p) B) (In (DunaevPr2 p) C) ((fst (def_binary_union B C (DunaevPr2 p))) (fst (snd q))) (In p (BinUnion (Times A B) (Times A C)))\n",
+      "                   (fn (l : (In (DunaevPr2 p) B)) => (ms_restrict (Times A B) (BinUnion (Times A B) (Times A C)) p (thm_union_subset_left (Times A B) (Times A C)) (into B l)))\n",
+      "                   (fn (r : (In (DunaevPr2 p) C)) => (ms_restrict (Times A C) (BinUnion (Times A B) (Times A C)) p (thm_union_subset_right (Times A B) (Times A C)) (into C r)))))\n",
+      "                (fn (X : Class) (hX : (In (DunaevPr2 p) X)) =>\n",
+      "                  (ms_member_from_eq (DOPair (DunaevPr1 p) (DunaevPr2 p)) (Times A X) p (snd (snd q)) (thm_times_pair A X (DunaevPr1 p) (DunaevPr2 p) (fst q) hX)))))\n",
+      "             (thm_times_member A (BinUnion B C) p hp)))));\n",
+      "\n",
       "term theorem thm_times_distributes :\n",
       "  (Pi (A B C : Class) -> (And (CardLessEq (Times A (DisjointUnion B C)) (DisjointUnion (Times A B) (Times A C))) (CardLessEq (DisjointUnion (Times A B) (Times A C)) (Times A (DisjointUnion B C)))))\n",
       "  := (fn (A B C : Class) =>\n",
       "       ((thm_card_less_eq_transitive (Times A (DisjointUnion B C)) (BinUnion (Times A (left_copy B)) (Times A (right_copy C))) (DisjointUnion (Times A B) (Times A C))\n",
       "           (thm_subclass_implies_card_less_eq (Times A (DisjointUnion B C)) (BinUnion (Times A (left_copy B)) (Times A (right_copy C)))\n",
-      "             (typed (Subclass (Times A (DisjointUnion B C)) (BinUnion (Times A (left_copy B)) (Times A (right_copy C))))\n",
-      "               (fn (p : Class) (hp : (In p (Times A (DisjointUnion B C)))) =>\n",
-      "                 ((fn (q : (splits A (DisjointUnion B C) p)) (into : (Pi (X : Class) (_ : (In (DunaevPr2 p) X)) -> (In p (Times A X)))) =>\n",
-      "                    (or_elim (In (DunaevPr2 p) (left_copy B)) (In (DunaevPr2 p) (right_copy C))\n",
-      "                      ((fst (def_binary_union (left_copy B) (right_copy C) (DunaevPr2 p))) (typed (In (DunaevPr2 p) (BinUnion (left_copy B) (right_copy C))) (fst (snd q))))\n",
-      "                      (In p (BinUnion (Times A (left_copy B)) (Times A (right_copy C))))\n",
-      "                      (fn (l : (In (DunaevPr2 p) (left_copy B))) =>\n",
-      "                        (ms_restrict (Times A (left_copy B)) (BinUnion (Times A (left_copy B)) (Times A (right_copy C))) p (thm_union_subset_left (Times A (left_copy B)) (Times A (right_copy C))) (into (left_copy B) l)))\n",
-      "                      (fn (r : (In (DunaevPr2 p) (right_copy C))) =>\n",
-      "                        (ms_restrict (Times A (right_copy C)) (BinUnion (Times A (left_copy B)) (Times A (right_copy C))) p (thm_union_subset_right (Times A (left_copy B)) (Times A (right_copy C))) (into (right_copy C) r)))))\n",
-      "                   (thm_times_member A (DisjointUnion B C) p hp)\n",
-      "                   (fn (X : Class) (hX : (In (DunaevPr2 p) X)) =>\n",
-      "                     (ms_member_from_eq (DOPair (DunaevPr1 p) (DunaevPr2 p)) (Times A X) p (snd (snd (thm_times_member A (DisjointUnion B C) p hp)))\n",
-      "                       (thm_times_pair A X (DunaevPr1 p) (DunaevPr2 p) (fst (thm_times_member A (DisjointUnion B C) p hp)) hX)))))))\n",
+      "             (typed (Subclass (Times A (DisjointUnion B C)) (BinUnion (Times A (left_copy B)) (Times A (right_copy C)))) (thm_times_of_union A (left_copy B) (right_copy C))))\n",
       "           (thm_card_less_eq_transitive (BinUnion (Times A (left_copy B)) (Times A (right_copy C))) (DisjointUnion (Times A (left_copy B)) (Times A (right_copy C))) (DisjointUnion (Times A B) (Times A C))\n",
       "             (thm_union_card_less_eq_disjoint_union (Times A (left_copy B)) (Times A (right_copy C)))\n",
       "             (thm_disjoint_union_monotone (Times A (left_copy B)) (Times A (right_copy C)) (Times A B) (Times A C)\n",
@@ -14676,6 +14724,18 @@ struct
       "       (typed (In (map_of A h) (Maps A B))\n",
       "         ((thm_map_between_sets_is_set (map_of A h) A B sa sb (thm_operation_map A B h into)), (thm_operation_map A B h into))));\n",
       "\n",
+      "# An operation h of two arguments gives an injection of X into the functions from D to E, if the values h f x for x in D tell the members f of X apart.\n",
+      "term theorem thm_card_less_eq_into_maps :\n",
+      "  (Pi (X D E : Class) (h : (Pi (_ _ : Class) -> Class)) (_ : (isSet D)) (_ : (isSet E)) (_ : (Pi (f : Class) (_ : (In f X)) -> (op_into D E (fn (x : Class) => (h f x)))))\n",
+      "      (_ : (Pi (f k : Class) (_ : (In f X)) (_ : (In k X)) (_ : (Pi (x : Class) (_ : (In x D)) -> (Id Class (h f x) (h k x)))) -> (Id Class f k))) ->\n",
+      "    (CardLessEq X (Maps D E)))\n",
+      "  := (fn (X D E : Class) (h : (Pi (_ _ : Class) -> Class)) (sd : (isSet D)) (se : (isSet E)) (into : (Pi (f : Class) (_ : (In f X)) -> (op_into D E (fn (x : Class) => (h f x)))))\n",
+      "         (inj : (Pi (f k : Class) (_ : (In f X)) (_ : (In k X)) (_ : (Pi (x : Class) (_ : (In x D)) -> (Id Class (h f x) (h k x)))) -> (Id Class f k))) =>\n",
+      "       (thm_card_less_eq_by_operation X (Maps D E) (fn (f : Class) => (map_of D (fn (x : Class) => (h f x))))\n",
+      "         (fn (f : Class) (hf : (In f X)) => (thm_operation_in_maps D E (fn (x : Class) => (h f x)) sd se (into f hf)))\n",
+      "         (fn (f k : Class) (hf : (In f X)) (hk : (In k X)) (e : (Id Class (map_of D (fn (x : Class) => (h f x))) (map_of D (fn (x : Class) => (h k x))))) =>\n",
+      "           (inj f k hf hk (thm_operation_maps_equal D E (fn (x : Class) => (h f x)) (fn (x : Class) => (h k x)) (into f hf) (into k hk) e)))));\n",
+      "\n",
       "term theorem thm_maps_set :\n",
       "  (Pi (A B : Class) (_ : (isSet A)) (_ : (isSet B)) -> (isSet (Maps A B)))\n",
       "  := (fn (A B : Class) (sa : (isSet A)) (sb : (isSet B)) =>\n",
@@ -14698,16 +14758,11 @@ struct
       "  := (fn (A B D : Class) (sa : (isSet A)) (sd : (isSet D)) (le : (CardLessEq B D)) =>\n",
       "       (thm_card_less_eq_gives_operation B D le (CardLessEq (Maps A B) (Maps A D))\n",
       "         (fn (g : Class) (hg : (injects g B D)) =>\n",
-      "           ((fn (into : (Pi (f : Class) (_ : (In f (Maps A B))) -> (op_into A D (fn (x : Class) => (ValOf g (ValOf f x)))))) =>\n",
-      "              (thm_card_less_eq_by_operation (Maps A B) (Maps A D) (fn (f : Class) => (map_of A (fn (x : Class) => (ValOf g (ValOf f x)))))\n",
-      "                (fn (f : Class) (hf : (In f (Maps A B))) => (thm_operation_in_maps A D (fn (x : Class) => (ValOf g (ValOf f x))) sa sd (into f hf)))\n",
-      "                (fn (f k : Class) (hf : (In f (Maps A B))) (hk : (In k (Maps A B)))\n",
-      "                    (e : (Id Class (map_of A (fn (x : Class) => (ValOf g (ValOf f x)))) (map_of A (fn (x : Class) => (ValOf g (ValOf k x)))))) =>\n",
-      "                  (thm_maps_equal A B f k hf hk\n",
-      "                    (fn (x : Class) (hx : (In x A)) =>\n",
-      "                      ((snd hg) (ValOf f x) (ValOf k x) (thm_maps_value A B f x hf hx) (thm_maps_value A B k x hk hx)\n",
-      "                        (thm_operation_maps_equal A D (fn (x : Class) => (ValOf g (ValOf f x))) (fn (x : Class) => (ValOf g (ValOf k x))) (into f hf) (into k hk) e x hx)))))))\n",
-      "             (fn (f : Class) (hf : (In f (Maps A B))) (x : Class) (hx : (In x A)) => ((fst hg) (ValOf f x) (thm_maps_value A B f x hf hx)))))));\n",
+      "           (thm_card_less_eq_into_maps (Maps A B) A D (fn (f x : Class) => (ValOf g (ValOf f x))) sa sd\n",
+      "             (fn (f : Class) (hf : (In f (Maps A B))) (x : Class) (hx : (In x A)) => ((fst hg) (ValOf f x) (thm_maps_value A B f x hf hx)))\n",
+      "             (fn (f k : Class) (hf : (In f (Maps A B))) (hk : (In k (Maps A B))) (e : (Pi (x : Class) (_ : (In x A)) -> (Id Class (ValOf g (ValOf f x)) (ValOf g (ValOf k x))))) =>\n",
+      "               (thm_maps_equal A B f k hf hk\n",
+      "                 (fn (x : Class) (hx : (In x A)) => ((snd hg) (ValOf f x) (ValOf k x) (thm_maps_value A B f x hf hx) (thm_maps_value A B k x hk hx) (e x hx)))))))));\n",
       "\n",
       "# The member x of A with i x = d, if there is one, and some member of A otherwise.\n",
       "abbrevFm has_source (i A d : Class) := (Exists Class (fn (x : Class) => (And (In x A) (Id Class d (ValOf i x)))));\n",
@@ -14731,22 +14786,18 @@ struct
       "  := (fn (A D B a : Class) (sd : (isSet D)) (sb : (isSet B)) (ha : (In a A)) (le : (CardLessEq A D)) =>\n",
       "       (thm_card_less_eq_gives_operation A D le (CardLessEq (Maps A B) (Maps D B))\n",
       "         (fn (i : Class) (hi : (injects i A D)) =>\n",
-      "           ((fn (into : (Pi (f : Class) (_ : (In f (Maps A B))) -> (op_into D B (fn (d : Class) => (ValOf f (source i A d)))))) =>\n",
-      "              (thm_card_less_eq_by_operation (Maps A B) (Maps D B) (fn (f : Class) => (map_of D (fn (d : Class) => (ValOf f (source i A d)))))\n",
-      "                (fn (f : Class) (hf : (In f (Maps A B))) => (thm_operation_in_maps D B (fn (d : Class) => (ValOf f (source i A d))) sd sb (into f hf)))\n",
-      "                (fn (f k : Class) (hf : (In f (Maps A B))) (hk : (In k (Maps A B)))\n",
-      "                    (e : (Id Class (map_of D (fn (d : Class) => (ValOf f (source i A d)))) (map_of D (fn (d : Class) => (ValOf k (source i A d)))))) =>\n",
-      "                  (thm_maps_equal A B f k hf hk\n",
-      "                    (fn (x : Class) (hx : (In x A)) =>\n",
-      "                      (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (source i A (ValOf i x)) x\n",
-      "                        ((fn (s : (is_source i A (ValOf i x) (source i A (ValOf i x)))) =>\n",
-      "                           (eq_sym x (source i A (ValOf i x))\n",
-      "                             ((snd hi) x (source i A (ValOf i x)) hx (fst s)\n",
-      "                               ((snd s) (ex_intro Class (fn (u : Class) => (And (In u A) (Id Class (ValOf i x) (ValOf i u)))) x (hx, (refl (ValOf i x))))))))\n",
-      "                          (thm_source_chosen i A (ValOf i x) a ha))\n",
-      "                        (thm_operation_maps_equal D B (fn (d : Class) => (ValOf f (source i A d))) (fn (d : Class) => (ValOf k (source i A d))) (into f hf) (into k hk) e\n",
-      "                          (ValOf i x) ((fst hi) x hx))))))))\n",
-      "             (fn (f : Class) (hf : (In f (Maps A B))) (d : Class) (hd : (In d D)) => (thm_maps_value A B f (source i A d) hf (fst (thm_source_chosen i A d a ha))))))));\n",
+      "           (thm_card_less_eq_into_maps (Maps A B) D B (fn (f d : Class) => (ValOf f (source i A d))) sd sb\n",
+      "             (fn (f : Class) (hf : (In f (Maps A B))) (d : Class) (hd : (In d D)) => (thm_maps_value A B f (source i A d) hf (fst (thm_source_chosen i A d a ha))))\n",
+      "             (fn (f k : Class) (hf : (In f (Maps A B))) (hk : (In k (Maps A B))) (e : (Pi (d : Class) (_ : (In d D)) -> (Id Class (ValOf f (source i A d)) (ValOf k (source i A d))))) =>\n",
+      "               (thm_maps_equal A B f k hf hk\n",
+      "                 (fn (x : Class) (hx : (In x A)) =>\n",
+      "                   (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (source i A (ValOf i x)) x\n",
+      "                     ((fn (s : (is_source i A (ValOf i x) (source i A (ValOf i x)))) =>\n",
+      "                        (eq_sym x (source i A (ValOf i x))\n",
+      "                          ((snd hi) x (source i A (ValOf i x)) hx (fst s)\n",
+      "                            ((snd s) (ex_intro Class (fn (u : Class) => (And (In u A) (Id Class (ValOf i x) (ValOf i u)))) x (hx, (refl (ValOf i x))))))))\n",
+      "                       (thm_source_chosen i A (ValOf i x) a ha))\n",
+      "                     (e (ValOf i x) ((fst hi) x hx))))))))));\n",
       "\n",
       "term theorem thm_card_less_eq_empty :\n",
       "  (Pi (A : Class) (_ : (CardLessEq A EmptySet)) -> (Id Class A EmptySet))\n",
@@ -14776,22 +14827,17 @@ struct
       "  (Pi (A B C : Class) (_ : (isSet A)) (_ : (isSet B)) (_ : (isSet C)) -> (CardLessEq (Maps (Times A B) C) (Maps B (Maps A C))))\n",
       "  := (fn (A B C : Class) (sa : (isSet A)) (sb : (isSet B)) (sc : (isSet C)) =>\n",
       "       ((fn (inner : (Pi (f y : Class) (_ : (In f (Maps (Times A B) C))) (_ : (In y B)) -> (op_into A C (fn (x : Class) => (ValOf f (DOPair x y)))))) =>\n",
-      "          ((fn (into : (Pi (f : Class) (_ : (In f (Maps (Times A B) C))) -> (op_into B (Maps A C) (fn (y : Class) => (row_of A f y))))) =>\n",
-      "             (thm_card_less_eq_by_operation (Maps (Times A B) C) (Maps B (Maps A C)) (fn (f : Class) => (map_of B (fn (y : Class) => (row_of A f y))))\n",
-      "               (fn (f : Class) (hf : (In f (Maps (Times A B) C))) => (thm_operation_in_maps B (Maps A C) (fn (y : Class) => (row_of A f y)) sb (thm_maps_set A C sa sc) (into f hf)))\n",
-      "               (fn (f k : Class) (hf : (In f (Maps (Times A B) C))) (hk : (In k (Maps (Times A B) C)))\n",
-      "                   (e : (Id Class (map_of B (fn (y : Class) => (row_of A f y))) (map_of B (fn (y : Class) => (row_of A k y))))) =>\n",
-      "                 (thm_maps_equal (Times A B) C f k hf hk\n",
-      "                   (fn (p : Class) (hp : (In p (Times A B))) =>\n",
-      "                     ((fn (s : (splits A B p)) =>\n",
-      "                        (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (DOPair (DunaevPr1 p) (DunaevPr2 p)) p (eq_sym p (DOPair (DunaevPr1 p) (DunaevPr2 p)) (snd (snd s)))\n",
-      "                          (thm_operation_maps_equal A C (fn (x : Class) => (ValOf f (DOPair x (DunaevPr2 p)))) (fn (x : Class) => (ValOf k (DOPair x (DunaevPr2 p))))\n",
-      "                            (inner f (DunaevPr2 p) hf (fst (snd s))) (inner k (DunaevPr2 p) hk (fst (snd s)))\n",
-      "                            (thm_operation_maps_equal B (Maps A C) (fn (y : Class) => (row_of A f y)) (fn (y : Class) => (row_of A k y)) (into f hf) (into k hk) e (DunaevPr2 p) (fst (snd s)))\n",
-      "                            (DunaevPr1 p) (fst s))))\n",
-      "                       (thm_times_member A B p hp)))))))\n",
+      "          (thm_card_less_eq_into_maps (Maps (Times A B) C) B (Maps A C) (fn (f y : Class) => (row_of A f y)) sb (thm_maps_set A C sa sc)\n",
       "            (fn (f : Class) (hf : (In f (Maps (Times A B) C))) (y : Class) (hy : (In y B)) =>\n",
-      "              (thm_operation_in_maps A C (fn (x : Class) => (ValOf f (DOPair x y))) sa sc (inner f y hf hy)))))\n",
+      "              (thm_operation_in_maps A C (fn (x : Class) => (ValOf f (DOPair x y))) sa sc (inner f y hf hy)))\n",
+      "            (fn (f k : Class) (hf : (In f (Maps (Times A B) C))) (hk : (In k (Maps (Times A B) C))) (e : (Pi (y : Class) (_ : (In y B)) -> (Id Class (row_of A f y) (row_of A k y)))) =>\n",
+      "              (thm_maps_equal (Times A B) C f k hf hk\n",
+      "                (fn (p : Class) (hp : (In p (Times A B))) =>\n",
+      "                  ((fn (s : (splits A B p)) =>\n",
+      "                     (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (DOPair (DunaevPr1 p) (DunaevPr2 p)) p (eq_sym p (DOPair (DunaevPr1 p) (DunaevPr2 p)) (snd (snd s)))\n",
+      "                       (thm_operation_maps_equal A C (fn (x : Class) => (ValOf f (DOPair x (DunaevPr2 p)))) (fn (x : Class) => (ValOf k (DOPair x (DunaevPr2 p))))\n",
+      "                         (inner f (DunaevPr2 p) hf (fst (snd s))) (inner k (DunaevPr2 p) hk (fst (snd s))) (e (DunaevPr2 p) (fst (snd s))) (DunaevPr1 p) (fst s))))\n",
+      "                    (thm_times_member A B p hp)))))))\n",
       "         (fn (f y : Class) (hf : (In f (Maps (Times A B) C))) (hy : (In y B)) (x : Class) (hx : (In x A)) =>\n",
       "           (thm_maps_value (Times A B) C f (DOPair x y) hf (thm_times_pair A B x y hx hy)))));\n",
       "\n",
@@ -14800,21 +14846,18 @@ struct
       "term theorem thm_maps_uncurry :\n",
       "  (Pi (A B C : Class) (_ : (isSet A)) (_ : (isSet B)) (_ : (isSet C)) -> (CardLessEq (Maps B (Maps A C)) (Maps (Times A B) C)))\n",
       "  := (fn (A B C : Class) (sa : (isSet A)) (sb : (isSet B)) (sc : (isSet C)) =>\n",
-      "       ((fn (into : (Pi (g : Class) (_ : (In g (Maps B (Maps A C)))) -> (op_into (Times A B) C (fn (p : Class) => (at_pair g p))))) =>\n",
-      "          (thm_card_less_eq_by_operation (Maps B (Maps A C)) (Maps (Times A B) C) (fn (g : Class) => (map_of (Times A B) (fn (p : Class) => (at_pair g p))))\n",
-      "            (fn (g : Class) (hg : (In g (Maps B (Maps A C)))) => (thm_operation_in_maps (Times A B) C (fn (p : Class) => (at_pair g p)) (thm_times_set A B sa sb) sc (into g hg)))\n",
-      "            (fn (g k : Class) (hg : (In g (Maps B (Maps A C)))) (hk : (In k (Maps B (Maps A C))))\n",
-      "                (e : (Id Class (map_of (Times A B) (fn (p : Class) => (at_pair g p))) (map_of (Times A B) (fn (p : Class) => (at_pair k p))))) =>\n",
-      "              (thm_maps_equal B (Maps A C) g k hg hk\n",
-      "                (fn (y : Class) (hy : (In y B)) =>\n",
-      "                  (thm_maps_equal A C (ValOf g y) (ValOf k y) (thm_maps_value B (Maps A C) g y hg hy) (thm_maps_value B (Maps A C) k y hk hy)\n",
-      "                    (fn (x : Class) (hx : (In x A)) =>\n",
-      "                      (transport Class (fn (w : Class) => (Id Class (ValOf (ValOf g w) x) (ValOf (ValOf k w) x))) (DunaevPr2 (DOPair x y)) y (thm_dunaev_pr2_derived x y)\n",
-      "                        (transport Class (fn (w : Class) => (Id Class (ValOf (ValOf g (DunaevPr2 (DOPair x y))) w) (ValOf (ValOf k (DunaevPr2 (DOPair x y))) w))) (DunaevPr1 (DOPair x y)) x (thm_dunaev_pr1_derived x y)\n",
-      "                          (thm_operation_maps_equal (Times A B) C (fn (p : Class) => (at_pair g p)) (fn (p : Class) => (at_pair k p)) (into g hg) (into k hk) e (DOPair x y) (thm_times_pair A B x y hx hy)))))))))))\n",
+      "       (thm_card_less_eq_into_maps (Maps B (Maps A C)) (Times A B) C (fn (g p : Class) => (at_pair g p)) (thm_times_set A B sa sb) sc\n",
       "         (fn (g : Class) (hg : (In g (Maps B (Maps A C)))) (p : Class) (hp : (In p (Times A B))) =>\n",
       "           (thm_maps_value A C (ValOf g (DunaevPr2 p)) (DunaevPr1 p)\n",
-      "             (thm_maps_value B (Maps A C) g (DunaevPr2 p) hg (fst (snd (thm_times_member A B p hp)))) (fst (thm_times_member A B p hp))))));\n",
+      "             (thm_maps_value B (Maps A C) g (DunaevPr2 p) hg (fst (snd (thm_times_member A B p hp)))) (fst (thm_times_member A B p hp))))\n",
+      "         (fn (g k : Class) (hg : (In g (Maps B (Maps A C)))) (hk : (In k (Maps B (Maps A C)))) (e : (Pi (p : Class) (_ : (In p (Times A B))) -> (Id Class (at_pair g p) (at_pair k p)))) =>\n",
+      "           (thm_maps_equal B (Maps A C) g k hg hk\n",
+      "             (fn (y : Class) (hy : (In y B)) =>\n",
+      "               (thm_maps_equal A C (ValOf g y) (ValOf k y) (thm_maps_value B (Maps A C) g y hg hy) (thm_maps_value B (Maps A C) k y hk hy)\n",
+      "                 (fn (x : Class) (hx : (In x A)) =>\n",
+      "                   (transport Class (fn (w : Class) => (Id Class (ValOf (ValOf g w) x) (ValOf (ValOf k w) x))) (DunaevPr2 (DOPair x y)) y (thm_dunaev_pr2_derived x y)\n",
+      "                     (transport Class (fn (w : Class) => (Id Class (ValOf (ValOf g (DunaevPr2 (DOPair x y))) w) (ValOf (ValOf k (DunaevPr2 (DOPair x y))) w))) (DunaevPr1 (DOPair x y)) x (thm_dunaev_pr1_derived x y)\n",
+      "                       (e (DOPair x y) (thm_times_pair A B x y hx hy)))))))))));\n",
       "\n",
       "abbrevTerm first_part (A f : Class) : Class := (map_of A (fn (x : Class) => (DunaevPr1 (ValOf f x))));\n",
       "abbrevTerm second_part (A f : Class) : Class := (map_of A (fn (x : Class) => (DunaevPr2 (ValOf f x))));\n",
@@ -14824,19 +14867,15 @@ struct
       "  := (fn (A B C : Class) (sa : (isSet A)) (sb : (isSet B)) (sc : (isSet C)) =>\n",
       "       ((fn (in1 : (Pi (f : Class) (_ : (In f (Maps A (Times B C)))) -> (op_into A B (fn (x : Class) => (DunaevPr1 (ValOf f x))))))\n",
       "            (in2 : (Pi (f : Class) (_ : (In f (Maps A (Times B C)))) -> (op_into A C (fn (x : Class) => (DunaevPr2 (ValOf f x)))))) =>\n",
-      "          (thm_card_less_eq_by_operation (Maps A (Times B C)) (Times (Maps A B) (Maps A C)) (fn (f : Class) => (DOPair (first_part A f) (second_part A f)))\n",
-      "            (fn (f : Class) (hf : (In f (Maps A (Times B C)))) =>\n",
-      "              (thm_times_pair (Maps A B) (Maps A C) (first_part A f) (second_part A f)\n",
-      "                (thm_operation_in_maps A B (fn (x : Class) => (DunaevPr1 (ValOf f x))) sa sb (in1 f hf))\n",
-      "                (thm_operation_in_maps A C (fn (x : Class) => (DunaevPr2 (ValOf f x))) sa sc (in2 f hf))))\n",
-      "            (fn (f k : Class) (hf : (In f (Maps A (Times B C)))) (hk : (In k (Maps A (Times B C)))) (e : (Id Class (DOPair (first_part A f) (second_part A f)) (DOPair (first_part A k) (second_part A k)))) =>\n",
-      "              ((fn (both : (And (Id Class (first_part A f) (first_part A k)) (Id Class (second_part A f) (second_part A k)))) =>\n",
-      "                 (thm_maps_equal A (Times B C) f k hf hk\n",
-      "                   (fn (x : Class) (hx : (In x A)) =>\n",
-      "                     (thm_pairs_with_equal_parts B C B C (ValOf f x) (ValOf k x) (thm_maps_value A (Times B C) f x hf hx) (thm_maps_value A (Times B C) k x hk hx)\n",
-      "                       (thm_operation_maps_equal A B (fn (x : Class) => (DunaevPr1 (ValOf f x))) (fn (x : Class) => (DunaevPr1 (ValOf k x))) (in1 f hf) (in1 k hk) (fst both) x hx)\n",
-      "                       (thm_operation_maps_equal A C (fn (x : Class) => (DunaevPr2 (ValOf f x))) (fn (x : Class) => (DunaevPr2 (ValOf k x))) (in2 f hf) (in2 k hk) (snd both) x hx)))))\n",
-      "                (thm_dunaev_pair_injectivity (first_part A f) (second_part A f) (first_part A k) (second_part A k) e)))))\n",
+      "          (thm_card_less_eq_into_times (Maps A (Times B C)) (Maps A B) (Maps A C) (fn (f : Class) => (first_part A f)) (fn (f : Class) => (second_part A f))\n",
+      "            (fn (f : Class) (hf : (In f (Maps A (Times B C)))) => (thm_operation_in_maps A B (fn (x : Class) => (DunaevPr1 (ValOf f x))) sa sb (in1 f hf)))\n",
+      "            (fn (f : Class) (hf : (In f (Maps A (Times B C)))) => (thm_operation_in_maps A C (fn (x : Class) => (DunaevPr2 (ValOf f x))) sa sc (in2 f hf)))\n",
+      "            (fn (f k : Class) (hf : (In f (Maps A (Times B C)))) (hk : (In k (Maps A (Times B C)))) (e1 : (Id Class (first_part A f) (first_part A k))) (e2 : (Id Class (second_part A f) (second_part A k))) =>\n",
+      "              (thm_maps_equal A (Times B C) f k hf hk\n",
+      "                (fn (x : Class) (hx : (In x A)) =>\n",
+      "                  (thm_pairs_with_equal_parts B C B C (ValOf f x) (ValOf k x) (thm_maps_value A (Times B C) f x hf hx) (thm_maps_value A (Times B C) k x hk hx)\n",
+      "                    (thm_operation_maps_equal A B (fn (x : Class) => (DunaevPr1 (ValOf f x))) (fn (x : Class) => (DunaevPr1 (ValOf k x))) (in1 f hf) (in1 k hk) e1 x hx)\n",
+      "                    (thm_operation_maps_equal A C (fn (x : Class) => (DunaevPr2 (ValOf f x))) (fn (x : Class) => (DunaevPr2 (ValOf k x))) (in2 f hf) (in2 k hk) e2 x hx)))))))\n",
       "         (fn (f : Class) (hf : (In f (Maps A (Times B C)))) (x : Class) (hx : (In x A)) => (fst (thm_times_member B C (ValOf f x) (thm_maps_value A (Times B C) f x hf hx))))\n",
       "         (fn (f : Class) (hf : (In f (Maps A (Times B C)))) (x : Class) (hx : (In x A)) => (fst (snd (thm_times_member B C (ValOf f x) (thm_maps_value A (Times B C) f x hf hx)))))));\n",
       "\n",
@@ -14845,24 +14884,19 @@ struct
       "term theorem thm_times_of_maps :\n",
       "  (Pi (A B C : Class) (_ : (isSet A)) (_ : (isSet B)) (_ : (isSet C)) -> (CardLessEq (Times (Maps A B) (Maps A C)) (Maps A (Times B C))))\n",
       "  := (fn (A B C : Class) (sa : (isSet A)) (sb : (isSet B)) (sc : (isSet C)) =>\n",
-      "       ((fn (into : (Pi (p : Class) (_ : (In p (Times (Maps A B) (Maps A C)))) -> (op_into A (Times B C) (fn (x : Class) => (paired p x))))) =>\n",
-      "          (thm_card_less_eq_by_operation (Times (Maps A B) (Maps A C)) (Maps A (Times B C)) (fn (p : Class) => (map_of A (fn (x : Class) => (paired p x))))\n",
-      "            (fn (p : Class) (hp : (In p (Times (Maps A B) (Maps A C)))) => (thm_operation_in_maps A (Times B C) (fn (x : Class) => (paired p x)) sa (thm_times_set B C sb sc) (into p hp)))\n",
-      "            (fn (p q : Class) (hp : (In p (Times (Maps A B) (Maps A C)))) (hq : (In q (Times (Maps A B) (Maps A C))))\n",
-      "                (e : (Id Class (map_of A (fn (x : Class) => (paired p x))) (map_of A (fn (x : Class) => (paired q x))))) =>\n",
-      "              ((fn (both : (Pi (x : Class) (_ : (In x A)) -> (And (Id Class (ValOf (DunaevPr1 p) x) (ValOf (DunaevPr1 q) x)) (Id Class (ValOf (DunaevPr2 p) x) (ValOf (DunaevPr2 q) x)))))\n",
-      "                   (sp : (splits (Maps A B) (Maps A C) p)) (sq : (splits (Maps A B) (Maps A C) q)) =>\n",
-      "                 (thm_pairs_with_equal_parts (Maps A B) (Maps A C) (Maps A B) (Maps A C) p q hp hq\n",
-      "                   (thm_maps_equal A B (DunaevPr1 p) (DunaevPr1 q) (fst sp) (fst sq) (fn (x : Class) (hx : (In x A)) => (fst (both x hx))))\n",
-      "                   (thm_maps_equal A C (DunaevPr2 p) (DunaevPr2 q) (fst (snd sp)) (fst (snd sq)) (fn (x : Class) (hx : (In x A)) => (snd (both x hx))))))\n",
-      "                (fn (x : Class) (hx : (In x A)) =>\n",
-      "                  (thm_dunaev_pair_injectivity (ValOf (DunaevPr1 p) x) (ValOf (DunaevPr2 p) x) (ValOf (DunaevPr1 q) x) (ValOf (DunaevPr2 q) x)\n",
-      "                    (thm_operation_maps_equal A (Times B C) (fn (x : Class) => (paired p x)) (fn (x : Class) => (paired q x)) (into p hp) (into q hq) e x hx)))\n",
-      "                (thm_times_member (Maps A B) (Maps A C) p hp) (thm_times_member (Maps A B) (Maps A C) q hq)))))\n",
+      "       (thm_card_less_eq_into_maps (Times (Maps A B) (Maps A C)) A (Times B C) (fn (p x : Class) => (paired p x)) sa (thm_times_set B C sb sc)\n",
       "         (fn (p : Class) (hp : (In p (Times (Maps A B) (Maps A C)))) (x : Class) (hx : (In x A)) =>\n",
       "           (thm_times_pair B C (ValOf (DunaevPr1 p) x) (ValOf (DunaevPr2 p) x)\n",
       "             (thm_maps_value A B (DunaevPr1 p) x (fst (thm_times_member (Maps A B) (Maps A C) p hp)) hx)\n",
-      "             (thm_maps_value A C (DunaevPr2 p) x (fst (snd (thm_times_member (Maps A B) (Maps A C) p hp))) hx)))));\n",
+      "             (thm_maps_value A C (DunaevPr2 p) x (fst (snd (thm_times_member (Maps A B) (Maps A C) p hp))) hx)))\n",
+      "         (fn (p q : Class) (hp : (In p (Times (Maps A B) (Maps A C)))) (hq : (In q (Times (Maps A B) (Maps A C)))) (e : (Pi (x : Class) (_ : (In x A)) -> (Id Class (paired p x) (paired q x)))) =>\n",
+      "           ((fn (both : (Pi (x : Class) (_ : (In x A)) -> (And (Id Class (ValOf (DunaevPr1 p) x) (ValOf (DunaevPr1 q) x)) (Id Class (ValOf (DunaevPr2 p) x) (ValOf (DunaevPr2 q) x)))))\n",
+      "                (sp : (splits (Maps A B) (Maps A C) p)) (sq : (splits (Maps A B) (Maps A C) q)) =>\n",
+      "              (thm_pairs_with_equal_parts (Maps A B) (Maps A C) (Maps A B) (Maps A C) p q hp hq\n",
+      "                (thm_maps_equal A B (DunaevPr1 p) (DunaevPr1 q) (fst sp) (fst sq) (fn (x : Class) (hx : (In x A)) => (fst (both x hx))))\n",
+      "                (thm_maps_equal A C (DunaevPr2 p) (DunaevPr2 q) (fst (snd sp)) (fst (snd sq)) (fn (x : Class) (hx : (In x A)) => (snd (both x hx))))))\n",
+      "             (fn (x : Class) (hx : (In x A)) => (thm_dunaev_pair_injectivity (ValOf (DunaevPr1 p) x) (ValOf (DunaevPr2 p) x) (ValOf (DunaevPr1 q) x) (ValOf (DunaevPr2 q) x) (e x hx)))\n",
+      "             (thm_times_member (Maps A B) (Maps A C) p hp) (thm_times_member (Maps A B) (Maps A C) q hq)))));\n",
       "\n",
       "# A function on a disjoint union is a pair of functions.\n",
       "abbrevTerm part_at (A f t : Class) : Class := (map_of A (fn (x : Class) => (ValOf f (DOPair t x))));\n",
@@ -14901,24 +14935,20 @@ struct
       "  := (fn (A B C : Class) (sa : (isSet A)) (sb : (isSet B)) (sc : (isSet C)) =>\n",
       "       ((fn (in1 : (Pi (f : Class) (_ : (In f (Maps (DisjointUnion A B) C))) -> (op_into A C (fn (x : Class) => (ValOf f (DOPair EmptySet x))))))\n",
       "            (in2 : (Pi (f : Class) (_ : (In f (Maps (DisjointUnion A B) C))) -> (op_into B C (fn (x : Class) => (ValOf f (DOPair set1 x)))))) =>\n",
-      "          (thm_card_less_eq_by_operation (Maps (DisjointUnion A B) C) (Times (Maps A C) (Maps B C)) (fn (f : Class) => (DOPair (part_at A f EmptySet) (part_at B f set1)))\n",
-      "            (fn (f : Class) (hf : (In f (Maps (DisjointUnion A B) C))) =>\n",
-      "              (thm_times_pair (Maps A C) (Maps B C) (part_at A f EmptySet) (part_at B f set1)\n",
-      "                (thm_operation_in_maps A C (fn (x : Class) => (ValOf f (DOPair EmptySet x))) sa sc (in1 f hf))\n",
-      "                (thm_operation_in_maps B C (fn (x : Class) => (ValOf f (DOPair set1 x))) sb sc (in2 f hf))))\n",
+      "          (thm_card_less_eq_into_times (Maps (DisjointUnion A B) C) (Maps A C) (Maps B C) (fn (f : Class) => (part_at A f EmptySet)) (fn (f : Class) => (part_at B f set1))\n",
+      "            (fn (f : Class) (hf : (In f (Maps (DisjointUnion A B) C))) => (thm_operation_in_maps A C (fn (x : Class) => (ValOf f (DOPair EmptySet x))) sa sc (in1 f hf)))\n",
+      "            (fn (f : Class) (hf : (In f (Maps (DisjointUnion A B) C))) => (thm_operation_in_maps B C (fn (x : Class) => (ValOf f (DOPair set1 x))) sb sc (in2 f hf)))\n",
       "            (fn (f k : Class) (hf : (In f (Maps (DisjointUnion A B) C))) (hk : (In k (Maps (DisjointUnion A B) C)))\n",
-      "                (e : (Id Class (DOPair (part_at A f EmptySet) (part_at B f set1)) (DOPair (part_at A k EmptySet) (part_at B k set1)))) =>\n",
-      "              ((fn (both : (And (Id Class (part_at A f EmptySet) (part_at A k EmptySet)) (Id Class (part_at B f set1) (part_at B k set1)))) =>\n",
-      "                 (thm_maps_equal (DisjointUnion A B) C f k hf hk\n",
-      "                   (fn (p : Class) (hp : (In p (DisjointUnion A B))) =>\n",
-      "                     (or_elim (tagged_left A p) (tagged_right B p) (thm_disjoint_union_cases A B p hp) (Id Class (ValOf f p) (ValOf k p))\n",
-      "                       (fn (l : (tagged_left A p)) =>\n",
-      "                         (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (DOPair EmptySet (DunaevPr2 p)) p (eq_sym p (DOPair EmptySet (DunaevPr2 p)) (snd l))\n",
-      "                           (thm_operation_maps_equal A C (fn (x : Class) => (ValOf f (DOPair EmptySet x))) (fn (x : Class) => (ValOf k (DOPair EmptySet x))) (in1 f hf) (in1 k hk) (fst both) (DunaevPr2 p) (fst l))))\n",
-      "                       (fn (r : (tagged_right B p)) =>\n",
-      "                         (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (DOPair set1 (DunaevPr2 p)) p (eq_sym p (DOPair set1 (DunaevPr2 p)) (snd r))\n",
-      "                           (thm_operation_maps_equal B C (fn (x : Class) => (ValOf f (DOPair set1 x))) (fn (x : Class) => (ValOf k (DOPair set1 x))) (in2 f hf) (in2 k hk) (snd both) (DunaevPr2 p) (fst r))))))))\n",
-      "                (thm_dunaev_pair_injectivity (part_at A f EmptySet) (part_at B f set1) (part_at A k EmptySet) (part_at B k set1) e)))))\n",
+      "                (e1 : (Id Class (part_at A f EmptySet) (part_at A k EmptySet))) (e2 : (Id Class (part_at B f set1) (part_at B k set1))) =>\n",
+      "              (thm_maps_equal (DisjointUnion A B) C f k hf hk\n",
+      "                (fn (p : Class) (hp : (In p (DisjointUnion A B))) =>\n",
+      "                  (or_elim (tagged_left A p) (tagged_right B p) (thm_disjoint_union_cases A B p hp) (Id Class (ValOf f p) (ValOf k p))\n",
+      "                    (fn (l : (tagged_left A p)) =>\n",
+      "                      (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (DOPair EmptySet (DunaevPr2 p)) p (eq_sym p (DOPair EmptySet (DunaevPr2 p)) (snd l))\n",
+      "                        (thm_operation_maps_equal A C (fn (x : Class) => (ValOf f (DOPair EmptySet x))) (fn (x : Class) => (ValOf k (DOPair EmptySet x))) (in1 f hf) (in1 k hk) e1 (DunaevPr2 p) (fst l))))\n",
+      "                    (fn (r : (tagged_right B p)) =>\n",
+      "                      (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (DOPair set1 (DunaevPr2 p)) p (eq_sym p (DOPair set1 (DunaevPr2 p)) (snd r))\n",
+      "                        (thm_operation_maps_equal B C (fn (x : Class) => (ValOf f (DOPair set1 x))) (fn (x : Class) => (ValOf k (DOPair set1 x))) (in2 f hf) (in2 k hk) e2 (DunaevPr2 p) (fst r))))))))))\n",
       "         (fn (f : Class) (hf : (In f (Maps (DisjointUnion A B) C))) (x : Class) (hx : (In x A)) => (thm_maps_value (DisjointUnion A B) C f (DOPair EmptySet x) hf (thm_left_pair_in_disjoint_union A B x hx)))\n",
       "         (fn (f : Class) (hf : (In f (Maps (DisjointUnion A B) C))) (x : Class) (hx : (In x B)) => (thm_maps_value (DisjointUnion A B) C f (DOPair set1 x) hf (thm_right_pair_in_disjoint_union A B x hx)))));\n",
       "\n",
@@ -14964,51 +14994,46 @@ struct
       "  (And (Pi (x : Class) (_ : (In x A)) -> (Id Class (joined p (DOPair EmptySet x)) (ValOf (DunaevPr1 p) x)))\n",
       "    (Pi (y : Class) (_ : (In y B)) -> (Id Class (joined p (DOPair set1 y)) (ValOf (DunaevPr2 p) y))));\n",
       "\n",
+      "term theorem thm_joined_values :\n",
+      "  (Pi (A B C p : Class) (_ : (In p (Times (Maps A C) (Maps B C)))) -> (joins A B p))\n",
+      "  := (fn (A B C p : Class) (hp : (In p (Times (Maps A C) (Maps B C)))) =>\n",
+      "       ((fn (sp : (splits (Maps A C) (Maps B C) p)) =>\n",
+      "          (typed (joins A B p)\n",
+      "            ((fn (x : Class) (hx : (In x A)) => (thm_joined_value p EmptySet x (DunaevPr1 p) (thm_side_left p (thm_member_is_set (DunaevPr1 p) (Maps A C) (fst sp))))),\n",
+      "              (fn (y : Class) (hy : (In y B)) => (thm_joined_value p set1 y (DunaevPr2 p) (thm_side_right p (thm_member_is_set (DunaevPr2 p) (Maps B C) (fst (snd sp)))))))))\n",
+      "         (thm_times_member (Maps A C) (Maps B C) p hp)));\n",
+      "\n",
+      "term theorem thm_joined_into :\n",
+      "  (Pi (A B C p : Class) (_ : (In p (Times (Maps A C) (Maps B C)))) -> (op_into (DisjointUnion A B) C (fn (q : Class) => (joined p q))))\n",
+      "  := (fn (A B C p : Class) (hp : (In p (Times (Maps A C) (Maps B C)))) (q : Class) (hq : (In q (DisjointUnion A B))) =>\n",
+      "       ((fn (sp : (splits (Maps A C) (Maps B C) p)) (j : (joins A B p)) =>\n",
+      "          (or_elim (tagged_left A q) (tagged_right B q) (thm_disjoint_union_cases A B q hq) (In (joined p q) C)\n",
+      "            (fn (l : (tagged_left A q)) =>\n",
+      "              (transport Class (fn (w : Class) => (In (joined p w) C)) (DOPair EmptySet (DunaevPr2 q)) q (eq_sym q (DOPair EmptySet (DunaevPr2 q)) (snd l))\n",
+      "                (ms_member_from_eq (ValOf (DunaevPr1 p) (DunaevPr2 q)) C (joined p (DOPair EmptySet (DunaevPr2 q))) ((fst j) (DunaevPr2 q) (fst l))\n",
+      "                  (thm_maps_value A C (DunaevPr1 p) (DunaevPr2 q) (fst sp) (fst l)))))\n",
+      "            (fn (r : (tagged_right B q)) =>\n",
+      "              (transport Class (fn (w : Class) => (In (joined p w) C)) (DOPair set1 (DunaevPr2 q)) q (eq_sym q (DOPair set1 (DunaevPr2 q)) (snd r))\n",
+      "                (ms_member_from_eq (ValOf (DunaevPr2 p) (DunaevPr2 q)) C (joined p (DOPair set1 (DunaevPr2 q))) ((snd j) (DunaevPr2 q) (fst r))\n",
+      "                  (thm_maps_value B C (DunaevPr2 p) (DunaevPr2 q) (fst (snd sp)) (fst r)))))))\n",
+      "         (thm_times_member (Maps A C) (Maps B C) p hp) (thm_joined_values A B C p hp)));\n",
+      "\n",
       "term theorem thm_times_of_maps_from :\n",
       "  (Pi (A B C : Class) (_ : (isSet A)) (_ : (isSet B)) (_ : (isSet C)) -> (CardLessEq (Times (Maps A C) (Maps B C)) (Maps (DisjointUnion A B) C)))\n",
       "  := (fn (A B C : Class) (sa : (isSet A)) (sb : (isSet B)) (sc : (isSet C)) =>\n",
-      "       ((fn (j : (Pi (p : Class) (_ : (In p (Times (Maps A C) (Maps B C)))) -> (joins A B p))) =>\n",
-      "          ((fn (into : (Pi (p : Class) (_ : (In p (Times (Maps A C) (Maps B C)))) -> (op_into (DisjointUnion A B) C (fn (q : Class) => (joined p q))))) =>\n",
-      "             (thm_card_less_eq_by_operation (Times (Maps A C) (Maps B C)) (Maps (DisjointUnion A B) C) (fn (p : Class) => (map_of (DisjointUnion A B) (fn (q : Class) => (joined p q))))\n",
-      "               (fn (p : Class) (hp : (In p (Times (Maps A C) (Maps B C)))) =>\n",
-      "                 (thm_operation_in_maps (DisjointUnion A B) C (fn (q : Class) => (joined p q)) (thm_disjoint_union_set A B sa sb) sc (into p hp)))\n",
-      "               (fn (p r : Class) (hp : (In p (Times (Maps A C) (Maps B C)))) (hr : (In r (Times (Maps A C) (Maps B C))))\n",
-      "                   (e : (Id Class (map_of (DisjointUnion A B) (fn (q : Class) => (joined p q))) (map_of (DisjointUnion A B) (fn (q : Class) => (joined r q))))) =>\n",
-      "                 ((fn (at : (Pi (q : Class) (_ : (In q (DisjointUnion A B))) -> (Id Class (joined p q) (joined r q)))) (sp : (splits (Maps A C) (Maps B C) p)) (sr : (splits (Maps A C) (Maps B C) r)) =>\n",
-      "                    (thm_pairs_with_equal_parts (Maps A C) (Maps B C) (Maps A C) (Maps B C) p r hp hr\n",
-      "                      (thm_maps_equal A C (DunaevPr1 p) (DunaevPr1 r) (fst sp) (fst sr)\n",
-      "                        (fn (x : Class) (hx : (In x A)) =>\n",
-      "                          (eq_trans (ValOf (DunaevPr1 p) x) (joined p (DOPair EmptySet x)) (ValOf (DunaevPr1 r) x)\n",
-      "                            (eq_sym (joined p (DOPair EmptySet x)) (ValOf (DunaevPr1 p) x) ((fst (j p hp)) x hx))\n",
-      "                            (eq_trans (joined p (DOPair EmptySet x)) (joined r (DOPair EmptySet x)) (ValOf (DunaevPr1 r) x)\n",
-      "                              (at (DOPair EmptySet x) (thm_left_pair_in_disjoint_union A B x hx)) ((fst (j r hr)) x hx)))))\n",
-      "                      (thm_maps_equal B C (DunaevPr2 p) (DunaevPr2 r) (fst (snd sp)) (fst (snd sr))\n",
-      "                        (fn (x : Class) (hx : (In x B)) =>\n",
-      "                          (eq_trans (ValOf (DunaevPr2 p) x) (joined p (DOPair set1 x)) (ValOf (DunaevPr2 r) x)\n",
-      "                            (eq_sym (joined p (DOPair set1 x)) (ValOf (DunaevPr2 p) x) ((snd (j p hp)) x hx))\n",
-      "                            (eq_trans (joined p (DOPair set1 x)) (joined r (DOPair set1 x)) (ValOf (DunaevPr2 r) x)\n",
-      "                              (at (DOPair set1 x) (thm_right_pair_in_disjoint_union A B x hx)) ((snd (j r hr)) x hx)))))))\n",
-      "                   (fn (q : Class) (hq : (In q (DisjointUnion A B))) =>\n",
-      "                     (thm_operation_maps_equal (DisjointUnion A B) C (fn (q : Class) => (joined p q)) (fn (q : Class) => (joined r q)) (into p hp) (into r hr) e q hq))\n",
-      "                   (thm_times_member (Maps A C) (Maps B C) p hp) (thm_times_member (Maps A C) (Maps B C) r hr)))))\n",
-      "            (fn (p : Class) (hp : (In p (Times (Maps A C) (Maps B C)))) (q : Class) (hq : (In q (DisjointUnion A B))) =>\n",
-      "              ((fn (sp : (splits (Maps A C) (Maps B C) p)) =>\n",
-      "                 (or_elim (tagged_left A q) (tagged_right B q) (thm_disjoint_union_cases A B q hq) (In (joined p q) C)\n",
-      "                   (fn (l : (tagged_left A q)) =>\n",
-      "                     (transport Class (fn (w : Class) => (In (joined p w) C)) (DOPair EmptySet (DunaevPr2 q)) q (eq_sym q (DOPair EmptySet (DunaevPr2 q)) (snd l))\n",
-      "                       (ms_member_from_eq (ValOf (DunaevPr1 p) (DunaevPr2 q)) C (joined p (DOPair EmptySet (DunaevPr2 q))) ((fst (j p hp)) (DunaevPr2 q) (fst l))\n",
-      "                         (thm_maps_value A C (DunaevPr1 p) (DunaevPr2 q) (fst sp) (fst l)))))\n",
-      "                   (fn (r : (tagged_right B q)) =>\n",
-      "                     (transport Class (fn (w : Class) => (In (joined p w) C)) (DOPair set1 (DunaevPr2 q)) q (eq_sym q (DOPair set1 (DunaevPr2 q)) (snd r))\n",
-      "                       (ms_member_from_eq (ValOf (DunaevPr2 p) (DunaevPr2 q)) C (joined p (DOPair set1 (DunaevPr2 q))) ((snd (j p hp)) (DunaevPr2 q) (fst r))\n",
-      "                         (thm_maps_value B C (DunaevPr2 p) (DunaevPr2 q) (fst (snd sp)) (fst r)))))))\n",
-      "                (thm_times_member (Maps A C) (Maps B C) p hp)))))\n",
-      "         (fn (p : Class) (hp : (In p (Times (Maps A C) (Maps B C)))) =>\n",
-      "           ((fn (sp : (splits (Maps A C) (Maps B C) p)) =>\n",
-      "              (typed (joins A B p)\n",
-      "                ((fn (x : Class) (hx : (In x A)) => (thm_joined_value p EmptySet x (DunaevPr1 p) (thm_side_left p (thm_member_is_set (DunaevPr1 p) (Maps A C) (fst sp))))),\n",
-      "                  (fn (y : Class) (hy : (In y B)) => (thm_joined_value p set1 y (DunaevPr2 p) (thm_side_right p (thm_member_is_set (DunaevPr2 p) (Maps B C) (fst (snd sp)))))))))\n",
-      "             (thm_times_member (Maps A C) (Maps B C) p hp)))));\n",
+      "       (thm_card_less_eq_into_maps (Times (Maps A C) (Maps B C)) (DisjointUnion A B) C (fn (p q : Class) => (joined p q)) (thm_disjoint_union_set A B sa sb) sc (thm_joined_into A B C)\n",
+      "         (fn (p r : Class) (hp : (In p (Times (Maps A C) (Maps B C)))) (hr : (In r (Times (Maps A C) (Maps B C)))) (e : (Pi (q : Class) (_ : (In q (DisjointUnion A B))) -> (Id Class (joined p q) (joined r q)))) =>\n",
+      "           ((fn (sp : (splits (Maps A C) (Maps B C) p)) (sr : (splits (Maps A C) (Maps B C) r)) (jp : (joins A B p)) (jr : (joins A B r)) =>\n",
+      "              (thm_pairs_with_equal_parts (Maps A C) (Maps B C) (Maps A C) (Maps B C) p r hp hr\n",
+      "                (thm_maps_equal A C (DunaevPr1 p) (DunaevPr1 r) (fst sp) (fst sr)\n",
+      "                  (fn (x : Class) (hx : (In x A)) =>\n",
+      "                    (eq_trans (ValOf (DunaevPr1 p) x) (joined p (DOPair EmptySet x)) (ValOf (DunaevPr1 r) x) (eq_sym (joined p (DOPair EmptySet x)) (ValOf (DunaevPr1 p) x) ((fst jp) x hx))\n",
+      "                      (eq_trans (joined p (DOPair EmptySet x)) (joined r (DOPair EmptySet x)) (ValOf (DunaevPr1 r) x) (e (DOPair EmptySet x) (thm_left_pair_in_disjoint_union A B x hx)) ((fst jr) x hx)))))\n",
+      "                (thm_maps_equal B C (DunaevPr2 p) (DunaevPr2 r) (fst (snd sp)) (fst (snd sr))\n",
+      "                  (fn (x : Class) (hx : (In x B)) =>\n",
+      "                    (eq_trans (ValOf (DunaevPr2 p) x) (joined p (DOPair set1 x)) (ValOf (DunaevPr2 r) x) (eq_sym (joined p (DOPair set1 x)) (ValOf (DunaevPr2 p) x) ((snd jp) x hx))\n",
+      "                      (eq_trans (joined p (DOPair set1 x)) (joined r (DOPair set1 x)) (ValOf (DunaevPr2 r) x) (e (DOPair set1 x) (thm_right_pair_in_disjoint_union A B x hx)) ((snd jr) x hx)))))))\n",
+      "             (thm_times_member (Maps A C) (Maps B C) p hp) (thm_times_member (Maps A C) (Maps B C) r hr) (thm_joined_values A B C p hp) (thm_joined_values A B C r hr)))));\n",
       "\n",
       "term theorem thm_maps_from_one :\n",
       "  (Pi (A : Class) (_ : (isSet A)) -> (And (CardLessEq (Maps set1 A) A) (CardLessEq A (Maps set1 A))))\n",
@@ -15019,10 +15044,8 @@ struct
       "             (thm_maps_equal set1 A f g hf hg\n",
       "               (fn (x : Class) (hx : (In x set1)) =>\n",
       "                 (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf g w))) EmptySet x (eq_sym x EmptySet (thm_member_of_one x hx)) e))))),\n",
-      "         (thm_card_less_eq_by_operation A (Maps set1 A) (fn (a : Class) => (map_of set1 (fn (x : Class) => a)))\n",
-      "           (fn (a : Class) (ha : (In a A)) => (thm_operation_in_maps set1 A (fn (x : Class) => a) thm_one_set sa (fn (x : Class) (hx : (In x set1)) => ha)))\n",
-      "           (fn (a b : Class) (ha : (In a A)) (hb : (In b A)) (e : (Id Class (map_of set1 (fn (x : Class) => a)) (map_of set1 (fn (x : Class) => b)))) =>\n",
-      "             (thm_operation_maps_equal set1 A (fn (x : Class) => a) (fn (x : Class) => b) (fn (x : Class) (hx : (In x set1)) => ha) (fn (x : Class) (hx : (In x set1)) => hb) e EmptySet thm_zero_in_one)))));\n",
+      "         (thm_card_less_eq_into_maps A set1 A (fn (a x : Class) => a) thm_one_set sa (fn (a : Class) (ha : (In a A)) (x : Class) (hx : (In x set1)) => ha)\n",
+      "           (fn (a b : Class) (ha : (In a A)) (hb : (In b A)) (e : (Pi (x : Class) (_ : (In x set1)) -> (Id Class a b))) => (e EmptySet thm_zero_in_one)))));\n",
       "\n",
       "# [WHY] Both classes have exactly one member: a class with a member and at most one member is as large as set1.\n",
       "term theorem thm_one_member_card :\n",
@@ -15136,6 +15159,8 @@ struct
       "use \"membership_lemmas.mktd3\";\n",
       "\n",
       "section \"Steps of transfinite recursion and the families of the ideal model\";\n",
+      "\n",
+      "type Sigma;\n",
       "\n",
       "definition isLimitOrd (A : Class) : Prop := (And (isOrdClass A) (Pi (b : Class) (_ : (In b A)) -> (In (Succ b) A)));\n",
       "\n",
@@ -17124,6 +17149,7 @@ end;
       theory MKTD3;   (theory MKTD2; in a .mktd2 file: the extension names the theory)
       use "file.mktd3";
       section "Name";   subsection "Name";
+      type NAME;   (the place of the declaration of the type NAME of theories/mktd3_types.obt in the theory file)
       abbrevType NAME (x y : TERM) (z : TERM) := TERM;   (a type)
       abbrevFm likewise (a formula); abbrevTerm, abbrevPrf NAME (params) : TYPE := TERM;
       definition NAME (params) : TYPE := TERM;   (a new symbol, equal to its body; TYPE is Prop or Class)
@@ -17245,6 +17271,13 @@ struct
       then String.substring (s, 1, n - 2)
       else fail file ("expected a name in quotes, got " ^ s)
     end
+
+  (* type NAME: the pedestal has the type already, so the declaration only says where the theory file and the outline show its rules
+     (decision systems/type-declarations). *)
+  fun typeName (file : string) (s : string) : string =
+    case String.tokens Char.isSpace s of
+        [n] => if CharVector.all (fn c => Char.isAlphaNum c orelse c = #"_") n then n else fail file ("type " ^ s ^ ": expected the name of a type")
+      | _ => fail file ("type " ^ s ^ ": expected one name")
 
   (* NAME : rest *)
   fun nameAndRest (file : string) (s : string) : string * string =
@@ -17608,6 +17641,7 @@ struct
         case firstWord d of
             ("section", q) => [Section (1, quoted p q)]
           | ("subsection", q) => [Section (2, quoted p q)]
+          | ("type", n) => (ignore (typeName p n); [])
           | ("constant", rest) => [Constant (declare p rest)]
           | ("axiom", rest) =>
               let val (n, st) = declare p rest
@@ -17649,6 +17683,7 @@ struct
     | SourceConstant of string * Term
     | SourceTheorem of { name: string, statement: Term, proof: Term option }
     | SourceSection of int * string           (* as Section *)
+    | SourceType of string
 
   fun sourceEntries (path : string) : (string * SourceEntry) list =
     let
@@ -17659,6 +17694,7 @@ struct
         case firstWord d of
             ("section", q) => [(p, SourceSection (1, quoted p q))]
           | ("subsection", q) => [(p, SourceSection (2, quoted p q))]
+          | ("type", n) => [(p, SourceType (typeName p n))]
           | ("constant", rest) =>
               let val (n, t) = nameAndRest p rest in [(p, SourceConstant (n, readTermTokens p n (tokens p n t)))] end
           | ("axiom", rest) =>
@@ -17690,6 +17726,7 @@ struct
         | (p, SourceDefinition { name, ty, term, ... }) => List.map (fn t => (p, name, t)) (getOpt (Option.map (fn u => [u]) ty, []) @ [term])
         | (p, SourceConstant (n, t)) => [(p, n, t)]
         | (_, SourceSection _) => []
+        | (_, SourceType _) => []
         | (p, SourceTheorem { name, statement, proof }) =>
             List.map (fn t => (p, name, t)) (statement :: getOpt (Option.map (fn u => [u]) proof, [])))
       (sourceEntries path))
@@ -17994,8 +18031,8 @@ struct
 
   val axiomaticWitnessNames : string list = List.map #1 mktdAxiomTable
 
-  (* [WHY] #8114: every primitive axiom rule of the MKTD1A pedestal (a row of Thm.rule_principle in
-     mktd1/pedestal/07_theorems.ML whose constructor ends in Ax_prf) with its MKTD3 counterpart: an
+  (* [WHY] #8114: every primitive axiom rule of the MKTD1A pedestal (a row of mktd1/pedestal/axiom_table.ML whose rule
+     ends in Ax, or a constructor of Thm.rule_principle in 07_theorems.ML that ends in Ax_prf) with its MKTD3 counterpart: an
      class-theory axiom of mktdAxiomTable, a definition, or "none" and the reason. Both directions are
      checked by tests/test_mktd_axiom_table.py (gate step 5e). *)
   val mktd1AxiomRules : (string * string) list = [
@@ -18466,6 +18503,56 @@ struct
     end
     handle TypeError msg => NotStrict ("unclassified: " ^ msg)
 
+  (* [WHY] #349: the type of a defined constant does not show what its body quantifies over:
+     Leib x y := Pi (P : Class -> Prop) ... has the type Class -> Class -> Prop. So the body of a definition is judged
+     by the same pass, and so are the constants the body uses.
+     Exception, stated in docs/reference/rules/mktd2_rules.tex: the closed terms of the pedestal's own data types built
+     from W (NatW, NatWS, their relatives and functions) are classified by their types alone. *)
+  fun ownDataTerm d =
+    let fun isIt (DependentEval.DefTerm (c, _, _)) = c = DependentEval.definitionHead d | isIt _ = false
+    in List.exists isIt DependentEval.pedestalDefinitions end
+
+  fun bodyViolations d =
+    let
+      open DependentEval
+      val ps = definitionParams d
+      val types = case d of
+                    DefMemberTyped (_, tys, _) => TClass :: tys
+                  | DefType (_, tys, _) => tys
+                  | _ => List.map (fn _ => TClass) ps
+      val lib = VerifiedTheorems.globalTheoremContext
+    in
+      case d of
+        DefTerm (_, _, b) => #2 (strictSchema lib b)
+      | _ => strictViolations (ListPair.zipEq (ps, types) @ lib) (definitionBody d)
+    end
+    handle TypeError msg => ["unclassified: " ^ msg]
+
+  (* the first reason why a declared constant is outside MKTD2: its type, the body of its definition, or a constant
+     which that body uses. The definitions are not circular, so the recursion ends; each answer is kept. *)
+  val constantFaults : (string * string option) list ref = ref []
+  fun constantFault name : string option =
+    case List.find (fn (n, _) => n = name) (!constantFaults) of
+      SOME (_, r) => r
+    | NONE =>
+        let
+          fun first [] = NONE
+            | first (f :: fs) = (case f () of NONE => first fs | r => r)
+          fun ofType () =
+            case List.find (fn (n, _) => n = name) VerifiedTheorems.globalTheoremContext of
+              SOME (_, ty) => (case classifyConstant ty of NotStrict v => SOME v | _ => NONE)
+            | NONE => NONE
+          fun ofUse c () = if c = name then NONE
+                           else Option.map (fn v => "its definition uses " ^ c ^ ": " ^ v) (constantFault c)
+          fun ofDefinition d () =
+            if ownDataTerm d then NONE
+            else case bodyViolations d of
+                   v :: _ => SOME ("in its definition, " ^ v)
+                 | [] => first (List.map ofUse (DependentEval.constsOf (DependentEval.definitionBody d)))
+          val r = first (ofType :: List.map ofDefinition
+                    (List.filter (fn d => DependentEval.definitionHead d = name) (DependentEval.definitionTable ())))
+        in constantFaults := (name, r) :: !constantFaults; r end
+
   fun dedup [] = [] | dedup (x :: r) = x :: dedup (List.filter (fn y => y <> x) r)
   fun usedNames (th : VerifiedTheorems.TheoremRecord) =
     dedup (DependentEval.constsOf (#statement th) @ DependentEval.constsOf (#proofProgram th))
@@ -18480,10 +18567,7 @@ struct
         case List.find (fn (n, _) => n = c) t of
           SOME (_, MKTD3Only v) => SOME (c, v)
         | SOME _ => NONE
-        | NONE =>
-            (case List.find (fn (n, _) => n = c) VerifiedTheorems.globalTheoremContext of
-               SOME (_, ty) => (case classifyConstant ty of NotStrict v => SOME (c, v) | _ => NONE)
-             | NONE => NONE)
+        | NONE => Option.map (fn v => (c, v)) (constantFault c)
     in List.mapPartial why (usedNames th) end
 
   (* computed once: the strict pass over every record takes a few seconds *)
@@ -18517,14 +18601,12 @@ struct
 
   fun inMKTD2 name = case membershipOf name of SOME (MKTD3Only _) => false | SOME _ => true | NONE => false
   (* [WHY] #8233: a pedestal declaration without a record (axm_pair_set) is in MKTD2
-     when its declared type is allowed there; MKTD2 then has its own page for it. *)
+     when its declared type and its definition are allowed there; MKTD2 then has its own page for it. *)
   fun declarationInMKTD2 name =
     case membershipOf name of
       SOME m => (case m of MKTD3Only _ => false | _ => true)
     | NONE =>
-        (case List.find (fn (n, _) => n = name) VerifiedTheorems.globalTheoremContext of
-           SOME (_, ty) => (case classifyConstant ty of NotStrict _ => false | _ => true)
-         | NONE => false)
+        List.exists (fn (n, _) => n = name) VerifiedTheorems.globalTheoremContext andalso not (isSome (constantFault name))
   fun isSchema name = membershipOf name = SOME Schema
 
 
@@ -22197,4141 +22279,6 @@ end;
 
 (*** END MODULE: mktd3/surface/proof_expression_tactics.ML ***)
 
-(*** BEGIN MODULE: mktd3/library/nbg_set_algebra.ML ***)
-(**
-  Boolean algebra of classes: laws of intersection, union and inclusion as proof expressions.
-  Membership in A n B and A u B unfolds to its defining formula (ProofExpressionTactics.elimMember).
-**)
-
-structure NBGSetAlgebra =
-struct
-
-  open ProofExpressions
-  open ProofExpressionTactics
-
-  local
-    val a = FVar "A" and b = FVar "B" and c = FVar "C" and x = FVar "x" and z = FVar "z"
-    fun classes names = introAllVars (List.map (fn n => (n, ClassSort)) names)
-    (* x in K <-> x in L, from the proof of each direction under a hypothesis *)
-    fun sameMembers (k, l) (h1, fwd) (h2, bwd) =
-      EIffIntro (ELam (h1, TIn (x, k), fwd), ELam (h2, TIn (x, l), bwd))
-    fun fromEmpty (t, h) goal = EAbort (EApp (ETApp (proofEmptyClassNoElements, t), EVar h), goal)
-  in
-
-  (* x in (A n A) <-> x in A *)
-  val proofInterIdemp : Expr =
-    let val k = CBinInter (a, a) in
-      classes ["A", "x"] (sameMembers (k, a)
-        ("h", EFst (elimMember (x, k) (EVar "h")))
-        ("hA", introMember (x, k) (EPair (EVar "hA", EVar "hA"))))
-    end
-
-  (* x in (A u A) <-> x in A *)
-  val proofUnionIdemp : Expr =
-    let val k = CBinUnion (a, a) in
-      classes ["A", "x"] (sameMembers (k, a)
-        ("h", ECase (elimMember (x, k) (EVar "h"), "hL", EVar "hL", "hR", EVar "hR"))
-        ("hA", introMember (x, k) (EInl (EVar "hA", TIn (x, a)))))
-    end
-
-  (* (A n B) c= A *)
-  val proofInterSubLeft : Expr =
-    let val k = CBinInter (a, b) in
-      classes ["A", "B"] (introSub ("z", "h") (k, a) (EFst (elimMember (z, k) (EVar "h"))))
-    end
-
-  (* (A n B) c= B *)
-  val proofInterSubRight : Expr =
-    let val k = CBinInter (a, b) in
-      classes ["A", "B"] (introSub ("z", "h") (k, b) (ESnd (elimMember (z, k) (EVar "h"))))
-    end
-
-  (* A c= (A u B) *)
-  val proofUnionSubLeft : Expr =
-    let val k = CBinUnion (a, b) in
-      classes ["A", "B"] (introSub ("z", "hA") (a, k) (introMember (z, k) (EInl (EVar "hA", TIn (z, b)))))
-    end
-
-  (* B c= (A u B) *)
-  val proofUnionSubRight : Expr =
-    let val k = CBinUnion (a, b) in
-      classes ["A", "B"] (introSub ("z", "hB") (b, k) (introMember (z, k) (EInr (EVar "hB", TIn (z, a)))))
-    end
-
-  (* x in (A n 0) -> _|_ *)
-  val proofInterEmptyRight : Expr =
-    let val k = CBinInter (a, CEmpty) in
-      classes ["A", "x"] (ELam ("h", TIn (x, k),
-        EApp (ETApp (proofEmptyClassNoElements, x), ESnd (elimMember (x, k) (EVar "h")))))
-    end
-
-  (* x in (A u 0) <-> x in A *)
-  val proofUnionEmptyRight : Expr =
-    let val k = CBinUnion (a, CEmpty) in
-      classes ["A", "x"] (sameMembers (k, a)
-        ("h", ECase (elimMember (x, k) (EVar "h"), "hL", EVar "hL", "hR", fromEmpty (x, "hR") (TIn (x, a))))
-        ("hA", introMember (x, k) (EInl (EVar "hA", TIn (x, CEmpty)))))
-    end
-
-  (* x in (A n B) <-> x in (B n A) *)
-  val proofInterComm : Expr =
-    let
-      val ab = CBinInter (a, b) and ba = CBinInter (b, a)
-      fun swap (k, l) h =
-        let val both = elimMember (x, k) (EVar h) in introMember (x, l) (EPair (ESnd both, EFst both)) end
-    in
-      classes ["A", "B", "x"] (sameMembers (ab, ba) ("hAB", swap (ab, ba) "hAB") ("hBA", swap (ba, ab) "hBA"))
-    end
-
-  (* x in (A u B) <-> x in (B u A) *)
-  val proofUnionComm : Expr =
-    let
-      val ab = CBinUnion (a, b) and ba = CBinUnion (b, a)
-      fun swap (k, l) (p, q) h =   (* K is P u Q, L is Q u P *)
-        introMember (x, l) (ECase (elimMember (x, k) (EVar h),
-          "hP", EInr (EVar "hP", TIn (x, q)), "hQ", EInl (EVar "hQ", TIn (x, p))))
-    in
-      classes ["A", "B", "x"]
-        (sameMembers (ab, ba) ("hAB", swap (ab, ba) (a, b) "hAB") ("hBA", swap (ba, ab) (b, a) "hBA"))
-    end
-
-  (* x in (0 n A) -> _|_ *)
-  val proofInterEmptyLeft : Expr =
-    let val k = CBinInter (CEmpty, a) in
-      classes ["A", "x"] (ELam ("h", TIn (x, k),
-        EApp (ETApp (proofEmptyClassNoElements, x), EFst (elimMember (x, k) (EVar "h")))))
-    end
-
-  (* x in (0 u A) <-> x in A *)
-  val proofUnionEmptyLeft : Expr =
-    let val k = CBinUnion (CEmpty, a) in
-      classes ["A", "x"] (sameMembers (k, a)
-        ("h", ECase (elimMember (x, k) (EVar "h"), "hL", fromEmpty (x, "hL") (TIn (x, a)), "hR", EVar "hR"))
-        ("hA", introMember (x, k) (EInr (EVar "hA", TIn (x, CEmpty)))))
-    end
-
-  (* A c= A *)
-  val proofSubRefl : Expr = classes ["A"] (introSub ("z", "hA") (a, a) (EVar "hA"))
-
-  (* (A c= B) -> (B c= C) -> (A c= C) *)
-  val proofSubTrans : Expr =
-    classes ["A", "B", "C"] (introImpls [("hAB", TSub (a, b)), ("hBC", TSub (b, c))]
-      (introSub ("z", "hA") (a, c)
-        (elimSub (b, c) (EVar "hBC") z (elimSub (a, b) (EVar "hAB") z (EVar "hA")))))
-
-  (* (C c= A) -> (C c= B) -> (C c= (A n B)) *)
-  val proofInterSubBoth : Expr =
-    let val k = CBinInter (a, b) in
-      classes ["A", "B", "C"] (introImpls [("hCA", TSub (c, a)), ("hCB", TSub (c, b))]
-        (introSub ("z", "hC") (c, k) (introMember (z, k)
-          (EPair (elimSub (c, a) (EVar "hCA") z (EVar "hC"), elimSub (c, b) (EVar "hCB") z (EVar "hC"))))))
-    end
-
-  (* (A c= C) -> (B c= C) -> ((A u B) c= C) *)
-  val proofUnionSubBoth : Expr =
-    let val k = CBinUnion (a, b) in
-      classes ["A", "B", "C"] (introImpls [("hAC", TSub (a, c)), ("hBC", TSub (b, c))]
-        (introSub ("z", "h") (k, c) (ECase (elimMember (z, k) (EVar "h"),
-          "hA", elimSub (a, c) (EVar "hAC") z (EVar "hA"),
-          "hB", elimSub (b, c) (EVar "hBC") z (EVar "hB")))))
-    end
-
-  (* x in (A n (A u B)) <-> x in A *)
-  val proofInterUnionAbsorb : Expr =
-    let val union = CBinUnion (a, b) val k = CBinInter (a, union) in
-      classes ["A", "B", "x"] (sameMembers (k, a)
-        ("h", EFst (elimMember (x, k) (EVar "h")))
-        ("hA", introMember (x, k)
-          (EPair (EVar "hA", introMember (x, union) (EInl (EVar "hA", TIn (x, b)))))))
-    end
-
-  (* x in (A u (A n B)) <-> x in A *)
-  val proofUnionInterAbsorb : Expr =
-    let val inter = CBinInter (a, b) val k = CBinUnion (a, inter) in
-      classes ["A", "B", "x"] (sameMembers (k, a)
-        ("h", ECase (elimMember (x, k) (EVar "h"),
-          "hA", EVar "hA", "hInter", EFst (elimMember (x, inter) (EVar "hInter"))))
-        ("hA", introMember (x, k) (EInl (EVar "hA", TIn (x, inter)))))
-    end
-
-  end
-end;
-
-(*** END MODULE: mktd3/library/nbg_set_algebra.ML ***)
-
-(*** BEGIN MODULE: mktd3/library/nbg_functions.ML ***)
-(**
-  set_theory_prover/program/mktd3/library/nbg_functions.ML
-  Single-Valued Functions, Injections & Endpoint Equality Combinators in NBG.
-  Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-627).
-**)
-
-structure NBGFunctions =
-struct
-
-  open ProofExpressions
-  open ProofExpressionTactics
-
-  (* Definition: Single-valued relation (functional property) *)
-  (* forall x:Class. forall y1:Class. forall y2:Class. ([x, y1]_D in f /\ [x, y2]_D in f) -> y1 = y2 *)
-  fun isSingleValued (f: Term) : Type =
-    TPi ("x", ClassSort,
-      TPi ("y1", ClassSort,
-        TPi ("y2", ClassSort,
-          TArrow (
-            TProd (
-              TIn (CDOPair (FVar "x", FVar "y1"), f),
-              TIn (CDOPair (FVar "x", FVar "y2"), f)
-            ),
-            TEq (FVar "y1", FVar "y2")
-          ))))
-
-  (* Definition: Injective relation *)
-  (* forall x1:Class. forall x2:Class. forall y:Class. ([x1, y]_D in f /\ [x2, y]_D in f) -> x1 = x2 *)
-  fun isInjectiveRel (f: Term) : Type =
-    TPi ("x1", ClassSort,
-      TPi ("x2", ClassSort,
-        TPi ("y", ClassSort,
-          TArrow (
-            TProd (
-              TIn (CDOPair (FVar "x1", FVar "y"), f),
-              TIn (CDOPair (FVar "x2", FVar "y"), f)
-            ),
-            TEq (FVar "x1", FVar "x2")
-          ))))
-
-  (* Definition: Surjective relation onto class B *)
-  (* forall y:Class. y in B -> exists x:Class. [x, y]_D in f *)
-  fun isSurjectiveRel (f: Term, b: Term) : Type =
-    TPi ("y", ClassSort,
-      TArrow (
-        TIn (FVar "y", b),
-        TSigma ("x", ClassSort,
-          TIn (CDOPair (FVar "x", FVar "y"), f)
-        )))
-
-  (* Definition: Bijective relation between classes *)
-  (* isSingleValued(f) /\ (isInjectiveRel(f) /\ isSurjectiveRel(f, B)) *)
-  fun isBijectiveRel (f: Term, b: Term) : Type =
-    TProd (
-      isSingleValued f,
-      TProd (
-        isInjectiveRel f,
-        isSurjectiveRel (f, b)
-      ))
-
-  (* Theorem: Shared right endpoint equality *)
-  (* forall y1:Class. forall y2:Class. forall t:Class. (y1 = t /\ y2 = t) -> y1 = y2 *)
-  val proofSharedRightEndpointEq : Expr =
-    introAllVars [("y1", ClassSort), ("y2", ClassSort), ("t", ClassSort)]
-      (ELam ("h", TProd (TEq (FVar "y1", FVar "t"), TEq (FVar "y2", FVar "t")),
-        ETrans (EFst (EVar "h"), ESym (ESnd (EVar "h")))))
-
-  (* Theorem: Shared left endpoint equality *)
-  (* forall x1:Class. forall x2:Class. forall s:Class. (s = x1 /\ s = x2) -> x1 = x2 *)
-  val proofSharedLeftEndpointEq : Expr =
-    introAllVars [("x1", ClassSort), ("x2", ClassSort), ("s", ClassSort)]
-      (ELam ("h", TProd (TEq (FVar "s", FVar "x1"), TEq (FVar "s", FVar "x2")),
-        ETrans (ESym (EFst (EVar "h")), ESnd (EVar "h"))))
-
-  (* Theorem: Subclass transitivity *)
-  (* forall A:Class. forall B:Class. forall C:Class. (A c= B /\ B c= C) -> A c= C *)
-  val proofSubclassTrans : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("C", ClassSort)]
-      (ELam ("h", TProd (TSub (FVar "A", FVar "B"), TSub (FVar "B", FVar "C")),
-        let
-          val unAB = EUnfold (EFst (EVar "h"), TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TIn (FVar "z", FVar "B"))))
-          val unBC = EUnfold (ESnd (EVar "h"), TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "B"), TIn (FVar "z", FVar "C"))))
-          val body =
-            ETLam ("z", ClassSort,
-              ELam ("hzA", TIn (FVar "z", FVar "A"),
-                EApp (ETApp (unBC, FVar "z"), EApp (ETApp (unAB, FVar "z"), EVar "hzA"))))
-        in
-          EFold (body, TSub (FVar "A", FVar "C"))
-        end))
-
-  (* Theorem: Single-valuedness curried elimination *)
-  (* forall f:Class. isSingleValued(f) -> forall x:Class. forall y1:Class. forall y2:Class. [x, y1]_D in f -> [x, y2]_D in f -> y1 = y2 *)
-  val proofSingleValuedElim : Expr =
-    ETLam ("f", ClassSort,
-      ELam ("hSV", isSingleValued (FVar "f"),
-        introAllVars [("x", ClassSort), ("y1", ClassSort), ("y2", ClassSort)]
-          (ELam ("h1", TIn (CDOPair (FVar "x", FVar "y1"), FVar "f"),
-            ELam ("h2", TIn (CDOPair (FVar "x", FVar "y2"), FVar "f"),
-              EApp (ETApp (ETApp (ETApp (EVar "hSV", FVar "x"), FVar "y1"), FVar "y2"),
-                    EPair (EVar "h1", EVar "h2")))))))
-
-  (* Theorem: Injective relation curried elimination *)
-  (* forall f:Class. isInjectiveRel(f) -> forall x1:Class. forall x2:Class. forall y:Class. [x1, y]_D in f -> [x2, y]_D in f -> x1 = x2 *)
-  val proofInjectiveRelElim : Expr =
-    ETLam ("f", ClassSort,
-      ELam ("hInj", isInjectiveRel (FVar "f"),
-        introAllVars [("x1", ClassSort), ("x2", ClassSort), ("y", ClassSort)]
-          (ELam ("h1", TIn (CDOPair (FVar "x1", FVar "y"), FVar "f"),
-            ELam ("h2", TIn (CDOPair (FVar "x2", FVar "y"), FVar "f"),
-              EApp (ETApp (ETApp (ETApp (EVar "hInj", FVar "x1"), FVar "x2"), FVar "y"),
-                    EPair (EVar "h1", EVar "h2")))))))
-
-  (* Theorem: Composition of single-valued relations preserves single-valuedness *)
-  (* forall R:Class. forall S:Class.
-       isSingleValued(R) ->
-       isSingleValued(S) ->
-       forall x:Class. forall y1:Class. forall y2:Class. forall z1:Class. forall z2:Class.
-         [x, y1]_D in R -> [y1, z1]_D in S ->
-         [x, y2]_D in R -> [y2, z2]_D in S ->
-         z1 = z2 *)
-  val proofSingleValuedComp : Expr =
-    introAllVars [("R", ClassSort), ("S", ClassSort)]
-      (ELam ("hR", isSingleValued (FVar "R"),
-        ELam ("hS", isSingleValued (FVar "S"),
-          introAllVars [("x", ClassSort), ("y1", ClassSort), ("y2", ClassSort), ("z1", ClassSort), ("z2", ClassSort)]
-            (ELam ("hR1", TIn (CDOPair (FVar "x", FVar "y1"), FVar "R"),
-              ELam ("hS1", TIn (CDOPair (FVar "y1", FVar "z1"), FVar "S"),
-                ELam ("hR2", TIn (CDOPair (FVar "x", FVar "y2"), FVar "R"),
-                  ELam ("hS2", TIn (CDOPair (FVar "y2", FVar "z2"), FVar "S"),
-                    let
-                      val y1_eq_y2 =
-                        EApp (ETApp (ETApp (ETApp (EVar "hR", FVar "x"), FVar "y1"), FVar "y2"),
-                              EPair (EVar "hR1", EVar "hR2"))
-                      val hS1_rewritten =
-                        ERewrite (y1_eq_y2, "u", TIn (CDOPair (FVar "u", FVar "z1"), FVar "S"), EVar "hS1")
-                      val z1_eq_z2 =
-                        EApp (ETApp (ETApp (ETApp (EVar "hS", FVar "y2"), FVar "z1"), FVar "z2"),
-                              EPair (hS1_rewritten, EVar "hS2"))
-                    in
-                      z1_eq_z2
-                    end))))))))
-
-  (* Theorem: Composition of injective relations preserves injectivity *)
-  (* forall R:Class. forall S:Class.
-       isInjectiveRel(R) ->
-       isInjectiveRel(S) ->
-       forall x1:Class. forall x2:Class. forall y1:Class. forall y2:Class. forall z:Class.
-         [x1, y1]_D in R -> [y1, z]_D in S ->
-         [x2, y2]_D in R -> [y2, z]_D in S ->
-         x1 = x2 *)
-  val proofInjectiveComp : Expr =
-    introAllVars [("R", ClassSort), ("S", ClassSort)]
-      (ELam ("hR", isInjectiveRel (FVar "R"),
-        ELam ("hS", isInjectiveRel (FVar "S"),
-          introAllVars [("x1", ClassSort), ("x2", ClassSort), ("y1", ClassSort), ("y2", ClassSort), ("z", ClassSort)]
-            (ELam ("hR1", TIn (CDOPair (FVar "x1", FVar "y1"), FVar "R"),
-              ELam ("hS1", TIn (CDOPair (FVar "y1", FVar "z"), FVar "S"),
-                ELam ("hR2", TIn (CDOPair (FVar "x2", FVar "y2"), FVar "R"),
-                  ELam ("hS2", TIn (CDOPair (FVar "y2", FVar "z"), FVar "S"),
-                    let
-                      val y1_eq_y2 =
-                        EApp (ETApp (ETApp (ETApp (EVar "hS", FVar "y1"), FVar "y2"), FVar "z"),
-                              EPair (EVar "hS1", EVar "hS2"))
-                      val hR1_rewritten =
-                        ERewrite (y1_eq_y2, "u", TIn (CDOPair (FVar "x1", FVar "u"), FVar "R"), EVar "hR1")
-                      val x1_eq_x2 =
-                        EApp (ETApp (ETApp (ETApp (EVar "hR", FVar "x1"), FVar "x2"), FVar "y2"),
-                              EPair (hR1_rewritten, EVar "hR2"))
-                    in
-                      x1_eq_x2
-                    end))))))))
-
-  (* Theorem: Bijective relation single-valued projection *)
-  val proofBijectiveElimSV : Expr =
-    ETLam ("f", ClassSort,
-      ETLam ("b", ClassSort,
-        ELam ("hBij", isBijectiveRel (FVar "f", FVar "b"),
-          EFst (EVar "hBij"))))
-
-  (* Theorem: Bijective relation injectivity projection *)
-  val proofBijectiveElimInj : Expr =
-    ETLam ("f", ClassSort,
-      ETLam ("b", ClassSort,
-        ELam ("hBij", isBijectiveRel (FVar "f", FVar "b"),
-          EFst (ESnd (EVar "hBij")))))
-
-  (* Theorem: Bijective relation surjectivity projection *)
-  val proofBijectiveElimSurj : Expr =
-    ETLam ("f", ClassSort,
-      ETLam ("b", ClassSort,
-        ELam ("hBij", isBijectiveRel (FVar "f", FVar "b"),
-          ESnd (ESnd (EVar "hBij")))))
-
-  (* ========================================================================= *)
-  (* TKT-650: Cartesian Products & Relational Inverses over Dunaev Pairs       *)
-  (* ========================================================================= *)
-
-  (* Definition: Cartesian product of two classes A x B over Dunaev pairs *)
-  (* { p : Class | exists u:Class. exists v:Class. (u in A /\ v in B) /\ p = [u, v]_D } *)
-  fun cartesianProd (a: Term, b: Term) : Term =
-    mkDunaevCartesian (a, b)
-
-  (* Definition: Relational inverse R^{-1} over Dunaev pairs *)
-  (* { p : Class | exists u:Class. exists v:Class. p = [u, v]_D /\ [v, u]_D in R } *)
-  fun relationalInverse (r: Term) : Term =
-    mkConverseRel r
-
-  (* Definition: Domain class Dom(R) over Dunaev pairs *)
-  (* { x : Class | exists y:Class. [x, y]_D in R } *)
-  fun relDomain (r: Term) : Term =
-    CKappa ("x",
-      TSigma ("y", ClassSort,
-        TIn (CDOPair (FVar "x", FVar "y"), r)
-      ))
-
-  (* Internal helper: Given hInInv : [u, v]_D in relationalInverse(r), derive [v, u]_D in r *)
-  fun elimRelationalInversePair (r: Term) (u: Term) (v: Term) (hInInv: Expr) : Expr =
-    let
-      val fvs = unionVars (freeVarsTerm r) (unionVars (freeVarsTerm u) (freeVarsTerm v))
-      val aVar = freshVar "_a" fvs
-      val bVar = freshVar "_b" (aVar :: fvs)
-      val haName = freshVar "_ha" (bVar :: aVar :: fvs)
-      val hbName = freshVar "_hb" (haName :: bVar :: aVar :: fvs)
-      val p = CDOPair (u, v)
-      val phi =
-        TSigma ("u", ClassSort,
-          TSigma ("v", ClassSort,
-            TProd (
-              TIn (CDOPair (FVar "v", FVar "u"), r),
-              TEq (FVar "p", CDOPair (FVar "u", FVar "v"))
-            )))
-      val compr = EAxCompr ("p", phi, p)
-      val exU = ESnd (EApp (EFst compr, hInInv))
-      val inR_ba = EFst (EVar hbName)
-      val pairEq = ESnd (EVar hbName)
-      val projUV = EAxDOPairProj (u, v)
-      val projAB = EAxDOPairProj (FVar aVar, FVar bVar)
-      val pr1Eq =
-        ERewrite (pairEq, "_q", TEq (CPr1 (FVar "_q"), u), EFst projUV)
-      val a_eq_u = ETrans (ESym (EFst projAB), pr1Eq)
-      val pr2Eq =
-        ERewrite (pairEq, "_q", TEq (CPr2 (FVar "_q"), v), ESnd projUV)
-      val b_eq_v = ETrans (ESym (ESnd projAB), pr2Eq)
-      val step1 =
-        ERewrite (a_eq_u, "_z", TIn (CDOPair (FVar bVar, FVar "_z"), r), inR_ba)
-      val step2 =
-        ERewrite (b_eq_v, "_z", TIn (CDOPair (FVar "_z", u), r), step1)
-    in
-      EUnpack (exU, aVar, haName,
-        EUnpack (EVar haName, bVar, hbName, step2))
-    end
-
-  (* Internal helper: Given hInR : [v, u]_D in r, derive [u, v]_D in relationalInverse(r) *)
-  fun introRelationalInversePair (r: Term) (u: Term) (v: Term) (hInR: Expr) : Expr =
-    let
-      val p = CDOPair (u, v)
-      val q = CDOPair (v, u)
-      val hSetQ = EApp (EAxHeredity (q, r), hInR)
-      val axSwap = EAxiom ("pst_dunaev_pair_swap_set", axDOPairSwapSet)
-      val hSetP = EApp (ETApp (ETApp (axSwap, v), u), hSetQ)
-      val phi =
-        TSigma ("u", ClassSort,
-          TSigma ("v", ClassSort,
-            TProd (
-              TIn (CDOPair (FVar "v", FVar "u"), r),
-              TEq (FVar "p", CDOPair (FVar "u", FVar "v"))
-            )))
-      val compr = EAxCompr ("p", phi, p)
-      val innerSigmaTy =
-        TSigma ("v", ClassSort,
-          TProd (
-            TIn (CDOPair (FVar "v", u), r),
-            TEq (p, CDOPair (u, FVar "v"))
-          ))
-      val outerSigmaTy =
-        TSigma ("u", ClassSort,
-          TSigma ("v", ClassSort,
-            TProd (
-              TIn (CDOPair (FVar "v", FVar "u"), r),
-              TEq (p, CDOPair (FVar "u", FVar "v"))
-            )))
-      val exWitness =
-        EPack (u,
-          EPack (v, EPair (hInR, ERefl p), innerSigmaTy),
-          outerSigmaTy)
-    in
-      EApp (ESnd compr, EPair (hSetP, exWitness))
-    end
-
-  (* Theorem: Cartesian product introduction (`prod_intro`) *)
-  (* forall A:Class. forall B:Class. forall x:Class. forall y:Class.
-       (x in A /\ y in B) -> [x, y]_D in cartesianProd(A, B) *)
-  val proofCartesianProdIntro : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (ELam ("hAB", TProd (TIn (FVar "x", FVar "A"), TIn (FVar "y", FVar "B")),
-        let
-          val x = FVar "x"
-          val y = FVar "y"
-          val a = FVar "A"
-          val b = FVar "B"
-          val p = CDOPair (x, y)
-          val hxSet = EApp (EAxHeredity (x, a), EFst (EVar "hAB"))
-          val hySet = EApp (EAxHeredity (y, b), ESnd (EVar "hAB"))
-          val axPairSet = EAxiom ("pst_dunaev_pair_set", axDOPairSet)
-          val hpSet = EApp (ETApp (ETApp (axPairSet, x), y), EPair (hxSet, hySet))
-          val phi =
-            TSigma ("u", ClassSort,
-              TSigma ("v", ClassSort,
-                TProd (
-                  TProd (TIn (FVar "u", a), TIn (FVar "v", b)),
-                  TEq (FVar "p", CDOPair (FVar "u", FVar "v"))
-                )))
-          val compr = EAxCompr ("p", phi, p)
-          val innerSigmaTy =
-            TSigma ("v", ClassSort,
-              TProd (
-                TProd (TIn (x, a), TIn (FVar "v", b)),
-                TEq (p, CDOPair (x, FVar "v"))
-              ))
-          val outerSigmaTy =
-            TSigma ("u", ClassSort,
-              TSigma ("v", ClassSort,
-                TProd (
-                  TProd (TIn (FVar "u", a), TIn (FVar "v", b)),
-                  TEq (p, CDOPair (FVar "u", FVar "v"))
-                )))
-          val exWitness =
-            EPack (x,
-              EPack (y, EPair (EVar "hAB", ERefl p), innerSigmaTy),
-              outerSigmaTy)
-        in
-          EApp (ESnd compr, EPair (hpSet, exWitness))
-        end))
-
-  (* Theorem: Cartesian product left elimination (`prod_elim_left`) *)
-  (* forall A:Class. forall B:Class. forall x:Class. forall y:Class.
-       [x, y]_D in cartesianProd(A, B) -> x in A *)
-  val proofCartesianProdElimLeft : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (ELam ("hInProd", TIn (CDOPair (FVar "x", FVar "y"), cartesianProd (FVar "A", FVar "B")),
-        let
-          val x = FVar "x"
-          val y = FVar "y"
-          val a = FVar "A"
-          val b = FVar "B"
-          val p = CDOPair (x, y)
-          val phi =
-            TSigma ("u", ClassSort,
-              TSigma ("v", ClassSort,
-                TProd (
-                  TProd (TIn (FVar "u", a), TIn (FVar "v", b)),
-                  TEq (FVar "p", CDOPair (FVar "u", FVar "v"))
-                )))
-          val compr = EAxCompr ("p", phi, p)
-          val exU = ESnd (EApp (EFst compr, EVar "hInProd"))
-          val uInA = EFst (EFst (EVar "hv"))
-          val pairEq = ESnd (EVar "hv")
-          val projXY = EAxDOPairProj (x, y)
-          val projUV = EAxDOPairProj (FVar "u0", FVar "v0")
-          val pr1Eq = ERewrite (pairEq, "_q", TEq (CPr1 (FVar "_q"), x), EFst projXY)
-          val u_eq_x = ETrans (ESym (EFst projUV), pr1Eq)
-        in
-          EUnpack (exU, "u0", "hu",
-            EUnpack (EVar "hu", "v0", "hv",
-              ERewrite (u_eq_x, "_z", TIn (FVar "_z", a), uInA)))
-        end))
-
-  (* Theorem: Cartesian product right elimination (`prod_elim_right`) *)
-  (* forall A:Class. forall B:Class. forall x:Class. forall y:Class.
-       [x, y]_D in cartesianProd(A, B) -> y in B *)
-  val proofCartesianProdElimRight : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (ELam ("hInProd", TIn (CDOPair (FVar "x", FVar "y"), cartesianProd (FVar "A", FVar "B")),
-        let
-          val x = FVar "x"
-          val y = FVar "y"
-          val a = FVar "A"
-          val b = FVar "B"
-          val p = CDOPair (x, y)
-          val phi =
-            TSigma ("u", ClassSort,
-              TSigma ("v", ClassSort,
-                TProd (
-                  TProd (TIn (FVar "u", a), TIn (FVar "v", b)),
-                  TEq (FVar "p", CDOPair (FVar "u", FVar "v"))
-                )))
-          val compr = EAxCompr ("p", phi, p)
-          val exU = ESnd (EApp (EFst compr, EVar "hInProd"))
-          val vInB = ESnd (EFst (EVar "hv"))
-          val pairEq = ESnd (EVar "hv")
-          val projXY = EAxDOPairProj (x, y)
-          val projUV = EAxDOPairProj (FVar "u0", FVar "v0")
-          val pr2Eq = ERewrite (pairEq, "_q", TEq (CPr2 (FVar "_q"), y), ESnd projXY)
-          val v_eq_y = ETrans (ESym (ESnd projUV), pr2Eq)
-        in
-          EUnpack (exU, "u0", "hu",
-            EUnpack (EVar "hu", "v0", "hv",
-              ERewrite (v_eq_y, "_z", TIn (FVar "_z", b), vInB)))
-        end))
-
-  (* Theorem: Relational inverse involution (`proofInverseInvolutive`) *)
-  (* forall R:Class. forall x:Class. forall y:Class.
-       ([x, y]_D in R <-> [x, y]_D in relationalInverse(relationalInverse(R))) *)
-  val proofInverseInvolutive : Expr =
-    introAllVars [("R", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (let
-        val r = FVar "R"
-        val invR = relationalInverse r
-        val invInvR = relationalInverse invR
-        val x = FVar "x"
-        val y = FVar "y"
-        val xy = CDOPair (x, y)
-        val fwd =
-          ELam ("hInR", TIn (xy, r),
-            let
-              val hInInv = introRelationalInversePair r y x (EVar "hInR")
-            in
-              introRelationalInversePair invR x y hInInv
-            end)
-        val bwd =
-          ELam ("hInInv2", TIn (xy, invInvR),
-            let
-              val hInInv = elimRelationalInversePair invR x y (EVar "hInInv2")
-            in
-              elimRelationalInversePair r y x hInInv
-            end)
-      in
-        EIffIntro (fwd, bwd)
-      end)
-
-  (* Theorem: Bijection inverse preservation (`proofBijectiveInverse`) *)
-  val proofBijectiveInverse : Expr =
-    introAllVars [("f", ClassSort), ("B", ClassSort)]
-      (ELam ("hBij", isBijectiveRel (FVar "f", FVar "B"),
-        let
-          val f = FVar "f"
-          val invF = relationalInverse f
-          val domF = relDomain f
-          val hSV = EFst (EVar "hBij")
-          val hInj = EFst (ESnd (EVar "hBij"))
-          (* 1. Single-valuedness of f^{-1} from injectivity of f *)
-          val svInv =
-            introAllVars [("y", ClassSort), ("x1", ClassSort), ("x2", ClassSort)]
-              (ELam ("hPair",
-                TProd (
-                  TIn (CDOPair (FVar "y", FVar "x1"), invF),
-                  TIn (CDOPair (FVar "y", FVar "x2"), invF)
-                ),
-                let
-                  val h1 = elimRelationalInversePair f (FVar "y") (FVar "x1") (EFst (EVar "hPair"))
-                  val h2 = elimRelationalInversePair f (FVar "y") (FVar "x2") (ESnd (EVar "hPair"))
-                in
-                  EApp (ETApp (ETApp (ETApp (hInj, FVar "x1"), FVar "x2"), FVar "y"),
-                        EPair (h1, h2))
-                end))
-          (* 2. Injectivity of f^{-1} from single-valuedness of f *)
-          val injInv =
-            introAllVars [("y1", ClassSort), ("y2", ClassSort), ("x", ClassSort)]
-              (ELam ("hPair",
-                TProd (
-                  TIn (CDOPair (FVar "y1", FVar "x"), invF),
-                  TIn (CDOPair (FVar "y2", FVar "x"), invF)
-                ),
-                let
-                  val h1 = elimRelationalInversePair f (FVar "y1") (FVar "x") (EFst (EVar "hPair"))
-                  val h2 = elimRelationalInversePair f (FVar "y2") (FVar "x") (ESnd (EVar "hPair"))
-                in
-                  EApp (ETApp (ETApp (ETApp (hSV, FVar "x"), FVar "y1"), FVar "y2"),
-                        EPair (h1, h2))
-                end))
-          (* 3. Surjectivity of f^{-1} onto Dom(f) *)
-          val domPhi = TSigma ("y", ClassSort, TIn (CDOPair (FVar "x", FVar "y"), f))
-          val surjInv =
-            ETLam ("y", ClassSort,
-              ELam ("hyDom", TIn (FVar "y", domF),
-                let
-                  val comprDom = EAxCompr ("x", domPhi, FVar "y")
-                  val exY0 = ESnd (EApp (EFst comprDom, EVar "hyDom"))
-                  val targetSigma =
-                    TSigma ("x", ClassSort,
-                      TIn (CDOPair (FVar "x", FVar "y"), invF))
-                  val inInv = introRelationalInversePair f (FVar "x0") (FVar "y") (EVar "hyx0")
-                in
-                  EUnpack (exY0, "x0", "hyx0",
-                    EPack (FVar "x0", inInv, targetSigma))
-                end))
-        in
-          EPair (svInv, EPair (injInv, surjInv))
-        end))
-
-end;
-
-(*** END MODULE: mktd3/library/nbg_functions.ML ***)
-
-(*** BEGIN MODULE: mktd3/library/nbg_relational_algebra.ML ***)
-(**
-  set_theory_prover/program/mktd3/library/nbg_relational_algebra.ML
-  Morse-Kelley Class Relations Algebra & Dunaev Tagged Pair Operations.
-  Architected & Implemented by Antigravity (Tickets TKT-027, TKT-028).
-
-  Verified by ProofExpressions.typeCheckWithTheory ProofExpressions.MK_Impredicative [].
-**)
-
-structure NBGRelationalAlgebra =
-struct
-
-  open ProofExpressions
-  open ProofExpressionTactics
-  open NBGFunctions
-
-  (* ========================================================================= *)
-  (* 1. Relational Term Constructors for Morse-Kelley Classes                  *)
-  (* ========================================================================= *)
-
-  (* Helper to construct Dunaev Tagged Ordered Pairs [A, B]_D *)
-  fun mkDOPair (a: Term, b: Term) : Term =
-    CDOPair (a, b)
-
-  (* Relational Restriction R \u21be A:
-     R \u21be A = { p | exists u:Class. exists v:Class. ([u, v]_D in R /\ u in A) /\ p = [u, v]_D }
-  *)
-  fun mkRelRestrict (r: Term, a: Term) : Term =
-    let
-      val avoid = unionVars (freeVarsTerm r) (freeVarsTerm a)
-      val p = freshVar "p" avoid
-      val u = freshVar "u" (p :: avoid)
-      val v = freshVar "v" (u :: p :: avoid)
-    in
-      CKappa (p,
-        TSigma (u, ClassSort,
-          TSigma (v, ClassSort,
-            TProd (
-              TProd (TIn (CDOPair (FVar u, FVar v), r), TIn (FVar u, a)),
-              TEq (FVar p, CDOPair (FVar u, FVar v))
-            ))))
-    end
-
-  (* Relational Image R[A]:
-     R[A] = { y | exists x:Class. [x, y]_D in R /\ x in A }
-  *)
-  fun mkRelImage (r: Term, a: Term) : Term =
-    let
-      val avoid = unionVars (freeVarsTerm r) (freeVarsTerm a)
-      val y = freshVar "y" avoid
-      val x = freshVar "x" (y :: avoid)
-    in
-      CKappa (y,
-        TSigma (x, ClassSort,
-          TProd (
-            TIn (CDOPair (FVar x, FVar y), r),
-            TIn (FVar x, a)
-          )))
-    end
-
-  (* ========================================================================= *)
-  (* 2. Ticket TKT-027: Morse-Kelley Class Relations Algebra Theorems          *)
-  (* ========================================================================= *)
-
-  (* 2.1 Converse Introduction:
-     forall R:Class. forall u:Class. forall v:Class.
-       isSet([u, v]_D) -> [v, u]_D in R -> [u, v]_D in mkConverseRel(R)
-  *)
-  val proofConverseIntro : Expr =
-    introAllVars [("R", ClassSort), ("u_0", ClassSort), ("v_0", ClassSort)]
-      (let
-        val uv = mkDOPair (FVar "u_0", FVar "v_0")
-        val vu = mkDOPair (FVar "v_0", FVar "u_0")
-        val convKappa = mkConverseRel (FVar "R")
-        val CKappa (pVar, convPhi) = convKappa
-        val expectedPhi = substTermInType pVar uv convPhi
-        val TSigma (uVar, _, bodyU) = expectedPhi
-        val TSigma (vVar, _, innerType) = bodyU
-        val compr = EAxCompr (pVar, convPhi, uv)
-      in
-        ELam ("hSetUV", TSet uv,
-          ELam ("hVUinR", TIn (vu, FVar "R"),
-            let
-              val innerPair = EPair (EVar "hVUinR", ERefl uv)
-              val witV = EPack (FVar "v_0", innerPair, substTermInType uVar (FVar "u_0") bodyU)
-              val witU = EPack (FVar "u_0", witV, expectedPhi)
-              val setAndWit = EPair (EVar "hSetUV", witU)
-              val inKappa = EApp (EIffElimR compr, setAndWit)
-            in
-              inKappa
-            end))
-      end)
-
-  (* 2.2 Converse Pair Elimination:
-     forall R:Class. forall u:Class. forall v:Class.
-       [u, v]_D in mkConverseRel(R) -> [v, u]_D in R
-  *)
-  val proofConversePairElim : Expr =
-    introAllVars [("R", ClassSort), ("u_0", ClassSort), ("v_0", ClassSort)]
-      (let
-        val uv = mkDOPair (FVar "u_0", FVar "v_0")
-        val convKappa = mkConverseRel (FVar "R")
-        val CKappa (pVar, convPhi) = convKappa
-        val expectedPhi = substTermInType pVar uv convPhi
-        val TSigma (uVar, _, bodyU) = expectedPhi
-        val TSigma (vVar, _, innerType) = bodyU
-        val compr = EAxCompr (pVar, convPhi, uv)
-      in
-        ELam ("hInConv", TIn (uv, convKappa),
-          let
-            val unpacked = EApp (EIffElimL compr, EVar "hInConv")
-            val existsU = ESnd unpacked
-          in
-            EUnpack (existsU, "u_wit", "hU",
-              EUnpack (EVar "hU", "v_wit", "hV",
-                let
-                  val uTerm = FVar "u_wit"
-                  val vTerm = FVar "v_wit"
-                  val hypV = EVar "hV"
-                  val inR = EFst hypV
-                  val eqP = ESnd hypV
-                  val inj = ETApp (ETApp (ETApp (ETApp (proofDOPairInjectivity, FVar "u_0"), FVar "v_0"), uTerm), vTerm)
-                  val eqUV = EApp (inj, eqP)
-                  val eqU = EFst eqUV
-                  val eqV = ESnd eqUV
-                  val eqVU = EApp (elimAllVars proofDOPairCongruence [vTerm, FVar "v_0", uTerm, FVar "u_0"],
-                                   EPair (ESym eqV, ESym eqU))
-                  val inVU = ERewrite (eqVU, "p", TIn (FVar "p", FVar "R"), inR)
-                in
-                  inVU
-                end))
-          end)
-      end)
-
-  (* 2.3 Relational Restriction Pair Introduction:
-     forall R:Class. forall A:Class. forall u:Class. forall v:Class.
-       isSet([u, v]_D) -> [u, v]_D in R -> u in A -> [u, v]_D in mkRelRestrict(R, A)
-  *)
-  val proofRestrictPairIntro : Expr =
-    introAllVars [("R", ClassSort), ("A", ClassSort), ("u", ClassSort), ("v", ClassSort)]
-      (let
-        val uv = mkDOPair (FVar "u", FVar "v")
-        val restKappa = mkRelRestrict (FVar "R", FVar "A")
-        val CKappa (pVarRest, restPhi) = restKappa
-        val expectedRestPhi = substTermInType pVarRest uv restPhi
-        val TSigma (uVarRest, _, bodyURest) = expectedRestPhi
-        val TSigma (vVarRest, _, innerTypeRest) = bodyURest
-        val compr = EAxCompr (pVarRest, restPhi, uv)
-      in
-        ELam ("hSetUV", TSet uv,
-          ELam ("hUVinR", TIn (uv, FVar "R"),
-            ELam ("hUinA", TIn (FVar "u", FVar "A"),
-              let
-                val innerProd = EPair (EPair (EVar "hUVinR", EVar "hUinA"), ERefl uv)
-                val witV = EPack (FVar "v", innerProd, substTermInType uVarRest (FVar "u") bodyURest)
-                val witU = EPack (FVar "u", witV, expectedRestPhi)
-                val setAndWit = EPair (EVar "hSetUV", witU)
-                val inKappa = EApp (EIffElimR compr, setAndWit)
-              in
-                inKappa
-              end)))
-      end)
-
-  (* 2.4 Relational Restriction Pair Elimination:
-     forall R:Class. forall A:Class. forall u:Class. forall v:Class.
-       [u, v]_D in mkRelRestrict(R, A) -> ([u, v]_D in R /\ u in A)
-  *)
-  val proofRestrictPairElim : Expr =
-    introAllVars [("R", ClassSort), ("A", ClassSort), ("u", ClassSort), ("v", ClassSort)]
-      (let
-        val uv = mkDOPair (FVar "u", FVar "v")
-        val restKappa = mkRelRestrict (FVar "R", FVar "A")
-        val CKappa (pVarRest, restPhi) = restKappa
-        val expectedRestPhi = substTermInType pVarRest uv restPhi
-        val TSigma (uVarRest, _, bodyURest) = expectedRestPhi
-        val TSigma (vVarRest, _, innerTypeRest) = bodyURest
-        val compr = EAxCompr (pVarRest, restPhi, uv)
-      in
-        ELam ("hInRest", TIn (uv, restKappa),
-          let
-            val unpacked = EApp (EIffElimL compr, EVar "hInRest")
-            val existsU = ESnd unpacked
-          in
-            EUnpack (existsU, "u_wit", "hU",
-              EUnpack (EVar "hU", "v_wit", "hV",
-                let
-                  val uTerm = FVar "u_wit"
-                  val vTerm = FVar "v_wit"
-                  val hypV = EVar "hV"
-                  val inR_and_A = EFst hypV
-                  val eqP = ESnd hypV
-                  val inR = EFst inR_and_A
-                  val inA = ESnd inR_and_A
-                  val inj = ETApp (ETApp (ETApp (ETApp (proofDOPairInjectivity, FVar "u"), FVar "v"), uTerm), vTerm)
-                  val eqUV = EApp (inj, eqP)
-                  val eqU = EFst eqUV
-                  val eqV = ESnd eqUV
-                  val eqPair = EApp (elimAllVars proofDOPairCongruence [uTerm, FVar "u", vTerm, FVar "v"],
-                                    EPair (ESym eqU, ESym eqV))
-                  val inR_sub = ERewrite (eqPair, "p", TIn (FVar "p", FVar "R"), inR)
-                  val inA_sub = ERewrite (ESym eqU, "x", TIn (FVar "x", FVar "A"), inA)
-                in
-                  EPair (inR_sub, inA_sub)
-                end))
-          end)
-      end)
-
-  (* 2.5 Restriction Domain Projection:
-     forall R:Class. forall A:Class. forall u:Class. forall v:Class.
-       [u, v]_D in mkRelRestrict(R, A) -> u in A
-  *)
-  val proofRestrictDomain : Expr =
-    introAllVars [("R", ClassSort), ("A", ClassSort), ("u", ClassSort), ("v", ClassSort)]
-      (ELam ("hInRest", TIn (mkDOPair (FVar "u", FVar "v"), mkRelRestrict (FVar "R", FVar "A")),
-        let
-          val elimRest = ETApp (ETApp (ETApp (ETApp (proofRestrictPairElim, FVar "R"), FVar "A"), FVar "u"), FVar "v")
-        in
-          ESnd (EApp (elimRest, EVar "hInRest"))
-        end))
-
-  (* 2.6 Restriction Subclass Inclusion:
-     forall R:Class. forall A:Class. forall u:Class. forall v:Class.
-       [u, v]_D in mkRelRestrict(R, A) -> [u, v]_D in R
-  *)
-  val proofRestrictSubclass : Expr =
-    introAllVars [("R", ClassSort), ("A", ClassSort), ("u", ClassSort), ("v", ClassSort)]
-      (ELam ("hInRest", TIn (mkDOPair (FVar "u", FVar "v"), mkRelRestrict (FVar "R", FVar "A")),
-        let
-          val elimRest = ETApp (ETApp (ETApp (ETApp (proofRestrictPairElim, FVar "R"), FVar "A"), FVar "u"), FVar "v")
-        in
-          EFst (EApp (elimRest, EVar "hInRest"))
-        end))
-
-  (* 2.7 Relational Image Introduction:
-     forall R:Class. forall A:Class. forall x:Class. forall y:Class.
-       isSet(y) -> x in A -> [x, y]_D in R -> y in mkRelImage(R, A)
-  *)
-  val proofImageIntro : Expr =
-    introAllVars [("R", ClassSort), ("A", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (let
-        val xy = mkDOPair (FVar "x", FVar "y")
-        val imgKappa = mkRelImage (FVar "R", FVar "A")
-        val CKappa (yVarImg, imgPhi) = imgKappa
-        val expectedImgPhi = substTermInType yVarImg (FVar "y") imgPhi
-        val compr = EAxCompr (yVarImg, imgPhi, FVar "y")
-      in
-        ELam ("hSetY", TSet (FVar "y"),
-          ELam ("hXinA", TIn (FVar "x", FVar "A"),
-            ELam ("hXYinR", TIn (xy, FVar "R"),
-              let
-                val wit = EPack (FVar "x", EPair (EVar "hXYinR", EVar "hXinA"), expectedImgPhi)
-                val setAndWit = EPair (EVar "hSetY", wit)
-                val inKappa = EApp (EIffElimR compr, setAndWit)
-              in
-                inKappa
-              end)))
-      end)
-
-  (* 2.8 Relational Image Elimination:
-     forall R:Class. forall A:Class. forall y:Class.
-       y in mkRelImage(R, A) -> exists x:Class. [x, y]_D in R /\ x in A
-  *)
-  val proofImageElim : Expr =
-    introAllVars [("R", ClassSort), ("A", ClassSort), ("y", ClassSort)]
-      (let
-        val imgKappa = mkRelImage (FVar "R", FVar "A")
-        val CKappa (yVarImg, imgPhi) = imgKappa
-        val expectedImgPhi = substTermInType yVarImg (FVar "y") imgPhi
-        val TSigma (xVarImg, _, innerTypeImg) = expectedImgPhi
-        val compr = EAxCompr (yVarImg, imgPhi, FVar "y")
-      in
-        ELam ("hInImg", TIn (FVar "y", imgKappa),
-          let
-            val unpacked = EApp (EIffElimL compr, EVar "hInImg")
-            val existsX = ESnd unpacked
-          in
-            EUnpack (existsX, "x_wit", "hX",
-              let
-                val xTerm = FVar "x_wit"
-                val hypX = EVar "hX"
-                val inR = EFst hypX
-                val inA = ESnd hypX
-                val body = EPair (inR, inA)
-                val targetType = TSigma ("x", ClassSort, TProd (TIn (mkDOPair (FVar "x", FVar "y"), FVar "R"), TIn (FVar "x", FVar "A")))
-              in
-                EPack (xTerm, body, targetType)
-              end)
-          end)
-      end)
-
-  (* 2.9 Relational Image Monotonicity under Subclass Inclusion:
-     forall R:Class. forall A:Class. forall B:Class. forall y:Class.
-       A c= B -> y in mkRelImage(R, A) -> y in mkRelImage(R, B)
-  *)
-  val proofImageMonotone : Expr =
-    introAllVars [("R", ClassSort), ("A", ClassSort), ("B", ClassSort), ("y", ClassSort)]
-      (ELam ("hSub", TSub (FVar "A", FVar "B"),
-        ELam ("hInImgA", TIn (FVar "y", mkRelImage (FVar "R", FVar "A")),
-          let
-            val elimA = ETApp (ETApp (ETApp (proofImageElim, FVar "R"), FVar "A"), FVar "y")
-            val existsX = EApp (elimA, EVar "hInImgA")
-            val hSetY = EApp (EAxHeredity (FVar "y", mkRelImage (FVar "R", FVar "A")), EVar "hInImgA")
-            val unSub = EUnfold (EVar "hSub", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TIn (FVar "z", FVar "B"))))
-          in
-            EUnpack (existsX, "x0", "hX0",
-              let
-                val x0 = FVar "x0"
-                val hyp = EVar "hX0"
-                val inR = EFst hyp
-                val inA = ESnd hyp
-                val inB = EApp (ETApp (unSub, x0), inA)
-                val introB = ETApp (ETApp (ETApp (ETApp (proofImageIntro, FVar "R"), FVar "B"), x0), FVar "y")
-              in
-                EApp (EApp (EApp (introB, hSetY), inB), inR)
-              end)
-          end)))
-
-  (* 2.10 Relational Composition Pair Introduction:
-     forall R:Class. forall S:Class. forall u:Class. forall v:Class. forall w:Class.
-       isSet([u, w]_D) -> [u, v]_D in R -> [v, w]_D in S -> [u, w]_D in mkRelComp(S, R)
-  *)
-  val proofCompPairIntro : Expr =
-    introAllVars [("R", ClassSort), ("S", ClassSort), ("u_0", ClassSort), ("v_0", ClassSort), ("w_0", ClassSort)]
-      (let
-        val uw = mkDOPair (FVar "u_0", FVar "w_0")
-        val compKappa = mkRelComp (FVar "S", FVar "R")
-        val CKappa (pVarComp, compPhi) = compKappa
-        val expectedCompPhi = substTermInType pVarComp uw compPhi
-        val TSigma (uVarComp, _, bodyUComp) = expectedCompPhi
-        val TSigma (vVarComp, _, bodyVComp) = bodyUComp
-        val TSigma (wVarComp, _, innerTypeComp) = bodyVComp
-        val compr = EAxCompr (pVarComp, compPhi, uw)
-      in
-        ELam ("hSetUW", TSet uw,
-          ELam ("hUVinR", TIn (mkDOPair (FVar "u_0", FVar "v_0"), FVar "R"),
-            ELam ("hVWinS", TIn (mkDOPair (FVar "v_0", FVar "w_0"), FVar "S"),
-              let
-                val innerProd = EPair (EPair (EVar "hUVinR", EVar "hVWinS"), ERefl uw)
-                val subU = substTermInType uVarComp (FVar "u_0") bodyUComp
-                val subV = substTermInType vVarComp (FVar "v_0") (substTermInType uVarComp (FVar "u_0") bodyVComp)
-                val witW = EPack (FVar "w_0", innerProd, subV)
-                val witV = EPack (FVar "v_0", witW, subU)
-                val witU = EPack (FVar "u_0", witV, expectedCompPhi)
-                val setAndWit = EPair (EVar "hSetUW", witU)
-                val inKappa = EApp (EIffElimR compr, setAndWit)
-              in
-                inKappa
-              end)))
-      end)
-
-  (* 2.11 Relational Composition Pair Elimination:
-     forall R:Class. forall S:Class. forall u:Class. forall w:Class.
-       [u, w]_D in mkRelComp(S, R) -> exists v:Class. [u, v]_D in R /\ [v, w]_D in S
-  *)
-  val proofCompPairElim : Expr =
-    introAllVars [("R", ClassSort), ("S", ClassSort), ("u_0", ClassSort), ("w_0", ClassSort)]
-      (let
-        val uw = mkDOPair (FVar "u_0", FVar "w_0")
-        val compKappa = mkRelComp (FVar "S", FVar "R")
-        val CKappa (pVarComp, compPhi) = compKappa
-        val expectedCompPhi = substTermInType pVarComp uw compPhi
-        val TSigma (uVarComp, _, bodyUComp) = expectedCompPhi
-        val TSigma (vVarComp, _, bodyVComp) = bodyUComp
-        val TSigma (wVarComp, _, innerTypeComp) = bodyVComp
-        val compr = EAxCompr (pVarComp, compPhi, uw)
-      in
-        ELam ("hInComp", TIn (uw, compKappa),
-          let
-            val unpacked = EApp (EIffElimL compr, EVar "hInComp")
-            val existsU = ESnd unpacked
-          in
-            EUnpack (existsU, "u_wit", "hU",
-              EUnpack (EVar "hU", "v_wit", "hV",
-                EUnpack (EVar "hV", "w_wit", "hW",
-                  let
-                    val uTerm = FVar "u_wit"
-                    val vTerm = FVar "v_wit"
-                    val wTerm = FVar "w_wit"
-                    val hypW = EVar "hW"
-                    val inR_and_S = EFst hypW
-                    val eqP = ESnd hypW
-                    val inR = EFst inR_and_S
-                    val inS = ESnd inR_and_S
-                    val inj = ETApp (ETApp (ETApp (ETApp (proofDOPairInjectivity, FVar "u_0"), FVar "w_0"), uTerm), wTerm)
-                    val eqUW = EApp (inj, eqP)
-                    val eqU = EFst eqUW
-                    val eqW = ESnd eqUW
-                    val eqPairUV = EApp (elimAllVars proofDOPairCongruence [uTerm, FVar "u_0", vTerm, vTerm],
-                                        EPair (ESym eqU, ERefl vTerm))
-                    val eqPairVW = EApp (elimAllVars proofDOPairCongruence [vTerm, vTerm, wTerm, FVar "w_0"],
-                                        EPair (ERefl vTerm, ESym eqW))
-                    val inR_sub = ERewrite (eqPairUV, "p", TIn (FVar "p", FVar "R"), inR)
-                    val inS_sub = ERewrite (eqPairVW, "p", TIn (FVar "p", FVar "S"), inS)
-                    val targetEx = TSigma ("v", ClassSort, TProd (TIn (mkDOPair (FVar "u_0", FVar "v"), FVar "R"),
-                                                                  TIn (mkDOPair (FVar "v", FVar "w_0"), FVar "S")))
-                  in
-                    EPack (vTerm, EPair (inR_sub, inS_sub), targetEx)
-                  end)))
-          end)
-      end)
-
-  (* ========================================================================= *)
-  (* 3. Ticket TKT-028: Single-Valuedness, Injectivity & Relational Inversion   *)
-  (* ========================================================================= *)
-
-  (* 3.1 Relational Inversion Involutive Elimination:
-     forall R:Class. forall u:Class. forall v:Class.
-       [u, v]_D in (R^-1)^-1 -> [u, v]_D in R
-  *)
-  val proofConverseInvolutiveElim : Expr =
-    introAllVars [("R", ClassSort), ("u", ClassSort), ("v", ClassSort)]
-      (ELam ("hInDoubleConv", TIn (mkDOPair (FVar "u", FVar "v"), mkConverseRel (mkConverseRel (FVar "R"))),
-        let
-          val elim1 = ETApp (ETApp (ETApp (proofConversePairElim, mkConverseRel (FVar "R")), FVar "u"), FVar "v")
-          val inConv1 = EApp (elim1, EVar "hInDoubleConv")
-          val elim2 = ETApp (ETApp (ETApp (proofConversePairElim, FVar "R"), FVar "v"), FVar "u")
-        in
-          EApp (elim2, inConv1)
-        end))
-
-  (* 3.2 Relational Inversion Involutive Introduction:
-     forall R:Class. forall u:Class. forall v:Class.
-       isSet([u, v]_D) -> isSet([v, u]_D) -> [u, v]_D in R -> [u, v]_D in (R^-1)^-1
-  *)
-  val proofConverseInvolutiveIntro : Expr =
-    introAllVars [("R", ClassSort), ("u", ClassSort), ("v", ClassSort)]
-      (ELam ("hSetUV", TSet (mkDOPair (FVar "u", FVar "v")),
-        ELam ("hSetVU", TSet (mkDOPair (FVar "v", FVar "u")),
-          ELam ("hInR", TIn (mkDOPair (FVar "u", FVar "v"), FVar "R"),
-            let
-              val intro1 = ETApp (ETApp (ETApp (proofConverseIntro, FVar "R"), FVar "v"), FVar "u")
-              val inConv1 = EApp (EApp (intro1, EVar "hSetVU"), EVar "hInR")
-              val intro2 = ETApp (ETApp (ETApp (proofConverseIntro, mkConverseRel (FVar "R")), FVar "u"), FVar "v")
-            in
-              EApp (EApp (intro2, EVar "hSetUV"), inConv1)
-            end))))
-
-  (* 3.3 Relational Inversion Involutive Biconditional:
-     forall R:Class. forall u:Class. forall v:Class.
-       isSet([u, v]_D) -> isSet([v, u]_D) ->
-         ([u, v]_D in (R^-1)^-1 <-> [u, v]_D in R)
-  *)
-  val proofConverseInvolutiveIff : Expr =
-    introAllVars [("R", ClassSort), ("u", ClassSort), ("v", ClassSort)]
-      (ELam ("hSetUV", TSet (mkDOPair (FVar "u", FVar "v")),
-        ELam ("hSetVU", TSet (mkDOPair (FVar "v", FVar "u")),
-          let
-            val elimApp = ETApp (ETApp (ETApp (proofConverseInvolutiveElim, FVar "R"), FVar "u"), FVar "v")
-            val introApp = EApp (EApp (ETApp (ETApp (ETApp (proofConverseInvolutiveIntro, FVar "R"), FVar "u"), FVar "v"),
-                                      EVar "hSetUV"), EVar "hSetVU")
-          in
-            EIffIntro (elimApp, introApp)
-          end)))
-
-  (* 3.4 Injective Relation Implies Single-Valued Converse:
-     forall R:Class. isInjectiveRel(R) -> isSingleValued(mkConverseRel(R))
-  *)
-  val proofInjectiveToSingleValuedInv : Expr =
-    ETLam ("R", ClassSort,
-      ELam ("hInj", isInjectiveRel (FVar "R"),
-        introAllVars [("x", ClassSort), ("y1", ClassSort), ("y2", ClassSort)]
-          (ELam ("hConj", TProd (TIn (mkDOPair (FVar "x", FVar "y1"), mkConverseRel (FVar "R")),
-                                 TIn (mkDOPair (FVar "x", FVar "y2"), mkConverseRel (FVar "R"))),
-            let
-              val h1 = EFst (EVar "hConj")
-              val h2 = ESnd (EVar "hConj")
-              val elim1 = ETApp (ETApp (ETApp (proofConversePairElim, FVar "R"), FVar "x"), FVar "y1")
-              val inR1 = EApp (elim1, h1)
-              val elim2 = ETApp (ETApp (ETApp (proofConversePairElim, FVar "R"), FVar "x"), FVar "y2")
-              val inR2 = EApp (elim2, h2)
-              val injInst = ETApp (ETApp (ETApp (EVar "hInj", FVar "y1"), FVar "y2"), FVar "x")
-            in
-              EApp (injInst, EPair (inR1, inR2))
-            end))))
-
-  (* 3.5 Single-Valued Converse Implies Injective Relation (under pair setness):
-     forall R:Class.
-       (forall x:Class. forall y:Class. [x, y]_D in R -> isSet([y, x]_D)) ->
-         isSingleValued(mkConverseRel(R)) -> isInjectiveRel(R)
-  *)
-  val proofSingleValuedInvRelToInjective : Expr =
-    ETLam ("R", ClassSort,
-      ELam ("hSetConv", TPi ("x", ClassSort, TPi ("y", ClassSort,
-                          TArrow (TIn (mkDOPair (FVar "x", FVar "y"), FVar "R"),
-                                  TSet (mkDOPair (FVar "y", FVar "x"))))),
-        ELam ("hSV", isSingleValued (mkConverseRel (FVar "R")),
-          introAllVars [("x1", ClassSort), ("x2", ClassSort), ("y", ClassSort)]
-            (ELam ("hConj", TProd (TIn (mkDOPair (FVar "x1", FVar "y"), FVar "R"),
-                                   TIn (mkDOPair (FVar "x2", FVar "y"), FVar "R")),
-              let
-                val h1 = EFst (EVar "hConj")
-                val h2 = ESnd (EVar "hConj")
-                val hSet1 = EApp (ETApp (ETApp (EVar "hSetConv", FVar "x1"), FVar "y"), h1)
-                val hSet2 = EApp (ETApp (ETApp (EVar "hSetConv", FVar "x2"), FVar "y"), h2)
-                val intro1 = ETApp (ETApp (ETApp (proofConverseIntro, FVar "R"), FVar "y"), FVar "x1")
-                val inConv1 = EApp (EApp (intro1, hSet1), h1)
-                val intro2 = ETApp (ETApp (ETApp (proofConverseIntro, FVar "R"), FVar "y"), FVar "x2")
-                val inConv2 = EApp (EApp (intro2, hSet2), h2)
-                val svInst = ETApp (ETApp (ETApp (EVar "hSV", FVar "y"), FVar "x1"), FVar "x2")
-              in
-                EApp (svInst, EPair (inConv1, inConv2))
-              end)))))
-
-  (* 3.6 Single-Valued Converse Equivalent to Injective Relation:
-     forall R:Class.
-       (forall x:Class. forall y:Class. [x, y]_D in R -> isSet([y, x]_D)) ->
-         (isSingleValued(mkConverseRel(R)) <-> isInjectiveRel(R))
-  *)
-  val proofSingleValuedInvIffInjective : Expr =
-    ETLam ("R", ClassSort,
-      ELam ("hSetConv", TPi ("x", ClassSort, TPi ("y", ClassSort,
-                          TArrow (TIn (mkDOPair (FVar "x", FVar "y"), FVar "R"),
-                                  TSet (mkDOPair (FVar "y", FVar "x"))))),
-        let
-          val fwd = EApp (ETApp (proofSingleValuedInvRelToInjective, FVar "R"), EVar "hSetConv")
-          val bwd = ETApp (proofInjectiveToSingleValuedInv, FVar "R")
-        in
-          EIffIntro (fwd, bwd)
-        end))
-
-  (* 3.7 Composition Converse Pair Elimination:
-     forall R:Class. forall S:Class. forall u:Class. forall w:Class.
-       [u, w]_D in mkConverseRel(mkRelComp(S, R)) ->
-         exists v:Class. [w, v]_D in R /\ [v, u]_D in S
-  *)
-  val proofCompConversePairElim : Expr =
-    introAllVars [("R", ClassSort), ("S", ClassSort), ("u", ClassSort), ("w", ClassSort)]
-      (let
-        val uw = mkDOPair (FVar "u", FVar "w")
-      in
-        ELam ("hInConv", TIn (uw, mkConverseRel (mkRelComp (FVar "S", FVar "R"))),
-          let
-            val elimConv = ETApp (ETApp (ETApp (proofConversePairElim, mkRelComp (FVar "S", FVar "R")), FVar "u"), FVar "w")
-            val inComp = EApp (elimConv, EVar "hInConv")
-            val elimComp = ETApp (ETApp (ETApp (ETApp (proofCompPairElim, FVar "R"), FVar "S"), FVar "w"), FVar "u")
-            val existsV = EApp (elimComp, inComp)
-            val targetEx = TSigma ("v", ClassSort, TProd (TIn (mkDOPair (FVar "w", FVar "v"), FVar "R"),
-                                                          TIn (mkDOPair (FVar "v", FVar "u"), FVar "S")))
-          in
-            EUnpack (existsV, "v0", "hV0",
-              let
-                val v0 = FVar "v0"
-                val hyp = EVar "hV0"
-                val inR = EFst hyp
-                val inS = ESnd hyp
-              in
-                EPack (v0, EPair (inR, inS), targetEx)
-              end)
-          end)
-      end)
-
-  (* 3.8 Composition Converse Pair Introduction:
-     forall R:Class. forall S:Class. forall u:Class. forall w:Class. forall v:Class.
-       isSet([u, w]_D) -> isSet([w, u]_D) -> [w, v]_D in R -> [v, u]_D in S ->
-         [u, w]_D in mkConverseRel(mkRelComp(S, R))
-  *)
-  val proofCompConverseIntro : Expr =
-    introAllVars [("R", ClassSort), ("S", ClassSort), ("u", ClassSort), ("w", ClassSort), ("v", ClassSort)]
-      (ELam ("hSetUW", TSet (mkDOPair (FVar "u", FVar "w")),
-        ELam ("hSetWU", TSet (mkDOPair (FVar "w", FVar "u")),
-          ELam ("hWVinR", TIn (mkDOPair (FVar "w", FVar "v"), FVar "R"),
-            ELam ("hVUinS", TIn (mkDOPair (FVar "v", FVar "u"), FVar "S"),
-              let
-                val compIntro = ETApp (ETApp (ETApp (ETApp (ETApp (proofCompPairIntro, FVar "R"), FVar "S"), FVar "w"), FVar "v"), FVar "u")
-                val inComp = EApp (EApp (EApp (compIntro, EVar "hSetWU"), EVar "hWVinR"), EVar "hVUinS")
-                val convIntro = ETApp (ETApp (ETApp (proofConverseIntro, mkRelComp (FVar "S", FVar "R")), FVar "u"), FVar "w")
-              in
-                EApp (EApp (convIntro, EVar "hSetUW"), inComp)
-              end)))))
-
-  (* 3.9 Converse of Composition from Inverses:
-     forall R:Class. forall S:Class. forall u:Class. forall w:Class.
-       (exists v:Class. [u, v]_D in mkConverseRel(S) /\ [v, w]_D in mkConverseRel(R)) ->
-         exists v:Class. [w, v]_D in R /\ [v, u]_D in S
-  *)
-  val proofCompConverseFromInverses : Expr =
-    introAllVars [("R", ClassSort), ("S", ClassSort), ("u", ClassSort), ("w", ClassSort)]
-      (let
-        val exInversesHyp =
-          TSigma ("v", ClassSort,
-            TProd (TIn (mkDOPair (FVar "u", FVar "v"), mkConverseRel (FVar "S")),
-                   TIn (mkDOPair (FVar "v", FVar "w"), mkConverseRel (FVar "R"))))
-        val targetEx =
-          TSigma ("v", ClassSort,
-            TProd (TIn (mkDOPair (FVar "w", FVar "v"), FVar "R"),
-                   TIn (mkDOPair (FVar "v", FVar "u"), FVar "S")))
-      in
-        ELam ("hEx", exInversesHyp,
-          EUnpack (EVar "hEx", "v0", "hV0",
-            let
-              val v0 = FVar "v0"
-              val hyp = EVar "hV0"
-              val inConvS = EFst hyp
-              val inConvR = ESnd hyp
-              val elimS = ETApp (ETApp (ETApp (proofConversePairElim, FVar "S"), FVar "u"), v0)
-              val inS = EApp (elimS, inConvS)
-              val elimR = ETApp (ETApp (ETApp (proofConversePairElim, FVar "R"), v0), FVar "w")
-              val inR = EApp (elimR, inConvR)
-            in
-              EPack (v0, EPair (inR, inS), targetEx)
-            end))
-      end)
-
-end;
-
-(*** END MODULE: mktd3/library/nbg_relational_algebra.ML ***)
-
-(*** BEGIN MODULE: mktd3/library/nbg_function_spaces.ML ***)
-(**
-  set_theory_prover/program/mktd3/library/nbg_function_spaces.ML
-  Morse-Kelley Class Function Spaces, Bijections & Inverse Compositions.
-  Architected & Implemented by Antigravity (Tickets TKT-035, TKT-036).
-
-  Verified by ProofExpressions.typeCheckWithTheory ProofExpressions.MK_Impredicative [].
-**)
-
-structure NBGFunctionSpaces =
-struct
-
-  open ProofExpressions
-  open ProofExpressionTactics
-  open NBGFunctions
-  open NBGRelationalAlgebra
-
-  (* ========================================================================= *)
-  (* 1. Class Function Space Term Constructors                                 *)
-  (* ========================================================================= *)
-
-  (* Identity Class Map:
-     Id_A = { p | exists x:Class. x in A /\ p = [x, x]_D }
-  *)
-  fun mkIdMap (a: Term) : Term =
-    let
-      val avoid = freeVarsTerm a
-      val p = freshVar "p" avoid
-      val x = freshVar "x" (p :: avoid)
-    in
-      CKappa (p,
-        TSigma (x, ClassSort,
-          TProd (
-            TIn (FVar x, a),
-            TEq (FVar p, CDOPair (FVar x, FVar x))
-          )))
-    end
-
-  (* Class Function Application via Definite Description:
-     F(x) = iota y. [x, y]_D in F
-  *)
-  fun mkMapApply (f: Term, x: Term) : Term =
-    let
-      val avoid = unionVars (freeVarsTerm f) (freeVarsTerm x)
-      val y = freshVar "y" avoid
-    in
-      CIota (y, TIn (CDOPair (x, FVar y), f))
-    end
-
-  (* Class Function Composition G o F:
-     Identical to relational composition mkRelComp(G, F)
-  *)
-  fun mkMapComp (g: Term, f: Term) : Term =
-    mkRelComp (g, f)
-
-  (* ========================================================================= *)
-  (* 2. Predicates for Class Function Spaces                                   *)
-  (* ========================================================================= *)
-
-  (* Relation between class A and class B:
-     forall u:Class. forall v:Class. [u, v]_D in F -> (u in A /\ v in B)
-  *)
-  fun isRelBetween (a: Term, b: Term, f: Term) : Type =
-    TPi ("u", ClassSort,
-      TPi ("v", ClassSort,
-        TArrow (
-          TIn (CDOPair (FVar "u", FVar "v"), f),
-          TProd (TIn (FVar "u", a), TIn (FVar "v", b))
-        )))
-
-  (* Total relation on domain A with values in B:
-     forall x:Class. x in A -> exists y:Class. y in B /\ [x, y]_D in F
-  *)
-  fun isTotalOn (a: Term, b: Term, f: Term) : Type =
-    TPi ("x", ClassSort,
-      TArrow (
-        TIn (FVar "x", a),
-        TSigma ("y", ClassSort,
-          TProd (
-            TIn (FVar "y", b),
-            TIn (CDOPair (FVar "x", FVar "y"), f)
-          ))))
-
-  (* Single-valued total class map from A to B:
-     isRelBetween(A, B, F) /\ isSingleValued(F) /\ isTotalOn(A, B, F)
-  *)
-  fun isClassMap (a: Term, b: Term, f: Term) : Type =
-    TProd (
-      isRelBetween (a, b, f),
-      TProd (
-        isSingleValued f,
-        isTotalOn (a, b, f)
-      ))
-
-  (* Injective class map: isClassMap(A, B, F) /\ isInjectiveRel(F) *)
-  fun isClassInj (a: Term, b: Term, f: Term) : Type =
-    TProd (isClassMap (a, b, f), isInjectiveRel f)
-
-  (* Surjective class map: isClassMap(A, B, F) /\ isSurjectiveRel(F, B) *)
-  fun isClassSurj (a: Term, b: Term, f: Term) : Type =
-    TProd (isClassMap (a, b, f), isSurjectiveRel (f, b))
-
-  (* Bijective class map: isClassMap(A, B, F) /\ isInjectiveRel(F) /\ isSurjectiveRel(F, B) *)
-  fun isClassBij (a: Term, b: Term, f: Term) : Type =
-    TProd (
-      isClassMap (a, b, f),
-      TProd (
-        isInjectiveRel f,
-        isSurjectiveRel (f, b)
-      ))
-
-  (* ========================================================================= *)
-  (* 3. Ticket TKT-035: Identity Map & Function Spaces Theorems                *)
-  (* ========================================================================= *)
-
-  (* 3.1 Identity Map Pair Introduction:
-     forall A:Class. forall x:Class.
-       isSet([x, x]_D) -> x in A -> [x, x]_D in mkIdMap(A)
-  *)
-  val proofIdMapPairIntro : Expr =
-    introAllVars [("A", ClassSort), ("x_0", ClassSort)]
-      (let
-        val xx = CDOPair (FVar "x_0", FVar "x_0")
-        val idKappa = mkIdMap (FVar "A")
-        val CKappa (pVar, idPhi) = idKappa
-        val expectedPhi = substTermInType pVar xx idPhi
-        val TSigma (xVar, _, innerType) = expectedPhi
-        val compr = EAxCompr (pVar, idPhi, xx)
-      in
-        ELam ("hSetXX", TSet xx,
-          ELam ("hXinA", TIn (FVar "x_0", FVar "A"),
-            let
-              val innerPair = EPair (EVar "hXinA", ERefl xx)
-              val wit = EPack (FVar "x_0", innerPair, expectedPhi)
-              val setAndWit = EPair (EVar "hSetXX", wit)
-              val inKappa = EApp (EIffElimR compr, setAndWit)
-            in
-              inKappa
-            end))
-      end)
-
-  (* 3.2 Identity Map Pair Elimination:
-     forall A:Class. forall u:Class. forall v:Class.
-       [u, v]_D in mkIdMap(A) -> (u in A /\ u = v)
-  *)
-  val proofIdMapPairElim : Expr =
-    introAllVars [("A", ClassSort), ("u_0", ClassSort), ("v_0", ClassSort)]
-      (let
-        val uv = CDOPair (FVar "u_0", FVar "v_0")
-        val idKappa = mkIdMap (FVar "A")
-        val CKappa (pVar, idPhi) = idKappa
-        val compr = EAxCompr (pVar, idPhi, uv)
-      in
-        ELam ("hInId", TIn (uv, idKappa),
-          let
-            val unpacked = EApp (EIffElimL compr, EVar "hInId")
-            val existsX = ESnd unpacked
-          in
-            EUnpack (existsX, "x_wit", "hX",
-              let
-                val xTerm = FVar "x_wit"
-                val hypX = EVar "hX"
-                val inA = EFst hypX
-                val eqP = ESnd hypX
-                val inj = ETApp (ETApp (ETApp (ETApp (proofDOPairInjectivity, FVar "u_0"), FVar "v_0"), xTerm), xTerm)
-                val eqUV = EApp (inj, eqP)
-                val eqU = EFst eqUV
-                val eqV = ESnd eqUV
-                val inA_u = ERewrite (ESym eqU, "t", TIn (FVar "t", FVar "A"), inA)
-                val u_eq_v = ETrans (eqU, ESym eqV)
-              in
-                EPair (inA_u, u_eq_v)
-              end)
-          end)
-      end)
-
-  (* 3.3 Identity Map Endpoint Domain Inclusion:
-     forall A:Class. forall u:Class. forall v:Class.
-       [u, v]_D in mkIdMap(A) -> (u in A /\ v in A)
-  *)
-  val proofIdMapRelBetween : Expr =
-    introAllVars [("A", ClassSort), ("u_0", ClassSort), ("v_0", ClassSort)]
-      (ELam ("hInId", TIn (CDOPair (FVar "u_0", FVar "v_0"), mkIdMap (FVar "A")),
-        let
-          val elimId = ETApp (ETApp (ETApp (proofIdMapPairElim, FVar "A"), FVar "u_0"), FVar "v_0")
-          val pair = EApp (elimId, EVar "hInId")
-          val inA_u = EFst pair
-          val u_eq_v = ESnd pair
-          val inA_v = ERewrite (u_eq_v, "t", TIn (FVar "t", FVar "A"), inA_u)
-        in
-          EPair (inA_u, inA_v)
-        end))
-
-  (* 3.4 Identity Map is Single-Valued:
-     forall A:Class. isSingleValued(mkIdMap(A))
-  *)
-  val proofIdMapSingleValued : Expr =
-    ETLam ("A", ClassSort,
-      introAllVars [("x", ClassSort), ("y1", ClassSort), ("y2", ClassSort)]
-        (ELam ("hConj", TProd (TIn (CDOPair (FVar "x", FVar "y1"), mkIdMap (FVar "A")),
-                               TIn (CDOPair (FVar "x", FVar "y2"), mkIdMap (FVar "A"))),
-          let
-            val h1 = EFst (EVar "hConj")
-            val h2 = ESnd (EVar "hConj")
-            val elim1 = ETApp (ETApp (ETApp (proofIdMapPairElim, FVar "A"), FVar "x"), FVar "y1")
-            val elim2 = ETApp (ETApp (ETApp (proofIdMapPairElim, FVar "A"), FVar "x"), FVar "y2")
-            val x_eq_y1 = ESnd (EApp (elim1, h1))
-            val x_eq_y2 = ESnd (EApp (elim2, h2))
-            val y1_eq_y2 = ETrans (ESym x_eq_y1, x_eq_y2)
-          in
-            y1_eq_y2
-          end)))
-
-  (* 3.5 Identity Map is Injective:
-     forall A:Class. isInjectiveRel(mkIdMap(A))
-  *)
-  val proofIdMapInjective : Expr =
-    ETLam ("A", ClassSort,
-      introAllVars [("x1", ClassSort), ("x2", ClassSort), ("y", ClassSort)]
-        (ELam ("hConj", TProd (TIn (CDOPair (FVar "x1", FVar "y"), mkIdMap (FVar "A")),
-                               TIn (CDOPair (FVar "x2", FVar "y"), mkIdMap (FVar "A"))),
-          let
-            val h1 = EFst (EVar "hConj")
-            val h2 = ESnd (EVar "hConj")
-            val elim1 = ETApp (ETApp (ETApp (proofIdMapPairElim, FVar "A"), FVar "x1"), FVar "y")
-            val elim2 = ETApp (ETApp (ETApp (proofIdMapPairElim, FVar "A"), FVar "x2"), FVar "y")
-            val x1_eq_y = ESnd (EApp (elim1, h1))
-            val x2_eq_y = ESnd (EApp (elim2, h2))
-            val x1_eq_x2 = ETrans (x1_eq_y, ESym x2_eq_y)
-          in
-            x1_eq_x2
-          end)))
-
-  (* 3.6 Identity Map is Total on A:
-     forall A:Class.
-       (forall z:Class. z in A -> isSet([z, z]_D)) ->
-         isTotalOn(A, A, mkIdMap(A))
-  *)
-  val proofIdMapTotal : Expr =
-    ETLam ("A", ClassSort,
-      ELam ("hSetDiag", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (CDOPair (FVar "z", FVar "z")))),
-        ETLam ("x", ClassSort,
-          ELam ("hXinA", TIn (FVar "x", FVar "A"),
-            let
-              val xx = CDOPair (FVar "x", FVar "x")
-              val hSetXX = EApp (ETApp (EVar "hSetDiag", FVar "x"), EVar "hXinA")
-              val introId = ETApp (ETApp (proofIdMapPairIntro, FVar "A"), FVar "x")
-              val inId = EApp (EApp (introId, hSetXX), EVar "hXinA")
-              val targetTy = TSigma ("y", ClassSort,
-                               TProd (TIn (FVar "y", FVar "A"),
-                                      TIn (CDOPair (FVar "x", FVar "y"), mkIdMap (FVar "A"))))
-            in
-              EPack (FVar "x", EPair (EVar "hXinA", inId), targetTy)
-            end))))
-
-  (* 3.7 Identity Map is Surjective onto A:
-     forall A:Class.
-       (forall z:Class. z in A -> isSet([z, z]_D)) ->
-         isSurjectiveRel(mkIdMap(A), A)
-  *)
-  val proofIdMapSurjective : Expr =
-    ETLam ("A", ClassSort,
-      ELam ("hSetDiag", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (CDOPair (FVar "z", FVar "z")))),
-        ETLam ("y", ClassSort,
-          ELam ("hYinA", TIn (FVar "y", FVar "A"),
-            let
-              val yy = CDOPair (FVar "y", FVar "y")
-              val hSetYY = EApp (ETApp (EVar "hSetDiag", FVar "y"), EVar "hYinA")
-              val introId = ETApp (ETApp (proofIdMapPairIntro, FVar "A"), FVar "y")
-              val inId = EApp (EApp (introId, hSetYY), EVar "hYinA")
-              val targetTy = TSigma ("x", ClassSort,
-                               TIn (CDOPair (FVar "x", FVar "y"), mkIdMap (FVar "A")))
-            in
-              EPack (FVar "y", inId, targetTy)
-            end))))
-
-  (* 3.8 Identity Map is a Class Map:
-     forall A:Class.
-       (forall z:Class. z in A -> isSet([z, z]_D)) ->
-         isClassMap(A, A, mkIdMap(A))
-  *)
-  val proofIdMapIsClassMap : Expr =
-    ETLam ("A", ClassSort,
-      ELam ("hSetDiag", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (CDOPair (FVar "z", FVar "z")))),
-        let
-          val relBtw = ETApp (proofIdMapRelBetween, FVar "A")
-          val sv = ETApp (proofIdMapSingleValued, FVar "A")
-          val tot = EApp (ETApp (proofIdMapTotal, FVar "A"), EVar "hSetDiag")
-        in
-          EPair (relBtw, EPair (sv, tot))
-        end))
-
-  (* 3.9 Identity Map is a Bijective Class Map:
-     forall A:Class.
-       (forall z:Class. z in A -> isSet([z, z]_D)) ->
-         isClassBij(A, A, mkIdMap(A))
-  *)
-  val proofIdMapIsClassBij : Expr =
-    ETLam ("A", ClassSort,
-      ELam ("hSetDiag", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (CDOPair (FVar "z", FVar "z")))),
-        let
-          val mapPf = EApp (ETApp (proofIdMapIsClassMap, FVar "A"), EVar "hSetDiag")
-          val injPf = ETApp (proofIdMapInjective, FVar "A")
-          val surjPf = EApp (ETApp (proofIdMapSurjective, FVar "A"), EVar "hSetDiag")
-        in
-          EPair (mapPf, EPair (injPf, surjPf))
-        end))
-
-  (* 3.10 Function Application Pointwise Uniqueness:
-     forall F:Class. forall x:Class. forall y1:Class. forall y2:Class.
-       isSingleValued(F) -> [x, y1]_D in F -> [x, y2]_D in F -> y1 = y2
-  *)
-  val proofMapApplyEq : Expr =
-    introAllVars [("F", ClassSort), ("x", ClassSort), ("y1", ClassSort), ("y2", ClassSort)]
-      (ELam ("hSV", isSingleValued (FVar "F"),
-        ELam ("h1", TIn (CDOPair (FVar "x", FVar "y1"), FVar "F"),
-          ELam ("h2", TIn (CDOPair (FVar "x", FVar "y2"), FVar "F"),
-            let
-              val svInst = ETApp (ETApp (ETApp (EVar "hSV", FVar "x"), FVar "y1"), FVar "y2")
-            in
-              EApp (svInst, EPair (EVar "h1", EVar "h2"))
-            end))))
-
-  (* 3.11 Composition Preserves Relational Endpoints:
-     forall A:Class. forall B:Class. forall C:Class. forall F:Class. forall G:Class.
-       isRelBetween(A, B, F) -> isRelBetween(B, C, G) ->
-         forall u:Class. forall w:Class. [u, w]_D in mkMapComp(G, F) -> (u in A /\ w in C)
-  *)
-  val proofCompRelBetween : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("C", ClassSort), ("F", ClassSort), ("G", ClassSort)]
-      (ELam ("hRelF", isRelBetween (FVar "A", FVar "B", FVar "F"),
-        ELam ("hRelG", isRelBetween (FVar "B", FVar "C", FVar "G"),
-          introAllVars [("u_0", ClassSort), ("w_0", ClassSort)]
-            (ELam ("hInComp", TIn (CDOPair (FVar "u_0", FVar "w_0"), mkMapComp (FVar "G", FVar "F")),
-              let
-                val elimComp = ETApp (ETApp (ETApp (ETApp (proofCompPairElim, FVar "F"), FVar "G"), FVar "u_0"), FVar "w_0")
-                val existsV = EApp (elimComp, EVar "hInComp")
-              in
-                EUnpack (existsV, "v_wit", "hV",
-                  let
-                    val vTerm = FVar "v_wit"
-                    val hypV = EVar "hV"
-                    val inF = EFst hypV
-                    val inG = ESnd hypV
-                    val relF_inst = ETApp (ETApp (EVar "hRelF", FVar "u_0"), vTerm)
-                    val relG_inst = ETApp (ETApp (EVar "hRelG", vTerm), FVar "w_0")
-                    val u_in_A = EFst (EApp (relF_inst, inF))
-                    val w_in_C = ESnd (EApp (relG_inst, inG))
-                  in
-                    EPair (u_in_A, w_in_C)
-                  end)
-              end)))))
-
-  (* 3.12 Composition Preserves Single-Valuedness:
-     forall F:Class. forall G:Class.
-       isSingleValued(F) -> isSingleValued(G) -> isSingleValued(mkMapComp(G, F))
-  *)
-  val proofCompSingleValued : Expr =
-    introAllVars [("F", ClassSort), ("G", ClassSort)]
-      (ELam ("hSVF", isSingleValued (FVar "F"),
-        ELam ("hSVG", isSingleValued (FVar "G"),
-          introAllVars [("x", ClassSort), ("z1", ClassSort), ("z2", ClassSort)]
-            (ELam ("hConj", TProd (TIn (CDOPair (FVar "x", FVar "z1"), mkMapComp (FVar "G", FVar "F")),
-                                   TIn (CDOPair (FVar "x", FVar "z2"), mkMapComp (FVar "G", FVar "F"))),
-              let
-                val h1 = EFst (EVar "hConj")
-                val h2 = ESnd (EVar "hConj")
-                val elim1 = ETApp (ETApp (ETApp (ETApp (proofCompPairElim, FVar "F"), FVar "G"), FVar "x"), FVar "z1")
-                val elim2 = ETApp (ETApp (ETApp (ETApp (proofCompPairElim, FVar "F"), FVar "G"), FVar "x"), FVar "z2")
-                val ex1 = EApp (elim1, h1)
-                val ex2 = EApp (elim2, h2)
-              in
-                EUnpack (ex1, "y1_wit", "hY1",
-                  EUnpack (ex2, "y2_wit", "hY2",
-                    let
-                      val y1 = FVar "y1_wit"
-                      val y2 = FVar "y2_wit"
-                      val inF1 = EFst (EVar "hY1")
-                      val inG1 = ESnd (EVar "hY1")
-                      val inF2 = EFst (EVar "hY2")
-                      val inG2 = ESnd (EVar "hY2")
-                      val step1 = ETApp (ETApp (proofSingleValuedComp, FVar "F"), FVar "G")
-                      val step2 = EApp (EApp (step1, EVar "hSVF"), EVar "hSVG")
-                      val step3 = elimAllVars step2 [FVar "x", y1, y2, FVar "z1", FVar "z2"]
-                      val step4 = EApp (EApp (EApp (EApp (step3, inF1), inG1), inF2), inG2)
-                    in
-                      step4
-                    end))
-              end)))))
-
-  (* 3.13 Composition Preserves Totality:
-     forall A:Class. forall B:Class. forall C:Class. forall F:Class. forall G:Class.
-       (forall u:Class. forall w:Class. forall v:Class. [u, v]_D in F -> [v, w]_D in G -> isSet([u, w]_D)) ->
-         isTotalOn(A, B, F) -> isTotalOn(B, C, G) -> isTotalOn(A, C, mkMapComp(G, F))
-  *)
-  val proofCompTotal : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("C", ClassSort), ("F", ClassSort), ("G", ClassSort)]
-      (ELam ("hSetComp", TPi ("u", ClassSort, TPi ("w", ClassSort, TPi ("v", ClassSort,
-                           TArrow (TIn (CDOPair (FVar "u", FVar "v"), FVar "F"),
-                             TArrow (TIn (CDOPair (FVar "v", FVar "w"), FVar "G"),
-                               TSet (CDOPair (FVar "u", FVar "w"))))))),
-        ELam ("hTotF", isTotalOn (FVar "A", FVar "B", FVar "F"),
-          ELam ("hTotG", isTotalOn (FVar "B", FVar "C", FVar "G"),
-            ETLam ("x", ClassSort,
-              ELam ("hXinA", TIn (FVar "x", FVar "A"),
-                let
-                  val exY = EApp (ETApp (EVar "hTotF", FVar "x"), EVar "hXinA")
-                in
-                  EUnpack (exY, "y_wit", "hY",
-                    let
-                      val y = FVar "y_wit"
-                      val yInB = EFst (EVar "hY")
-                      val xyInF = ESnd (EVar "hY")
-                      val exZ = EApp (ETApp (EVar "hTotG", y), yInB)
-                    in
-                      EUnpack (exZ, "z_wit", "hZ",
-                        let
-                          val z = FVar "z_wit"
-                          val zInC = EFst (EVar "hZ")
-                          val yzInG = ESnd (EVar "hZ")
-                          val hSetXZ = EApp (EApp (ETApp (ETApp (ETApp (EVar "hSetComp", FVar "x"), z), y), xyInF), yzInG)
-                          val introComp = elimAllVars proofCompPairIntro [FVar "F", FVar "G", FVar "x", y, z]
-                          val inComp = EApp (EApp (EApp (introComp, hSetXZ), xyInF), yzInG)
-                          val targetTy = TSigma ("z0", ClassSort,
-                                           TProd (TIn (FVar "z0", FVar "C"),
-                                                  TIn (CDOPair (FVar "x", FVar "z0"), mkMapComp (FVar "G", FVar "F"))))
-                        in
-                          EPack (z, EPair (zInC, inComp), targetTy)
-                        end)
-                    end)
-                end))))))
-
-  (* 3.14 Composition of Class Maps is a Class Map:
-     forall A:Class. forall B:Class. forall C:Class. forall F:Class. forall G:Class.
-       (forall u:Class. forall w:Class. forall v:Class. [u, v]_D in F -> [v, w]_D in G -> isSet([u, w]_D)) ->
-         isClassMap(A, B, F) -> isClassMap(B, C, G) -> isClassMap(A, C, mkMapComp(G, F))
-  *)
-  val proofCompIsClassMap : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("C", ClassSort), ("F", ClassSort), ("G", ClassSort)]
-      (ELam ("hSetComp", TPi ("u", ClassSort, TPi ("w", ClassSort, TPi ("v", ClassSort,
-                           TArrow (TIn (CDOPair (FVar "u", FVar "v"), FVar "F"),
-                             TArrow (TIn (CDOPair (FVar "v", FVar "w"), FVar "G"),
-                               TSet (CDOPair (FVar "u", FVar "w"))))))),
-        ELam ("hMapF", isClassMap (FVar "A", FVar "B", FVar "F"),
-          ELam ("hMapG", isClassMap (FVar "B", FVar "C", FVar "G"),
-            let
-              val relF = EFst (EVar "hMapF")
-              val svF = EFst (ESnd (EVar "hMapF"))
-              val totF = ESnd (ESnd (EVar "hMapF"))
-
-              val relG = EFst (EVar "hMapG")
-              val svG = EFst (ESnd (EVar "hMapG"))
-              val totG = ESnd (ESnd (EVar "hMapG"))
-
-              val relCompApp = elimAllVars proofCompRelBetween [FVar "A", FVar "B", FVar "C", FVar "F", FVar "G"]
-              val relComp = EApp (EApp (relCompApp, relF), relG)
-
-              val svCompApp = elimAllVars proofCompSingleValued [FVar "F", FVar "G"]
-              val svComp = EApp (EApp (svCompApp, svF), svG)
-
-              val totCompApp = elimAllVars proofCompTotal [FVar "A", FVar "B", FVar "C", FVar "F", FVar "G"]
-              val totComp = EApp (EApp (EApp (totCompApp, EVar "hSetComp"), totF), totG)
-            in
-              EPair (relComp, EPair (svComp, totComp))
-            end))))
-
-  (* ========================================================================= *)
-  (* 4. Ticket TKT-036: Injective, Surjective & Bijective Class Maps & Inverses *)
-  (* ========================================================================= *)
-
-  (* 4.1 Composition Preserves Injectivity:
-     forall F:Class. forall G:Class.
-       isInjectiveRel(F) -> isInjectiveRel(G) -> isInjectiveRel(mkMapComp(G, F))
-  *)
-  val proofCompPreservesInj : Expr =
-    introAllVars [("F", ClassSort), ("G", ClassSort)]
-      (ELam ("hInjF", isInjectiveRel (FVar "F"),
-        ELam ("hInjG", isInjectiveRel (FVar "G"),
-          introAllVars [("x1", ClassSort), ("x2", ClassSort), ("z", ClassSort)]
-            (ELam ("hConj", TProd (TIn (CDOPair (FVar "x1", FVar "z"), mkMapComp (FVar "G", FVar "F")),
-                                   TIn (CDOPair (FVar "x2", FVar "z"), mkMapComp (FVar "G", FVar "F"))),
-              let
-                val h1 = EFst (EVar "hConj")
-                val h2 = ESnd (EVar "hConj")
-                val elim1 = ETApp (ETApp (ETApp (ETApp (proofCompPairElim, FVar "F"), FVar "G"), FVar "x1"), FVar "z")
-                val elim2 = ETApp (ETApp (ETApp (ETApp (proofCompPairElim, FVar "F"), FVar "G"), FVar "x2"), FVar "z")
-                val ex1 = EApp (elim1, h1)
-                val ex2 = EApp (elim2, h2)
-              in
-                EUnpack (ex1, "y1_wit", "hY1",
-                  EUnpack (ex2, "y2_wit", "hY2",
-                    let
-                      val y1 = FVar "y1_wit"
-                      val y2 = FVar "y2_wit"
-                      val inF1 = EFst (EVar "hY1")
-                      val inG1 = ESnd (EVar "hY1")
-                      val inF2 = EFst (EVar "hY2")
-                      val inG2 = ESnd (EVar "hY2")
-                      val step1 = ETApp (ETApp (proofInjectiveComp, FVar "F"), FVar "G")
-                      val step2 = EApp (EApp (step1, EVar "hInjF"), EVar "hInjG")
-                      val step3 = elimAllVars step2 [FVar "x1", FVar "x2", y1, y2, FVar "z"]
-                      val step4 = EApp (EApp (EApp (EApp (step3, inF1), inG1), inF2), inG2)
-                    in
-                      step4
-                    end))
-              end)))))
-
-  (* 4.2 Composition Preserves Surjectivity:
-     forall B:Class. forall C:Class. forall F:Class. forall G:Class.
-       (forall u:Class. forall w:Class. forall v:Class. [u, v]_D in F -> [v, w]_D in G -> isSet([u, w]_D)) ->
-         isRelBetween(B, C, G) -> isSurjectiveRel(F, B) -> isSurjectiveRel(G, C) ->
-           isSurjectiveRel(mkMapComp(G, F), C)
-  *)
-  val proofCompPreservesSurj : Expr =
-    introAllVars [("B", ClassSort), ("C", ClassSort), ("F", ClassSort), ("G", ClassSort)]
-      (ELam ("hSetComp", TPi ("u", ClassSort, TPi ("w", ClassSort, TPi ("v", ClassSort,
-                           TArrow (TIn (CDOPair (FVar "u", FVar "v"), FVar "F"),
-                             TArrow (TIn (CDOPair (FVar "v", FVar "w"), FVar "G"),
-                               TSet (CDOPair (FVar "u", FVar "w"))))))),
-        ELam ("hRelG", isRelBetween (FVar "B", FVar "C", FVar "G"),
-          ELam ("hSurjF", isSurjectiveRel (FVar "F", FVar "B"),
-            ELam ("hSurjG", isSurjectiveRel (FVar "G", FVar "C"),
-              ETLam ("z", ClassSort,
-                ELam ("hZinC", TIn (FVar "z", FVar "C"),
-                  let
-                    val exY = EApp (ETApp (EVar "hSurjG", FVar "z"), EVar "hZinC")
-                  in
-                    EUnpack (exY, "y_wit", "hY",
-                      let
-                        val y = FVar "y_wit"
-                        val inG = EVar "hY"
-                        val relG_inst = EApp (ETApp (ETApp (EVar "hRelG", y), FVar "z"), inG)
-                        val yInB = EFst relG_inst
-                        val exX = EApp (ETApp (EVar "hSurjF", y), yInB)
-                      in
-                        EUnpack (exX, "x_wit", "hX",
-                          let
-                            val x = FVar "x_wit"
-                            val inF = EVar "hX"
-                            val hSetXZ = EApp (EApp (ETApp (ETApp (ETApp (EVar "hSetComp", x), FVar "z"), y), inF), inG)
-                            val introComp = elimAllVars proofCompPairIntro [FVar "F", FVar "G", x, y, FVar "z"]
-                            val inComp = EApp (EApp (EApp (introComp, hSetXZ), inF), inG)
-                            val targetTy = TSigma ("x0", ClassSort,
-                                             TIn (CDOPair (FVar "x0", FVar "z"), mkMapComp (FVar "G", FVar "F")))
-                          in
-                            EPack (x, inComp, targetTy)
-                          end)
-                      end)
-                  end)))))))
-
-  (* 4.3 Single-Valued Relation Implies Injective Converse:
-     forall R:Class. isSingleValued(R) -> isInjectiveRel(mkConverseRel(R))
-  *)
-  val proofSingleValuedToInjectiveInv : Expr =
-    ETLam ("R", ClassSort,
-      ELam ("hSV", isSingleValued (FVar "R"),
-        introAllVars [("x1", ClassSort), ("x2", ClassSort), ("y", ClassSort)]
-          (ELam ("hConj", TProd (TIn (CDOPair (FVar "x1", FVar "y"), mkConverseRel (FVar "R")),
-                                 TIn (CDOPair (FVar "x2", FVar "y"), mkConverseRel (FVar "R"))),
-            let
-              val h1 = EFst (EVar "hConj")
-              val h2 = ESnd (EVar "hConj")
-              val elim1 = ETApp (ETApp (ETApp (proofConversePairElim, FVar "R"), FVar "x1"), FVar "y")
-              val inR1 = EApp (elim1, h1)
-              val elim2 = ETApp (ETApp (ETApp (proofConversePairElim, FVar "R"), FVar "x2"), FVar "y")
-              val inR2 = EApp (elim2, h2)
-              val svInst = ETApp (ETApp (ETApp (EVar "hSV", FVar "y"), FVar "x1"), FVar "x2")
-            in
-              EApp (svInst, EPair (inR1, inR2))
-            end))))
-
-  (* 4.4 Converse Inverts Relational Endpoints:
-     forall A:Class. forall B:Class. forall F:Class.
-       isRelBetween(A, B, F) -> isRelBetween(B, A, mkConverseRel(F))
-  *)
-  val proofConverseRelBetween : Expr =
-    introAllVars [("A", ClassSort), ("B", ClassSort), ("F", ClassSort)]
-      (ELam ("hRel", isRelBetween (FVar "A", FVar "B", FVar "F"),
-        introAllVars [("u_0", ClassSort), ("v_0", ClassSort)]
-          (ELam ("hInConv", TIn (CDOPair (FVar "u_0", FVar "v_0"), mkConverseRel (FVar "F")),
-            let
-              val elimConv = ETApp (ETApp (ETApp (proofConversePairElim, FVar "F"), FVar "u_0"), FVar "v_0")
-              val inF = EApp (elimConv, EVar "hInConv")
-              val relInst = ETApp (ETApp (EVar "hRel", FVar "v_0"), FVar "u_0")
-              val vuPair = EApp (relInst, inF)
-            in
-              EPair (ESnd vuPair, EFst vuPair)
-            end))))
-
-  (* 4.5 Left Inverse Cancellation Elimination:
-     forall F:Class. forall u:Class. forall v:Class.
-       [u, v]_D in mkMapComp(mkConverseRel(F), F) -> isInjectiveRel(F) -> u = v
-  *)
-  val proofCompLeftInverseElim : Expr =
-    introAllVars [("F", ClassSort), ("u_0", ClassSort), ("v_0", ClassSort)]
-      (ELam ("hInComp", TIn (CDOPair (FVar "u_0", FVar "v_0"), mkMapComp (mkConverseRel (FVar "F"), FVar "F")),
-        ELam ("hInj", isInjectiveRel (FVar "F"),
-          let
-            val elimComp = ETApp (ETApp (ETApp (ETApp (proofCompPairElim, FVar "F"), mkConverseRel (FVar "F")), FVar "u_0"), FVar "v_0")
-            val exW = EApp (elimComp, EVar "hInComp")
-          in
-            EUnpack (exW, "w_wit", "hW",
-              let
-                val w = FVar "w_wit"
-                val inF = EFst (EVar "hW")
-                val inConv = ESnd (EVar "hW")
-                val elimConv = ETApp (ETApp (ETApp (proofConversePairElim, FVar "F"), w), FVar "v_0")
-                val inF2 = EApp (elimConv, inConv)
-                val injInst = ETApp (ETApp (ETApp (EVar "hInj", FVar "u_0"), FVar "v_0"), w)
-              in
-                EApp (injInst, EPair (inF, inF2))
-              end)
-          end)))
-
-  (* 4.6 Right Inverse Cancellation Elimination:
-     forall F:Class. forall u:Class. forall v:Class.
-       [u, v]_D in mkMapComp(F, mkConverseRel(F)) -> isSingleValued(F) -> u = v
-  *)
-  val proofCompRightInverseElim : Expr =
-    introAllVars [("F", ClassSort), ("u_0", ClassSort), ("v_0", ClassSort)]
-      (ELam ("hInComp", TIn (CDOPair (FVar "u_0", FVar "v_0"), mkMapComp (FVar "F", mkConverseRel (FVar "F"))),
-        ELam ("hSV", isSingleValued (FVar "F"),
-          let
-            val elimComp = ETApp (ETApp (ETApp (ETApp (proofCompPairElim, mkConverseRel (FVar "F")), FVar "F"), FVar "u_0"), FVar "v_0")
-            val exW = EApp (elimComp, EVar "hInComp")
-          in
-            EUnpack (exW, "w_wit", "hW",
-              let
-                val w = FVar "w_wit"
-                val inConv = EFst (EVar "hW")
-                val inF = ESnd (EVar "hW")
-                val elimConv = ETApp (ETApp (ETApp (proofConversePairElim, FVar "F"), FVar "u_0"), w)
-                val inF1 = EApp (elimConv, inConv)
-                val svInst = ETApp (ETApp (ETApp (EVar "hSV", w), FVar "u_0"), FVar "v_0")
-              in
-                EApp (svInst, EPair (inF1, inF))
-              end)
-          end)))
-
-  (* 4.7 Left Inverse Cancellation Introduction:
-     forall F:Class. forall x:Class. forall y:Class.
-       isSet([x, x]_D) -> isSet([y, x]_D) -> [x, y]_D in F ->
-         [x, x]_D in mkMapComp(mkConverseRel(F), F)
-  *)
-  val proofCompLeftInverseIntro : Expr =
-    introAllVars [("F", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (ELam ("hSetXX", TSet (CDOPair (FVar "x", FVar "x")),
-        ELam ("hSetYX", TSet (CDOPair (FVar "y", FVar "x")),
-          ELam ("hXYinF", TIn (CDOPair (FVar "x", FVar "y"), FVar "F"),
-            let
-              val introConv = ETApp (ETApp (ETApp (proofConverseIntro, FVar "F"), FVar "y"), FVar "x")
-              val inConv = EApp (EApp (introConv, EVar "hSetYX"), EVar "hXYinF")
-              val introComp = elimAllVars proofCompPairIntro [FVar "F", mkConverseRel (FVar "F"), FVar "x", FVar "y", FVar "x"]
-              val inComp = EApp (EApp (EApp (introComp, EVar "hSetXX"), EVar "hXYinF"), inConv)
-            in
-              inComp
-            end))))
-
-  (* 4.8 Right Inverse Cancellation Introduction:
-     forall F:Class. forall x:Class. forall y:Class.
-       isSet([y, y]_D) -> isSet([y, x]_D) -> [x, y]_D in F ->
-         [y, y]_D in mkMapComp(F, mkConverseRel(F))
-  *)
-  val proofCompRightInverseIntro : Expr =
-    introAllVars [("F", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (ELam ("hSetYY", TSet (CDOPair (FVar "y", FVar "y")),
-        ELam ("hSetYX", TSet (CDOPair (FVar "y", FVar "x")),
-          ELam ("hXYinF", TIn (CDOPair (FVar "x", FVar "y"), FVar "F"),
-            let
-              val introConv = ETApp (ETApp (ETApp (proofConverseIntro, FVar "F"), FVar "y"), FVar "x")
-              val inConv = EApp (EApp (introConv, EVar "hSetYX"), EVar "hXYinF")
-              val introComp = elimAllVars proofCompPairIntro [mkConverseRel (FVar "F"), FVar "F", FVar "y", FVar "x", FVar "y"]
-              val inComp = EApp (EApp (EApp (introComp, EVar "hSetYY"), inConv), EVar "hXYinF")
-            in
-              inComp
-            end))))
-
-end;
-
-(*** END MODULE: mktd3/library/nbg_function_spaces.ML ***)
-
-(*** BEGIN MODULE: mktd3/library/nbg_power_theorems.ML ***)
-(**
-  Members of a power class and of a singleton, as proof expressions.
-  Membership in P(A) and {x} unfolds to its defining formula (ProofExpressionTactics.elimMember).
-**)
-
-structure NBGPowerTheorems =
-struct
-
-  open ProofExpressions
-  open ProofExpressionTactics
-
-  local
-    val a = FVar "A" and u = FVar "u" and x = FVar "x"
-    val pow = CPower a
-  in
-
-  (* A c= A *)
-  val proofSubRefl : Expr = ETLam ("A", ClassSort, introSub ("z", "hz") (a, a) (EVar "hz"))
-
-  (* u in {x} -> u = x *)
-  val proofSingletonElimEq : Expr =
-    introAllVars [("x", ClassSort), ("u", ClassSort)]
-      (ELam ("h", TIn (u, CSingleton x), ESnd (elimMember (u, CSingleton x) (EVar "h"))))
-
-  (* isSet(A) -> A in P(A) *)
-  val proofSelfInPower : Expr =
-    ETLam ("A", ClassSort, ELam ("hSet", TSet a,
-      introMember (a, pow) (EPair (EVar "hSet", ETApp (proofSubRefl, a)))))
-
-  (* u in P(A) -> u c= A *)
-  val proofPowerElimSub : Expr =
-    introAllVars [("A", ClassSort), ("u", ClassSort)]
-      (ELam ("h", TIn (u, pow), ESnd (elimMember (u, pow) (EVar "h"))))
-
-  (* (isSet(u) /\ u c= A) -> u in P(A) *)
-  val proofPowerIntroSub : Expr =
-    introAllVars [("A", ClassSort), ("u", ClassSort)]
-      (ELam ("h", TProd (TSet u, TSub (u, a)), introMember (u, pow) (EVar "h")))
-
-  (* isSet(0) -> 0 in P(A) *)
-  val proofEmptyInPower : Expr =
-    ETLam ("A", ClassSort, ELam ("hSet", TSet CEmpty,
-      introMember (CEmpty, pow) (EPair (EVar "hSet",
-        introSub ("z", "hz") (CEmpty, a)
-          (EAbort (EApp (ETApp (proofEmptyClassNoElements, FVar "z"), EVar "hz"), TIn (FVar "z", a)))))))
-
-  end
-end;
-
-(*** END MODULE: mktd3/library/nbg_power_theorems.ML ***)
-
-(*** BEGIN MODULE: mktd3/library/nbg_quotients.ML ***)
-(**
-  set_theory_prover/program/mktd3/library/nbg_quotients.ML
-  Morse-Kelley Class Equivalence Relations, Quotients & Homomorphism Theorems.
-  Architected & Implemented by Antigravity (Tickets TKT-038, TKT-039, TKT-040).
-
-  Verified by ProofExpressions.typeCheckWithTheory ProofExpressions.MK_Impredicative [].
-**)
-
-structure NBGQuotients =
-struct
-
-  open ProofExpressions
-  open ProofExpressionTactics
-  open NBGFunctions
-  open NBGRelationalAlgebra
-  open NBGFunctionSpaces
-
-  (* ========================================================================= *)
-  (* 1. Equivalence Relations & Quotient Class Term Constructors               *)
-  (* ========================================================================= *)
-
-  (* Reflexivity on domain class A:
-     forall x:Class. x in A -> [x, x]_D in R
-  *)
-  fun isReflexiveOn (a: Term, r: Term) : Type =
-    TPi ("x", ClassSort,
-      TArrow (
-        TIn (FVar "x", a),
-        TIn (CDOPair (FVar "x", FVar "x"), r)
-      ))
-
-  (* Symmetry of relation R:
-     forall x:Class. forall y:Class. [x, y]_D in R -> [y, x]_D in R
-  *)
-  fun isSymmetricRel (r: Term) : Type =
-    TPi ("x", ClassSort,
-      TPi ("y", ClassSort,
-        TArrow (
-          TIn (CDOPair (FVar "x", FVar "y"), r),
-          TIn (CDOPair (FVar "y", FVar "x"), r)
-        )))
-
-  (* Transitivity of relation R:
-     forall x:Class. forall y:Class. forall z:Class.
-       [x, y]_D in R -> [y, z]_D in R -> [x, z]_D in R
-  *)
-  fun isTransitiveRel (r: Term) : Type =
-    TPi ("x", ClassSort,
-      TPi ("y", ClassSort,
-        TPi ("z", ClassSort,
-          TArrow (
-            TIn (CDOPair (FVar "x", FVar "y"), r),
-            TArrow (
-              TIn (CDOPair (FVar "y", FVar "z"), r),
-              TIn (CDOPair (FVar "x", FVar "z"), r)
-            )))))
-
-  (* Equivalence relation on class A:
-     isRelBetween(A, A, R) /\ isReflexiveOn(A, R) /\ isSymmetricRel(R) /\ isTransitiveRel(R)
-  *)
-  fun isEquivRelOn (a: Term, r: Term) : Type =
-    TProd (
-      isRelBetween (a, a, r),
-      TProd (
-        isReflexiveOn (a, r),
-        TProd (
-          isSymmetricRel r,
-          isTransitiveRel r
-        )))
-
-  (* Equivalence Class [x]_R of element x in A:
-     [x]_R = { y | y in A /\ [x, y]_D in R }
-  *)
-  fun mkEquivClass (a: Term, r: Term, x: Term) : Term =
-    let
-      val avoid = unionVars (unionVars (freeVarsTerm a) (freeVarsTerm r)) (freeVarsTerm x)
-      val y = freshVar "_cls_elem" avoid
-    in
-      CKappa (y,
-        TProd (
-          TIn (FVar y, a),
-          TIn (CDOPair (x, FVar y), r)
-        ))
-    end
-
-  (* Canonical Quotient Class A/R:
-     A/R = { C in Pow(A) | exists x:Class. x in A /\ C = [x]_R }
-  *)
-  fun mkQuotientClass (a: Term, r: Term) : Term =
-    let
-      val avoid = unionVars (freeVarsTerm a) (freeVarsTerm r)
-      val c = freshVar "_quot_cls" avoid
-      val x = freshVar "_quot_rep" (c :: avoid)
-    in
-      CKappa (c,
-        TProd (
-          TIn (FVar c, CPower a),
-          TSigma (x, ClassSort,
-            TProd (
-              TIn (FVar x, a),
-              TEq (FVar c, mkEquivClass (a, r, FVar x))
-            ))))
-    end
-
-  (* Canonical Projection Map pi_R : A -> A/R:
-     pi_R = { p | exists x:Class. x in A /\ p = [x, [x]_R]_D }
-  *)
-  fun mkCanonProj (a: Term, r: Term) : Term =
-    let
-      val avoid = unionVars (freeVarsTerm a) (freeVarsTerm r)
-      val p = freshVar "_proj_pair" avoid
-      val x = freshVar "_proj_rep" (p :: avoid)
-    in
-      CKappa (p,
-        TSigma (x, ClassSort,
-          TProd (
-            TIn (FVar x, a),
-            TEq (FVar p, CDOPair (FVar x, mkEquivClass (a, r, FVar x)))
-          )))
-    end
-
-  (* Class map F respects equivalence relation R:
-     forall x:Class. forall y:Class.
-       [x, y]_D in R -> forall fx:Class. forall fy:Class.
-         [x, fx]_D in F -> [y, fy]_D in F -> fx = fy
-  *)
-  fun respectsEquivRel (a: Term, r: Term, f: Term) : Type =
-    TPi ("x", ClassSort,
-      TPi ("y", ClassSort,
-        TArrow (
-          TIn (CDOPair (FVar "x", FVar "y"), r),
-          TPi ("fx", ClassSort,
-            TPi ("fy", ClassSort,
-              TArrow (
-                TIn (CDOPair (FVar "x", FVar "fx"), f),
-                TArrow (
-                  TIn (CDOPair (FVar "y", FVar "fy"), f),
-                  TEq (FVar "fx", FVar "fy")
-                )))))))
-
-  (* Induced Class Map F_bar : A/R -> B:
-     F_bar = { q | exists x:Class. exists y:Class. (x in A /\ y in B /\ [x, y]_D in F) /\ q = [[x]_R, y]_D }
-  *)
-  fun mkInducedQuotientMap (a: Term, r: Term, b: Term, f: Term) : Term =
-    let
-      val avoid = unionVars (unionVars (freeVarsTerm a) (freeVarsTerm r))
-                            (unionVars (freeVarsTerm b) (freeVarsTerm f))
-      val q = freshVar "_ind_pair" avoid
-      val x = freshVar "_ind_x" (q :: avoid)
-      val y = freshVar "_ind_y" (x :: q :: avoid)
-    in
-      CKappa (q,
-        TSigma (x, ClassSort,
-          TSigma (y, ClassSort,
-            TProd (
-              TProd (TIn (FVar x, a), TProd (TIn (FVar y, b), TIn (CDOPair (FVar x, FVar y), f))),
-              TEq (FVar q, CDOPair (mkEquivClass (a, r, FVar x), FVar y))
-            ))))
-    end
-
-  (* ========================================================================= *)
-  (* 2. Ticket TKT-038: Equivalence Relations and Equivalence Classes          *)
-  (* ========================================================================= *)
-
-  (* 2.1 Equivalence Relation Endpoints:
-     forall A:Class. forall R:Class. forall u:Class. forall v:Class.
-       isEquivRelOn(A, R) -> [u, v]_D in R -> (u in A /\ v in A)
-  *)
-  val proofEquivRelEndpoints : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("u", ClassSort), ("v", ClassSort)]
-      (ELam ("hEquiv", isEquivRelOn (FVar "A", FVar "R"),
-        ELam ("hUVinR", TIn (CDOPair (FVar "u", FVar "v"), FVar "R"),
-          let
-            val relBtw = EFst (EVar "hEquiv")
-            val appRel = ETApp (ETApp (relBtw, FVar "u"), FVar "v")
-          in
-            EApp (appRel, EVar "hUVinR")
-          end)))
-
-  (* 2.2 Reflexivity of Equivalence Relation:
-     forall A:Class. forall R:Class. forall x:Class.
-       isEquivRelOn(A, R) -> x in A -> [x, x]_D in R
-  *)
-  val proofEquivRefl : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort)]
-      (ELam ("hEquiv", isEquivRelOn (FVar "A", FVar "R"),
-        ELam ("hXinA", TIn (FVar "x", FVar "A"),
-          let
-            val refl = EFst (ESnd (EVar "hEquiv"))
-            val appRefl = ETApp (refl, FVar "x")
-          in
-            EApp (appRefl, EVar "hXinA")
-          end)))
-
-  (* 2.3 Symmetry of Equivalence Relation:
-     forall A:Class. forall R:Class. forall _u:Class. forall _v:Class.
-       isEquivRelOn(A, R) -> [_u, _v]_D in R -> [_v, _u]_D in R
-  *)
-  val proofEquivSym : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("_u", ClassSort), ("_v", ClassSort)]
-      (ELam ("hEquiv", isEquivRelOn (FVar "A", FVar "R"),
-        ELam ("hUVinR", TIn (CDOPair (FVar "_u", FVar "_v"), FVar "R"),
-          let
-            val sym = EFst (ESnd (ESnd (EVar "hEquiv")))
-            val appSym = ETApp (ETApp (sym, FVar "_u"), FVar "_v")
-          in
-            EApp (appSym, EVar "hUVinR")
-          end)))
-
-  (* 2.4 Transitivity of Equivalence Relation:
-     forall A:Class. forall R:Class. forall _u:Class. forall _v:Class. forall _w:Class.
-       isEquivRelOn(A, R) -> [_u, _v]_D in R -> [_v, _w]_D in R -> [_u, _w]_D in R
-  *)
-  val proofEquivTrans : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("_u", ClassSort), ("_v", ClassSort), ("_w", ClassSort)]
-      (ELam ("hEquiv", isEquivRelOn (FVar "A", FVar "R"),
-        ELam ("hUVinR", TIn (CDOPair (FVar "_u", FVar "_v"), FVar "R"),
-          ELam ("hVWinR", TIn (CDOPair (FVar "_v", FVar "_w"), FVar "R"),
-            let
-              val trans = ESnd (ESnd (ESnd (EVar "hEquiv")))
-              val appTrans = ETApp (ETApp (ETApp (trans, FVar "_u"), FVar "_v"), FVar "_w")
-            in
-              EApp (EApp (appTrans, EVar "hUVinR"), EVar "hVWinR")
-            end))))
-
-  (* 2.5 Equivalence Class Member Introduction:
-     forall A:Class. forall R:Class. forall _rep:Class. forall _elem:Class.
-       isSet(_elem) -> _elem in A -> [_rep, _elem]_D in R -> _elem in mkEquivClass(A, R, _rep)
-  *)
-  val proofEquivClassMemberIntro : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("_rep", ClassSort), ("_elem", ClassSort)]
-      (let
-        val cls = mkEquivClass (FVar "A", FVar "R", FVar "_rep")
-        val CKappa (yVar, phi) = cls
-        val compr = EAxCompr (yVar, phi, FVar "_elem")
-      in
-        ELam ("hSetElem", TSet (FVar "_elem"),
-          ELam ("hElemInA", TIn (FVar "_elem", FVar "A"),
-            ELam ("hRepElemInR", TIn (CDOPair (FVar "_rep", FVar "_elem"), FVar "R"),
-              let
-                val body = EPair (EVar "hElemInA", EVar "hRepElemInR")
-                val packed = EPair (EVar "hSetElem", body)
-              in
-                EApp (EIffElimR compr, packed)
-              end)))
-      end)
-
-  (* 2.6 Equivalence Class Member Elimination:
-     forall A:Class. forall R:Class. forall _rep:Class. forall _elem:Class.
-       _elem in mkEquivClass(A, R, _rep) -> (_elem in A /\ [_rep, _elem]_D in R)
-  *)
-  val proofEquivClassMemberElim : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("_rep", ClassSort), ("_elem", ClassSort)]
-      (let
-        val cls = mkEquivClass (FVar "A", FVar "R", FVar "_rep")
-        val CKappa (yVar, phi) = cls
-        val compr = EAxCompr (yVar, phi, FVar "_elem")
-      in
-        ELam ("hElemInCls", TIn (FVar "_elem", cls),
-          let
-            val unpacked = EApp (EIffElimL compr, EVar "hElemInCls")
-          in
-            ESnd unpacked
-          end)
-      end)
-
-  (* 2.7 Equivalence Class Self-Membership:
-     forall A:Class. forall R:Class. forall x:Class.
-       isEquivRelOn(A, R) -> isSet(x) -> x in A -> x in mkEquivClass(A, R, x)
-  *)
-  val proofEquivClassSelfMember : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort)]
-      (ELam ("hEquiv", isEquivRelOn (FVar "A", FVar "R"),
-        ELam ("hSetX", TSet (FVar "x"),
-          ELam ("hXinA", TIn (FVar "x", FVar "A"),
-            let
-              val reflPrf = EApp (EApp (ETApp (ETApp (ETApp (proofEquivRefl, FVar "A"), FVar "R"), FVar "x"), EVar "hEquiv"), EVar "hXinA")
-              val introCls = ETApp (ETApp (ETApp (ETApp (proofEquivClassMemberIntro, FVar "A"), FVar "R"), FVar "x"), FVar "x")
-            in
-              EApp (EApp (EApp (introCls, EVar "hSetX"), EVar "hXinA"), reflPrf)
-            end))))
-
-  (* 2.8 Equivalence Class is a Subclass of Domain A:
-     forall A:Class. forall R:Class. forall _rep:Class. forall _elem:Class.
-       _elem in mkEquivClass(A, R, _rep) -> _elem in A
-  *)
-  val proofEquivClassSubset : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("_rep", ClassSort), ("_elem", ClassSort)]
-      (ELam ("hElemInCls", TIn (FVar "_elem", mkEquivClass (FVar "A", FVar "R", FVar "_rep")),
-        let
-          val elimCls = ETApp (ETApp (ETApp (ETApp (proofEquivClassMemberElim, FVar "A"), FVar "R"), FVar "_rep"), FVar "_elem")
-          val pair = EApp (elimCls, EVar "hElemInCls")
-        in
-          EFst pair
-        end))
-
-  (* ========================================================================= *)
-  (* 3. Ticket TKT-039: Canonical Quotient, Projection & Class Equality        *)
-  (* ========================================================================= *)
-
-  (* 3.1 Equivalence Implies Equivalence Class Subclass:
-     forall A:Class. forall R:Class. forall _u:Class. forall _v:Class.
-       isEquivRelOn(A, R) -> [_u, _v]_D in R ->
-         forall _z_elem:Class. _z_elem in mkEquivClass(A, R, _v) -> _z_elem in mkEquivClass(A, R, _u)
-  *)
-  val proofEquivToClassSub : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("_u", ClassSort), ("_v", ClassSort)]
-      (ELam ("hEquiv", isEquivRelOn (FVar "A", FVar "R"),
-        ELam ("hUVinR", TIn (CDOPair (FVar "_u", FVar "_v"), FVar "R"),
-          ETLam ("_z_elem", ClassSort,
-            ELam ("hZinV", TIn (FVar "_z_elem", mkEquivClass (FVar "A", FVar "R", FVar "_v")),
-              let
-                val elimV = ETApp (ETApp (ETApp (ETApp (proofEquivClassMemberElim, FVar "A"), FVar "R"), FVar "_v"), FVar "_z_elem")
-                val pairV = EApp (elimV, EVar "hZinV")
-                val zinA = EFst pairV
-                val vzInR = ESnd pairV
-                val heredZ = EApp (EAxHeredity (FVar "_z_elem", mkEquivClass (FVar "A", FVar "R", FVar "_v")), EVar "hZinV")
-                val transPrf = EApp (EApp (EApp (ETApp (ETApp (ETApp (ETApp (ETApp (proofEquivTrans, FVar "A"), FVar "R"), FVar "_u"), FVar "_v"), FVar "_z_elem"), EVar "hEquiv"), EVar "hUVinR"), vzInR)
-                val introU = ETApp (ETApp (ETApp (ETApp (proofEquivClassMemberIntro, FVar "A"), FVar "R"), FVar "_u"), FVar "_z_elem")
-              in
-                EApp (EApp (EApp (introU, heredZ), zinA), transPrf)
-              end)))))
-
-  (* 3.2 Equivalence Implies Equivalence Class Extensional Equality:
-     forall A:Class. forall R:Class. forall x:Class. forall y:Class.
-       isEquivRelOn(A, R) -> [x, y]_D in R -> mkEquivClass(A, R, x) = mkEquivClass(A, R, y)
-  *)
-  val proofEquivToClassEq : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (ELam ("hEquiv", isEquivRelOn (FVar "A", FVar "R"),
-        ELam ("hXYinR", TIn (CDOPair (FVar "x", FVar "y"), FVar "R"),
-          let
-            val clsX = mkEquivClass (FVar "A", FVar "R", FVar "x")
-            val clsY = mkEquivClass (FVar "A", FVar "R", FVar "y")
-            val symPrf = EApp (EApp (ETApp (ETApp (ETApp (ETApp (proofEquivSym, FVar "A"), FVar "R"), FVar "x"), FVar "y"), EVar "hEquiv"), EVar "hXYinR")
-            val subXY = EApp (EApp (ETApp (ETApp (ETApp (ETApp (proofEquivToClassSub, FVar "A"), FVar "R"), FVar "x"), FVar "y"), EVar "hEquiv"), EVar "hXYinR")
-            val subYX = EApp (EApp (ETApp (ETApp (ETApp (ETApp (proofEquivToClassSub, FVar "A"), FVar "R"), FVar "y"), FVar "x"), EVar "hEquiv"), symPrf)
-            val extAx = EAxExt (clsX, clsY)
-            val extBody = ETLam ("_z", SetSort,
-              EPair (
-                ELam ("hInX", TIn (FVar "_z", clsX), EApp (ETApp (subYX, FVar "_z"), EVar "hInX")),
-                ELam ("hInY", TIn (FVar "_z", clsY), EApp (ETApp (subXY, FVar "_z"), EVar "hInY"))
-              ))
-          in
-            EApp (extAx, extBody)
-          end)))
-
-  (* 3.3 Equivalence Class Equality Implies Relatedness:
-     forall A:Class. forall R:Class. forall x:Class. forall y:Class.
-       isEquivRelOn(A, R) -> isSet(x) -> x in A -> y in A ->
-         mkEquivClass(A, R, x) = mkEquivClass(A, R, y) -> [x, y]_D in R
-  *)
-  val proofClassEqToEquiv : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (ELam ("hEquiv", isEquivRelOn (FVar "A", FVar "R"),
-        ELam ("hSetX", TSet (FVar "x"),
-          ELam ("hXinA", TIn (FVar "x", FVar "A"),
-            ELam ("hYinA", TIn (FVar "y", FVar "A"),
-              ELam ("hClsEq", TEq (mkEquivClass (FVar "A", FVar "R", FVar "x"), mkEquivClass (FVar "A", FVar "R", FVar "y")),
-                let
-                  val selfX = EApp (EApp (EApp (ETApp (ETApp (ETApp (proofEquivClassSelfMember, FVar "A"), FVar "R"), FVar "x"), EVar "hEquiv"), EVar "hSetX"), EVar "hXinA")
-                  val xinClsY = ERewrite (EVar "hClsEq", "c", TIn (FVar "x", FVar "c"), selfX)
-                  val elimY = ETApp (ETApp (ETApp (ETApp (proofEquivClassMemberElim, FVar "A"), FVar "R"), FVar "y"), FVar "x")
-                  val pairYX = EApp (elimY, xinClsY)
-                  val yxInR = ESnd pairYX
-                  val symPrf = EApp (EApp (ETApp (ETApp (ETApp (ETApp (proofEquivSym, FVar "A"), FVar "R"), FVar "y"), FVar "x"), EVar "hEquiv"), yxInR)
-                in
-                  symPrf
-                end))))))
-
-  (* 3.4 Disjointness or Identity: Shared Witness Implies Equality:
-     forall A:Class. forall R:Class. forall x:Class. forall y:Class. forall w:Class.
-       isEquivRelOn(A, R) ->
-         w in mkEquivClass(A, R, x) -> w in mkEquivClass(A, R, y) ->
-           mkEquivClass(A, R, x) = mkEquivClass(A, R, y)
-  *)
-  val proofDisjointOrEqualWitness : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort), ("y", ClassSort), ("w", ClassSort)]
-      (ELam ("hEquiv", isEquivRelOn (FVar "A", FVar "R"),
-        ELam ("hWinX", TIn (FVar "w", mkEquivClass (FVar "A", FVar "R", FVar "x")),
-          ELam ("hWinY", TIn (FVar "w", mkEquivClass (FVar "A", FVar "R", FVar "y")),
-            let
-              val elimX = ETApp (ETApp (ETApp (ETApp (proofEquivClassMemberElim, FVar "A"), FVar "R"), FVar "x"), FVar "w")
-              val elimY = ETApp (ETApp (ETApp (ETApp (proofEquivClassMemberElim, FVar "A"), FVar "R"), FVar "y"), FVar "w")
-              val xwInR = ESnd (EApp (elimX, EVar "hWinX"))
-              val ywInR = ESnd (EApp (elimY, EVar "hWinY"))
-              val wyInR = EApp (EApp (ETApp (ETApp (ETApp (ETApp (proofEquivSym, FVar "A"), FVar "R"), FVar "y"), FVar "w"), EVar "hEquiv"), ywInR)
-              val xyInR = EApp (EApp (EApp (ETApp (ETApp (ETApp (ETApp (ETApp (proofEquivTrans, FVar "A"), FVar "R"), FVar "x"), FVar "w"), FVar "y"), EVar "hEquiv"), xwInR), wyInR)
-            in
-              EApp (EApp (ETApp (ETApp (ETApp (ETApp (proofEquivToClassEq, FVar "A"), FVar "R"), FVar "x"), FVar "y"), EVar "hEquiv"), xyInR)
-            end))))
-
-  (* 3.5 Equivalence Class Power Set Inclusion:
-     forall A:Class. forall R:Class. forall x:Class.
-       isSet(mkEquivClass(A, R, x)) -> mkEquivClass(A, R, x) in CPower(A)
-  *)
-  val proofEquivClassInPower : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort)]
-      (let
-        val cls = mkEquivClass (FVar "A", FVar "R", FVar "x")
-      in
-        ELam ("hSetCls", TSet cls,
-          let
-            val subPrf = ETLam ("z", ClassSort,
-              ELam ("hZinCls", TIn (FVar "z", cls),
-                let
-                  val elimSub = ETApp (ETApp (ETApp (ETApp (proofEquivClassSubset, FVar "A"), FVar "R"), FVar "x"), FVar "z")
-                in
-                  EApp (elimSub, EVar "hZinCls")
-                end))
-          in
-            introMember (cls, CPower (FVar "A")) (EPair (EVar "hSetCls", subPrf))
-          end)
-      end)
-
-  (* 3.6 Canonical Projection Pair Introduction:
-     forall A:Class. forall R:Class. forall x:Class.
-       isSet([x, [x]_R]_D) -> x in A -> [x, [x]_R]_D in mkCanonProj(A, R)
-  *)
-  val proofCanonProjPairIntro : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort)]
-      (let
-        val cls = mkEquivClass (FVar "A", FVar "R", FVar "x")
-        val pair = CDOPair (FVar "x", cls)
-        val projKappa = mkCanonProj (FVar "A", FVar "R")
-        val CKappa (pVar, projPhi) = projKappa
-        val compr = EAxCompr (pVar, projPhi, pair)
-        val expectedPhi = substTermInType pVar pair projPhi
-      in
-        ELam ("hSetPair", TSet pair,
-          ELam ("hXinA", TIn (FVar "x", FVar "A"),
-            let
-              val innerWit = EPair (EVar "hXinA", ERefl pair)
-              val packedWit = EPack (FVar "x", innerWit, expectedPhi)
-              val setAndWit = EPair (EVar "hSetPair", packedWit)
-            in
-              EApp (EIffElimR compr, setAndWit)
-            end))
-      end)
-
-  (* 3.7 Canonical Projection Pair Elimination:
-     forall A:Class. forall R:Class. forall u:Class. forall v:Class.
-       [u, v]_D in mkCanonProj(A, R) -> (u in A /\ v = mkEquivClass(A, R, u))
-  *)
-  val proofCanonProjPairElim : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("u", ClassSort), ("v", ClassSort)]
-      (let
-        val uv = CDOPair (FVar "u", FVar "v")
-        val projKappa = mkCanonProj (FVar "A", FVar "R")
-        val CKappa (pVar, projPhi) = projKappa
-        val compr = EAxCompr (pVar, projPhi, uv)
-      in
-        ELam ("hInProj", TIn (uv, projKappa),
-          let
-            val unpacked = EApp (EIffElimL compr, EVar "hInProj")
-            val existsX = ESnd unpacked
-          in
-            EUnpack (existsX, "x_wit", "hWit",
-              let
-                val xTerm = FVar "x_wit"
-                val hypWit = EVar "hWit"
-                val inA = EFst hypWit
-                val eqPairs = ESnd hypWit
-                val clsX = mkEquivClass (FVar "A", FVar "R", xTerm)
-                val inj = ETApp (ETApp (ETApp (ETApp (proofDOPairInjectivity, FVar "u"), FVar "v"), xTerm), clsX)
-                val eqUV = EApp (inj, eqPairs)
-                val eqU = EFst eqUV
-                val eqV = ESnd eqUV
-                val uInA = ERewrite (ESym eqU, "t", TIn (FVar "t", FVar "A"), inA)
-                val clsU = mkEquivClass (FVar "A", FVar "R", FVar "u")
-                val clsX_eq_clsU = ERewrite (ESym eqU, "t", TEq (clsX, mkEquivClass (FVar "A", FVar "R", FVar "t")), ERefl clsX)
-                val v_eq_clsU = ETrans (eqV, clsX_eq_clsU)
-              in
-                EPair (uInA, v_eq_clsU)
-              end)
-          end)
-      end)
-
-  (* 3.8 Canonical Projection is Single-Valued:
-     forall A:Class. forall R:Class. isSingleValued(mkCanonProj(A, R))
-  *)
-  val proofCanonProjSingleValued : Expr =
-    ETLam ("A", ClassSort,
-      ETLam ("R", ClassSort,
-        introAllVars [("x", ClassSort), ("v1", ClassSort), ("v2", ClassSort)]
-          (ELam ("hPair1", TIn (CDOPair (FVar "x", FVar "v1"), mkCanonProj (FVar "A", FVar "R")),
-            ELam ("hPair2", TIn (CDOPair (FVar "x", FVar "v2"), mkCanonProj (FVar "A", FVar "R")),
-              let
-                val elim1 = ETApp (ETApp (ETApp (ETApp (proofCanonProjPairElim, FVar "A"), FVar "R"), FVar "x"), FVar "v1")
-                val elim2 = ETApp (ETApp (ETApp (ETApp (proofCanonProjPairElim, FVar "A"), FVar "R"), FVar "x"), FVar "v2")
-                val eq1 = ESnd (EApp (elim1, EVar "hPair1"))
-                val eq2 = ESnd (EApp (elim2, EVar "hPair2"))
-              in
-                ETrans (eq1, ESym eq2)
-              end)))))
-
-  val proofCanonProjTotal : Expr =
-    ETLam ("A", ClassSort,
-      ETLam ("R", ClassSort,
-        ELam ("hSetCls", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (mkEquivClass (FVar "A", FVar "R", FVar "z")))),
-          ELam ("hSetProj", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (CDOPair (FVar "z", mkEquivClass (FVar "A", FVar "R", FVar "z"))))),
-            ETLam ("x", ClassSort,
-              ELam ("hXinA", TIn (FVar "x", FVar "A"),
-                let
-                  val clsX = mkEquivClass (FVar "A", FVar "R", FVar "x")
-                  val pairX = CDOPair (FVar "x", clsX)
-                  val setClsX = EApp (ETApp (EVar "hSetCls", FVar "x"), EVar "hXinA")
-                  val setPairX = EApp (ETApp (EVar "hSetProj", FVar "x"), EVar "hXinA")
-                  val inPow = EApp (ETApp (ETApp (ETApp (proofEquivClassInPower, FVar "A"), FVar "R"), FVar "x"), setClsX)
-                  val quotKappa = mkQuotientClass (FVar "A", FVar "R")
-                  val CKappa (cVar, quotPhi) = quotKappa
-                  val comprQuot = EAxCompr (cVar, quotPhi, clsX)
-                  val expectedQuotPhi = substTermInType cVar clsX quotPhi
-                  val TProd (_, innerSigma) = expectedQuotPhi
-                  val witX = EPack (FVar "x", EPair (EVar "hXinA", ERefl clsX), innerSigma)
-                  val quotBody = EPair (inPow, witX)
-                  val clsXInQuot = EApp (EIffElimR comprQuot, EPair (setClsX, quotBody))
-                  val pairInProj = EApp (EApp (ETApp (ETApp (ETApp (proofCanonProjPairIntro, FVar "A"), FVar "R"), FVar "x"), setPairX), EVar "hXinA")
-                  val targetSigma = TSigma ("y", ClassSort,
-                    TProd (
-                      TIn (FVar "y", quotKappa),
-                      TIn (CDOPair (FVar "x", FVar "y"), mkCanonProj (FVar "A", FVar "R"))
-                    ))
-                in
-                  EPack (clsX, EPair (clsXInQuot, pairInProj), targetSigma)
-                end))))))
-
-  (* 3.10 Canonical Projection Relation Endpoints:
-     forall A:Class. forall R:Class.
-       (forall x:Class. x in A -> isSet(mkEquivClass(A, R, x))) ->
-         isRelBetween(A, mkQuotientClass(A, R), mkCanonProj(A, R))
-  *)
-  val proofCanonProjRelBetween : Expr =
-    ETLam ("A", ClassSort,
-      ETLam ("R", ClassSort,
-        ELam ("hSetCls", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (mkEquivClass (FVar "A", FVar "R", FVar "z")))),
-          introAllVars [("u", ClassSort), ("v", ClassSort)]
-            (ELam ("hInProj", TIn (CDOPair (FVar "u", FVar "v"), mkCanonProj (FVar "A", FVar "R")),
-              let
-                val elimProj = ETApp (ETApp (ETApp (ETApp (proofCanonProjPairElim, FVar "A"), FVar "R"), FVar "u"), FVar "v")
-                val pair = EApp (elimProj, EVar "hInProj")
-                val uInA = EFst pair
-                val vEqClsU = ESnd pair
-                val clsU = mkEquivClass (FVar "A", FVar "R", FVar "u")
-                val setClsU = EApp (ETApp (EVar "hSetCls", FVar "u"), uInA)
-                val inPow = EApp (ETApp (ETApp (ETApp (proofEquivClassInPower, FVar "A"), FVar "R"), FVar "u"), setClsU)
-                val quotKappa = mkQuotientClass (FVar "A", FVar "R")
-                val CKappa (cVar, quotPhi) = quotKappa
-                val comprQuot = EAxCompr (cVar, quotPhi, clsU)
-                val expectedQuotPhi = substTermInType cVar clsU quotPhi
-                val TProd (_, innerSigma) = expectedQuotPhi
-                val witU = EPack (FVar "u", EPair (uInA, ERefl clsU), innerSigma)
-                val clsUInQuot = EApp (EIffElimR comprQuot, EPair (setClsU, EPair (inPow, witU)))
-                val vInQuot = ERewrite (ESym vEqClsU, "t", TIn (FVar "t", quotKappa), clsUInQuot)
-              in
-                EPair (uInA, vInQuot)
-              end)))))
-
-  val proofCanonProjIsClassMap : Expr =
-    ETLam ("A", ClassSort,
-      ETLam ("R", ClassSort,
-        ELam ("hSetCls", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (mkEquivClass (FVar "A", FVar "R", FVar "z")))),
-          ELam ("hSetProj", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (CDOPair (FVar "z", mkEquivClass (FVar "A", FVar "R", FVar "z"))))),
-            let
-              val relBtw = EApp (ETApp (ETApp (proofCanonProjRelBetween, FVar "A"), FVar "R"), EVar "hSetCls")
-              val sv = ETApp (ETApp (proofCanonProjSingleValued, FVar "A"), FVar "R")
-              val tot = EApp (EApp (ETApp (ETApp (proofCanonProjTotal, FVar "A"), FVar "R"), EVar "hSetCls"), EVar "hSetProj")
-            in
-              EPair (relBtw, EPair (sv, tot))
-            end))))
-
-  val proofCanonProjIsClassSurj : Expr =
-    ETLam ("A", ClassSort,
-      ETLam ("R", ClassSort,
-        ELam ("hSetCls", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (mkEquivClass (FVar "A", FVar "R", FVar "z")))),
-          ELam ("hSetProj", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (CDOPair (FVar "z", mkEquivClass (FVar "A", FVar "R", FVar "z"))))),
-            let
-              val isMap = EApp (EApp (ETApp (ETApp (proofCanonProjIsClassMap, FVar "A"), FVar "R"), EVar "hSetCls"), EVar "hSetProj")
-              val isSurj = ETLam ("C", ClassSort,
-                ELam ("hCinQuot", TIn (FVar "C", mkQuotientClass (FVar "A", FVar "R")),
-                  let
-                    val quotKappa = mkQuotientClass (FVar "A", FVar "R")
-                    val CKappa (cVar, quotPhi) = quotKappa
-                    val comprQuot = EAxCompr (cVar, quotPhi, FVar "C")
-                    val unpacked = EApp (EIffElimL comprQuot, EVar "hCinQuot")
-                    val innerProd = ESnd unpacked
-                    val existsX = ESnd innerProd
-                  in
-                    EUnpack (existsX, "x_wit", "hXWit",
-                      let
-                        val xTerm = FVar "x_wit"
-                        val hypX = EVar "hXWit"
-                        val inA = EFst hypX
-                        val cEqClsX = ESnd hypX
-                        val setProjX = EApp (ETApp (EVar "hSetProj", xTerm), inA)
-                        val pairInProj = EApp (EApp (ETApp (ETApp (ETApp (proofCanonProjPairIntro, FVar "A"), FVar "R"), xTerm), setProjX), inA)
-                        val pairWithC = ERewrite (ESym cEqClsX, "t", TIn (CDOPair (xTerm, FVar "t"), mkCanonProj (FVar "A", FVar "R")), pairInProj)
-                        val targetSigma = TSigma ("x", ClassSort, TIn (CDOPair (FVar "x", FVar "C"), mkCanonProj (FVar "A", FVar "R")))
-                      in
-                        EPack (xTerm, pairWithC, targetSigma)
-                      end)
-                  end))
-            in
-              EPair (isMap, isSurj)
-            end))))
-
-  (* ========================================================================= *)
-  (* 4. Ticket TKT-040: Fundamental Homomorphism Theorem for Quotients         *)
-  (* ========================================================================= *)
-
-  (* 4.1 Induced Quotient Map Pair Introduction:
-     forall A:Class. forall R:Class. forall B:Class. forall F:Class. forall x:Class. forall y:Class.
-       isSet([[x]_R, y]_D) -> x in A -> y in B -> [x, y]_D in F ->
-         [[x]_R, y]_D in mkInducedQuotientMap(A, R, B, F)
-  *)
-  val proofInducedMapPairIntro : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("B", ClassSort), ("F", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (let
-        val clsX = mkEquivClass (FVar "A", FVar "R", FVar "x")
-        val pair = CDOPair (clsX, FVar "y")
-        val indKappa = mkInducedQuotientMap (FVar "A", FVar "R", FVar "B", FVar "F")
-        val CKappa (qVar, indPhi) = indKappa
-        val compr = EAxCompr (qVar, indPhi, pair)
-        val expectedPhi = substTermInType qVar pair indPhi
-        val TSigma (xVar, _, bodyX) = expectedPhi
-        val TSigma (yVar, _, innerType) = bodyX
-      in
-        ELam ("hSetPair", TSet pair,
-          ELam ("hXinA", TIn (FVar "x", FVar "A"),
-            ELam ("hYinB", TIn (FVar "y", FVar "B"),
-              ELam ("hXYinF", TIn (CDOPair (FVar "x", FVar "y"), FVar "F"),
-                let
-                  val innerData = EPair (EVar "hXinA", EPair (EVar "hYinB", EVar "hXYinF"))
-                  val innerWit = EPair (innerData, ERefl pair)
-                  val witY = EPack (FVar "y", innerWit, substTermInType xVar (FVar "x") bodyX)
-                  val witX = EPack (FVar "x", witY, expectedPhi)
-                  val setAndWit = EPair (EVar "hSetPair", witX)
-                in
-                  EApp (EIffElimR compr, setAndWit)
-                end))))
-      end)
-
-  (* 4.2 Induced Quotient Map Pair Elimination:
-     forall A:Class. forall R:Class. forall B:Class. forall F:Class. forall c:Class. forall y:Class.
-       [c, y]_D in mkInducedQuotientMap(A, R, B, F) ->
-         exists x:Class. (x in A /\ y in B /\ [x, y]_D in F /\ c = mkEquivClass(A, R, x))
-  *)
-  val proofInducedMapPairElim : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("B", ClassSort), ("F", ClassSort), ("c", ClassSort), ("y", ClassSort)]
-      (let
-        val cy = CDOPair (FVar "c", FVar "y")
-        val indKappa = mkInducedQuotientMap (FVar "A", FVar "R", FVar "B", FVar "F")
-        val CKappa (qVar, indPhi) = indKappa
-        val compr = EAxCompr (qVar, indPhi, cy)
-      in
-        ELam ("hInInd", TIn (cy, indKappa),
-          let
-            val unpacked = EApp (EIffElimL compr, EVar "hInInd")
-            val existsX = ESnd unpacked
-            val targetSigma = TSigma ("x_res", ClassSort,
-              TProd (TIn (FVar "x_res", FVar "A"),
-              TProd (TIn (FVar "y", FVar "B"),
-              TProd (TIn (CDOPair (FVar "x_res", FVar "y"), FVar "F"),
-                     TEq (FVar "c", mkEquivClass (FVar "A", FVar "R", FVar "x_res"))))))
-          in
-            EUnpack (existsX, "x_wit", "hXWit",
-              let
-                val existsY = EVar "hXWit"
-              in
-                EUnpack (existsY, "y_wit", "hYWit",
-                  let
-                    val xTerm = FVar "x_wit"
-                    val yTerm = FVar "y_wit"
-                    val hyp = EVar "hYWit"
-                    val data = EFst hyp
-                    val eqPair = ESnd hyp
-                    val inA = EFst data
-                    val inB = EFst (ESnd data)
-                    val inF = ESnd (ESnd data)
-                    val clsX = mkEquivClass (FVar "A", FVar "R", xTerm)
-                    val inj = ETApp (ETApp (ETApp (ETApp (proofDOPairInjectivity, FVar "c"), FVar "y"), clsX), yTerm)
-                    val eqCY = EApp (inj, eqPair)
-                    val eqC = EFst eqCY
-                    val eqY = ESnd eqCY
-                    val yInB = ERewrite (ESym eqY, "t", TIn (FVar "t", FVar "B"), inB)
-                    val xyInF = ERewrite (ESym eqY, "t", TIn (CDOPair (xTerm, FVar "t"), FVar "F"), inF)
-                    val outData = EPair (inA, EPair (yInB, EPair (xyInF, eqC)))
-                  in
-                    EPack (xTerm, outData, targetSigma)
-                  end)
-              end)
-          end)
-      end)
-
-  (* 4.3 Induced Quotient Map Relation Endpoints:
-     forall A:Class. forall R:Class. forall B:Class. forall F:Class.
-       (forall x:Class. x in A -> isSet(mkEquivClass(A, R, x))) ->
-         isRelBetween(mkQuotientClass(A, R), B, mkInducedQuotientMap(A, R, B, F))
-  *)
-  val proofInducedMapRelBetween : Expr =
-    ETLam ("A", ClassSort,
-      ETLam ("R", ClassSort,
-        ETLam ("B", ClassSort,
-          ETLam ("F", ClassSort,
-            ELam ("hSetCls", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (mkEquivClass (FVar "A", FVar "R", FVar "z")))),
-              introAllVars [("c", ClassSort), ("y", ClassSort)]
-                (ELam ("hInInd", TIn (CDOPair (FVar "c", FVar "y"), mkInducedQuotientMap (FVar "A", FVar "R", FVar "B", FVar "F")),
-                  let
-                    val elimInd = ETApp (ETApp (ETApp (ETApp (ETApp (ETApp (proofInducedMapPairElim, FVar "A"), FVar "R"), FVar "B"), FVar "F"), FVar "c"), FVar "y")
-                    val unpacked = EApp (elimInd, EVar "hInInd")
-                    val targetProd = TProd (TIn (FVar "c", mkQuotientClass (FVar "A", FVar "R")), TIn (FVar "y", FVar "B"))
-                  in
-                    EUnpack (unpacked, "x_wit", "hWit",
-                      let
-                        val xTerm = FVar "x_wit"
-                        val hyp = EVar "hWit"
-                        val inA = EFst hyp
-                        val inB = EFst (ESnd hyp)
-                        val inF = EFst (ESnd (ESnd hyp))
-                        val eqC = ESnd (ESnd (ESnd hyp))
-                        val clsX = mkEquivClass (FVar "A", FVar "R", xTerm)
-                        val setClsX = EApp (ETApp (EVar "hSetCls", xTerm), inA)
-                        val inPow = EApp (ETApp (ETApp (ETApp (proofEquivClassInPower, FVar "A"), FVar "R"), xTerm), setClsX)
-                        val quotKappa = mkQuotientClass (FVar "A", FVar "R")
-                        val CKappa (cVar, quotPhi) = quotKappa
-                        val comprQuot = EAxCompr (cVar, quotPhi, clsX)
-                        val expectedQuotPhi = substTermInType cVar clsX quotPhi
-                        val TProd (_, innerSigma) = expectedQuotPhi
-                        val witX = EPack (xTerm, EPair (inA, ERefl clsX), innerSigma)
-                        val clsXInQuot = EApp (EIffElimR comprQuot, EPair (setClsX, EPair (inPow, witX)))
-                        val cInQuot = ERewrite (ESym eqC, "t", TIn (FVar "t", quotKappa), clsXInQuot)
-                      in
-                        EPair (cInQuot, inB)
-                      end)
-                  end)))))))
-
-  (* 4.4 Induced Quotient Map is Single-Valued:
-     forall A:Class. forall R:Class. forall B:Class. forall F:Class.
-       isEquivRelOn(A, R) ->
-       (forall x:Class. x in A -> isSet(x)) ->
-       respectsEquivRel(A, R, F) ->
-         isSingleValued(mkInducedQuotientMap(A, R, B, F))
-  *)
-  val proofInducedMapSingleValued : Expr =
-    ETLam ("A", ClassSort,
-      ETLam ("R", ClassSort,
-        ETLam ("B", ClassSort,
-          ETLam ("F", ClassSort,
-            ELam ("hEquiv", isEquivRelOn (FVar "A", FVar "R"),
-              ELam ("hSetElems", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (FVar "z"))),
-                ELam ("hResp", respectsEquivRel (FVar "A", FVar "R", FVar "F"),
-                  introAllVars [("c", ClassSort), ("y1", ClassSort), ("y2", ClassSort)]
-                    (ELam ("hPair1", TIn (CDOPair (FVar "c", FVar "y1"), mkInducedQuotientMap (FVar "A", FVar "R", FVar "B", FVar "F")),
-                      ELam ("hPair2", TIn (CDOPair (FVar "c", FVar "y2"), mkInducedQuotientMap (FVar "A", FVar "R", FVar "B", FVar "F")),
-                        let
-                          val elim1 = ETApp (ETApp (ETApp (ETApp (ETApp (ETApp (proofInducedMapPairElim, FVar "A"), FVar "R"), FVar "B"), FVar "F"), FVar "c"), FVar "y1")
-                          val elim2 = ETApp (ETApp (ETApp (ETApp (ETApp (ETApp (proofInducedMapPairElim, FVar "A"), FVar "R"), FVar "B"), FVar "F"), FVar "c"), FVar "y2")
-                          val unp1 = EApp (elim1, EVar "hPair1")
-                          val unp2 = EApp (elim2, EVar "hPair2")
-                        in
-                          EUnpack (unp1, "x1_wit", "h1",
-                            EUnpack (unp2, "x2_wit", "h2",
-                              let
-                                val x1 = FVar "x1_wit"
-                                val x2 = FVar "x2_wit"
-                                val hyp1 = EVar "h1"
-                                val hyp2 = EVar "h2"
-                                val inA1 = EFst hyp1
-                                val inF1 = EFst (ESnd (ESnd hyp1))
-                                val eqC1 = ESnd (ESnd (ESnd hyp1))
-                                val inA2 = EFst hyp2
-                                val inF2 = EFst (ESnd (ESnd hyp2))
-                                val eqC2 = ESnd (ESnd (ESnd hyp2))
-                                val setX1 = EApp (ETApp (EVar "hSetElems", x1), inA1)
-                                val setX2 = EApp (ETApp (EVar "hSetElems", x2), inA2)
-                                val clsEq = ETrans (ESym eqC1, eqC2)
-                                val x1x2InR = EApp (EApp (EApp (EApp (EApp (ETApp (ETApp (ETApp (ETApp (proofClassEqToEquiv, FVar "A"), FVar "R"), x1), x2), EVar "hEquiv"), setX1), inA1), inA2), clsEq)
-                                val respAt = ETApp (ETApp (EVar "hResp", x1), x2)
-                                val respAtInR = EApp (respAt, x1x2InR)
-                                val respAtY = ETApp (ETApp (respAtInR, FVar "y1"), FVar "y2")
-                              in
-                                EApp (EApp (respAtY, inF1), inF2)
-                              end))
-                        end))))))))))
-
-  (* 4.5 Induced Quotient Map is Total onto B:
-     forall A:Class. forall R:Class. forall B:Class. forall F:Class.
-       isTotalOn(A, B, F) ->
-       (forall x:Class. forall y:Class. x in A -> y in B -> isSet([mkEquivClass(A, R, x), y]_D)) ->
-         isTotalOn(mkQuotientClass(A, R), B, mkInducedQuotientMap(A, R, B, F))
-  *)
-  val proofInducedMapTotal : Expr =
-    ETLam ("A", ClassSort,
-      ETLam ("R", ClassSort,
-        ETLam ("B", ClassSort,
-          ETLam ("F", ClassSort,
-            ELam ("hTotF", isTotalOn (FVar "A", FVar "B", FVar "F"),
-              ELam ("hSetIndPair", TPi ("x_p", ClassSort, TPi ("y_p", ClassSort, TArrow (TIn (FVar "x_p", FVar "A"), TArrow (TIn (FVar "y_p", FVar "B"), TSet (CDOPair (mkEquivClass (FVar "A", FVar "R", FVar "x_p"), FVar "y_p")))))),
-                ETLam ("c", ClassSort,
-                  ELam ("hCinQuot", TIn (FVar "c", mkQuotientClass (FVar "A", FVar "R")),
-                    let
-                      val quotKappa = mkQuotientClass (FVar "A", FVar "R")
-                      val CKappa (cVar, quotPhi) = quotKappa
-                      val comprQuot = EAxCompr (cVar, quotPhi, FVar "c")
-                      val unpacked = EApp (EIffElimL comprQuot, EVar "hCinQuot")
-                      val existsX = ESnd (ESnd unpacked)
-                      val targetSigma = TSigma ("y_res", ClassSort,
-                        TProd (TIn (FVar "y_res", FVar "B"),
-                               TIn (CDOPair (FVar "c", FVar "y_res"), mkInducedQuotientMap (FVar "A", FVar "R", FVar "B", FVar "F"))))
-                    in
-                      EUnpack (existsX, "x_wit", "hXWit",
-                        let
-                          val xTerm = FVar "x_wit"
-                          val hypX = EVar "hXWit"
-                          val inA = EFst hypX
-                          val cEqClsX = ESnd hypX
-                          val totAtX = EApp (ETApp (EVar "hTotF", xTerm), inA)
-                        in
-                          EUnpack (totAtX, "y_wit", "hYWit",
-                            let
-                              val yTerm = FVar "y_wit"
-                              val hypY = EVar "hYWit"
-                              val inB = EFst hypY
-                              val inF = ESnd hypY
-                              val setPair = EApp (EApp (ETApp (ETApp (EVar "hSetIndPair", xTerm), yTerm), inA), inB)
-                              val introInd = ETApp (ETApp (ETApp (ETApp (ETApp (ETApp (proofInducedMapPairIntro, FVar "A"), FVar "R"), FVar "B"), FVar "F"), xTerm), yTerm)
-                              val pairInInd = EApp (EApp (EApp (EApp (introInd, setPair), inA), inB), inF)
-                              val cyInInd = ERewrite (ESym cEqClsX, "t", TIn (CDOPair (FVar "t", yTerm), mkInducedQuotientMap (FVar "A", FVar "R", FVar "B", FVar "F")), pairInInd)
-                            in
-                              EPack (yTerm, EPair (inB, cyInInd), targetSigma)
-                            end)
-                        end)
-                    end))))))))
-
-  (* 4.6 Induced Quotient Map is a Class Map:
-     forall A:Class. forall R:Class. forall B:Class. forall F:Class.
-       isEquivRelOn(A, R) ->
-       (forall x:Class. x in A -> isSet(x)) ->
-       (forall x:Class. x in A -> isSet(mkEquivClass(A, R, x))) ->
-       (forall x:Class. forall y:Class. x in A -> y in B -> isSet([mkEquivClass(A, R, x), y]_D)) ->
-       respectsEquivRel(A, R, F) ->
-       isTotalOn(A, B, F) ->
-         isClassMap(mkQuotientClass(A, R), B, mkInducedQuotientMap(A, R, B, F))
-  *)
-  val proofInducedMapIsClassMap : Expr =
-    ETLam ("A", ClassSort,
-      ETLam ("R", ClassSort,
-        ETLam ("B", ClassSort,
-          ETLam ("F", ClassSort,
-            ELam ("hEquiv", isEquivRelOn (FVar "A", FVar "R"),
-              ELam ("hSetElems", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (FVar "z"))),
-                ELam ("hSetCls", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (mkEquivClass (FVar "A", FVar "R", FVar "z")))),
-                  ELam ("hSetIndPair", TPi ("x_p", ClassSort, TPi ("y_p", ClassSort, TArrow (TIn (FVar "x_p", FVar "A"), TArrow (TIn (FVar "y_p", FVar "B"), TSet (CDOPair (mkEquivClass (FVar "A", FVar "R", FVar "x_p"), FVar "y_p")))))),
-                    ELam ("hResp", respectsEquivRel (FVar "A", FVar "R", FVar "F"),
-                      ELam ("hTotF", isTotalOn (FVar "A", FVar "B", FVar "F"),
-                        let
-                          val relBtw = EApp (ETApp (ETApp (ETApp (ETApp (proofInducedMapRelBetween, FVar "A"), FVar "R"), FVar "B"), FVar "F"), EVar "hSetCls")
-                          val sv = EApp (EApp (EApp (ETApp (ETApp (ETApp (ETApp (proofInducedMapSingleValued, FVar "A"), FVar "R"), FVar "B"), FVar "F"), EVar "hEquiv"), EVar "hSetElems"), EVar "hResp")
-                          val tot = EApp (EApp (ETApp (ETApp (ETApp (ETApp (proofInducedMapTotal, FVar "A"), FVar "R"), FVar "B"), FVar "F"), EVar "hTotF"), EVar "hSetIndPair")
-                        in
-                          EPair (relBtw, EPair (sv, tot))
-                        end))))))))))
-
-  (* 4.7 Fundamental Factorization: F_bar o pi_R Pointwise Introduction:
-     forall A:Class. forall R:Class. forall B:Class. forall F:Class. forall x:Class. forall y:Class.
-       isSet([x, y]_D) -> isSet([x, [x]_R]_D) -> isSet([[x]_R, y]_D) ->
-       x in A -> y in B -> [x, y]_D in F ->
-         [x, y]_D in mkMapComp(mkInducedQuotientMap(A, R, B, F), mkCanonProj(A, R))
-  *)
-  val proofInducedMapFactorizationIntro : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("B", ClassSort), ("F", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (ELam ("hSetXY", TSet (CDOPair (FVar "x", FVar "y")),
-        ELam ("hSetProj", TSet (CDOPair (FVar "x", mkEquivClass (FVar "A", FVar "R", FVar "x"))),
-          ELam ("hSetInd", TSet (CDOPair (mkEquivClass (FVar "A", FVar "R", FVar "x"), FVar "y")),
-            ELam ("hXinA", TIn (FVar "x", FVar "A"),
-              ELam ("hYinB", TIn (FVar "y", FVar "B"),
-                ELam ("hXYinF", TIn (CDOPair (FVar "x", FVar "y"), FVar "F"),
-                  let
-                    val inProj = EApp (EApp (ETApp (ETApp (ETApp (proofCanonProjPairIntro, FVar "A"), FVar "R"), FVar "x"), EVar "hSetProj"), EVar "hXinA")
-                    val introInd = ETApp (ETApp (ETApp (ETApp (ETApp (ETApp (proofInducedMapPairIntro, FVar "A"), FVar "R"), FVar "B"), FVar "F"), FVar "x"), FVar "y")
-                    val inInd = EApp (EApp (EApp (EApp (introInd, EVar "hSetInd"), EVar "hXinA"), EVar "hYinB"), EVar "hXYinF")
-                    val compIntro = ETApp (ETApp (ETApp (ETApp (ETApp (proofCompPairIntro, mkCanonProj (FVar "A", FVar "R")), mkInducedQuotientMap (FVar "A", FVar "R", FVar "B", FVar "F")), FVar "x"), mkEquivClass (FVar "A", FVar "R", FVar "x")), FVar "y")
-                  in
-                    EApp (EApp (EApp (compIntro, EVar "hSetXY"), inProj), inInd)
-                  end)))))))
-
-  (* 4.8 Fundamental Factorization: F_bar o pi_R Pointwise Elimination:
-     forall A:Class. forall R:Class. forall B:Class. forall F:Class. forall x:Class. forall y:Class.
-       isEquivRelOn(A, R) ->
-       (forall z:Class. z in A -> isSet(z)) ->
-       respectsEquivRel(A, R, F) ->
-       isClassMap(A, B, F) ->
-         [x, y]_D in mkMapComp(mkInducedQuotientMap(A, R, B, F), mkCanonProj(A, R)) ->
-           [x, y]_D in F
-  *)
-  val proofInducedMapFactorizationElim : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("B", ClassSort), ("F", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (ELam ("hEquiv", isEquivRelOn (FVar "A", FVar "R"),
-        ELam ("hSetElems", TPi ("z", ClassSort, TArrow (TIn (FVar "z", FVar "A"), TSet (FVar "z"))),
-          ELam ("hResp", respectsEquivRel (FVar "A", FVar "R", FVar "F"),
-            ELam ("hMapF", isClassMap (FVar "A", FVar "B", FVar "F"),
-              ELam ("hInComp", TIn (CDOPair (FVar "x", FVar "y"), mkMapComp (mkInducedQuotientMap (FVar "A", FVar "R", FVar "B", FVar "F"), mkCanonProj (FVar "A", FVar "R"))),
-                let
-                  val compElim = ETApp (ETApp (ETApp (ETApp (proofCompPairElim, mkCanonProj (FVar "A", FVar "R")), mkInducedQuotientMap (FVar "A", FVar "R", FVar "B", FVar "F")), FVar "x"), FVar "y")
-                  val unpComp = EApp (compElim, EVar "hInComp")
-                in
-                  EUnpack (unpComp, "c_wit", "hCWit",
-                    let
-                      val cTerm = FVar "c_wit"
-                      val inProj = EFst (EVar "hCWit")
-                      val inInd = ESnd (EVar "hCWit")
-                      val elimProj = ETApp (ETApp (ETApp (ETApp (proofCanonProjPairElim, FVar "A"), FVar "R"), FVar "x"), cTerm)
-                      val pairProj = EApp (elimProj, inProj)
-                      val xInA = EFst pairProj
-                      val cEqClsX = ESnd pairProj
-                      val elimInd = ETApp (ETApp (ETApp (ETApp (ETApp (ETApp (proofInducedMapPairElim, FVar "A"), FVar "R"), FVar "B"), FVar "F"), cTerm), FVar "y")
-                      val unpInd = EApp (elimInd, inInd)
-                    in
-                      EUnpack (unpInd, "x_prime", "hPrimeWit",
-                        let
-                          val xPrime = FVar "x_prime"
-                          val hyp = EVar "hPrimeWit"
-                          val xPrimeInA = EFst hyp
-                          val yInB = EFst (ESnd hyp)
-                          val xPrimeYInF = EFst (ESnd (ESnd hyp))
-                          val cEqClsXPrime = ESnd (ESnd (ESnd hyp))
-                          val clsXEqClsXPrime = ETrans (ESym cEqClsX, cEqClsXPrime)
-                          val setX = EApp (ETApp (EVar "hSetElems", FVar "x"), xInA)
-                          val setXPrime = EApp (ETApp (EVar "hSetElems", xPrime), xPrimeInA)
-                          val xXPrimeInR = EApp (EApp (EApp (EApp (EApp (ETApp (ETApp (ETApp (ETApp (proofClassEqToEquiv, FVar "A"), FVar "R"), FVar "x"), xPrime), EVar "hEquiv"), setX), xInA), xPrimeInA), clsXEqClsXPrime)
-                          val totF = ESnd (ESnd (EVar "hMapF"))
-                          val totAtX = EApp (ETApp (totF, FVar "x"), xInA)
-                        in
-                          EUnpack (totAtX, "fx_wit", "hFXWit",
-                            let
-                              val fx = FVar "fx_wit"
-                              val hypFX = EVar "hFXWit"
-                              val fxInB = EFst hypFX
-                              val xFxInF = ESnd hypFX
-                              val respAt = ETApp (ETApp (EVar "hResp", FVar "x"), xPrime)
-                              val respAtInR = EApp (respAt, xXPrimeInR)
-                              val fxEqY = EApp (EApp (ETApp (ETApp (respAtInR, fx), FVar "y"), xFxInF), xPrimeYInF)
-                            in
-                              ERewrite (fxEqY, "t", TIn (CDOPair (FVar "x", FVar "t"), FVar "F"), xFxInF)
-                            end)
-                        end)
-                    end)
-                end))))))
-
-end;
-
-(*** END MODULE: mktd3/library/nbg_quotients.ML ***)
-
-(*** BEGIN MODULE: mktd3/library/nbg_orders.ML ***)
-(**
-  set_theory_prover/program/mktd3/library/nbg_orders.ML
-  Morse-Kelley Class Orders, Bounds, Extremal Elements & Well-Foundations.
-  Architected & Implemented by Antigravity (Tickets TKT-041, TKT-042, TKT-043).
-
-  Verified by ProofExpressions.typeCheckWithTheory ProofExpressions.MK_Impredicative [].
-**)
-
-structure NBGOrders =
-struct
-
-  open ProofExpressions
-  open ProofExpressionTactics
-  open NBGFunctions
-  open NBGRelationalAlgebra
-  open NBGFunctionSpaces
-  open NBGQuotients
-
-  (* Subclass inclusion: forall z:Class. z in A -> z in B *)
-  fun isSubclass (a: Term, b: Term) : Type =
-    TPi ("z", ClassSort,
-      TArrow (
-        TIn (FVar "z", a),
-        TIn (FVar "z", b)
-      ))
-
-  (* ========================================================================= *)
-  (* 1. Order Predicates & Term Constructors                                   *)
-  (* ========================================================================= *)
-
-  (* Irreflexivity on domain class A:
-     forall x:Class. x in A -> [x, x]_D in R -> False
-  *)
-  fun isIrreflexiveOn (a: Term, r: Term) : Type =
-    TPi ("x", ClassSort,
-      TArrow (
-        TIn (FVar "x", a),
-        TArrow (
-          TIn (CDOPair (FVar "x", FVar "x"), r),
-          TBottom
-        )))
-
-  (* Antisymmetry of relation R:
-     forall x:Class. forall y:Class. [x, y]_D in R -> [y, x]_D in R -> x = y
-  *)
-  fun isAntisymmetricRel (r: Term) : Type =
-    TPi ("x", ClassSort,
-      TPi ("y", ClassSort,
-        TArrow (
-          TIn (CDOPair (FVar "x", FVar "y"), r),
-          TArrow (
-            TIn (CDOPair (FVar "y", FVar "x"), r),
-            TEq (FVar "x", FVar "y")
-          ))))
-
-  (* Asymmetry of relation R:
-     forall x:Class. forall y:Class. [x, y]_D in R -> [y, x]_D in R -> False
-  *)
-  fun isAsymmetricRel (r: Term) : Type =
-    TPi ("x", ClassSort,
-      TPi ("y", ClassSort,
-        TArrow (
-          TIn (CDOPair (FVar "x", FVar "y"), r),
-          TArrow (
-            TIn (CDOPair (FVar "y", FVar "x"), r),
-            TBottom
-          ))))
-
-  (* Partial order (poset) on class A:
-     isRelBetween(A, A, R) /\ isReflexiveOn(A, R) /\ isAntisymmetricRel(R) /\ isTransitiveRel(R)
-  *)
-  fun isPartialOrderOn (a: Term, r: Term) : Type =
-    TProd (
-      isRelBetween (a, a, r),
-      TProd (
-        isReflexiveOn (a, r),
-        TProd (
-          isAntisymmetricRel r,
-          isTransitiveRel r
-        )))
-
-  (* Strict partial order on class A:
-     isRelBetween(A, A, R) /\ isIrreflexiveOn(A, R) /\ isTransitiveRel(R)
-  *)
-  fun isStrictPartialOrderOn (a: Term, r: Term) : Type =
-    TProd (
-      isRelBetween (a, a, r),
-      TProd (
-        isIrreflexiveOn (a, r),
-        isTransitiveRel r
-      ))
-
-  (* Connectedness / Totality of order R on class A:
-     forall x:Class. forall y:Class. x in A -> y in A -> ([x, y]_D in R \/ [y, x]_D in R)
-  *)
-  fun isTotalRelOn (a: Term, r: Term) : Type =
-    TPi ("x", ClassSort,
-      TPi ("y", ClassSort,
-        TArrow (
-          TIn (FVar "x", a),
-          TArrow (
-            TIn (FVar "y", a),
-            TOr (
-              TIn (CDOPair (FVar "x", FVar "y"), r),
-              TIn (CDOPair (FVar "y", FVar "x"), r)
-            )))))
-
-  (* Linear (Total) order on class A:
-     isPartialOrderOn(A, R) /\ isTotalRelOn(A, R)
-  *)
-  fun isLinearOrderOn (a: Term, r: Term) : Type =
-    TProd (
-      isPartialOrderOn (a, r),
-      isTotalRelOn (a, r)
-    )
-
-  (* Strict trichotomy on class A:
-     forall x:Class. forall y:Class. x in A -> y in A -> ([x, y]_D in R \/ (x = y \/ [y, x]_D in R))
-  *)
-  fun isStrictTrichotomousOn (a: Term, r: Term) : Type =
-    TPi ("x", ClassSort,
-      TPi ("y", ClassSort,
-        TArrow (
-          TIn (FVar "x", a),
-          TArrow (
-            TIn (FVar "y", a),
-            TOr (
-              TIn (CDOPair (FVar "x", FVar "y"), r),
-              TOr (
-                TEq (FVar "x", FVar "y"),
-                TIn (CDOPair (FVar "y", FVar "x"), r)
-              )
-            )))))
-
-  (* Strict linear order on class A:
-     isStrictPartialOrderOn(A, R) /\ isStrictTrichotomousOn(A, R)
-  *)
-  fun isStrictLinearOrderOn (a: Term, r: Term) : Type =
-    TProd (
-      isStrictPartialOrderOn (a, r),
-      isStrictTrichotomousOn (a, r)
-    )
-
-  (* Chain C in ordered class (A, R):
-     isSubclass(C, A) /\ forall x:Class. forall y:Class. x in C -> y in C -> ([x, y]_D in R \/ [y, x]_D in R)
-  *)
-  fun isChainIn (a: Term, r: Term, c: Term) : Type =
-    TProd (
-      isSubclass (c, a),
-      TPi ("x", ClassSort,
-        TPi ("y", ClassSort,
-          TArrow (
-            TIn (FVar "x", c),
-            TArrow (
-              TIn (FVar "y", c),
-              TOr (
-                TIn (CDOPair (FVar "x", FVar "y"), r),
-                TIn (CDOPair (FVar "y", FVar "x"), r)
-              )
-            )))))
-
-  (* ========================================================================= *)
-  (* 2. Bounds and Extremal Elements Constructors                              *)
-  (* ========================================================================= *)
-
-  (* Upper bound of subclass S in class A under R:
-     u in A /\ forall x:Class. x in S -> [x, u]_D in R
-  *)
-  fun isUpperBound (a: Term, r: Term, s: Term, u: Term) : Type =
-    TProd (
-      TIn (u, a),
-      TPi ("x", ClassSort,
-        TArrow (
-          TIn (FVar "x", s),
-          TIn (CDOPair (FVar "x", u), r)
-        )))
-
-  (* Lower bound of subclass S in class A under R:
-     l in A /\ forall x:Class. x in S -> [l, x]_D in R
-  *)
-  fun isLowerBound (a: Term, r: Term, s: Term, l: Term) : Type =
-    TProd (
-      TIn (l, a),
-      TPi ("x", ClassSort,
-        TArrow (
-          TIn (FVar "x", s),
-          TIn (CDOPair (l, FVar "x"), r)
-        )))
-
-  (* Maximal element of subclass S under R:
-     m in S /\ forall x:Class. x in S -> [m, x]_D in R -> x = m
-  *)
-  fun isMaximalIn (r: Term, s: Term, m: Term) : Type =
-    TProd (
-      TIn (m, s),
-      TPi ("x", ClassSort,
-        TArrow (
-          TIn (FVar "x", s),
-          TArrow (
-            TIn (CDOPair (m, FVar "x"), r),
-            TEq (FVar "x", m)
-          ))))
-
-  (* Minimal element of subclass S under R:
-     m in S /\ forall x:Class. x in S -> [x, m]_D in R -> x = m
-  *)
-  fun isMinimalIn (r: Term, s: Term, m: Term) : Type =
-    TProd (
-      TIn (m, s),
-      TPi ("x", ClassSort,
-        TArrow (
-          TIn (FVar "x", s),
-          TArrow (
-            TIn (CDOPair (FVar "x", m), r),
-            TEq (FVar "x", m)
-          ))))
-
-  (* Greatest element of subclass S under R:
-     g in S /\ forall x:Class. x in S -> [x, g]_D in R
-  *)
-  fun isGreatestIn (r: Term, s: Term, g: Term) : Type =
-    TProd (
-      TIn (g, s),
-      TPi ("x", ClassSort,
-        TArrow (
-          TIn (FVar "x", s),
-          TIn (CDOPair (FVar "x", g), r)
-        )))
-
-  (* Least element of subclass S under R:
-     l in S /\ forall x:Class. x in S -> [l, x]_D in R
-  *)
-  fun isLeastIn (r: Term, s: Term, l: Term) : Type =
-    TProd (
-      TIn (l, s),
-      TPi ("x", ClassSort,
-        TArrow (
-          TIn (FVar "x", s),
-          TIn (CDOPair (l, FVar "x"), r)
-        )))
-
-  (* Supremum (Least Upper Bound) of subclass S in class A under R:
-     isUpperBound(A, R, S, sup) /\ forall u:Class. isUpperBound(A, R, S, u) -> [sup, u]_D in R
-  *)
-  fun isSupremum (a: Term, r: Term, s: Term, sup: Term) : Type =
-    TProd (
-      isUpperBound (a, r, s, sup),
-      TPi ("u", ClassSort,
-        TArrow (
-          isUpperBound (a, r, s, FVar "u"),
-          TIn (CDOPair (sup, FVar "u"), r)
-        )))
-
-  (* Infimum (Greatest Lower Bound) of subclass S in class A under R:
-     isLowerBound(A, R, S, inf) /\ forall l:Class. isLowerBound(A, R, S, l) -> [l, inf]_D in R
-  *)
-  fun isInfimum (a: Term, r: Term, s: Term, inf: Term) : Type =
-    TProd (
-      isLowerBound (a, r, s, inf),
-      TPi ("l", ClassSort,
-        TArrow (
-          isLowerBound (a, r, s, FVar "l"),
-          TIn (CDOPair (FVar "l", inf), r)
-        )))
-
-  (* ========================================================================= *)
-  (* 3. Well-Foundations and Initial Segments Constructors                     *)
-  (* ========================================================================= *)
-
-  (* Strict minimal element of subclass S under strict relation R:
-     m in S /\ forall x:Class. x in S -> [x, m]_D in R -> False
-  *)
-  fun isStrictMinimalIn (r: Term, s: Term, m: Term) : Type =
-    TProd (
-      TIn (m, s),
-      TPi ("x", ClassSort,
-        TArrow (
-          TIn (FVar "x", s),
-          TArrow (
-            TIn (CDOPair (FVar "x", m), r),
-            TBottom
-          ))))
-
-  (* Well-founded relation on class A:
-     Every non-empty subclass S of A has an R-strictly-minimal element:
-     forall S:Class. isSubclass(S, A) -> (exists w:Class. w in S) -> exists m:Class. isStrictMinimalIn(R, S, m)
-  *)
-  fun isWellFoundedOn (a: Term, r: Term) : Type =
-    TPi ("s", ClassSort,
-      TArrow (
-        isSubclass (FVar "s", a),
-        TArrow (
-          TSigma ("w", ClassSort, TIn (FVar "w", FVar "s")),
-          TSigma ("m", ClassSort, isStrictMinimalIn (r, FVar "s", FVar "m"))
-        )))
-
-  (* Strict Well-Ordering on class A:
-     isStrictLinearOrderOn(A, R) /\ isWellFoundedOn(A, R)
-  *)
-  fun isWellOrderOn (a: Term, r: Term) : Type =
-    TProd (
-      isStrictLinearOrderOn (a, r),
-      isWellFoundedOn (a, r)
-    )
-
-  (* Initial segment of class A under R determined by a0:
-     mkInitialSegment(A, R, a0) = { x | x in A /\ [x, a0]_D in R }
-  *)
-  fun mkInitialSegment (a: Term, r: Term, a0: Term) : Term =
-    let
-      val avoid = unionVars (unionVars (freeVarsTerm a) (freeVarsTerm r)) (freeVarsTerm a0)
-      val x = freshVar "_seg_elem" avoid
-    in
-      CKappa (x,
-        TProd (
-          TIn (FVar x, a),
-          TIn (CDOPair (FVar x, a0), r)
-        ))
-    end
-
-  (* ========================================================================= *)
-  (* 4. Ticket TKT-041: Partial Orders, Linear Orders, and Chains              *)
-  (* ========================================================================= *)
-
-  (* 4.1 Partial Order is a Relation on A:
-     forall A:Class. forall R:Class.
-       isPartialOrderOn(A, R) -> isRelBetween(A, A, R)
-  *)
-  val proofPartialOrderRelBetween : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort)]
-      (ELam ("hPO", isPartialOrderOn (FVar "A", FVar "R"),
-        EFst (EVar "hPO")))
-
-  (* 4.2 Partial Order Reflexivity:
-     forall A:Class. forall R:Class. forall x:Class.
-       isPartialOrderOn(A, R) -> x in A -> [x, x]_D in R
-  *)
-  val proofPartialOrderRefl : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort)]
-      (ELam ("hPO", isPartialOrderOn (FVar "A", FVar "R"),
-        ELam ("hXinA", TIn (FVar "x", FVar "A"),
-          let
-            val refl = EFst (ESnd (EVar "hPO"))
-          in
-            EApp (ETApp (refl, FVar "x"), EVar "hXinA")
-          end)))
-
-  (* 4.3 Partial Order Antisymmetry:
-     forall A:Class. forall R:Class. forall x:Class. forall y:Class.
-       isPartialOrderOn(A, R) -> [x, y]_D in R -> [y, x]_D in R -> x = y
-  *)
-  val proofPartialOrderAntisym : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (ELam ("hPO", isPartialOrderOn (FVar "A", FVar "R"),
-        ELam ("hXY", TIn (CDOPair (FVar "x", FVar "y"), FVar "R"),
-          ELam ("hYX", TIn (CDOPair (FVar "y", FVar "x"), FVar "R"),
-            let
-              val antisym = EFst (ESnd (ESnd (EVar "hPO")))
-            in
-              EApp (EApp (ETApp (ETApp (antisym, FVar "x"), FVar "y"), EVar "hXY"), EVar "hYX")
-            end))))
-
-  (* 4.4 Partial Order Transitivity:
-     forall A:Class. forall R:Class. forall x:Class. forall y:Class. forall z:Class.
-       isPartialOrderOn(A, R) -> [x, y]_D in R -> [y, z]_D in R -> [x, z]_D in R
-  *)
-  val proofPartialOrderTrans : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort), ("y", ClassSort), ("z", ClassSort)]
-      (ELam ("hPO", isPartialOrderOn (FVar "A", FVar "R"),
-        ELam ("hXY", TIn (CDOPair (FVar "x", FVar "y"), FVar "R"),
-          ELam ("hYZ", TIn (CDOPair (FVar "y", FVar "z"), FVar "R"),
-            let
-              val trans = ESnd (ESnd (ESnd (EVar "hPO")))
-            in
-              EApp (EApp (ETApp (ETApp (ETApp (trans, FVar "x"), FVar "y"), FVar "z"), EVar "hXY"), EVar "hYZ")
-            end))))
-
-  (* 4.5 Strict Partial Order Irreflexivity:
-     forall A:Class. forall R:Class. forall x:Class.
-       isStrictPartialOrderOn(A, R) -> x in A -> [x, x]_D in R -> False
-  *)
-  val proofStrictPartialOrderIrrefl : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort)]
-      (ELam ("hSPO", isStrictPartialOrderOn (FVar "A", FVar "R"),
-        ELam ("hXinA", TIn (FVar "x", FVar "A"),
-          ELam ("hXX", TIn (CDOPair (FVar "x", FVar "x"), FVar "R"),
-            let
-              val irrefl = EFst (ESnd (EVar "hSPO"))
-            in
-              EApp (EApp (ETApp (irrefl, FVar "x"), EVar "hXinA"), EVar "hXX")
-            end))))
-
-  (* 4.6 Strict Partial Order Transitivity:
-     forall A:Class. forall R:Class. forall x:Class. forall y:Class. forall z:Class.
-       isStrictPartialOrderOn(A, R) -> [x, y]_D in R -> [y, z]_D in R -> [x, z]_D in R
-  *)
-  val proofStrictPartialOrderTrans : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort), ("y", ClassSort), ("z", ClassSort)]
-      (ELam ("hSPO", isStrictPartialOrderOn (FVar "A", FVar "R"),
-        ELam ("hXY", TIn (CDOPair (FVar "x", FVar "y"), FVar "R"),
-          ELam ("hYZ", TIn (CDOPair (FVar "y", FVar "z"), FVar "R"),
-            let
-              val trans = ESnd (ESnd (EVar "hSPO"))
-            in
-              EApp (EApp (ETApp (ETApp (ETApp (trans, FVar "x"), FVar "y"), FVar "z"), EVar "hXY"), EVar "hYZ")
-            end))))
-
-  (* 4.7 Strict Partial Order Asymmetry:
-     forall A:Class. forall R:Class. forall x:Class. forall y:Class.
-       isStrictPartialOrderOn(A, R) -> [x, y]_D in R -> [y, x]_D in R -> False
-  *)
-  val proofStrictPartialOrderAsym : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (ELam ("hSPO", isStrictPartialOrderOn (FVar "A", FVar "R"),
-        ELam ("hXY", TIn (CDOPair (FVar "x", FVar "y"), FVar "R"),
-          ELam ("hYX", TIn (CDOPair (FVar "y", FVar "x"), FVar "R"),
-            let
-              val relBtw = EFst (EVar "hSPO")
-              val irrefl = EFst (ESnd (EVar "hSPO"))
-              val trans = ESnd (ESnd (EVar "hSPO"))
-              val xInA = EFst (EApp (ETApp (ETApp (relBtw, FVar "x"), FVar "y"), EVar "hXY"))
-              val xxInR = EApp (EApp (ETApp (ETApp (ETApp (trans, FVar "x"), FVar "y"), FVar "x"), EVar "hXY"), EVar "hYX")
-            in
-              EApp (EApp (ETApp (irrefl, FVar "x"), xInA), xxInR)
-            end))))
-
-  (* 4.8 Linear Order is a Partial Order:
-     forall A:Class. forall R:Class.
-       isLinearOrderOn(A, R) -> isPartialOrderOn(A, R)
-  *)
-  val proofLinearOrderIsPartialOrder : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort)]
-      (ELam ("hLO", isLinearOrderOn (FVar "A", FVar "R"),
-        EFst (EVar "hLO")))
-
-  (* 4.9 Linear Order Connectedness / Totality:
-     forall A:Class. forall R:Class. forall x:Class. forall y:Class.
-       isLinearOrderOn(A, R) -> x in A -> y in A -> ([x, y]_D in R \/ [y, x]_D in R)
-  *)
-  val proofLinearOrderTrichotomy : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (ELam ("hLO", isLinearOrderOn (FVar "A", FVar "R"),
-        ELam ("hXinA", TIn (FVar "x", FVar "A"),
-          ELam ("hYinA", TIn (FVar "y", FVar "A"),
-            let
-              val tot = ESnd (EVar "hLO")
-            in
-              EApp (EApp (ETApp (ETApp (tot, FVar "x"), FVar "y"), EVar "hXinA"), EVar "hYinA")
-            end))))
-
-  (* 4.10 Chain Totality:
-     forall A:Class. forall R:Class. forall C:Class. forall x:Class. forall y:Class.
-       isChainIn(A, R, C) -> x in C -> y in C -> ([x, y]_D in R \/ [y, x]_D in R)
-  *)
-  val proofChainTotality : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("C", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (ELam ("hChain", isChainIn (FVar "A", FVar "R", FVar "C"),
-        ELam ("hXinC", TIn (FVar "x", FVar "C"),
-          ELam ("hYinC", TIn (FVar "y", FVar "C"),
-            let
-              val tot = ESnd (EVar "hChain")
-            in
-              EApp (EApp (ETApp (ETApp (tot, FVar "x"), FVar "y"), EVar "hXinC"), EVar "hYinC")
-            end))))
-
-  (* 4.11 Subclass of Linear Order is a Chain:
-     forall A:Class. forall R:Class. forall C:Class.
-       isLinearOrderOn(A, R) -> isSubclass(C, A) -> isChainIn(A, R, C)
-  *)
-  val proofLinearOrderSubclassIsChain : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("C", ClassSort)]
-      (ELam ("hLO", isLinearOrderOn (FVar "A", FVar "R"),
-        ELam ("hSub", isSubclass (FVar "C", FVar "A"),
-          let
-            val totLO = ESnd (EVar "hLO")
-            val chainTot =
-              ETLam ("x", ClassSort,
-                ETLam ("y", ClassSort,
-                  ELam ("hXinC", TIn (FVar "x", FVar "C"),
-                    ELam ("hYinC", TIn (FVar "y", FVar "C"),
-                      let
-                        val xInA = EApp (ETApp (EVar "hSub", FVar "x"), EVar "hXinC")
-                        val yInA = EApp (ETApp (EVar "hSub", FVar "y"), EVar "hYinC")
-                      in
-                        EApp (EApp (ETApp (ETApp (totLO, FVar "x"), FVar "y"), xInA), yInA)
-                      end))))
-          in
-            EPair (EVar "hSub", chainTot)
-          end)))
-
-  (* ========================================================================= *)
-  (* 5. Ticket TKT-042: Bounds and Extremal Elements                           *)
-  (* ========================================================================= *)
-
-  (* 5.1 Least Element is Minimal:
-     forall R:Class. forall S:Class. forall l:Class.
-       isAntisymmetricRel(R) -> isLeastIn(R, S, l) -> isMinimalIn(R, S, l)
-  *)
-  val proofLeastIsMinimal : Expr =
-    introAllVars [("R", ClassSort), ("S", ClassSort), ("l", ClassSort)]
-      (ELam ("hAntisym", isAntisymmetricRel (FVar "R"),
-        ELam ("hLeast", isLeastIn (FVar "R", FVar "S", FVar "l"),
-          let
-            val lInS = EFst (EVar "hLeast")
-            val allX = ESnd (EVar "hLeast")
-            val minProof =
-              ETLam ("x", ClassSort,
-                ELam ("hXinS", TIn (FVar "x", FVar "S"),
-                  ELam ("hXLinR", TIn (CDOPair (FVar "x", FVar "l"), FVar "R"),
-                    let
-                      val lXinR = EApp (ETApp (allX, FVar "x"), EVar "hXinS")
-                    in
-                      EApp (EApp (ETApp (ETApp (EVar "hAntisym", FVar "x"), FVar "l"), EVar "hXLinR"), lXinR)
-                    end)))
-          in
-            EPair (lInS, minProof)
-          end)))
-
-  (* 5.2 Greatest Element is Maximal:
-     forall R:Class. forall S:Class. forall g:Class.
-       isAntisymmetricRel(R) -> isGreatestIn(R, S, g) -> isMaximalIn(R, S, g)
-  *)
-  val proofGreatestIsMaximal : Expr =
-    introAllVars [("R", ClassSort), ("S", ClassSort), ("g", ClassSort)]
-      (ELam ("hAntisym", isAntisymmetricRel (FVar "R"),
-        ELam ("hGreatest", isGreatestIn (FVar "R", FVar "S", FVar "g"),
-          let
-            val gInS = EFst (EVar "hGreatest")
-            val allX = ESnd (EVar "hGreatest")
-            val maxProof =
-              ETLam ("x", ClassSort,
-                ELam ("hXinS", TIn (FVar "x", FVar "S"),
-                  ELam ("hGXinR", TIn (CDOPair (FVar "g", FVar "x"), FVar "R"),
-                    let
-                      val xGinR = EApp (ETApp (allX, FVar "x"), EVar "hXinS")
-                    in
-                      EApp (EApp (ETApp (ETApp (EVar "hAntisym", FVar "x"), FVar "g"), xGinR), EVar "hGXinR")
-                    end)))
-          in
-            EPair (gInS, maxProof)
-          end)))
-
-  (* 5.3 Least Element is Unique:
-     forall R:Class. forall S:Class. forall l1:Class. forall l2:Class.
-       isAntisymmetricRel(R) -> isLeastIn(R, S, l1) -> isLeastIn(R, S, l2) -> l1 = l2
-  *)
-  val proofLeastUnique : Expr =
-    introAllVars [("R", ClassSort), ("S", ClassSort), ("l1", ClassSort), ("l2", ClassSort)]
-      (ELam ("hAntisym", isAntisymmetricRel (FVar "R"),
-        ELam ("hL1", isLeastIn (FVar "R", FVar "S", FVar "l1"),
-          ELam ("hL2", isLeastIn (FVar "R", FVar "S", FVar "l2"),
-            let
-              val l1InS = EFst (EVar "hL1")
-              val l2InS = EFst (EVar "hL2")
-              val l1L2InR = EApp (ETApp (ESnd (EVar "hL1"), FVar "l2"), l2InS)
-              val l2L1InR = EApp (ETApp (ESnd (EVar "hL2"), FVar "l1"), l1InS)
-            in
-              EApp (EApp (ETApp (ETApp (EVar "hAntisym", FVar "l1"), FVar "l2"), l1L2InR), l2L1InR)
-            end))))
-
-  (* 5.4 Greatest Element is Unique:
-     forall R:Class. forall S:Class. forall g1:Class. forall g2:Class.
-       isAntisymmetricRel(R) -> isGreatestIn(R, S, g1) -> isGreatestIn(R, S, g2) -> g1 = g2
-  *)
-  val proofGreatestUnique : Expr =
-    introAllVars [("R", ClassSort), ("S", ClassSort), ("g1", ClassSort), ("g2", ClassSort)]
-      (ELam ("hAntisym", isAntisymmetricRel (FVar "R"),
-        ELam ("hG1", isGreatestIn (FVar "R", FVar "S", FVar "g1"),
-          ELam ("hG2", isGreatestIn (FVar "R", FVar "S", FVar "g2"),
-            let
-              val g1InS = EFst (EVar "hG1")
-              val g2InS = EFst (EVar "hG2")
-              val g2G1InR = EApp (ETApp (ESnd (EVar "hG1"), FVar "g2"), g2InS)
-              val g1G2InR = EApp (ETApp (ESnd (EVar "hG2"), FVar "g1"), g1InS)
-            in
-              EApp (EApp (ETApp (ETApp (EVar "hAntisym", FVar "g1"), FVar "g2"), g1G2InR), g2G1InR)
-            end))))
-
-  (* 5.5 Supremum is Unique:
-     forall A:Class. forall R:Class. forall S:Class. forall s1:Class. forall s2:Class.
-       isAntisymmetricRel(R) -> isSupremum(A, R, S, s1) -> isSupremum(A, R, S, s2) -> s1 = s2
-  *)
-  val proofSupremumUnique : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("S", ClassSort), ("s1", ClassSort), ("s2", ClassSort)]
-      (ELam ("hAntisym", isAntisymmetricRel (FVar "R"),
-        ELam ("hSup1", isSupremum (FVar "A", FVar "R", FVar "S", FVar "s1"),
-          ELam ("hSup2", isSupremum (FVar "A", FVar "R", FVar "S", FVar "s2"),
-            let
-              val ub1 = EFst (EVar "hSup1")
-              val ub2 = EFst (EVar "hSup2")
-              val least1 = ESnd (EVar "hSup1")
-              val least2 = ESnd (EVar "hSup2")
-              val s1S2InR = EApp (ETApp (least1, FVar "s2"), ub2)
-              val s2S1InR = EApp (ETApp (least2, FVar "s1"), ub1)
-            in
-              EApp (EApp (ETApp (ETApp (EVar "hAntisym", FVar "s1"), FVar "s2"), s1S2InR), s2S1InR)
-            end))))
-
-  (* 5.6 Infimum is Unique:
-     forall A:Class. forall R:Class. forall S:Class. forall i1:Class. forall i2:Class.
-       isAntisymmetricRel(R) -> isInfimum(A, R, S, i1) -> isInfimum(A, R, S, i2) -> i1 = i2
-  *)
-  val proofInfimumUnique : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("S", ClassSort), ("i1", ClassSort), ("i2", ClassSort)]
-      (ELam ("hAntisym", isAntisymmetricRel (FVar "R"),
-        ELam ("hInf1", isInfimum (FVar "A", FVar "R", FVar "S", FVar "i1"),
-          ELam ("hInf2", isInfimum (FVar "A", FVar "R", FVar "S", FVar "i2"),
-            let
-              val lb1 = EFst (EVar "hInf1")
-              val lb2 = EFst (EVar "hInf2")
-              val greatest1 = ESnd (EVar "hInf1")
-              val greatest2 = ESnd (EVar "hInf2")
-              val i2I1InR = EApp (ETApp (greatest1, FVar "i2"), lb2)
-              val i1I2InR = EApp (ETApp (greatest2, FVar "i1"), lb1)
-            in
-              EApp (EApp (ETApp (ETApp (EVar "hAntisym", FVar "i1"), FVar "i2"), i1I2InR), i2I1InR)
-            end))))
-
-  (* 5.7 Greatest Element is a Supremum:
-     forall A:Class. forall R:Class. forall S:Class. forall g:Class.
-       isSubclass(S, A) -> isGreatestIn(R, S, g) -> isSupremum(A, R, S, g)
-  *)
-  val proofGreatestIsSupremum : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("S", ClassSort), ("g", ClassSort)]
-      (ELam ("hSub", isSubclass (FVar "S", FVar "A"),
-        ELam ("hGreatest", isGreatestIn (FVar "R", FVar "S", FVar "g"),
-          let
-            val gInS = EFst (EVar "hGreatest")
-            val allX = ESnd (EVar "hGreatest")
-            val gInA = EApp (ETApp (EVar "hSub", FVar "g"), gInS)
-            val ubG = EPair (gInA, allX)
-            val leastUB =
-              ETLam ("u", ClassSort,
-                ELam ("hUB", isUpperBound (FVar "A", FVar "R", FVar "S", FVar "u"),
-                  let
-                    val allXUB = ESnd (EVar "hUB")
-                  in
-                    EApp (ETApp (allXUB, FVar "g"), gInS)
-                  end))
-          in
-            EPair (ubG, leastUB)
-          end)))
-
-  (* 5.8 Least Element is an Infimum:
-     forall A:Class. forall R:Class. forall S:Class. forall l:Class.
-       isSubclass(S, A) -> isLeastIn(R, S, l) -> isInfimum(A, R, S, l)
-  *)
-  val proofLeastIsInfimum : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("S", ClassSort), ("l", ClassSort)]
-      (ELam ("hSub", isSubclass (FVar "S", FVar "A"),
-        ELam ("hLeast", isLeastIn (FVar "R", FVar "S", FVar "l"),
-          let
-            val lInS = EFst (EVar "hLeast")
-            val allX = ESnd (EVar "hLeast")
-            val lInA = EApp (ETApp (EVar "hSub", FVar "l"), lInS)
-            val lbL = EPair (lInA, allX)
-            val greatestLB =
-              ETLam ("u", ClassSort,
-                ELam ("hLB", isLowerBound (FVar "A", FVar "R", FVar "S", FVar "u"),
-                  let
-                    val allXLB = ESnd (EVar "hLB")
-                  in
-                    EApp (ETApp (allXLB, FVar "l"), lInS)
-                  end))
-          in
-            EPair (lbL, greatestLB)
-          end)))
-
-  (* ========================================================================= *)
-  (* 6. Ticket TKT-043: Well-Founded Relations, Well-Orders & Initial Segments *)
-  (* ========================================================================= *)
-
-  (* 6.1 Strict Minimal Element Belongs to Subclass:
-     forall R:Class. forall S:Class. forall m:Class.
-       isStrictMinimalIn(R, S, m) -> m in S
-  *)
-  val proofStrictMinInSubclass : Expr =
-    introAllVars [("R", ClassSort), ("S", ClassSort), ("m", ClassSort)]
-      (ELam ("hMin", isStrictMinimalIn (FVar "R", FVar "S", FVar "m"),
-        EFst (EVar "hMin")))
-
-  (* 6.2 Strict Minimal Element Non-Precedence:
-     forall R:Class. forall S:Class. forall m:Class. forall x:Class.
-       isStrictMinimalIn(R, S, m) -> x in S -> [x, m]_D in R -> False
-  *)
-  val proofStrictMinNotRel : Expr =
-    introAllVars [("R", ClassSort), ("S", ClassSort), ("m", ClassSort), ("x", ClassSort)]
-      (ELam ("hMin", isStrictMinimalIn (FVar "R", FVar "S", FVar "m"),
-        ELam ("hXinS", TIn (FVar "x", FVar "S"),
-          ELam ("hXMinR", TIn (CDOPair (FVar "x", FVar "m"), FVar "R"),
-            let
-              val notRel = ESnd (EVar "hMin")
-            in
-              EApp (EApp (ETApp (notRel, FVar "x"), EVar "hXinS"), EVar "hXMinR")
-            end))))
-
-  (* 6.3 Well-Ordering is Strict Linear Order:
-     forall A:Class. forall R:Class.
-       isWellOrderOn(A, R) -> isStrictLinearOrderOn(A, R)
-  *)
-  val proofWellOrderIsStrictLinear : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort)]
-      (ELam ("hWO", isWellOrderOn (FVar "A", FVar "R"),
-        EFst (EVar "hWO")))
-
-  (* 6.4 Well-Ordering is Well-Founded:
-     forall A:Class. forall R:Class.
-       isWellOrderOn(A, R) -> isWellFoundedOn(A, R)
-  *)
-  val proofWellOrderIsWellFounded : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort)]
-      (ELam ("hWO", isWellOrderOn (FVar "A", FVar "R"),
-        ESnd (EVar "hWO")))
-
-  (* 6.5 Non-Empty Subclass under Well-Ordering Has Minimal Element:
-     forall A:Class. forall R:Class. forall S:Class.
-       isWellOrderOn(A, R) -> isSubclass(S, A) -> (exists w:Class. w in S) -> exists m:Class. isStrictMinimalIn(R, S, m)
-  *)
-  val proofWellOrderNonEmptyHasMin : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("S", ClassSort)]
-      (ELam ("hWO", isWellOrderOn (FVar "A", FVar "R"),
-        ELam ("hSub", isSubclass (FVar "S", FVar "A"),
-          ELam ("hNonEmpty", TSigma ("w", ClassSort, TIn (FVar "w", FVar "S")),
-            let
-              val wf = ESnd (EVar "hWO")
-            in
-              EApp (EApp (ETApp (wf, FVar "S"), EVar "hSub"), EVar "hNonEmpty")
-            end))))
-
-  (* 6.6 Initial Segment Member Introduction:
-     forall A:Class. forall R:Class. forall a0:Class. forall x:Class.
-       isSet(x) -> x in A -> [x, a0]_D in R -> x in mkInitialSegment(A, R, a0)
-  *)
-  val proofInitialSegmentMemberIntro : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("a0", ClassSort), ("x", ClassSort)]
-      (let
-        val seg = mkInitialSegment (FVar "A", FVar "R", FVar "a0")
-        val CKappa (xVar, segPhi) = seg
-        val compr = EAxCompr (xVar, segPhi, FVar "x")
-      in
-        ELam ("hSetX", TSet (FVar "x"),
-          ELam ("hXinA", TIn (FVar "x", FVar "A"),
-            ELam ("hXAinR", TIn (CDOPair (FVar "x", FVar "a0"), FVar "R"),
-              let
-                val witness = EPair (EVar "hXinA", EVar "hXAinR")
-                val packCompr = EPair (EVar "hSetX", witness)
-              in
-                EApp (EIffElimR compr, packCompr)
-              end)))
-      end)
-
-  (* 6.7 Initial Segment Member Elimination:
-     forall A:Class. forall R:Class. forall a0:Class. forall x:Class.
-       x in mkInitialSegment(A, R, a0) -> (x in A /\ [x, a0]_D in R)
-  *)
-  val proofInitialSegmentMemberElim : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("a0", ClassSort), ("x", ClassSort)]
-      (let
-        val seg = mkInitialSegment (FVar "A", FVar "R", FVar "a0")
-        val CKappa (xVar, segPhi) = seg
-        val compr = EAxCompr (xVar, segPhi, FVar "x")
-      in
-        ELam ("hInSeg", TIn (FVar "x", seg),
-          let
-            val unpacked = EApp (EIffElimL compr, EVar "hInSeg")
-          in
-            ESnd unpacked
-          end)
-      end)
-
-  (* 6.8 Initial Segment is Subclass of A:
-     forall A:Class. forall R:Class. forall a0:Class.
-       isSubclass(mkInitialSegment(A, R, a0), A)
-  *)
-  val proofInitialSegmentIsSubclass : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("a0", ClassSort)]
-      (ETLam ("z", ClassSort,
-        ELam ("hZinSeg", TIn (FVar "z", mkInitialSegment (FVar "A", FVar "R", FVar "a0")),
-          let
-            val elimPrf = ETApp (ETApp (ETApp (ETApp (proofInitialSegmentMemberElim, FVar "A"), FVar "R"), FVar "a0"), FVar "z")
-            val conj = EApp (elimPrf, EVar "hZinSeg")
-          in
-            EFst conj
-          end)))
-
-  (* 6.9 Initial Segment Downward Closed:
-     forall A:Class. forall R:Class. forall a0:Class. forall x:Class. forall y:Class.
-       isTransitiveRel(R) -> isSet(y) -> x in mkInitialSegment(A, R, a0) -> y in A -> [y, x]_D in R ->
-         y in mkInitialSegment(A, R, a0)
-  *)
-  val proofInitialSegmentDownwardClosed : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("a0", ClassSort), ("x", ClassSort), ("y", ClassSort)]
-      (ELam ("hTrans", isTransitiveRel (FVar "R"),
-        ELam ("hSetY", TSet (FVar "y"),
-          ELam ("hXinSeg", TIn (FVar "x", mkInitialSegment (FVar "A", FVar "R", FVar "a0")),
-            ELam ("hYinA", TIn (FVar "y", FVar "A"),
-              ELam ("hYXinR", TIn (CDOPair (FVar "y", FVar "x"), FVar "R"),
-                let
-                  val elimPrf = ETApp (ETApp (ETApp (ETApp (proofInitialSegmentMemberElim, FVar "A"), FVar "R"), FVar "a0"), FVar "x")
-                  val conj = EApp (elimPrf, EVar "hXinSeg")
-                  val xAinR = ESnd conj
-                  val yAinR = EApp (EApp (ETApp (ETApp (ETApp (EVar "hTrans", FVar "y"), FVar "x"), FVar "a0"), EVar "hYXinR"), xAinR)
-                  val introPrf = ETApp (ETApp (ETApp (ETApp (proofInitialSegmentMemberIntro, FVar "A"), FVar "R"), FVar "a0"), FVar "y")
-                in
-                  EApp (EApp (EApp (introPrf, EVar "hSetY"), EVar "hYinA"), yAinR)
-                end))))))
-
-  (* 6.10 Element is Not in Its Own Initial Segment under Irreflexive Order:
-     forall A:Class. forall R:Class. forall a0:Class.
-       isIrreflexiveOn(A, R) -> a0 in A -> (a0 in mkInitialSegment(A, R, a0) -> False)
-  *)
-  val proofInitialSegmentIrreflSelf : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("a0", ClassSort)]
-      (ELam ("hIrrefl", isIrreflexiveOn (FVar "A", FVar "R"),
-        ELam ("hA0inA", TIn (FVar "a0", FVar "A"),
-          ELam ("hA0inSeg", TIn (FVar "a0", mkInitialSegment (FVar "A", FVar "R", FVar "a0")),
-            let
-              val elimPrf = ETApp (ETApp (ETApp (ETApp (proofInitialSegmentMemberElim, FVar "A"), FVar "R"), FVar "a0"), FVar "a0")
-              val conj = EApp (elimPrf, EVar "hA0inSeg")
-              val a0A0inR = ESnd conj
-            in
-              EApp (EApp (ETApp (EVar "hIrrefl", FVar "a0"), EVar "hA0inA"), a0A0inR)
-            end))))
-
-  (* 6.11 Initial Segment Monotonicity under Transitive Order:
-     forall A:Class. forall R:Class. forall a0:Class. forall b0:Class.
-       isTransitiveRel(R) -> a0 in A -> b0 in A -> [a0, b0]_D in R ->
-         isSubclass(mkInitialSegment(A, R, a0), mkInitialSegment(A, R, b0))
-  *)
-  val proofInitialSegmentMonotone : Expr =
-    introAllVars [("A", ClassSort), ("R", ClassSort), ("a0", ClassSort), ("b0", ClassSort)]
-      (ELam ("hTrans", isTransitiveRel (FVar "R"),
-        ELam ("hA0inA", TIn (FVar "a0", FVar "A"),
-          ELam ("hB0inA", TIn (FVar "b0", FVar "A"),
-            ELam ("hA0B0inR", TIn (CDOPair (FVar "a0", FVar "b0"), FVar "R"),
-              ETLam ("z", ClassSort,
-                ELam ("hZinSegA", TIn (FVar "z", mkInitialSegment (FVar "A", FVar "R", FVar "a0")),
-                  let
-                    val segA = mkInitialSegment (FVar "A", FVar "R", FVar "a0")
-                    val CKappa (xVarA, segPhiA) = segA
-                    val comprA = EAxCompr (xVarA, segPhiA, FVar "z")
-                    val unpackedA = EApp (EIffElimL comprA, EVar "hZinSegA")
-                    val setZ = EFst unpackedA
-                    val conjA = ESnd unpackedA
-                    val zInA = EFst conjA
-                    val zA0inR = ESnd conjA
-                    val zB0inR = EApp (EApp (ETApp (ETApp (ETApp (EVar "hTrans", FVar "z"), FVar "a0"), FVar "b0"), zA0inR), EVar "hA0B0inR")
-                    val introB = ETApp (ETApp (ETApp (ETApp (proofInitialSegmentMemberIntro, FVar "A"), FVar "R"), FVar "b0"), FVar "z")
-                  in
-                    EApp (EApp (EApp (introB, setZ), zInA), zB0inR)
-                  end)))))))
-
-end;
-
-(*** END MODULE: mktd3/library/nbg_orders.ML ***)
-
-(*** BEGIN MODULE: mktd3/library/nbg_regularity.ML ***)
-(**
-  set_theory_prover/program/mktd3/library/nbg_regularity.ML
-  No Self-Membership & Foundation/Regularity Axiom Applications in NBG.
-  Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-629).
-**)
-
-structure NBGRegularity =
-struct
-
-  open ProofExpressions
-  open ProofExpressionTactics
-
-  (* Theorem: No Self-Membership (isSet(a) -> ~(a in a)) *)
-  (* Derived purely constructively by instantiating EAxFoundation on { u | u = a } *)
-  val proofNoSelfMembership : Expr =
-    ETLam ("a", ClassSort,
-      ELam ("hSetA", TSet (FVar "a"),
-        ELam ("hInAA", TIn (FVar "a", FVar "a"),
-          let
-            val eqPhi = TEq (FVar "u", FVar "a")
-            val singA = CKappa ("u", eqPhi)
-            val prfAinSing = EApp (ESnd (EAxCompr ("u", eqPhi, FVar "a")), EPair (EVar "hSetA", ERefl (FVar "a")))
-            val exNonEmpty = EPack (FVar "a", prfAinSing, TSigma ("x", SetSort, TIn (FVar "x", singA)))
-            val exDisjoint = EApp (EAxFoundation singA, exNonEmpty)
-            val prfYeqA = ESnd (EApp (EFst (EAxCompr ("u", eqPhi, FVar "y")), EFst (EVar "hMin")))
-            val prfAeqY = ESym prfYeqA
-            val prfAinY = ERewrite (prfAeqY, "v", TIn (FVar "a", FVar "v"), EVar "hInAA")
-          in
-            EUnpack (exDisjoint, "y", "hMin",
-              EApp (ETApp (ESnd (EVar "hMin"), FVar "a"), EPair (prfAinY, prfAinSing)))
-          end)))
-
-  (* Theorem: No Membership 2-Cycle: (isSet(a) /\ isSet(b)) -> ~ (a in b /\ b in a) *)
-  (* Derived constructively by instantiating EAxFoundation on { u | u = a \/ u = b } *)
-  val proofNoTwoCycle : Expr =
-    introAllVars [("a", ClassSort), ("b", ClassSort)]
-      (ELam ("hSets", TProd (TSet (FVar "a"), TSet (FVar "b")),
-        ELam ("hCycle", TProd (TIn (FVar "a", FVar "b"), TIn (FVar "b", FVar "a")),
-          let
-            val pairPhi = TOr (TEq (FVar "u", FVar "a"), TEq (FVar "u", FVar "b"))
-            val upAB = CKappa ("u", pairPhi)
-            val prfAinUp =
-              EApp (ESnd (EAxCompr ("u", pairPhi, FVar "a")),
-                EPair (EFst (EVar "hSets"), EInl (ERefl (FVar "a"), TEq (FVar "a", FVar "b"))))
-            val prfBinUp =
-              EApp (ESnd (EAxCompr ("u", pairPhi, FVar "b")),
-                EPair (ESnd (EVar "hSets"), EInr (ERefl (FVar "b"), TEq (FVar "b", FVar "a"))))
-            val exNonEmpty = EPack (FVar "a", prfAinUp, TSigma ("x", SetSort, TIn (FVar "x", upAB)))
-            val exDisjoint = EApp (EAxFoundation upAB, exNonEmpty)
-            val yOr = ESnd (EApp (EFst (EAxCompr ("u", pairPhi, FVar "y")), EFst (EVar "hMin")))
-            val branchA =
-              let
-                val prfBinY = ERewrite (ESym (EVar "hYeqA"), "v", TIn (FVar "b", FVar "v"), ESnd (EVar "hCycle"))
-              in
-                EApp (ETApp (ESnd (EVar "hMin"), FVar "b"), EPair (prfBinY, prfBinUp))
-              end
-            val branchB =
-              let
-                val prfAinY = ERewrite (ESym (EVar "hYeqB"), "v", TIn (FVar "a", FVar "v"), EFst (EVar "hCycle"))
-              in
-                EApp (ETApp (ESnd (EVar "hMin"), FVar "a"), EPair (prfAinY, prfAinUp))
-              end
-          in
-            EUnpack (exDisjoint, "y", "hMin",
-              ECase (yOr, "hYeqA", branchA, "hYeqB", branchB))
-          end)))
-
-  (* Theorem: Universal Class Non-Sethood (TKT-436)                            *)
-  (*   forall V:Class. V = { x | Top } -> isSet(V) -> _|_                        *)
-  (*   Deduces that the Universal Class is strictly a proper class by combining *)
-  (*   the Universal Class Characterization and Foundation (No Self-Membership).*)
-  val proofUniversalClassNotSet : Expr =
-    ETLam ("V", ClassSort,
-      ELam ("hDefV", TEq (FVar "V", CKappa ("x", TTop)),
-        ELam ("hSetV", TSet (FVar "V"),
-          let
-            val V_term = FVar "V"
-            val charV = ETApp (proofUniversalClassChar, V_term)
-            val bwd = ESnd charV
-            val vInUniv = EApp (bwd, EVar "hSetV")
-            val vInV = ERewrite (ESym (EVar "hDefV"), "c", TIn (V_term, FVar "c"), vInUniv)
-            val noSelfV = ETApp (proofNoSelfMembership, V_term)
-            val notVInV = EApp (noSelfV, EVar "hSetV")
-          in
-            EApp (notVInV, vInV)
-          end)))
-
-  (* Theorem: Unconditional Membership Irreflexivity (via Heredity + Foundation) *)
-  (*   forall a:Class. a in a -> _|_                                             *)
-  val proofMembershipIrrefl : Expr =
-    ETLam ("a", ClassSort,
-      ELam ("hInAA", TIn (FVar "a", FVar "a"),
-        let
-          val hSetA = EApp (EAxHeredity (FVar "a", FVar "a"), EVar "hInAA")
-          val notInAA = EApp (ETApp (proofNoSelfMembership, FVar "a"), hSetA)
-        in
-          EApp (notInAA, EVar "hInAA")
-        end))
-
-  (* Theorem: Unconditional Membership Asymmetry (via Heredity + Foundation)     *)
-  (*   forall a:Class. forall b:Class. a in b -> b in a -> _|_                   *)
-  val proofMembershipAsym : Expr =
-    introAllVars [("a", ClassSort), ("b", ClassSort)]
-      (ELam ("hInAB", TIn (FVar "a", FVar "b"),
-        ELam ("hInBA", TIn (FVar "b", FVar "a"),
-          let
-            val hSetA = EApp (EAxHeredity (FVar "a", FVar "b"), EVar "hInAB")
-            val hSetB = EApp (EAxHeredity (FVar "b", FVar "a"), EVar "hInBA")
-            val no2 = ETApp (ETApp (proofNoTwoCycle, FVar "a"), FVar "b")
-          in
-            EApp (EApp (no2, EPair (hSetA, hSetB)), EPair (EVar "hInAB", EVar "hInBA"))
-          end)))
-
-end;
-
-(*** END MODULE: mktd3/library/nbg_regularity.ML ***)
-
-(*** BEGIN MODULE: mktd3/library/nbg_choice_theorems.ML ***)
-(**
-  set_theory_prover/program/mktd3/library/nbg_choice_theorems.ML
-  Global Choice (Hilbert Epsilon) and Definite Description Theorems in NBG.
-  Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-636).
-**)
-
-structure NBGChoiceTheorems =
-struct
-
-  open ProofExpressions
-  open ProofExpressionTactics
-
-  (* Theorem: Global Choice selects a set element from any non-empty class *)
-  (* forall A:Class. forall z:Class. z in A -> (isSet(eps x. x in A) /\ (eps x. x in A) in A) *)
-  val proofChoiceFromNonEmptyClass : Expr =
-    introAllVars [("A", ClassSort), ("z", ClassSort)]
-      (ELam ("hzInA", TIn (FVar "z", FVar "A"),
-        let
-          val exWitness = EPack (FVar "z", EVar "hzInA", TSigma ("x", SetSort, TIn (FVar "x", FVar "A")))
-        in
-          EApp (EAxGlobalChoice ("x", TIn (FVar "x", FVar "A")), exWitness)
-        end))
-
-  (* Theorem: Global Choice on singleton equality is the identical element *)
-  (* forall a:Class. isSet(a) -> (eps x. x = a) = a *)
-  (* [WHY] eps chooses among sets: for a proper class a no set equals a, so isSet(a) is needed. *)
-  val proofSingletonChoiceEq : Expr =
-    ETLam ("a", ClassSort,
-      ELam ("hSetA", TSet (FVar "a"),
-        let
-          val exWitness = EPack (FVar "a", ERefl (FVar "a"), TSigma ("x", SetSort, TEq (FVar "x", FVar "a")))
-        in
-          ESnd (EApp (EAxGlobalChoice ("x", TEq (FVar "x", FVar "a")), exWitness))
-        end))
-
-end;
-
-(*** END MODULE: mktd3/library/nbg_choice_theorems.ML ***)
-
-(*** BEGIN MODULE: mktd3/library/nbg_limitation_of_size.ML ***)
-(**
-  set_theory_prover/program/mktd3/library/nbg_limitation_of_size.ML
-  Von Neumann's Axiom of Limitation of Size & Russell Injection Theorems.
-  Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-637).
-**)
-
-structure NBGLimitationOfSize =
-struct
-
-  open ProofExpressions
-  open ProofExpressionTactics
-
-  (* Theorem: Von Neumann's Theorem for Russell Class: *)
-  (* The Russell class R = { x | x notin x } injects the Universal Class V: exists F. Injective(F, V, R) *)
-  val proofRussellInjectsUniv : Expr =
-    let
-      val rClass = CKappa ("x", TArrow (TIn (FVar "x", FVar "x"), TBottom))
-      val prfProperR = EFold (proofRussellClassNotSet, TProper rClass)
-      val fwdR =
-        EFst (EUnfold (EAxLimitationOfSize rClass,
-          TProd (
-            TArrow (TProper rClass, TSigma ("_F", ClassSort, TInjective (FVar "_F", CUniv, rClass))),
-            TArrow (TSigma ("_F", ClassSort, TInjective (FVar "_F", CUniv, rClass)), TProper rClass)
-          )))
-    in
-      EApp (fwdR, prfProperR)
-    end
-
-  (* Theorem: Converse Limitation of Size: Any class into which V injects cannot be a set *)
-  (* forall X:Class. (exists F:Class. Injective(F, V, X)) -> (isSet(X) -> _|_) *)
-  val proofUnivInjectionImpliesNotSet : Expr =
-    ETLam ("X", ClassSort,
-      ELam ("hInj", TSigma ("F", ClassSort, TInjective (FVar "F", CUniv, FVar "X")),
-        let
-          val losX = EAxLimitationOfSize (FVar "X")
-          val unfoldedLos =
-            EUnfold (losX,
-              TProd (
-                TArrow (TProper (FVar "X"), TSigma ("F", ClassSort, TInjective (FVar "F", CUniv, FVar "X"))),
-                TArrow (TSigma ("F", ClassSort, TInjective (FVar "F", CUniv, FVar "X")), TProper (FVar "X"))
-              ))
-          val prfProperX = EApp (ESnd unfoldedLos, EVar "hInj")
-        in
-          EUnfold (prfProperX, TArrow (TSet (FVar "X"), TBottom))
-        end))
-
-end;
-
-(*** END MODULE: mktd3/library/nbg_limitation_of_size.ML ***)
-
-(*** BEGIN MODULE: mktd3/library/nbg_ordinal_properties.ML ***)
-(**
-  set_theory_prover/program/mktd3/library/nbg_ordinal_properties.ML
-  Empty Class Transitivity & Infinity Axiom Omega Properties in NBG.
-  Architected by Gemini 4 Argon; Implemented by Gemini 3.8 Flash (Ticket TKT-638).
-**)
-
-structure NBGOrdinalProperties =
-struct
-
-  open ProofExpressions
-  open ProofExpressionTactics
-
-  (* Theorem: Empty Class is Transitive: Tr(0) *)
-  val proofEmptyIsTransitive : Expr =
-    let
-      val body =
-        ETLam ("y", ClassSort,
-          ELam ("hyInEmpty", TIn (FVar "y", CEmpty),
-            ETLam ("z", ClassSort,
-              ELam ("hzInY", TIn (FVar "z", FVar "y"),
-                EAbort (EApp (ETApp (proofEmptyClassNoElements, FVar "y"), EVar "hyInEmpty"), TIn (FVar "z", CEmpty))))))
-    in
-      EFold (body, TTrans CEmpty)
-    end
-
-  (* Theorem: Omega is a Set: isSet(omega) *)
-  val proofOmegaIsSet : Expr = EFst EAxInfinity
-
-  (* Theorem: Empty set is an element of omega: 0 in omega *)
-  val proofZeroInOmega : Expr =
-    let
-      val indUnfolded =
-        EUnfold (ESnd EAxInfinity,
-          TProd (
-            TIn (CEmpty, COmega),
-            TPi ("y", ClassSort, TArrow (TIn (FVar "y", COmega), TIn (CSucc (FVar "y"), COmega)))
-          ))
-    in
-      EFst indUnfolded
-    end
-
-  (* Theorem: Omega is closed under successor: forall y:Class. y in omega -> Succ(y) in omega *)
-  val proofOmegaSuccClosed : Expr =
-    let
-      val indUnfolded =
-        EUnfold (ESnd EAxInfinity,
-          TProd (
-            TIn (CEmpty, COmega),
-            TPi ("y", ClassSort, TArrow (TIn (FVar "y", COmega), TIn (CSucc (FVar "y"), COmega)))
-          ))
-    in
-      ESnd indUnfolded
-    end
-
-  (* Theorem: Successor Preserves Transitivity:                                *)
-  (*   forall x:Class. Tr(x) -> Tr({ u | u in x \/ u = x })                    *)
-  (*   Core von Neumann ordinal lemma: any transitive class has a transitive successor.*)
-  val proofSuccPreservesTrans : Expr =
-    let
-      val phi = TOr (TIn (FVar "u", FVar "x"), TEq (FVar "u", FVar "x"))
-      val sX = CKappa ("u", phi)
-    in
-      ETLam ("x", ClassSort,
-        ELam ("hTrX", TTrans (FVar "x"),
-          let
-            val trUnfolded =
-              EUnfold (EVar "hTrX",
-                TPi ("_y", ClassSort,
-                  TArrow (TIn (FVar "_y", FVar "x"),
-                    TPi ("_z", ClassSort,
-                      TArrow (TIn (FVar "_z", FVar "_y"), TIn (FVar "_z", FVar "x"))))))
-
-            val subSuccInst = ETApp (proofSubSucc, FVar "x")
-
-            val body =
-              ETLam ("_y", ClassSort,
-                ELam ("hyInSucc", TIn (FVar "_y", sX),
-                  let
-                    val comprY = EAxCompr ("u", phi, FVar "_y")
-                    val unpackY = EApp (EFst comprY, EVar "hyInSucc")
-                    val disjY = ESnd unpackY
-
-                    val branchIn =
-                      ELam ("hYInX", TIn (FVar "_y", FVar "x"),
-                        let
-                          val ySubX = EApp (ETApp (trUnfolded, FVar "_y"), EVar "hYInX")
-                        in
-                          ETLam ("_z", ClassSort,
-                            ELam ("hZInY", TIn (FVar "_z", FVar "_y"),
-                              let
-                                val zInX = EApp (ETApp (ySubX, FVar "_z"), EVar "hZInY")
-                              in
-                                EApp (ETApp (subSuccInst, FVar "_z"), zInX)
-                              end))
-                        end)
-
-                    val branchEq =
-                      ELam ("hYEqX", TEq (FVar "_y", FVar "x"),
-                        ETLam ("_z", ClassSort,
-                          ELam ("hZInY", TIn (FVar "_z", FVar "_y"),
-                            let
-                              val zInX = ERewrite (EVar "hYEqX", "c", TIn (FVar "_z", FVar "c"), EVar "hZInY")
-                            in
-                              EApp (ETApp (subSuccInst, FVar "_z"), zInX)
-                            end)))
-                  in
-                    ECase (disjY, "hYInX", EApp (branchIn, EVar "hYInX"), "hYEqX", EApp (branchEq, EVar "hYEqX"))
-                  end))
-          in
-            EFold (body, TTrans sX)
-          end))
-    end
-
-end;
-
-(*** END MODULE: mktd3/library/nbg_ordinal_properties.ML ***)
-
 (*** BEGIN MODULE: mktd3/library/nbg_quat_stage3.ML ***)
 (**
   set_theory_prover/program/mktd3/library/nbg_quat_stage3.ML
@@ -27090,6 +23037,23 @@ struct
     | "Pow" => TokPow
     | _ => raise LexError ("Unknown LaTeX escape command: \\" ^ w)
 
+  (* The signs of the site (NOTATION.txt) and the ASCII words that they stand for. [WHY] What a page shows can be typed or
+     copied into a file (Morty, 2026-12-30); a file may still be written in ASCII only. *)
+  val signs : (string * Token) list =
+    [(g_element_of, TokInRel), (g_subset_of_or_equal_to, TokSubRel), (g_logical_and, TokAnd), (g_logical_or, TokOr),
+     (g_not_sign, TokNeg), (g_for_all, TokForall), (g_there_exists, TokExists), (g_rightwards_arrow, TokArrow),
+     (g_long_rightwards_arrow, TokArrow), (g_left_right_arrow, TokIff), (g_long_left_right_arrow, TokIff),
+     (g_up_tack, TokBot), (g_down_tack, TokTop), (g_union, TokIdent "u"), (g_intersection, TokIdent "n"),
+     (g_empty_set, TokIdent "0"), (g_greek_small_omega, TokIdent "omega")]
+
+  (* a sign at the beginning of cs, a character of several bytes, and what follows it *)
+  fun splitSign (cs : char list) : string * char list =
+    let
+      fun more acc (c :: rest) = if Char.ord c >= 128 andalso Char.ord c < 192 then more (c :: acc) rest else (acc, c :: rest)
+        | more acc [] = (acc, [])
+      val (acc, rest) = case cs of c :: rest => if Char.ord c >= 192 then more [c] rest else ([c], rest) | [] => ([], [])
+    in (String.implode (List.rev acc), rest) end
+
   (* Each token with the number of its line. *)
   fun tokenizeLines (src: string) : (Token * int) list =
     let
@@ -27174,7 +23138,12 @@ struct
                     in
                       loop rest ((classifyWord w, !line) :: acc)
                     end
-                  else lexError ("Unexpected character: " ^ String.str c)
+                  else
+                    let val (sign, rest) = splitSign (c :: cs)
+                    in case List.find (fn (s, _) => s = sign) signs of
+                           SOME (_, token) => loop rest ((token, !line) :: acc)
+                         | NONE => lexError ("Unexpected character: " ^ sign)
+                    end
     in
       loop chars []
     end
@@ -27507,6 +23476,10 @@ struct
           | t :: _ => raise ParseError ("Expected '}' or ',' in brace term, got " ^ tokenToString t)
           | [] => raise ParseError "Unexpected EOF in brace term"
         end
+    | TokLParen :: TokIdent "eps" :: TokIdent x :: TokDot :: rest =>
+        (* global choice: (eps x. Formula) *)
+        let val (phi, rest1) = parseFormula rest
+        in (CEps (x, phi), expect TokRParen rest1) end
     | TokLParen :: rest =>
         let
           val (a, rest1) = parseTerm rest
@@ -27707,6 +23680,17 @@ struct
         in
           (TProper t, rest2)
         end
+    | TokIdent "isTransClass" :: TokLParen :: rest =>
+        let val (a, tail) = parseTerm rest
+        in (TTrans a, expect TokRParen tail) end
+    | TokIdent "isOrdClass" :: TokLParen :: rest =>
+        let val (a, tail) = parseTerm rest
+        in (TOrd a, expect TokRParen tail) end
+    | TokIdent "Injective" :: TokLParen :: rest =>
+        let val (f, tail) = parseTerm rest
+            val (a, tail) = parseTerm (expect TokComma tail)
+            val (b, tail) = parseTerm (expect TokComma tail)
+        in (TInjective (f, a, b), expect TokRParen tail) end
     | TokIdent "FamEq" :: TokLParen :: rest => parseFamily FamilyEqual false rest
     | TokIdent "FamIn" :: TokLParen :: rest => parseFamily FamilyMember false rest
     | TokIdent "FamEqOver" :: TokLParen :: rest => parseFamily FamilyEqual true rest
@@ -28041,6 +24025,12 @@ struct
           val (hSet, rest2) = parseExpr (expect TokComma rest1)
           val (hPhi, rest3) = parseExpr (expect TokComma rest2)
         in (EApp (EVar introInName, EFold (EPair (hSet, hPhi), phi)), expect TokRParen rest3) end
+    | TokIdent "choice" :: TokLParen :: TokIdent x :: TokDot :: rest =>
+        let val (phi, rest1) = parseFormula rest
+        in (EAxGlobalChoice (x, phi), expect TokRParen rest1) end
+    | TokIdent "limitation_of_size" :: TokLParen :: rest =>
+        let val (a, rest1) = parseTerm rest
+        in (EAxLimitationOfSize a, expect TokRParen rest1) end
     | TokFn :: rest =>
         let
           fun groups (TokLParen :: ts) =
@@ -28316,6 +24306,7 @@ struct
     | UseDecl of string
     | DefinitionDecl of Definition
     | TheoremDecl of { name: string, expectedFormula: Type, proofTerm: Expr }
+    | LibraryDecl of string * Type
 
   datatype Binder = SortBinder of string * Sort | HypothesisBinder of string * Type
 
@@ -28324,7 +24315,7 @@ struct
   val builtinNames =
     ["0", "Empty", "V", "set1", "set2", "omega", "ON", "pr", "Class", "Bool", "Fm", "Prop",
      "FamEq", "FamIn", "FamEqOver", "FamInOver", "isLimitOrd", "isNonemptyLimitOrd",
-     "isClassPreuniverse", "isClassUniverse", "isUniverse", "ProofsOf", "Proved", "Enc", "_D", "*"]
+     "isClassPreuniverse", "isClassUniverse", "isUniverse", "isTransClass", "isOrdClass", "Injective", "ProofsOf", "Proved", "Enc", "_D", "*"]
 
   fun checkDefinable (name: string) : unit =
     if member name builtinNames then raise ParseError ("'" ^ name ^ "' is built in and cannot be defined") else ()
@@ -28457,6 +24448,11 @@ struct
     | TokIdent "use" :: TokString path :: rest => (expect TokSemi rest; UseDecl path)
     | TokFormula :: rest => parseDefinition true rest
     | TokIdent "class" :: rest => parseDefinition false rest
+    | TokIdent "library" :: TokTheorem :: rest =>
+        let
+          val (name, rest1) = expectIdent rest
+          val (phi, rest2) = parseFormula (expect TokColon rest1)
+        in expect TokSemi rest2; LibraryDecl (name, phi) end
     | TokTheorem :: rest => parseTheorem rest
     | TokVal :: rest => parseTheorem rest
     | t :: _ =>
@@ -28817,7 +24813,7 @@ struct
      final theory directive of the file. The callback is internal to compilation;
      extractCheckedTheorems returns its results only after the whole file passes. *)
   type CompileState = {
-    theoryName: string, theory: TheoryLevel, ctx: Context, defs: Definition list,
+    theoryName: string, theory: TheoryLevel, ctx: Context, library: Context, defs: Definition list,
     infos: { name: string, formula: Type, proofSize: int, normalizedSize: int } list,
     files: string list
   }
@@ -28889,15 +24885,15 @@ struct
               else "Cannot use the class '" ^ name ^ "' as a proof term")
         | NONE => ()
 
-      fun declare ({ theoryName, theory, ctx, defs, infos, files }: CompileState) decl : CompileState =
+      fun declare ({ theoryName, theory, ctx, library, defs, infos, files }: CompileState) decl : CompileState =
         case decl of
           TheoryDirective _ => raise ParseError "A file names its theory once, in its first declaration"
         | DefinitionDecl d =>
-            { theoryName = theoryName, theory = theory, ctx = ctx, defs = storeDefinition defs d :: defs, infos = infos, files = files }
+            { theoryName = theoryName, theory = theory, ctx = ctx, library = library, defs = storeDefinition defs d :: defs, infos = infos, files = files }
         | UseDecl path =>
             let
               val full = pathFrom file path
-              val here = { theoryName = theoryName, theory = theory, ctx = ctx, defs = defs, infos = infos, files = files }
+              val here = { theoryName = theoryName, theory = theory, ctx = ctx, library = library, defs = defs, infos = infos, files = files }
             in
               if member full (file :: including) then raise ParseError ("'use \"" ^ path ^ "\"' makes a cycle")
               else if member full files then here
@@ -28907,16 +24903,32 @@ struct
                     handle IO.Io _ => raise ParseError ("Cannot read the file \"" ^ full ^ "\"")
                   val after = compileSource emit (full, file :: including) text here
                 in
-                  { theoryName = theoryName, theory = theory, ctx = #ctx after, defs = #defs after, infos = #infos after,
+                  { theoryName = theoryName, theory = theory, ctx = #ctx after, library = #library after, defs = #defs after, infos = #infos after,
                     files = full :: #files after }
                 end
+            end
+        (* [WHY] The library names its predicates by constants of the pedestal, so a file states the cited theorem in its own
+           words. The type inference believes that statement; ProofExpressionToPedestal puts the library theorem in its place,
+           and the pedestal refuses a proof that cites it with another statement. *)
+        | LibraryDecl (name, phi) =>
+            let
+              val stated = expandType { defs = defs, bound = [] } phi
+              val _ = case freeVarsType stated of
+                        [] => ()
+                      | xs => raise ParseError ("The library theorem '" ^ name ^ "' is stated with the free variables " ^ String.concatWith ", " xs)
+              val _ = if List.exists (fn (n, _) => n = name) ctx then raise ParseError ("'" ^ name ^ "' is already stated") else ()
+            in
+              registerAxiom (name, stated);
+              { theoryName = theoryName, theory = theory, ctx = (name, stated) :: ctx, library = (name, stated) :: library,
+                defs = defs, infos = infos, files = files }
             end
         | TheoremDecl { name, expectedFormula, proofTerm } =>
             let
               val scope = { defs = defs, bound = [] }
               val _ = checkNoDefinitionAsProof defs proofTerm
               val resolvedExpected = expandType scope expectedFormula
-              val resolvedProof = expandMembership theory [] ctx (expandExpr scope proofTerm)
+              val resolvedProof = List.foldl (fn ((n, phi), e) => substExpr n (EAxiom (n, phi)) e)
+                (expandMembership theory [] ctx (expandExpr scope proofTerm)) library
               val actualTy = typeCheckWithTheory theory ctx resolvedProof
               val _ =
                 if convType (resolvedExpected, actualTy) then ()
@@ -28936,7 +24948,7 @@ struct
                 proofSize = #proofSize info, normalizedSize = #normalizedSize info
               }
             in
-              { theoryName = theoryName, theory = theory, ctx = (name, resolvedExpected) :: ctx, defs = defs,
+              { theoryName = theoryName, theory = theory, ctx = (name, resolvedExpected) :: ctx, library = library, defs = defs,
                 infos = info :: infos, files = files }
             end
 
@@ -28951,7 +24963,7 @@ struct
           (case parse first of
              TheoryDirective (name, level) =>
                List.foldl step
-                 { theoryName = name, theory = level, ctx = #ctx start, defs = #defs start, infos = #infos start, files = #files start }
+                 { theoryName = name, theory = level, ctx = #ctx start, library = #library start, defs = #defs start, infos = #infos start, files = #files start }
                  rest
            | _ => start)
       | ((_, n) :: _) :: _ =>
@@ -28962,7 +24974,7 @@ struct
   fun compileSurfaceWith (emit: CheckedTheorem -> unit) (file: string) (src: string) : CheckedProgramReport =
     let
       val result = compileSource emit (normalPath file, []) src
-        { theoryName = "", theory = NBG_Predicative, ctx = initialNBGContext, defs = [], infos = [], files = [] }
+        { theoryName = "", theory = NBG_Predicative, ctx = initialNBGContext, library = [], defs = [], infos = [], files = [] }
     in
       SurfaceCompileSuccess { theory = #theory result, verifiedTheorems = List.rev (#infos result) }
     end

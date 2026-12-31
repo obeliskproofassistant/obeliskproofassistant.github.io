@@ -17,7 +17,7 @@ poly -q --use site/export_certificates_and_bundles.ML </dev/null   # certificate
 |---|---|
 | `SYSTEM_library.json` | the entries of a system: statements, proofs, and what they use |
 | `SYSTEM_outline.txt` | the outline of a system as plain text |
-| `SYSTEM.obt`, `SYSTEM.mktd1`, `SYSTEM.mktd2`, `SYSTEM.mktd3`, `SYSTEM.nbgt`, `SYSTEM.zfct` | the theory file of a system; the ending names the format |
+| `SYSTEM.obt`, `SYSTEM.mktd1`, `SYSTEM.mktd2`, `SYSTEM.mktd3`, `SYSTEM.nbgt`, `SYSTEM.mktds`, `SYSTEM.zfct` | the theory file of a system; the ending names the format |
 | `theory_db.json` | the entries of MKTD1A |
 | `MKTD1A_entries.md`, `proofs.md`, `symbols.md`, `MKTD3_library.md` | indexes as Markdown |
 | `MKTD1A_constructor_examples.json` | for constructors of proofs, an entry that uses each |
