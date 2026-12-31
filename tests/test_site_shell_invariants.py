@@ -217,7 +217,8 @@ class TestSiteShellInvariants(unittest.TestCase):
             for lineno, line_txt in enumerate(text.splitlines(), 1):
                 for m in INFORMAL_FIRST_ORDER_PATTERN.finditer(line_txt):
                     word = re.search(r"\w*$", line_txt[:m.start()])[0] + re.match(r"\w*", line_txt[m.start():])[0]
-                    if in_library and word in declared:
+                    # the whole match lies in the name: "first" is a declared name too, and "first-order prover" is no name
+                    if in_library and m.group(0) in word and word in declared:
                         continue
                     offenders.append(f"{rel}:{lineno} ({m.group(0)!r}): {line_txt.strip()[:120]}")
         self.assertEqual(
