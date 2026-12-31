@@ -32,7 +32,7 @@ Sort Prf
   # The sort of proofs (derivation trees)
 Sort Variable
   # The sort of variables
-Sort Schema Expression
+Sort Constructor Expression
   # The expressions of a sort (A.Expression)
 Sort Name
   # The sort of variable names
@@ -80,7 +80,7 @@ Symb explicit-substitution : 𝛂 : A.Expression, t : Class.Expression, x : Vari
 Symb impl-conn : Fm × Fm → Fm
   Notation impl-conn   infix "⟶"
   # Material Implication Connective
-  # defining rules: axm_prop_weakening, axm_prop_frege, rul_modus_ponens
+  # defining rules: axm_prop_weakening, axm_prop_frege, MP, ImplL, ImplR, rul_modus_ponens
 Symb iff-conn : Fm × Fm → Fm
   Notation iff-conn   infix "⟷"
   # Logical Bi-Implication Connective
@@ -88,15 +88,15 @@ Symb iff-conn : Fm × Fm → Fm
 Symb and-conn : List(Fm) → Fm
   Notation and-conn   infix "∧"
   # Logical Conjunction Connective
-  # defining axioms: axm_prop_conj_left, axm_prop_conj_right, axm_prop_conj_intro
+  # defining rules: axm_prop_conj_left, axm_prop_conj_right, axm_prop_conj_intro, ConjL, ConjR
 Symb or-conn : List(Fm) → Fm
   Notation or-conn   infix "∨"
   # Logical Disjunction Connective
-  # defining axioms: axm_prop_disj_left, axm_prop_disj_right, axm_prop_disj_elim
+  # defining rules: axm_prop_disj_left, axm_prop_disj_right, axm_prop_disj_elim, DisjR, DisjL
 Symb neg-conn : Fm → Fm
   Notation neg-conn   prefix "¬"
   # Logical Negation Connective
-  # defining axioms: axm_prop_neg_elim, axm_prop_neg_intro, axm_prop_excluded_middle
+  # defining rules: axm_prop_neg_elim, axm_prop_neg_intro, axm_prop_excluded_middle, NegL, NegR
 Symb top-const : Fm
   Notation top-const   symbol "⊤"
   # Verum (Logical Truth Formula)
@@ -108,11 +108,11 @@ Symb bot-const : Fm
 Symb forall-binder : (Variable : Type) × Fm → Fm
   Notation forall-binder   binder "∀"
   # Universal Quantifier Binder (∀, AST Constructor: TpFora)
-  # defining rules: rul_forall_instantiation, rul_forall_abstraction, rul_generalisation
+  # defining rules: ForaL, ForaR, rul_forall_instantiation, rul_forall_abstraction, rul_generalisation
 Symb exists-binder : (Variable : Type) × Fm → Fm
   Notation exists-binder   binder "∃"
   # Existential Quantifier Binder (∃, AST Constructor: TpExis)
-  # defining rules: rul_exists_instantiation, rul_exists_abstraction
+  # defining rules: ExisR, ExisL, rul_exists_instantiation, rul_exists_abstraction
 Symb eps-binder : (Variable : Class) × Fm → Class.Expression   |   (Class → Bool) → Class
   Notation eps-binder   binder "ε"
   # Hilbert Choice Binder over Sets (ε, AST Constructor: CpEps)
@@ -134,7 +134,6 @@ Symb let-binder : (x : Variable) × (t : Class.Expression) × (e : B.Expression)
 Symb turnstile-derivability : Stmt.Expression → Fm
   Notation turnstile-derivability   infix "⊢"
   # Derivability of a statement (Holds)
-  # defining axiom: axm_meta_conecessitation
 Symb ifv-pred : Variable × A.Expression → Fm (= Bool.Expression; evaluates to Bool)
   Notation ifv-pred   call "IFV"
   # Binary Free-Variable Occurrence Predicate (Fm.IFV, Ctx.IFV, ClassTerm.IFV, AST Constructor: TpIFV / TpCtxIFV)
@@ -201,8 +200,8 @@ Def def_singleton_set
 Def def_unordered_pair
   (∀(a:Class)∀(b:Class)({a,b}={x|(x=a)∨(x=b)}))
   # defining axiom: axm_pair_set
-Def Schema def_class_conditional
-  (∀(𝒲:Theory)∀(C:Ctx)∀(v:Variable)∀(𝛙:Fm)∀(A:Class)∀(B:Class)(((¬Fm.IFV(v,𝛙))∧(¬ClassTerm.IFV(v,‹A›))∧¬ClassTerm.IFV(v,‹B›))⟶(𝒲,C⊢‹⟦CIF ⟦𝛙⟧ THEN A ELSE B FI⟧={⦃v⦄|(⟦𝛙⟧∧(⦃v⦄∈A))∨((¬⟦𝛙⟧)∧(⦃v⦄∈B))}›)))
+Def def_class_conditional
+  (∀(p:Truth)∀(A:Class)∀(B:Class)(⟦CIF p THEN A ELSE B FI⟧={z|(p∧(z∈A))∨((¬p)∧(z∈B))}))
 Def def_successor
   (∀(a:Class)(Succ(a)=(a∪{a})))
 
@@ -470,7 +469,7 @@ Axm axm_tarski_universes
 
 # == Metalevel
 
-Axm axm_meta_conecessitation
+Stm stm_meta_conecessitation
   (∀(C:Ctx)∀(𝛗:Fm)((ℱ,[]⊢‹ℱ,C⊢𝛗›)⟶(ℱ,C⊢𝛗)))
 
 # == Coding of syntax by classes
@@ -534,10 +533,19 @@ Axm axm_enc_formula_let
 
 # == Rules of the pedestal
 
-# Before the double arrow stand the statements that the premises prove, after it the statement that the rule proves. The premises are proofs.
-# Γ and Δ are contexts, that is, lists of formulas. φ, ψ and χ are names of formulas, A and B names of class terms. Γ ++ Δ is Γ concatenated with Δ, and Δ minus φ is Δ without the occurrences of φ.
-# Double square brackets around a letter insert the expression that the letter names into the quotation around them.
-# stmt(E, p) is the statement that the proof p proves when Slot(i) proves the statement E(i). Outside the body of an alias the list E is empty.
+# Before the sign ⇒ stand the statements that the premises prove.
+# After it stands the statement that the rule proves.
+# The premises are proofs.
+# Each comment begins with the sorts of the letters, such as Γ, Δ : Ctx;  φ, ψ, χ : Fm;  A, B : Class.Expression.
+# FFI(t, x, φ) says that t is free for x in φ.
+# IFV(y, φ) says that y occurs free in φ, and CtxIFV(y, Γ) that y occurs free in a formula of Γ.
+# A context is a list of formulas.
+# Γ ++ Δ is Γ concatenated with Δ.
+# Δ minus φ is Δ without the occurrences of φ.
+# The brackets of ⟦φ⟧ insert the expression that the letter names into the quotation around them.
+# stmt(E, p) is the statement that the proof p proves when Slot(i) proves the statement E(i).
+# Outside the body of an alias the list E is empty.
+# Fm₀ and Class₀ are the object-level formulas and class terms.
 # The axioms of the pedestal are in the section Axioms.
 # Every formula, term and context given to a rule must satisfy restriction R (model of MKTD1A).
 
@@ -545,118 +553,248 @@ Axm axm_enc_formula_let
 
 Rul Weakening
   (𝒲, Γ ⊢ ψ) ⇒ (𝒲, [φ] ++ Γ ⊢ ψ)
-  # The new context is [φ] concatenated with Γ.
+  # 𝒲 : Theory;  Γ : Ctx;  φ, ψ : Fm
+  # Example: (𝒲, [ψ] ⊢ ψ) ⇒ (𝒲, [φ, ψ] ⊢ ψ)
 Rul Weak
   (𝒲, Γ ⊢ ψ) ⇒ (𝒲, Δ ++ Γ ⊢ ψ)
-  # The new context is Δ concatenated with Γ.
+  # 𝒲 : Theory;  Γ, Δ : Ctx;  ψ : Fm
+  # Example: (𝒲, [ψ] ⊢ ψ) ⇒ (𝒲, [φ, χ, ψ] ⊢ ψ)
 Rul InCtx
   (𝒲, Γ ⊢ ψ) ⇒ (𝒲, Γ ++ Δ ⊢ ψ)
-  # The new context is Γ concatenated with Δ.
+  # 𝒲 : Theory;  Γ, Δ : Ctx;  ψ : Fm
+  # Example: (𝒲, [ψ] ⊢ ψ) ⇒ (𝒲, [ψ, φ, χ] ⊢ ψ)
 Rul Ident
   (𝒲, [φ] ⊢ φ)
-  # The rule has no premise. The only formula of the context is the conclusion.
+  # 𝒲 : Theory;  φ : Fm
+  # The rule has no premise.
+  # Example: (𝒲, [‹⟦ψ⟧ ∧ ⟦χ⟧›] ⊢ ‹⟦ψ⟧ ∧ ⟦χ⟧›)
 Rul Cut
   (𝒲, Γ ⊢ φ) and (𝒲, Δ ⊢ ψ) ⇒ (𝒲, Γ ++ (Δ minus φ) ⊢ ψ)
-  # The formula φ, which the first premise proves, must occur in the context Δ of the second premise. The new context is Γ concatenated with the list Δ without the occurrences of φ.
+  # 𝒲 : Theory;  Γ, Δ : Ctx;  φ, ψ : Fm
+  # The context Δ must contain φ.
+  # Δ minus φ is Δ without the occurrences of φ.
+  # Example: (𝒲, [φ] ⊢ φ) and (𝒲, [φ, ψ] ⊢ ψ) ⇒ (𝒲, [φ, ψ] ⊢ ψ)
 
 # === Connectives
 
 Rul ConjL
   (𝒲, [φₖ] ++ Γ ⊢ χ) ⇒ (𝒲, [‹⋀[⟦φ₁⟧, …, ⟦φₙ⟧]›] ++ Γ ⊢ χ)
-  # The first formula φₖ of the context is replaced by the conjunction of a list of formulas in which φₖ has the number k, counted from 1. The formulas before it and after it are arguments of the rule.
+  # 𝒲 : Theory;  Γ : Ctx;  φ₁, …, φₙ, χ : Fm
+  # 1 ≤ k ≤ n
+  # The formulas before φₖ and after it are arguments of the rule.
+  # Example: (𝒲, [ψ, φ] ⊢ ψ) ⇒ (𝒲, [‹⟦φ⟧ ∧ ⟦ψ⟧›, φ] ⊢ ψ)
 Rul ConjR
   (𝒲, Γ ⊢ φ₁), …, (𝒲, Γ ⊢ φₙ) ⇒ (𝒲, Γ ⊢ ‹⋀[⟦φ₁⟧, …, ⟦φₙ⟧]›)
-  # The rule has one premise for each formula of the list. The premises have the same theory, and their contexts are compared as in MP. The statement that the rule proves has the context of the first premise. Without premises the rule proves (ℱ, [] ⊢ ‹⋀[]›).
+  # 𝒲 : Theory;  Γ : Ctx;  φ₁, …, φₙ : Fm
+  # The contexts of the premises are compared as in MP, and the first one is kept.
+  # For n = 0 the rule proves (ℱ, [] ⊢ ‹⋀[]›).
+  # Example: (𝒲, Γ ⊢ φ) and (𝒲, Γ ⊢ ψ) ⇒ (𝒲, Γ ⊢ ‹⟦φ⟧ ∧ ⟦ψ⟧›), where ‹⟦φ⟧ ∧ ⟦ψ⟧› = ‹⋀[⟦φ⟧, ⟦ψ⟧]›
 Rul DisjR
   (𝒲, Γ ⊢ φₖ) ⇒ (𝒲, Γ ⊢ ‹⋁[⟦φ₁⟧, …, ⟦φₙ⟧]›)
-  # The premise proves the formula φₖ, which has the number k, counted from 1, in the list. The formulas before it and after it are arguments of the rule.
+  # 𝒲 : Theory;  Γ : Ctx;  φ₁, …, φₙ : Fm
+  # 1 ≤ k ≤ n
+  # The formulas before φₖ and after it are arguments of the rule.
+  # Example: (𝒲, Γ ⊢ ψ) ⇒ (𝒲, Γ ⊢ ‹⟦φ⟧ ∨ ⟦ψ⟧›)
 Rul DisjL
   (𝒲, [φ₁] ++ Γ ⊢ χ), …, (𝒲, [φₙ] ++ Γ ⊢ χ) ⇒ (𝒲, [‹⋁[⟦φ₁⟧, …, ⟦φₙ⟧]›] ++ Γ ⊢ χ)
-  # The rule has one premise for each formula of the list. The premises have the same theory and the same formula χ. The rests of their contexts are compared as in MP; the rest of the first context is kept. Without premises the rule proves (ℱ, [‹⋁[]›] ⊢ ‹⊥›).
+  # 𝒲 : Theory;  Γ : Ctx;  φ₁, …, φₙ, χ : Fm
+  # The contexts Γ of the premises are compared as in MP, and the first one is kept.
+  # For n = 0 the rule proves (ℱ, [‹⋁[]›] ⊢ ‹⊥›).
+  # Example: (𝒲, [φ] ++ Γ ⊢ χ) and (𝒲, [ψ] ++ Γ ⊢ χ) ⇒ (𝒲, [‹⟦φ⟧ ∨ ⟦ψ⟧›] ++ Γ ⊢ χ)
 Rul MP
   (𝒲, Γ ⊢ φ) and (𝒲, Γ ⊢ ‹⟦φ⟧ → ⟦ψ⟧›) ⇒ (𝒲, Γ ⊢ ψ)
-  # The two premises have the same theory. Their contexts must contain the same formulas; order and repetitions do not matter. The statement that the rule proves has the context of the first premise.
+  # 𝒲 : Theory;  Γ : Ctx;  φ, ψ : Fm
+  # The contexts of the two premises must contain the same formulas.
+  # Order and repetitions do not matter.
+  # The conclusion has the context of the first premise.
 Rul ImplL
   (𝒲, Γ ⊢ φ) and (𝒲, [ψ] ++ Γ ⊢ χ) ⇒ (𝒲, [‹⟦φ⟧ → ⟦ψ⟧›] ++ Γ ⊢ χ)
-  # The first formula ψ of the second context is replaced by the implication from φ to ψ. The context of the first premise is compared with the rest of the second context as in MP; the rest of the second context is kept.
+  # 𝒲 : Theory;  Γ : Ctx;  φ, ψ, χ : Fm
+  # The contexts Γ of the premises are compared as in MP, and the second one is kept.
+  # Example: (𝒲, [φ] ⊢ φ) and (𝒲, [ψ, φ] ⊢ ψ) ⇒ (𝒲, [‹⟦φ⟧ → ⟦ψ⟧›, φ] ⊢ ψ)
 Rul ImplR
   (𝒲, [φ] ++ Γ ⊢ ψ) ⇒ (𝒲, Γ ⊢ ‹⟦φ⟧ → ⟦ψ⟧›)
-  # The first formula φ of the context is removed from the context and becomes the antecedent of the implication.
+  # 𝒲 : Theory;  Γ : Ctx;  φ, ψ : Fm
+  # Example: (𝒲, [φ] ⊢ φ) ⇒ (𝒲, [] ⊢ ‹⟦φ⟧ → ⟦φ⟧›)
 Rul NegL
   (𝒲, Γ ⊢ φ) ⇒ (𝒲, [‹¬⟦φ⟧›] ++ Γ ⊢ ψ)
-  # The new context is [‹¬⟦φ⟧›] concatenated with Γ. The formula ψ is an argument of the rule and may be any formula.
+  # 𝒲 : Theory;  Γ : Ctx;  φ, ψ : Fm
+  # The formula ψ is an argument of the rule and may be any formula.
+  # Example: (𝒲, [φ] ⊢ φ) ⇒ (𝒲, [‹¬⟦φ⟧›, φ] ⊢ ψ)
 Rul NegR
   (𝒲, [φ] ++ Γ ⊢ ‹⊥›) ⇒ (𝒲, Γ ⊢ ‹¬⟦φ⟧›)
-  # The premise proves falsity. The first formula φ of the context is removed from the context, and its negation is proved.
+  # 𝒲 : Theory;  Γ : Ctx;  φ : Fm
+  # Example: (𝒲, [‹⊥›] ⊢ ‹⊥›) ⇒ (𝒲, [] ⊢ ‹¬⊥›)
 
 # === Quantifiers
 
 Rul ForaL
   (𝒲, Γ ++ [φ[t/x]] ++ Δ ⊢ ψ) ⇒ (𝒲, Γ ++ [‹∀(⦃x⦄:⟦X⟧) ⟦φ⟧›] ++ Δ ⊢ ψ)
-  # The first occurrence of the formula φ[t/x] in the context is replaced by the universal formula. X is the sort of t, and t must be free for x in φ. If the only reflective parts of φ are antiquoted variables, the same must hold of a class term t, and no variable antiquoted in t may have a reserved eigenvariable name. For a variable over formulas, class terms or contexts, t is a variable, a quotation of an object-level expression (a quoted formula may antiquote variables) or a literal context of variables and such quotations without antiquotations, and no reserved eigenvariable name is free in it. For a variable over theories, t is 𝒯, ℱ or a variable.
+  # 𝒲 : Theory;  Γ, Δ : Ctx;  φ, ψ : Fm;  X : Type;  x : Variable;  t : X.Expression
+  # φ[t/x] is replaced at its first occurrence in the context.
+  # Condition: FFI(t, x, φ)
+  # If X = Class and the only reflective parts of φ are antiquoted variables, the same must hold of t.
+  # In this case no variable antiquoted in t may have a reserved eigenvariable name.
+  # If x is a variable over formulas, class terms or contexts, then t must be a variable, a quotation or a literal context.
+  # Such a quotation is one of an object-level expression, and a quoted formula may antiquote variables.
+  # Such a literal context consists of variables and of quotations of object-level expressions without antiquotations.
+  # No reserved eigenvariable name may be free in such a t.
+  # If X = Theory, then t must be 𝒯, ℱ or a variable.
+  # Example: (𝒲, [‹y ∈ V›] ⊢ ‹y ∈ V›) ⇒ (𝒲, [‹∀(x:Class) (x ∈ V)›] ⊢ ‹y ∈ V›) for ‹x ∈ V› as φ and ‹y› as t
 Rul ExisR
   (𝒲, Γ ⊢ φ[t/x]) ⇒ (𝒲, Γ ⊢ ‹∃(⦃x⦄:⟦X⟧) ⟦φ⟧›)
-  # X is the sort of t, and t must be free for x in φ. The other conditions on t are those of ForaL.
+  # 𝒲 : Theory;  Γ : Ctx;  φ : Fm;  X : Type;  x : Variable;  t : X.Expression
+  # Condition: FFI(t, x, φ)
+  # The other conditions on t are those of ForaL.
+  # Example: (𝒲, Γ ⊢ ‹∅ ∈ V›) ⇒ (𝒲, Γ ⊢ ‹∃(x:Class) (x ∈ V)›) for ‹x ∈ V› as φ and ‹∅› as t
 Rul ForaR
   (𝒲, Γ ⊢ φ[y/x]) ⇒ (𝒲, Γ ⊢ ‹∀(⦃x⦄:⟦X⟧) ⟦φ⟧›)
-  # y is a variable of the sort X, called the eigenvariable. It must be free for x in φ, and it must not occur free in the theory 𝒲, in a formula of the context Γ or in the universal formula.
+  # 𝒲 : Theory;  Γ : Ctx;  φ : Fm;  X : Type;  x, y : Variable
+  # The variable y ranges over X and is called the eigenvariable.
+  # Condition: FFI(y, x, φ)
+  # Condition: y ≠ 𝒲
+  # Condition: ¬CtxIFV(y, Γ)
+  # Condition: ¬IFV(y, ‹∀(⦃x⦄:⟦X⟧) ⟦φ⟧›)
 Rul ExisL
   (𝒲, Γ ++ [φ[y/x]] ++ Δ ⊢ ψ) ⇒ (𝒲, Γ ++ [‹∃(⦃x⦄:⟦X⟧) ⟦φ⟧›] ++ Δ ⊢ ψ)
-  # The first occurrence of the formula φ[y/x] in the context is replaced by the existential formula. The eigenvariable y has the sort X and must be free for x in φ. It must not occur free in the theory 𝒲, in ψ, in the existential formula or in a formula of Γ or Δ.
+  # 𝒲 : Theory;  Γ, Δ : Ctx;  φ, ψ : Fm;  X : Type;  x, y : Variable
+  # φ[y/x] is replaced at its first occurrence in the context.
+  # The variable y ranges over X and is called the eigenvariable.
+  # Condition: FFI(y, x, φ)
+  # Condition: y ≠ 𝒲
+  # Condition: ¬CtxIFV(y, Γ ++ Δ)
+  # Condition: ¬IFV(y, ψ)
+  # Condition: ¬IFV(y, ‹∃(⦃x⦄:⟦X⟧) ⟦φ⟧›)
 
 # === Theories and derivability
 
 Rul Omnis
   S ⇒ (ℱ, [] ⊢ ‹Holds(⟦S⟧)›)
-  # S is a statement, and ‹Holds(⟦S⟧)› is the formula which says that S is derivable. The pedestal refuses an S with a free variable over names or types, with a part whose free variables it cannot see, or with one name used at two sorts.
+  # S : Stmt;  ‹Holds(⟦S⟧)› : Fm
+  # ‹Holds(⟦S⟧)› says that the statement S is derivable.
+  # The pedestal refuses an S with a free variable over names or types.
+  # It refuses an S with a part whose free variables it cannot see.
+  # It refuses an S in which one name is used at two sorts.
+  # Example: (𝒯, [φ] ⊢ φ) ⇒ (ℱ, [] ⊢ ‹Holds(𝒯, [φ] ⊢ φ)›)
 Rul Credo
   (ℱ, [] ⊢ ‹Holds(⟦S⟧)›) ⇒ S
-  # The premise is a proof in the theory ℱ, from the empty context, that the statement S is derivable. The rule makes a proof of S. If the theory of S is not ℱ, S must pass the check of Omnis and have no free variable over formulas, class terms, contexts or theories.
+  # S : Stmt;  ‹Holds(⟦S⟧)› : Fm
+  # The context of the premise must be empty.
+  # If the theory of S is not ℱ, then S must pass the check of Omnis.
+  # In this case S must also have no free variable over formulas, class terms, contexts or theories.
+  # Example: (ℱ, [] ⊢ ‹Holds(𝒯, [φ] ⊢ φ)›) ⇒ (𝒯, [φ] ⊢ φ)
 Rul InT
   (ℱ, Γ ⊢ φ) ⇒ (𝒯, Γ ⊢ φ)
-  # The premise must be a proof that contains neither Omnis nor Credo, no axiom about Enc and no unchecked postulate. This is a condition on the proof, not on the statement that it proves.
+  # Γ : Ctx;  φ : Fm
+  # The proof of the premise must contain neither Omnis nor Credo.
+  # It must contain no axiom about Enc.
+  # These are conditions on the proof, not on the statement that it proves.
+  # Example: (ℱ, [φ] ⊢ φ) ⇒ (𝒯, [φ] ⊢ φ), if the premise is proved by Ident
 
 # === Definitions, explicit substitution and let
 
 Rul PedestalDef
-  (ℱ, [] ⊢ ‹∀⦃v₁⦄ … ∀⦃vₖ⦄ (P(⦃v₁⦄, …, ⦃vₖ⦄) ↔ ⟦φ⟧)›) or (ℱ, [] ⊢ ‹∀⦃v₁⦄ … ∀⦃vₖ⦄ (F(⦃v₁⦄, …, ⦃vₖ⦄) = ⟦A⟧)›) or (ℱ, [] ⊢ ‹∀⦃v₁⦄ … ∀⦃vₖ⦄ ∀⦃z⦄ ((⦃z⦄ ∈ F(⦃v₁⦄, …, ⦃vₖ⦄)) ↔ ⟦φ⟧)›)
-  # PedestalDef(n, v) uses the definition that is registered in the pedestal under the name n. It defines a predicate symbol P by a formula φ, a class symbol F by a class term A, or a class symbol F by a formula φ about its members z. The list v gives the names of all variables of the statement: first v₁, …, vₖ, then z in the third form, then the variables that are bound inside φ or A. They are pairwise distinct. The name n can also belong to an unchecked postulate; then the statement is (ℱ, [] ⊢ 𝛉) for the registered formula 𝛉, which need not have one of the three forms.
+  (ℱ, [] ⊢ ‹∀⦃v₁⦄ … ∀⦃vₖ⦄ (P(⦃v₁⦄, …, ⦃vₖ⦄) ↔ ⟦φ⟧)›)
+  or (ℱ, [] ⊢ ‹∀⦃v₁⦄ … ∀⦃vₖ⦄ (F(⦃v₁⦄, …, ⦃vₖ⦄) = ⟦A⟧)›)
+  or (ℱ, [] ⊢ ‹∀⦃v₁⦄ … ∀⦃vₖ⦄ ∀⦃z⦄ ((⦃z⦄ ∈ F(⦃v₁⦄, …, ⦃vₖ⦄)) ↔ ⟦φ⟧)›)
+  # v₁, …, vₖ, z : Variable;  φ : Fm;  A : Class.Expression
+  # PedestalDef(n, v) uses the definition that is registered in the pedestal under the name n.
+  # In the first form the formula φ defines a predicate symbol P.
+  # In the second form the class term A defines a class symbol F.
+  # In the third form the formula φ about the members z defines a class symbol F.
+  # The list v gives the names of all variables of the statement.
+  # They are v₁, …, vₖ, then z in the third form, then the variables that are bound inside φ or A.
+  # These names are pairwise distinct.
 Rul BinderDef
-  (ℱ, [] ⊢ ‹(ℬ⦃x⦄.⟦φ⟧) ↔ ⟦δ[φ/P]⟧›) or (ℱ, [] ⊢ ‹(ℬ⦃x⦄.⟦φ⟧) = ⟦δ[φ/P]⟧›)
-  # BinderDef(n, x, φ, v) uses the binder ℬ that is registered in the pedestal under the name n. The first form is for a binder that makes a formula, the second for a binder that makes a class. The right side δ of the definition contains the letter P for the body, and δ[φ/P] is δ with the formula φ in the places of P; at a place P[t/x] it has φ[t/x]. The variable x of φ is bound there by the binders of x in δ, and no other free variable of φ may be captured. The list v gives the names of the other bound variables of δ. The formula φ is object-level.
+  (ℱ, [] ⊢ ‹(ℬ⦃x⦄.⟦φ⟧) ↔ ⟦δ[φ/P]⟧›)
+  or (ℱ, [] ⊢ ‹(ℬ⦃x⦄.⟦φ⟧) = ⟦δ[φ/P]⟧›)
+  # x : Variable;  φ : Fm₀;  δ : Fm in the first form, δ : Class.Expression in the second form
+  # BinderDef(n, x, φ, v) uses the binder ℬ that is registered in the pedestal under the name n.
+  # The first form is for a binder that makes a formula.
+  # The second form is for a binder that makes a class.
+  # The right side δ of the definition contains the letter P for the body.
+  # δ[φ/P] is δ with φ in the places of P, and with φ[t/x] in a place P[t/x].
+  # The variable x of φ is bound there by the binders of x in δ.
+  # No other free variable of φ may be captured.
+  # The list v gives the names of the other bound variables of δ.
 Rul IfDef
   (ℱ, [] ⊢ ‹(CIF ⟦φ⟧ THEN ⟦A⟧ ELSE ⟦B⟧ FI) = {⦃z⦄ | (⟦φ⟧ ∧ (⦃z⦄ ∈ ⟦A⟧)) ∨ (¬⟦φ⟧ ∧ (⦃z⦄ ∈ ⟦B⟧))}›)
-  # The formula φ and the class terms A and B are object-level, and the variable z occurs free in none of them.
+  # φ : Fm₀;  A, B : Class₀;  z : Variable
+  # Condition: ¬IFV(z, φ)
+  # Condition: ¬IFV(z, A)
+  # Condition: ¬IFV(z, B)
 Rul SigmaAx
   (ℱ, [] ⊢ ‹⟦φ⟧(|⟦t⟧/⦃x⦄|) ↔ ⟦φ[t/x]⟧›)
-  # The left side contains the explicit substitution as a part of the formula. The right side is the result φ[t/x] of the substitution, which the pedestal computes. The formula φ and the class term t are object-level, and t is free for x in φ.
+  # φ : Fm₀;  t : Class₀;  x : Variable
+  # The left side contains the explicit substitution as a part of the formula.
+  # The right side is the result of the substitution, which the pedestal computes.
+  # Condition: FFI(t, x, φ)
+  # Example: ‹(x ∈ V)(|∅/x|) ↔ (∅ ∈ V)› for ‹x ∈ V› as φ and ‹∅› as t
 Rul SigmaClassAx
   (ℱ, [] ⊢ ‹⟦A⟧(|⟦t⟧/⦃x⦄|) = ⟦A[t/x]⟧›)
-  # The left side contains the explicit substitution as a part of the class term. The right side is the result A[t/x] of the substitution, which the pedestal computes. The class terms A and t are object-level, and t is free for x in A.
+  # A, t : Class₀;  x : Variable
+  # The left side contains the explicit substitution as a part of the class term.
+  # The right side is the result of the substitution, which the pedestal computes.
+  # Condition: FFI(t, x, A)
+  # Example: ‹x(|∅/x|) = ∅› for ‹x› as A and ‹∅› as t
 Rul ZetaAx
   (ℱ, [] ⊢ ‹∀(𝛗:Fm) ∀⦃t⦄ ((let ⦃x⦄ = ⦃t⦄ in ⟦𝛗⟧) ↔ (∃⦃x⦄ ((⦃x⦄ = ⦃t⦄) ∧ ⟦𝛗⟧)))›)
-  # The arguments of the axiom are the variables x and t. They must differ from each other and from the variable 𝛗. The rule ForaL refuses to put for t a class term in which x occurs free.
+  # x, t : Variable;  𝛗 : Fm
+  # The variables x and t are the arguments of the axiom.
+  # Condition: x ≠ t
+  # Condition: x ≠ 𝛗
+  # Condition: t ≠ 𝛗
+  # The rule ForaL refuses to put for t a class term in which x occurs free.
+  # Example: ‹(let x = ∅ in x ∈ V) ↔ (∃x ((x = ∅) ∧ (x ∈ V)))› for ‹x ∈ V› as 𝛗 and ‹∅› as the value of t
 Rul ZetaClassAx
   (ℱ, [] ⊢ ‹(let ⦃x⦄ = ⟦t⟧ in ⟦A⟧) = {⦃z⦄ | ∃⦃x⦄ ((⦃x⦄ = ⟦t⟧) ∧ (⦃z⦄ ∈ ⟦A⟧))}›)
-  # The class terms A and t are object-level. The variable x does not occur free in t. The variable z differs from x and occurs free neither in A nor in t.
+  # A, t : Class₀;  x, z : Variable
+  # Condition: ¬IFV(x, t)
+  # Condition: z ≠ x
+  # Condition: ¬IFV(z, A)
+  # Condition: ¬IFV(z, t)
+  # Example: ‹(let x = ∅ in x) = {z | ∃x ((x = ∅) ∧ (z ∈ x))}› for ‹x› as A and ‹∅› as t
 
 # === Syntactic judgements
 
 Rul ReflDec
-  (ℱ, [] ⊢ p) or (ℱ, [] ⊢ ‹¬⟦p⟧›), where p is ‹IFV(v, e)›, ‹CtxIFV(v, [φ₁, …, φₙ])› or ‹FFI(t, x, e)›
-  # The formula p says that the variable v occurs free in e, that v occurs free in one of φ₁, …, φₙ, or that the class term t is free for the variable x in e. The pedestal computes whether this is so. If it is so, the rule proves p; otherwise it proves the negation of p. The arguments must be literal: v and x are written names, and e, t and φ₁, …, φₙ are written as quotations of object-level expressions. The pedestal refuses other arguments.
+  (ℱ, [] ⊢ p)
+  or (ℱ, [] ⊢ ‹¬⟦p⟧›), where p is ‹IFV(v, e)›, ‹CtxIFV(v, [φ₁, …, φₙ])› or ‹FFI(t, x, e)›
+  # p, φ₁, …, φₙ : Fm;  v, x : Variable;  t : Class.Expression, and e is a formula or a class term
+  # ‹IFV(v, e)› says that the variable v occurs free in e.
+  # ‹CtxIFV(v, [φ₁, …, φₙ])› says that v occurs free in one of φ₁, …, φₙ.
+  # ‹FFI(t, x, e)› says that t is free for x in e.
+  # The pedestal computes whether p holds.
+  # If it holds, the rule proves p; otherwise it proves ‹¬⟦p⟧›.
+  # The arguments must be literal: v and x are written names, and e, t and φ₁, …, φₙ are written as quotations of object-level expressions.
+  # Example: (ℱ, [] ⊢ ‹IFV(x, ‹x ∈ y›)›)
+  # Example: (ℱ, [] ⊢ ‹¬IFV(x, ‹y ∈ y›)›)
 
 # === Citations and proof aliases
 
 Rul Thm
   stmt(E, Thm(n)) = stmt([], pₙ)
-  # pₙ is the proof that the pedestal has stored under the name n together with its statement, after it has checked the proof (Thm.name_theorem). The axioms, definitions and assumptions that Thm(n) uses are those of pₙ.
+  # E : List(Stmt);  pₙ : Prf
+  # The proof pₙ is stored in the pedestal under the name n, together with its statement.
+  # The pedestal has checked the proof before it stores it (Thm.name_theorem).
+  # The axioms, definitions and assumptions that Thm(n) uses are those of pₙ.
 Rul Alias
   stmt(E, Alias(n, [p₀, …, pₖ₋₁], b)) = stmt([stmt(E, p₀), …, stmt(E, pₖ₋₁)], b)
-  # The proofs p₀, …, pₖ₋₁ are the premises, and the proof b is the body. The alias proves the statement that b proves when Slot(i) proves the statement of the premise pᵢ, for each i from 0 to k − 1. The name n is the name of the SML function that made the body (Thm.alias); it does not influence the statement. The pedestal computes the statement of the body at every use. A derivation page shows the use as one step with its premises and a link to the page of the alias.
+  # E : List(Stmt);  p₀, …, pₖ₋₁, b : Prf
+  # The proofs p₀, …, pₖ₋₁ are the premises.
+  # The proof b is the body.
+  # In the body, Slot(i) proves the statement stmt(E, pᵢ), where 0 ≤ i < k.
+  # The name n is the name of the SML function that made the body (Thm.alias).
+  # It does not influence the statement.
+  # The pedestal computes the statement of the body at every use.
+  # A derivation page shows the use as one step with its premises and a link to the page of the alias.
 Rul Slot
   stmt(E, Slot(i)) = E(i)
-  # E(i) is the statement with the number i in the list E; the numbers start at 0. In the body of an alias, E is the list of the statements that the premises of this alias prove. Outside the body of an alias E is empty, and the pedestal refuses the slot.
+  # E : List(Stmt);  E(i) : Stmt
+  # E(i) is the statement with the number i in the list E.
+  # The numbers start at 0.
+  # In the body of an alias, E is the list of the statements that the premises of this alias prove.
+  # Outside the body of an alias E = [], and the pedestal refuses the slot.
 
 # == Rules as entries
 
@@ -682,7 +820,7 @@ Rul rul_soundness_of_full_theory
   ((ℱ,[]⊢𝛂) ─── ⟦𝛂⟧)
 Rul rul_in_t
   ((ℱ,C⊢𝛗) ─── (𝒯,C⊢𝛗))
-  side condition: The supplied proof uses neither rul_omnis nor rul_soundness_of_full_theory and cites no unchecked postulate at any step.
+  side condition: The supplied proof uses neither rul_omnis nor rul_soundness_of_full_theory and cites no axiom about Enc at any step.
 
 # = Logic   {structure Logic}
 
@@ -840,7 +978,7 @@ Thm thm_ordinal_subclass_cases   # pedestal proof   # Ordinals__thm_ordinal_subc
 Thm thm_ordinal_successor_subclass   # pedestal proof   # Ordinals__thm_ordinal_successor_subclass
   (∀(b:Class)∀(c:Class)(((b∈ON)∧(c∈ON))⟶((b∈c)⟶((b∪{b})⊆c))))
 Thm thm_ordinal_successor_injective   # pedestal proof   # Ordinals__thm_ordinal_successor_injective
-  (∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(((a∪{a})=(b∪{b}))⟶(a=b))))
+  (∀(A:Class)∀(B:Class)(((A∈ON)∧(B∈ON))⟶(((A∪{A})=(B∪{B}))⟶(A=B))))
 Thm thm_limit_ordinal_successor   # pedestal proof   # Ordinals__thm_limit_ordinal_successor
   (∀(b:Class)∀(c:Class)(isLimitOrd(b)⟶((c∈b)⟶((c∪{c})∈b))))
 Thm thm_ordinals_inductive   # pedestal proof   # Ordinals__thm_ordinals_inductive
@@ -947,7 +1085,7 @@ Thm thm_evaluation_at_unique_pair   # pedestal proof   # Functions__thm_evaluati
 Thm thm_pure_graph_components   # pedestal proof   # Functions__thm_pure_graph_components
   (∀(X:Class)∀(a:Class)∀(b:Class)(isPureGraph(X)⟶(((a,b)∈X)⟶((a set)∧(b set)))))
 Lem lem_class_function_sub   # checked library proof   # Functions__lem_class_function_sub
-  (∀(dg2819:Class)∀(dg2820:Class)∀(dg2821:Class)((dg2819 class-function)⟶((dg2820 class-function)⟶((Dom(dg2819)=dg2821)⟶((∀(dg2818∈dg2821)(dg2819(dg2818)=dg2820(dg2818)))⟶(dg2819⊆dg2820))))))
+  (∀(H:Class)∀(F:Class)∀(D:Class)((H class-function)⟶((F class-function)⟶((Dom(H)=D)⟶((∀(u∈D)(H(u)=F(u)))⟶(H⊆F))))))
 Thm thm_class_function_agreement   # pedestal proof   # Functions__thm_class_function_agreement
   (∀(G:Class)∀(H:Class)((G class-function)⟶((H class-function)⟶GraphAgree(G,H))))
 Thm thm_class_function_value_is_set   # pedestal proof   # Functions__thm_class_function_value_is_set
@@ -1055,7 +1193,7 @@ Thm thm_ordinal_sum_contains_left   # pedestal proof   # OrdinalArithmetic__thm_
 Thm thm_ordinal_sum_zero   # pedestal proof   # OrdinalArithmetic__thm_ordinal_sum_zero
   (∀(a∈ON)(OrdSum(a,∅)=a))
 Thm thm_ordinal_sum_right_monotone   # pedestal proof   # OrdinalArithmetic__thm_ordinal_sum_right_monotone
-  (∀(a:Class)∀(b:Class)∀(c:Class)((((a∈ON)∧(b∈ON))∧(c∈ON))⟶((b∈c)⟶(OrdSum(a,b)∈OrdSum(a,c)))))
+  (∀(a:Class)∀(b:Class)∀(d:Class)((((a∈ON)∧(b∈ON))∧(d∈ON))⟶((b∈d)⟶(OrdSum(a,b)∈OrdSum(a,d)))))
 Thm thm_ordinal_zero_sum   # pedestal proof   # OrdinalArithmetic__thm_ordinal_zero_sum
   (∀(b∈ON)(OrdSum(∅,b)=b))
 Thm thm_ordinal_sum_successor   # pedestal proof   # OrdinalArithmetic__thm_ordinal_sum_successor
@@ -1186,7 +1324,7 @@ Lem lem_dependent_sum_membership   # checked library proof   # DependentTypes__l
 Def def_dependent_product   # DependentTypes__def_dependent_product
   (∀(F:Class)(Pi(F)={f|(f⊆Sigma(F))∧(TotalOn(f,Dom(F))∧isSingleValued(f))}))
 Lem lem_dependent_product_membership   # checked library proof   # DependentTypes__lem_dependent_product_membership
-  (∀(F:Class)∀(f:Class)((f∈Pi(F))⟷((f set)∧((f⊆Sigma(F))∧((∀(x∈Dom(F))∃(y:Class)((x,y)∈f))∧∀(x:Class)∀(y:Class)∀(z:Class)((((x,y)∈f)∧((x,z)∈f))⟶(y=z)))))))
+  (∀(F:Class)∀(f:Class)((f∈Pi(F))⟷((f set)∧((f⊆Sigma(F))∧(TotalOn(f,Dom(F))∧isSingleValued(f))))))
 Def def_function_space   # DependentTypes__def_function_space
   (∀(A:Class)∀(X:Class)(Arrow(A,X)={f|(∀(z∈f)∃(u:Class)∃(v:Class)((z=(u,v))∧((u∈A)∧(v∈X))))∧(TotalOn(f,A)∧isSingleValued(f))}))
 Lem lem_function_space_membership   # checked library proof   # DependentTypes__lem_function_space_membership
@@ -1229,10 +1367,10 @@ Def def_w_recursion_law   # WTypes__def_w_recursion_law
   (∀(F:Class)∀(X:Class)∀(a:Class)∀(H:Class)(WRecursionLaw(F,X,a,H)⟷(∀(x:Class)∀(f:Class)∀(k:Class)(((x∈Dom(F))∧((f∈Arrow(F(x),WType(F)))∧(k∈Arrow(F(x),X))))⟶((∀(b∈F(x))(k(b)=H(f(b))))⟶(H((x,f))=a((x,k))))))))
 Def def_w_algebra_hom   # WTypes__def_w_algebra_hom
   (∀(F:Class)∀(X:Class)∀(a:Class)∀(H:Class)(WAlgHom(F,X,a,H)⟷(MapsInto(H,WType(F),X)∧WRecursionLaw(F,X,a,H))))
-Thm thm_w_type_introduction   # pedestal proof   # WTypes__thm_w_type_introduction
-  (∀(F:Class)∀(a:Class)∀(f:Class)(((a∈Dom(F))∧(f∈Arrow(F(a),WType(F))))⟶((a,f)∈WType(F))))
 Thm thm_w_type_induction   # pedestal proof   # WTypes__thm_w_type_induction
   (∀(F:Class)∀(P:Class)(WClosed(F,P)⟶(WType(F)⊆P)))
+Thm thm_w_type_introduction   # pedestal proof   # WTypes__thm_w_type_introduction
+  (∀(F:Class)∀(a:Class)∀(f:Class)(((a∈Dom(F))∧(f∈Arrow(F(a),WType(F))))⟶((a,f)∈WType(F))))
 Thm thm_w_type_inversion   # pedestal proof   # WTypes__thm_w_type_inversion
   (∀(F:Class)∀(w∈WType(F))∃(a:Class)∃(f:Class)((w=(a,f))∧((a∈Dom(F))∧(f∈Arrow(F(a),WType(F))))))
 Thm thm_w_type_recursion   # pedestal proof   # WTypes__thm_w_type_recursion
@@ -1412,7 +1550,7 @@ Def def_class_sum   # Cardinals__def_class_sum
   (∀(A:Class)∀(B:Class)(ClassSum(A,B)=(ClassProduct(A,{set0})∪ClassProduct(B,{set1}))))
   # usage discouraged: model-specific; use instead: thm_class_sum_left_member, thm_class_sum_right_member, lem_class_sum_members
 Thm thm_pair_in_class_product   # pedestal proof   # Cardinals__thm_pair_in_class_product
-  (∀(A:Class)∀(B:Class)∀(a:Class)∀(b:Class)(((a,b)∈ClassProduct(A,B))⟷((a∈A)∧(b∈B))))
+  (∀(A:Class)∀(B:Class)∀(u:Class)∀(v:Class)(((u,v)∈ClassProduct(A,B))⟷((u∈A)∧(v∈B))))
 Thm thm_class_product_set   # pedestal proof   # Cardinals__thm_class_product_set
   (∀(A:Class)∀(B:Class)((A set)⟶((B set)⟶(ClassProduct(A,B) set))))
 Thm thm_class_product_monotone   # pedestal proof   # Cardinals__thm_class_product_monotone
@@ -1457,21 +1595,17 @@ Thm thm_class_product_distributive   # pedestal proof   # Cardinals__thm_class_p
 # == Infinite classes
 
 Thm thm_exhaustion_by_rank   # pedestal proof   # Cardinals__thm_exhaustion_by_rank
-  (∀(K:Class)∀(W:Class)∀(R:Class)((K∈ON)⟶((∀(w∈W)(R(w)∈ON))⟶((∀(w∈W)¬(K≼{v|(v∈W)∧(R(v)⊆R(w))}))⟶(W≼K)))))
+  (∀(K:Class)∀(W:Class)∀(R:Class)(isOrdClass(K)⟶((∀(w∈W)(R(w)∈ON))⟶((∀(w∈W)¬(K≼{v|(v∈W)∧(R(v)⊆R(w))}))⟶(W≼K)))))
 Thm thm_product_injects_into_ordinal_product   # pedestal proof   # Cardinals__thm_product_injects_into_ordinal_product
   (∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶(ClassProduct(a,b)≼OrdProd(a,b))))
 Thm thm_omega_closed_under_sum   # pedestal proof   # Cardinals__thm_omega_closed_under_sum
   (∀(m:Class)∀(n:Class)(((m∈ω)∧(n∈ω))⟶(OrdSum(m,n)∈ω)))
 Thm thm_omega_closed_under_product   # pedestal proof   # Cardinals__thm_omega_closed_under_product
   (∀(m:Class)∀(n:Class)(((m∈ω)∧(n∈ω))⟶(OrdProd(m,n)∈ω)))
-Lem lem_omega_finite_sub   # checked library proof   # Cardinals__lem_omega_finite_sub
-  (∀(n∈ω)∀(y∈ON)((y⊆n)⟶((y=n)∨(y∈n))))
 Lem lem_on_omega_compare   # checked library proof   # Cardinals__lem_on_omega_compare
   (∀(a∈ON)∀(n∈ω)((n∈a)∨(a⊆n)))
 Lem lem_omega_pigeonhole   # checked library proof   # Cardinals__lem_omega_pigeonhole
   (∀(n∈ω)¬(ω≼n))
-Lem lem_omega_lesseq_self   # checked library proof   # Cardinals__lem_omega_lesseq_self
-  (ω≼ω)
 Lem lem_omega_card_eq   # checked library proof   # Cardinals__lem_omega_card_eq
   (|ω|=ω)
 Thm thm_union_injects_into_sum   # pedestal proof   # Cardinals__thm_union_injects_into_sum
@@ -1479,13 +1613,13 @@ Thm thm_union_injects_into_sum   # pedestal proof   # Cardinals__thm_union_injec
 Thm thm_infinite_ordinal_square   # pedestal proof   # Cardinals__thm_infinite_ordinal_square
   (∀(a∈ON)((ω⊆a)⟶(ClassProduct(a,a)≼a)))
 Thm thm_infinite_class_square   # pedestal proof   # Cardinals__thm_infinite_class_square
-  (∀(X:Class)((ω≼X)⟶(|ClassProduct(X,X)|=|X|)))
+  (∀(A:Class)((ω≼A)⟶(|ClassProduct(A,A)|=|A|)))
 Thm thm_infinite_class_product   # pedestal proof   # Cardinals__thm_infinite_class_product
-  (∀(X:Class)∀(Y:Class)((ω≼X)⟶((Y≼X)⟶((∃(y:Class)(y∈Y))⟶(|ClassProduct(X,Y)|=|X|)))))
+  (∀(A:Class)∀(B:Class)((ω≼A)⟶((B≼A)⟶((∃(y:Class)(y∈B))⟶(|ClassProduct(A,B)|=|A|)))))
 Thm thm_infinite_class_sum   # pedestal proof   # Cardinals__thm_infinite_class_sum
-  (∀(X:Class)∀(Y:Class)((ω≼X)⟶((Y≼X)⟶(|ClassSum(X,Y)|=|X|))))
+  (∀(A:Class)∀(B:Class)((ω≼A)⟶((B≼A)⟶(|ClassSum(A,B)|=|A|))))
 Thm thm_infinite_class_union   # pedestal proof   # Cardinals__thm_infinite_class_union
-  (∀(X:Class)∀(Y:Class)((ω≼X)⟶((Y≼X)⟶(|(X∪Y)|=|X|))))
+  (∀(A:Class)∀(B:Class)((ω≼A)⟶((B≼A)⟶(|(A∪B)|=|A|))))
 Thm thm_infinite_union_bound   # pedestal proof   # Cardinals__thm_infinite_union_bound
   (∀(X:Class)∀(I:Class)((ω≼X)⟶((I≼X)⟶((∀(x∈I)(x≼X))⟶(⋃I≼X)))))
 Thm thm_countable_union   # pedestal proof   # Cardinals__thm_countable_union
@@ -1574,7 +1708,7 @@ Thm thm_aleph_strictly_increasing   # pedestal proof   # Cardinals__thm_aleph_st
 Thm thm_infinite_cardinal_is_aleph   # pedestal proof   # Cardinals__thm_infinite_cardinal_is_aleph
   (∀(F:Class)∀(K:Class)(isAlephSequence(F)⟶((((K∈ON)∧isCard(K))∧(ω⊆K))⟶∃(b∈ON)(K=F(b)))))
 Thm thm_power_of_omega_is_not_aleph_omega   # pedestal proof   # Cardinals__thm_power_of_omega_is_not_aleph_omega
-  (∀(F:Class)(isAlephSequence(F)⟶(|𝒫(ω)|≠F(ω))))
+  (∀(A:Class)(isAlephSequence(A)⟶(|𝒫(ω)|≠A(ω))))
 Thm thm_omega_cardinal   # pedestal proof   # Cardinals__thm_omega_cardinal
   isCard(ω)
 Thm thm_ordinals_cardinal   # pedestal proof   # Cardinals__thm_ordinals_cardinal
@@ -2461,6 +2595,10 @@ Thm thm_context_inclusion_transitive   # pedestal proof   # Codes__thm_context_i
   (∀(g:Class)∀(h:Class)∀(k:Class)((ContextInclusion(g,h)∧ContextInclusion(h,k))⟶ContextInclusion(g,k)))
 Thm thm_context_inclusion_cons   # pedestal proof   # Codes__thm_context_inclusion_cons
   (∀(q:Class)∀(g:Class)(((q∈FormulaCodes)∧(g∈ContextCodes))⟶ContextInclusion(g,(q,g))))
+Thm thm_empty_context_inclusion   # pedestal proof   # Codes__thm_empty_context_inclusion
+  (∀(h:Class)ContextInclusion(∅,h))
+Thm thm_longer_context_inclusion   # pedestal proof   # Codes__thm_longer_context_inclusion
+  (∀(a:Class)∀(g:Class)∀(h:Class)((((a,h)∈ContextMemberPairs)∧ContextInclusion(g,h))⟶ContextInclusion((a,g),h)))
 
 # == Rules for implication
 
@@ -2700,6 +2838,91 @@ Thm thm_provable_axiom   # pedestal proof   # Codes__thm_provable_axiom
   (∀(D:Class)∀(p:Class)(((p∈FormulaCodes)∧(LogicalAxiom(p)∨(p∈D)))⟶Provable(D,p)))
 Thm thm_provable_detachment   # pedestal proof   # Codes__thm_provable_detachment
   (∀(D:Class)∀(p:Class)∀(q:Class)(((p∈FormulaCodes)∧((q∈FormulaCodes)∧(Provable(D,ImplicationCode(p,q))∧Provable(D,p))))⟶Provable(D,q)))
+
+# == Lists of formulas
+
+# === The connective of a list
+
+Def def_list_conjunction_closed   # Codes__def_list_conjunction_closed
+  (∀(R:Class)(isListConjunctionClosed(R)⟷(((∅,EmptyConjunctionCode)∈R)∧∀(p:Class)∀(l:Class)∀(u:Class)(((p∈FormulaCodes)∧((l∈ContextCodes)∧((u∈FormulaCodes)∧((l,u)∈R))))⟶(((p,l),ConjunctionCode(p,u))∈R)))))
+Def def_list_conjunction_pairs   # Codes__def_list_conjunction_pairs
+  (ListConjunctionPairs={z|∀(R:Class)(isListConjunctionClosed(R)⟶(z∈R))})
+Lem lem_list_conjunction_pairs_membership   # checked library proof   # Codes__lem_list_conjunction_pairs_membership
+  (∀(z:Class)((z∈ListConjunctionPairs)⟷((z set)∧∀(R:Class)(isListConjunctionClosed(R)⟶(z∈R)))))
+Def def_list_conjunction_code   # Codes__def_list_conjunction_code
+  (∀(l:Class)(ListConjunctionCode(l)=ListConjunctionPairs(l)))
+Def def_list_disjunction_closed   # Codes__def_list_disjunction_closed
+  (∀(R:Class)(isListDisjunctionClosed(R)⟷(((∅,EmptyDisjunctionCode)∈R)∧∀(p:Class)∀(l:Class)∀(u:Class)(((p∈FormulaCodes)∧((l∈ContextCodes)∧((u∈FormulaCodes)∧((l,u)∈R))))⟶(((p,l),DisjunctionCode(p,u))∈R)))))
+Def def_list_disjunction_pairs   # Codes__def_list_disjunction_pairs
+  (ListDisjunctionPairs={z|∀(R:Class)(isListDisjunctionClosed(R)⟶(z∈R))})
+Lem lem_list_disjunction_pairs_membership   # checked library proof   # Codes__lem_list_disjunction_pairs_membership
+  (∀(z:Class)((z∈ListDisjunctionPairs)⟷((z set)∧∀(R:Class)(isListDisjunctionClosed(R)⟶(z∈R)))))
+Def def_list_disjunction_code   # Codes__def_list_disjunction_code
+  (∀(l:Class)(ListDisjunctionCode(l)=ListDisjunctionPairs(l)))
+Thm thm_list_conjunction_pairs_closed   # pedestal proof   # Codes__thm_list_conjunction_pairs_closed
+  isListConjunctionClosed(ListConjunctionPairs)
+Thm thm_list_conjunction_pairs_induction   # pedestal proof   # Codes__thm_list_conjunction_pairs_induction
+  (∀(R:Class)(isListConjunctionClosed(R)⟶(ListConjunctionPairs⊆R)))
+Thm thm_list_conjunction_pairs_unique   # pedestal proof   # Codes__thm_list_conjunction_pairs_unique
+  (∀(l:Class)∀(u:Class)∀(v:Class)((((l,u)∈ListConjunctionPairs)∧((l,v)∈ListConjunctionPairs))⟶(u=v)))
+Thm thm_list_conjunction_code_empty   # pedestal proof   # Codes__thm_list_conjunction_code_empty
+  (ListConjunctionCode(∅)=EmptyConjunctionCode)
+Thm thm_list_conjunction_code_pair   # pedestal proof   # Codes__thm_list_conjunction_code_pair
+  (∀(l∈ContextCodes)(((l,ListConjunctionCode(l))∈ListConjunctionPairs)∧(ListConjunctionCode(l)∈FormulaCodes)))
+Thm thm_list_conjunction_code_longer   # pedestal proof   # Codes__thm_list_conjunction_code_longer
+  (∀(p:Class)∀(l:Class)(((p∈FormulaCodes)∧(l∈ContextCodes))⟶(ListConjunctionCode((p,l))=ConjunctionCode(p,ListConjunctionCode(l)))))
+Thm thm_list_conjunction_code_is_formula   # pedestal proof   # Codes__thm_list_conjunction_code_is_formula
+  (∀(l∈ContextCodes)(ListConjunctionCode(l)∈FormulaCodes))
+Thm thm_list_disjunction_pairs_closed   # pedestal proof   # Codes__thm_list_disjunction_pairs_closed
+  isListDisjunctionClosed(ListDisjunctionPairs)
+Thm thm_list_disjunction_pairs_induction   # pedestal proof   # Codes__thm_list_disjunction_pairs_induction
+  (∀(R:Class)(isListDisjunctionClosed(R)⟶(ListDisjunctionPairs⊆R)))
+Thm thm_list_disjunction_pairs_unique   # pedestal proof   # Codes__thm_list_disjunction_pairs_unique
+  (∀(l:Class)∀(u:Class)∀(v:Class)((((l,u)∈ListDisjunctionPairs)∧((l,v)∈ListDisjunctionPairs))⟶(u=v)))
+Thm thm_list_disjunction_code_empty   # pedestal proof   # Codes__thm_list_disjunction_code_empty
+  (ListDisjunctionCode(∅)=EmptyDisjunctionCode)
+Thm thm_list_disjunction_code_pair   # pedestal proof   # Codes__thm_list_disjunction_code_pair
+  (∀(l∈ContextCodes)(((l,ListDisjunctionCode(l))∈ListDisjunctionPairs)∧(ListDisjunctionCode(l)∈FormulaCodes)))
+Thm thm_list_disjunction_code_longer   # pedestal proof   # Codes__thm_list_disjunction_code_longer
+  (∀(p:Class)∀(l:Class)(((p∈FormulaCodes)∧(l∈ContextCodes))⟶(ListDisjunctionCode((p,l))=DisjunctionCode(p,ListDisjunctionCode(l)))))
+Thm thm_list_disjunction_code_is_formula   # pedestal proof   # Codes__thm_list_disjunction_code_is_formula
+  (∀(l∈ContextCodes)(ListDisjunctionCode(l)∈FormulaCodes))
+Thm thm_code_of_written_conjunction   # pedestal proof   # Codes__thm_code_of_written_conjunction
+  (∀(phi:Fm)∀(psi:Fm)(((Enc(phi)∈FormulaCodes)∧(Enc(psi)∈FormulaCodes))⟶(Enc(‹⟦phi⟧∧⟦psi⟧›)=ListConjunctionCode((Enc(phi),(Enc(psi),∅))))))
+Thm thm_code_of_written_disjunction   # pedestal proof   # Codes__thm_code_of_written_disjunction
+  (∀(phi:Fm)∀(psi:Fm)(((Enc(phi)∈FormulaCodes)∧(Enc(psi)∈FormulaCodes))⟶(Enc(‹⟦phi⟧∨⟦psi⟧›)=ListDisjunctionCode((Enc(phi),(Enc(psi),∅))))))
+
+# === Conjunction of a list
+
+Thm thm_derivable_list_cut   # pedestal proof   # Codes__thm_derivable_list_cut
+  (∀(D:Class)∀(l:Class)∀(h:Class)∀(q:Class)(((l∈ContextCodes)∧((h∈ContextCodes)∧(q∈FormulaCodes)))⟶((∀(p:Class)(((p,l)∈ContextMemberPairs)⟶((h,p)∈DerivableSequents(D))))⟶(((l,q)∈DerivableSequents(D))⟶((h,q)∈DerivableSequents(D))))))
+Thm thm_derivable_list_conjunction   # pedestal proof   # Codes__thm_derivable_list_conjunction
+  (∀(D:Class)∀(g:Class)∀(l:Class)(((g∈ContextCodes)∧(l∈ContextCodes))⟶(((g,ListConjunctionCode(l))∈DerivableSequents(D))⟷(∀(p:Class)(((p,l)∈ContextMemberPairs)⟶((g,p)∈DerivableSequents(D)))))))
+Thm thm_derivable_from_list_conjunction   # pedestal proof   # Codes__thm_derivable_from_list_conjunction
+  (∀(D:Class)∀(l:Class)∀(q:Class)(((l∈ContextCodes)∧(q∈FormulaCodes))⟶(((l,q)∈DerivableSequents(D))⟷(((ListConjunctionCode(l),∅),q)∈DerivableSequents(D)))))
+Thm thm_derivable_empty_list_conjunction   # pedestal proof   # Codes__thm_derivable_empty_list_conjunction
+  (∀(D:Class)∀(g∈ContextCodes)((g,ListConjunctionCode(∅))∈DerivableSequents(D)))
+Thm thm_derivable_longer_list_conjunction   # pedestal proof   # Codes__thm_derivable_longer_list_conjunction
+  (∀(D:Class)∀(g:Class)∀(p:Class)∀(l:Class)(((g∈ContextCodes)∧((p∈FormulaCodes)∧(l∈ContextCodes)))⟶(((g,ListConjunctionCode((p,l)))∈DerivableSequents(D))⟷(((g,p)∈DerivableSequents(D))∧((g,ListConjunctionCode(l))∈DerivableSequents(D))))))
+Thm thm_derivable_one_member_conjunction   # pedestal proof   # Codes__thm_derivable_one_member_conjunction
+  (∀(D:Class)∀(g:Class)∀(p:Class)(((g∈ContextCodes)∧(p∈FormulaCodes))⟶(((g,ListConjunctionCode((p,∅)))∈DerivableSequents(D))⟷((g,p)∈DerivableSequents(D)))))
+Thm thm_derivable_smaller_list_conjunction   # pedestal proof   # Codes__thm_derivable_smaller_list_conjunction
+  (∀(D:Class)∀(g:Class)∀(l:Class)∀(k:Class)(((g∈ContextCodes)∧((l∈ContextCodes)∧((k∈ContextCodes)∧ContextInclusion(l,k))))⟶(((g,ListConjunctionCode(k))∈DerivableSequents(D))⟶((g,ListConjunctionCode(l))∈DerivableSequents(D)))))
+
+# === Disjunction of a list
+
+Thm thm_derivable_list_disjunction   # pedestal proof   # Codes__thm_derivable_list_disjunction
+  (∀(D:Class)∀(g:Class)∀(l:Class)∀(p:Class)(((g∈ContextCodes)∧(((p,l)∈ContextMemberPairs)∧((g,p)∈DerivableSequents(D))))⟶((g,ListDisjunctionCode(l))∈DerivableSequents(D))))
+Thm thm_derivable_from_list_disjunction   # pedestal proof   # Codes__thm_derivable_from_list_disjunction
+  (∀(D:Class)∀(g:Class)∀(l:Class)∀(q:Class)(((g∈ContextCodes)∧((l∈ContextCodes)∧(q∈FormulaCodes)))⟶((((ListDisjunctionCode(l),g),q)∈DerivableSequents(D))⟷(∀(p:Class)(((p,l)∈ContextMemberPairs)⟶(((p,g),q)∈DerivableSequents(D)))))))
+Thm thm_derivable_from_empty_list_disjunction   # pedestal proof   # Codes__thm_derivable_from_empty_list_disjunction
+  (∀(D:Class)∀(g:Class)∀(q:Class)(((g∈ContextCodes)∧(q∈FormulaCodes))⟶(((ListDisjunctionCode(∅),g),q)∈DerivableSequents(D))))
+Thm thm_derivable_from_longer_list_disjunction   # pedestal proof   # Codes__thm_derivable_from_longer_list_disjunction
+  (∀(D:Class)∀(g:Class)∀(p:Class)∀(l:Class)∀(q:Class)(((g∈ContextCodes)∧((p∈FormulaCodes)∧((l∈ContextCodes)∧(q∈FormulaCodes))))⟶((((ListDisjunctionCode((p,l)),g),q)∈DerivableSequents(D))⟷((((p,g),q)∈DerivableSequents(D))∧(((ListDisjunctionCode(l),g),q)∈DerivableSequents(D))))))
+Thm thm_derivable_one_member_disjunction   # pedestal proof   # Codes__thm_derivable_one_member_disjunction
+  (∀(D:Class)∀(g:Class)∀(p:Class)(((g∈ContextCodes)∧(p∈FormulaCodes))⟶(((g,ListDisjunctionCode((p,∅)))∈DerivableSequents(D))⟷((g,p)∈DerivableSequents(D)))))
+Thm thm_derivable_larger_list_disjunction   # pedestal proof   # Codes__thm_derivable_larger_list_disjunction
+  (∀(D:Class)∀(g:Class)∀(l:Class)∀(k:Class)(((g∈ContextCodes)∧((l∈ContextCodes)∧((k∈ContextCodes)∧ContextInclusion(l,k))))⟶(((g,ListDisjunctionCode(l))∈DerivableSequents(D))⟶((g,ListDisjunctionCode(k))∈DerivableSequents(D)))))
 
 # == Terms for codes
 
@@ -3077,10 +3300,6 @@ Def def_derives_inclusion   # Provability__def_derives_inclusion
   (∀(D:Class)∀(g:Class)∀(h:Class)(DerivesInclusion(D,g,h)⟷(∀(s:Class)∀(t:Class)((((g,s)∈CodeTermPairs)∧((h,t)∈CodeTermPairs))⟶Provable(D,ContextInclusionCode(s,t))))))
 Def def_derives_not_free_in_context   # Provability__def_derives_not_free_in_context
   (∀(D:Class)∀(y:Class)∀(g:Class)(DerivesNotFreeInContext(D,y,g)⟷(∀(s:Class)∀(t:Class)((((y,s)∈CodeTermPairs)∧((g,t)∈CodeTermPairs))⟶Provable(D,NotFreeInContextCode(s,t))))))
-Thm thm_empty_context_inclusion   # pedestal proof   # Provability__thm_empty_context_inclusion
-  (∀(h:Class)ContextInclusion(∅,h))
-Thm thm_longer_context_inclusion   # pedestal proof   # Provability__thm_longer_context_inclusion
-  (∀(p:Class)∀(g:Class)∀(h:Class)((((p,h)∈ContextMemberPairs)∧ContextInclusion(g,h))⟶ContextInclusion((p,g),h)))
 Thm thm_derives_context_codes   # pedestal proof   # Provability__thm_derives_context_codes
   (∀(D:Class)∀(g:Class)(DerivesContextSteps(D)⟶((g∈ContextCodes)⟶DerivesMember(D,g,ContextCodesCode))))
 Thm thm_derives_context_member_pairs   # pedestal proof   # Provability__thm_derives_context_member_pairs
@@ -3353,8 +3572,8 @@ Thm thm_second_incompleteness   # pedestal proof
 
 # = Other lemmas
 
-Lem lem_power_set_from_tarski   # checked library proof
-  (∀(x:Class)((x set)⟶(𝒫(x) set)))
+Lem lem_member_is_set   # checked library proof
+  (∀(X:Class)∀(Y:Class)((X∈Y)⟶(X set)))
 Lem lem_class_equality_reflexive   # checked library proof
   (∀(X:Class)(X=X))
 Lem lem_class_equality_symmetric   # checked library proof
@@ -3362,11 +3581,19 @@ Lem lem_class_equality_symmetric   # checked library proof
 Lem lem_class_equality_transitive   # checked library proof
   (∀(X:Class)∀(Y:Class)∀(Z:Class)(((X=Y)∧(Y=Z))⟶(X=Z)))
 Lem lem_injective_values   # checked library proof
-  (∀(F:Class)((F injective)⟶∀(dg49:Class)∀(dg50:Class)((((dg49∈Dom(F))∧(dg50∈Dom(F)))∧(F(dg49)=F(dg50)))⟶(dg49=dg50))))
+  (∀(F:Class)((F injective)⟶∀(dg51:Class)∀(dg52:Class)((((dg51∈Dom(F))∧(dg52∈Dom(F)))∧(F(dg51)=F(dg52)))⟶(dg51=dg52))))
 Lem lem_injective_from_values   # checked library proof
-  (∀(F:Class)((∀(dg49:Class)∀(dg50:Class)((((dg49∈Dom(F))∧(dg50∈Dom(F)))∧(F(dg49)=F(dg50)))⟶(dg49=dg50)))⟶(F injective)))
-Lem lem_member_is_set   # checked library proof
-  (∀(X:Class)∀(Y:Class)((X∈Y)⟶(X set)))
+  (∀(F:Class)((∀(dg51:Class)∀(dg52:Class)((((dg51∈Dom(F))∧(dg52∈Dom(F)))∧(F(dg51)=F(dg52)))⟶(dg51=dg52)))⟶(F injective)))
+Lem lem_omega_in_universal_class   # checked library proof
+  (ω∈V)
+Lem lem_universal_class_transitive   # checked library proof
+  isTransClass(V)
+Lem lem_universal_class_hereditary   # checked library proof
+  isHereditary(V)
+Lem lem_universal_class_powerful   # checked library proof
+  isPowerful(V)
+Lem lem_universal_class_pairful   # checked library proof
+  isPairful(V)
 Lem lem_dunaev_ordered_pair_expanded   # checked library proof
   (∀(A:Class)∀(B:Class)((A,B)=(({{∅,{∅}}}∪{x|∃(a∈A)(x={{{{a}}},{∅}})})∪({{∅,{∅,{∅}}}}∪{x|∃(a∈B)(x={{{{a}}},{∅,{∅}}})}))))
   # usage discouraged: model-specific; use instead: the same as for def_tagged_element
@@ -3388,36 +3615,58 @@ Lem lem_ordinals_transitive   # checked library proof
   isTransClass(ON)
 Lem lem_member_of_intersection   # checked library proof
   (∀(A:Class)∀(B:Class)∀(w:Class)((w∈(A∩B))⟷((w∈A)∧(w∈B))))
+Lem lem_intersection_transitive   # checked library proof
+  (∀(K:Class)∀(L:Class)((isTransClass(K)∧isTransClass(L))⟶isTransClass((K∩L))))
 Lem lem_pair_of_equals_is_singleton   # checked library proof
   (∀(a:Class)({a,a}={a}))
 Lem lem_successor_of_ordinal_is_ordinal   # checked library proof
   (∀(B:Class)(isOrdClass(B)⟶isOrdClass((B∪{B}))))
-Lem lem_limit_ordinal_expanded   # checked library proof
-  (∀(A:Class)(isLimitOrd(A)⟷(isOrdClass(A)∧∀(B∈A)((B∪{B})∈A))))
 Lem lem_transitive_inter_ordinals_is_ordinal   # checked library proof
   (∀(U:Class)(isTransClass(U)⟶isOrdClass((U∩ON))))
+Lem lem_universe_contains_subclasses   # checked library proof
+  (∀(U:Class)∀(B:Class)∀(X:Class)((U class-universe)⟶((B∈U)⟶((X⊆B)⟶(X∈U)))))
+Lem lem_universe_contains_empty_set   # checked library proof
+  (∀(U:Class)((U class-universe)⟶(∅∈U)))
+Lem lem_universe_contains_ordinal_successor   # checked library proof
+  (∀(U:Class)∀(a:Class)((U class-universe)⟶((a∈U)⟶(isOrdClass(a)⟶((a∪{a})∈U)))))
+Lem lem_limit_ordinal_expanded   # checked library proof
+  (∀(A:Class)(isLimitOrd(A)⟷(isOrdClass(A)∧∀(B∈A)((B∪{B})∈A))))
 Lem lem_member_of_power_class   # checked library proof
   (∀(K:Class)∀(x:Class)((x∈𝒫(K))⟷((x set)∧(x⊆K))))
+Lem lem_member_of_unary_union   # checked library proof
+  (∀(K:Class)∀(w:Class)((w∈⋃K)⟷((w set)∧∃(y∈K)(w∈y))))
 Lem lem_union_closed_from_identity_witness   # checked library proof
   (∀(U:Class)∀(f:Class)(((isTransClass(U)∧isIndexedUnionClosed(U))∧((f class-function)∧((V⊆Dom(f))∧∀(a∈V)(f(a)=a))))⟶∀(x∈U)(⋃x∈U)))
 Lem lem_member_of_stage_family   # checked library proof
   (∀(V:Class)∀(A:Class)∀(b:Class)∀(x:Class)((b∈A)⟶((x∈𝒫(V(b)))⟶((𝒫(V(b)) set)⟶(x∈⋃{y|∃(b∈A)(y=𝒫(V(b)))})))))
-Lem lem_von_neumann_stage_laws_expanded_1   # checked library proof
-  (∀(V:Class)(isVStageSequence(V)⟷(∀(A:Class)(isOrdClass(A)⟶(V(A)=⋃{Y|∃(B∈A)(Y=𝒫(V(B)))})))))
+Lem lem_member_of_stage   # checked library proof
+  (∀(V:Class)∀(A:Class)∀(x:Class)(isVStageSequence(V)⟶(isOrdClass(A)⟶((x∈V(A))⟶∃(b∈A)((x∈𝒫(V(b)))∧(𝒫(V(b)) set))))))
+Lem lem_member_of_later_stage   # checked library proof
+  (∀(V:Class)∀(A:Class)∀(b:Class)∀(x:Class)(isVStageSequence(V)⟶(isOrdClass(A)⟶((b∈A)⟶((x∈𝒫(V(b)))⟶((𝒫(V(b)) set)⟶(x∈V(A))))))))
+Lem lem_stage_monotone   # checked library proof
+  (∀(V:Class)∀(B:Class)∀(C:Class)(isVStageSequence(V)⟶(isOrdClass(B)⟶(isOrdClass(C)⟶((B⊆C)⟶(V(B)⊆V(C)))))))
+Lem lem_stage_of_universe   # checked library proof
+  (∀(F:Class)∀(U:Class)(isVStageSequence(F)⟶(isNonemptyLimitOrd((U∩ON))⟶(MapsInto(F,(U∩ON),U)⟶(F((U∩ON))=⋃{Y|∃(B∈(U∩ON))(Y=F(B))})))))
 Lem lem_set_rank_laws_expanded   # checked library proof
   (∀(R:Class)∀(V:Class)(SetRankLaws(R,V)⟷((∀(x:Class)((x set)⟶isOrdClass(R(x))))∧((∀(x:Class)((x set)⟶(R(x)=⋃{z|∃(y∈x)(z=(R(y)∪{R(y)}))})))∧∀(x:Class)((x set)⟶(x∈V((R(x)∪{R(x)}))))))))
+Lem lem_universe_eq_stage   # checked library proof
+  (∀(F:Class)∀(R:Class)∀(U:Class)((isVStageSequence(F)∧(SetRankLaws(R,F)∧((U class-universe)∧(MapsInto(F,(U∩ON),U)∧MapsInto(R,U,U)))))⟶(isNonemptyLimitOrd((U∩ON))∧(U=F((U∩ON))))))
 Lem lem_restriction_is_subclass   # checked library proof
   (∀(F:Class)∀(A:Class)(Restrict(F,A)⊆F))
+Lem lem_equal_restrictions   # checked library proof
+  (∀(F:Class)∀(H:Class)∀(B:Class)(GraphAgree(F,H)⟶((∀(C∈B)(F(C)=H(C)))⟶(Restrict(F,B)=Restrict(H,B)))))
+Lem lem_recursion_solutions_agree   # checked library proof
+  (∀(G:Class)∀(F:Class)∀(H:Class)∀(K:Class)∀(L:Class)(RecursionLaw(F,G,K)⟶(RecursionLaw(H,G,L)⟶(isTransClass((K∩L))⟶(GraphAgree(F,H)⟶∀(A∈(K∩L))((Restrict(F,A)=Restrict(H,A))∧((F(A)=G(Restrict(F,A)))∧(F(A)=H(A)))))))))
 Lem lem_transfinite_approximation_expanded   # checked library proof
   (∀(G:Class)∀(g:Class)(TransfiniteApprox(G,g)⟷((g function)∧((Dom(g)∈ON)∧∀(B:Class)∀(X:Class)(((B∈Dom(g))∧(X=Restrict(g,B)))⟶(g(B)=G(X)))))))
+Lem lem_equal_stage_families   # checked library proof
+  (∀(H:Class)∀(F:Class)∀(A:Class)((∀(b∈A)(H(b)=F(b)))⟶(⋃{y|∃(b∈A)(y=𝒫(H(b)))}=⋃{y|∃(b∈A)(y=𝒫(F(b)))})))
+Lem lem_von_neumann_step_on_stage   # checked library proof
+  (∀(f:Class)∀(V:Class)∀(A:Class)(((Dom(f)=A)∧∀(b∈A)(f(b)=V(b)))⟶(VonNeumannStepG(f)=⋃{y|∃(b∈A)(y=𝒫(V(b)))})))
 Lem lem_inductive_class_expanded   # checked library proof
   (∀(X:Class)(isIndClass(X)⟷((∅∈X)∧∀(a∈X)((a∪{a})∈X))))
-Lem lem_set_value_in_domain   # checked library proof
-  (∀(F:Class)∀(x:Class)((x set)⟶((F(x) set)⟶(x∈Dom(F)))))
-Lem lem_class_epsilon_quantifiers_by_let   # checked library proof
-  (∀(P:Class)(((∃(x:Class)(x⊆P))⟷(let x = ϵx.x⊆P in (x⊆P)))∧((∀(x:Class)(x⊆P))⟷(let x = ϵx.¬(x⊆P) in (x⊆P)))))
-Lem lem_cardinality_inclusion_from_ordinal_bounds   # checked library proof
-  (∀(X:Class)∀(D:Class)((∀(a∈ON)((D≼a)⟶(X≼a)))⟶(|X|⊆|D|)))
+Lem lem_omega_in_inductive_class   # checked library proof
+  (∀(Q:Class)(isIndClass(Q)⟶(ω⊆Q)))
 Lem lem_upair_member_left   # checked library proof
   (∀(a:Class)∀(b:Class)((a set)⟶(a∈{a,b})))
 Lem lem_upair_member_right   # checked library proof
@@ -3456,22 +3705,6 @@ Lem lem_von_neumann_stage_at_on   # checked library proof
   (VStageGraph(ON)=V)
 Lem lem_kuratowski_pair_set   # checked library proof
   (∀(a:Class)∀(b:Class)(((a set)∧(b set))⟶(opairK(a,b) set)))
-Lem lem_ordinal_trichotomy   # checked library proof
-  (∀(A∈ON)∀(B∈ON)((A∈B)∨((A=B)∨(B∈A))))
-Lem lem_nonempty_ordinal_subclass_has_least_element   # checked library proof
-  (∀(S:Class)((S⊆ON)⟶((∃(z:Class)(z∈S))⟶∃(m∈S)∀(y∈S)((m=y)∨(m∈y)))))
-Lem lem_nonempty_ordinal_subclass_contains_intersection   # checked library proof
-  (∀(S:Class)((S⊆ON)⟶((∃(z:Class)(z∈S))⟶(⋂S∈S))))
-Lem lem_class_injection_value_is_set   # checked library proof
-  (∀(F:Class)∀(x:Class)((F class-injection)⟶((x∈Dom(F))⟶(F(x) set))))
-Lem lem_value_in_image   # checked library proof
-  (∀(F:Class)∀(A:Class)∀(x∈A)((F(x) set)⟶(F(x)∈F[A])))
-Lem lem_omega_identity_member   # checked library proof
-  (∀(x∈ω)((x,x)∈{p|∃(k∈ω)(p=(k,k))}))
-Lem lem_omega_identity_pair   # checked library proof
-  (∀(x:Class)∀(y:Class)(((x,y)∈{p|∃(k∈ω)(p=(k,k))})⟶((x∈ω)∧(y=x))))
-Lem lem_omega_identity_value   # checked library proof
-  (∀(x∈ω)({p|∃(k∈ω)(p=(k,k))}(x)=x))
 Lem lem_pure_part_pure   # checked library proof
   (∀(G:Class)isPureGraph(PurePart(G)))
 Lem lem_pure_part_pairs   # checked library proof
@@ -3480,64 +3713,144 @@ Lem lem_pure_part_fixed   # checked library proof
   (∀(G:Class)(isPureGraph(G)⟶(PurePart(G)=G)))
 Lem lem_pure_graph_rejects_nonpair   # checked library proof
   (∀(G:Class)∀(t∈G)((∀(a:Class)∀(b:Class)((a set)⟶((b set)⟶(t≠(a,b)))))⟶¬isPureGraph(G)))
-Lem lem_class_function_agreement   # checked library proof
-  (∀(G:Class)∀(H:Class)((G class-function)⟶((H class-function)⟶∀(z:Class)((G(pr1(z))=H(pr1(z)))⟶((z∈G)⟷(z∈H))))))
-Lem lem_approx_coherence_on_overlap   # checked library proof
-  (∀(G:Class)∀(g:Class)∀(h:Class)∀(A:Class)(TransfiniteApprox(G,g)⟶(TransfiniteApprox(G,h)⟶((A∈(Dom(g)∩Dom(h)))⟶((Restrict(g,A)=Restrict(h,A))∧((g(A)=G(Restrict(g,A)))∧(g(A)=h(A))))))))
-Lem lem_recursion_graph_unique   # checked library proof
-  (∀(G:Class)∀(F:Class)∀(H:Class)((F class-function)⟶((H class-function)⟶((Dom(F)=ON)⟶((Dom(H)=ON)⟶((RecursionLaw(F,G,ON)∧RecursionLaw(H,G,ON))⟶(F=H)))))))
-Lem lem_dependent_product_expanded   # checked library proof
-  (∀(F:Class)(Pi(F)={f|(f⊆Sigma(F))∧((∀(x∈Dom(F))∃(y:Class)((x,y)∈f))∧∀(x:Class)∀(y:Class)∀(z:Class)((((x,y)∈f)∧((x,z)∈f))⟶(y=z)))}))
-Lem lem_function_pair_value   # checked library proof
-  (∀(t:Class)∀(x:Class)∀(y:Class)((t function)⟶(isPureGraph(t)⟶(((x,y)∈t)⟶(t(x)=y)))))
-Lem lem_same_root_value   # checked library proof
-  (∀(s:Class)∀(d:Class)∀(a:Class)(((∅,a)∈s)⟶((s function)⟶(isPureGraph(s)⟶((d function)⟶(isPureGraph(d)⟶((∅∈Dom(d))⟶((s(∅)=d(∅))⟶((∅,a)∈d)))))))))
-Lem lem_m_corecursion_unique   # checked library proof
-  (∀(F:Class)∀(X:Class)∀(a:Class)∀(s:Class)∀(h:Class)∀(k:Class)((MCoalgHom(F,X,a,s,h)∧MCoalgHom(F,X,a,s,k))⟶∀(x∈X)(h(x)=k(x))))
 Lem lem_single_valued_graph_value   # checked library proof
   (∀(F:Class)∀(x:Class)∀(y:Class)(isSingleValued(F)⟶(((x,y)∈F)⟶(F(x)=y))))
-Lem lem_class_function_from_graph   # checked library proof
-  (∀(F:Class)(isPureGraph(F)⟶(isSingleValued(F)⟶(F class-function))))
-Lem lem_card_less_eq_from_injection   # checked library proof
-  (∀(dg1435:Class)∀(dg1436:Class)∀(dg1437:Class)((dg1435 class-function)⟶((Dom(dg1435)=dg1436)⟶((dg1435[dg1436]⊆dg1437)⟶((dg1435 injective)⟶(dg1436≼dg1437))))))
+Lem lem_value_in_image   # checked library proof
+  (∀(F:Class)∀(A:Class)∀(x∈A)((F(x) set)⟶(F(x)∈F[A])))
+Lem lem_class_function_pure_graph   # checked library proof
+  (∀(F:Class)((F class-function)⟶isPureGraph(F)))
+Lem lem_first_component_in_domain   # checked library proof
+  (∀(F:Class)∀(x:Class)∀(y:Class)(((x,y)∈F)⟶(x∈Dom(F))))
 Lem lem_class_function_member_pair   # checked library proof
-  (∀(F:Class)((F class-function)⟶∀(dg1489∈F)(dg1489=(pr1(dg1489),F(pr1(dg1489))))))
-Lem lem_injection_implies_cardinality_inclusion   # checked library proof
-  (∀(X:Class)∀(D:Class)((X≼D)⟶(|X|⊆|D|)))
-Lem lem_strict_cardinal_comparison_implies_class_comparison   # checked library proof
-  (∀(X:Class)∀(D:Class)((|X|≺|D|)⟶(X≺D)))
-Lem lem_set_injects_into_ordinal_cardinal   # checked library proof
-  (∀(X:Class)((X set)⟶((|X|∈ON)∧(X≼|X|))))
-Lem lem_proper_tight_class_is_universal   # checked library proof
-  (∀(U:Class)(((U proper)∧isTight(U))⟶(U=V)))
-Lem lem_proper_universe_eq_von_neumann_stage   # checked library proof
-  (∀(U:Class)(((U proper)∧(U class-universe))⟶(isNonemptyLimitOrd((U∩ON))∧(U=VStageGraph((U∩ON))))))
-Lem lem_universal_class_indexed_union_closed   # checked library proof
-  isIndexedUnionClosed(V)
-Lem lem_closed_class_contains_stages   # checked library proof
-  (∀(F:Class)∀(U:Class)((isVStageSequence(F)∧(isTransClass(U)∧(isPowerful(U)∧isIndexedUnionClosed(U))))⟶MapsInto(F,(U∩ON),U)))
-Lem lem_closed_class_contains_ranks   # checked library proof
-  (∀(R:Class)∀(F:Class)∀(U:Class)((SetRankLaws(R,F)∧(isTransClass(U)∧(isPowerful(U)∧isIndexedUnionClosed(U))))⟶MapsInto(R,U,U)))
-Lem lem_successor_recursion_approximation   # checked library proof
-  (∀(G:Class)∀(g:Class)∀(A:Class)((G class-function)⟶((Dom(G)=V)⟶(ApproxOn(G,g,A)⟶∃(h:Class)(ApproxOn(G,h,(A∪{A}))∧((Restrict(h,A)=g)∧(h(A)=G(g))))))))
-Lem lem_union_of_approximations   # checked library proof
-  (∀(G:Class)∀(b:Class)((∃(f:Class)ApproxOn(G,f,b))⟶ApproxOn(G,⋃{f|ApproxOn(G,f,b)},b)))
-Lem lem_recursion_approximation_glue   # checked library proof
-  (∀(G:Class)∀(A∈ON)((∀(x∈A)∃(f:Class)ApproxOn(G,f,(x∪{x})))⟶∃(h:Class)(ApproxOn(G,h,A)∧∀(x∈A)∀(f:Class)(ApproxOn(G,f,x)⟶(Restrict(h,x)=f)))))
-Lem lem_ordinal_recursion_approximation   # checked library proof
-  (∀(G:Class)((G class-function)⟶((Dom(G)=V)⟶∀(A∈ON)∃(f:Class)ApproxOn(G,f,A))))
+  (∀(F:Class)((F class-function)⟶∀(p∈F)(p=(pr1(p),F(pr1(p))))))
+Lem lem_set_value_in_domain   # checked library proof
+  (∀(F:Class)∀(x:Class)((x set)⟶((F(x) set)⟶(x∈Dom(F)))))
+Lem lem_class_functions_agree   # checked library proof
+  (∀(G:Class)∀(H:Class)((G class-function)⟶((H class-function)⟶∀(z:Class)((G(pr1(z))=H(pr1(z)))⟶((z∈G)⟷(z∈H))))))
+Lem lem_class_function_ext   # checked library proof
+  (∀(F:Class)∀(H:Class)∀(D:Class)((F class-function)⟶((H class-function)⟶((Dom(F)=D)⟶((Dom(H)=D)⟶((∀(u∈D)(F(u)=H(u)))⟶(F=H)))))))
 Lem lem_restriction_graph_pair   # checked library proof
   (∀(F:Class)∀(a:Class)∀(x:Class)((F class-function)⟶((x∈a)⟶((x∈Dom(F))⟶((x,F(x))∈Restrict(F,a))))))
-Lem lem_von_neumann_step_set   # checked library proof
-  (∀(F:Class)((F set)⟶(VonNeumannStepG(F) set)))
 Lem lem_restriction_domain   # checked library proof
   (∀(F:Class)∀(a:Class)(((F class-function)∧(a⊆Dom(F)))⟶(Dom(Restrict(F,a))=a)))
 Lem lem_restriction_value   # checked library proof
   (∀(F:Class)∀(a:Class)∀(b:Class)(((F class-function)∧((b∈a)∧(b∈Dom(F))))⟶(Restrict(F,a)(b)=F(b))))
+Lem lem_cardinality_inclusion_from_ordinal_bounds   # checked library proof
+  (∀(X:Class)∀(D:Class)((∀(a∈ON)((D≼a)⟶(X≼a)))⟶(|X|⊆|D|)))
+Lem lem_ordinal_induction   # checked library proof
+  (∀(P:Class)((∀(k∈ON)((∀(z∈k)(z∈P))⟶(k∈P)))⟶(ON⊆P)))
+Lem lem_ordinal_comparison_symmetric   # checked library proof
+  (∀(a:Class)∀(b:Class)(((a∈b)∨((a=b)∨(b∈a)))⟶((b∈a)∨((b=a)∨(a∈b)))))
+Lem lem_ordinal_inclusion_from_comparison   # checked library proof
+  (∀(a:Class)∀(b:Class)((a∈ON)⟶((b∉a)⟶((∀(z∈a)((z∈b)∨((z=b)∨(b∈z))))⟶(a⊆b)))))
+Lem lem_ordinal_trichotomy   # checked library proof
+  (∀(A∈ON)∀(B∈ON)((A∈B)∨((A=B)∨(B∈A))))
+Lem lem_nonempty_ordinal_subclass_has_least_element   # checked library proof
+  (∀(S:Class)((S⊆ON)⟶((∃(z:Class)(z∈S))⟶∃(m∈S)∀(y∈S)((m=y)∨(m∈y)))))
+Lem lem_nonempty_ordinal_subclass_contains_intersection   # checked library proof
+  (∀(S:Class)((S⊆ON)⟶((∃(z:Class)(z∈S))⟶(⋂S∈S))))
+Lem lem_approx_coherence_on_overlap   # checked library proof
+  (∀(G:Class)∀(g:Class)∀(h:Class)∀(A:Class)(TransfiniteApprox(G,g)⟶(TransfiniteApprox(G,h)⟶((A∈(Dom(g)∩Dom(h)))⟶((Restrict(g,A)=Restrict(h,A))∧((g(A)=G(Restrict(g,A)))∧(g(A)=h(A))))))))
+Lem lem_recursion_graph_unique   # checked library proof
+  (∀(G:Class)∀(F:Class)∀(H:Class)((F class-function)⟶((H class-function)⟶((Dom(F)=ON)⟶((Dom(H)=ON)⟶((RecursionLaw(F,G,ON)∧RecursionLaw(H,G,ON))⟶(F=H)))))))
+Lem lem_recursion_solution_unique   # checked library proof
+  (∀(G:Class)∀(F:Class)∀(H:Class)((RecSolution(G,F)∧RecSolution(G,H))⟶(F=H)))
 Lem lem_ordinal_class_cases   # checked library proof
   (∀(A:Class)(isOrdClass(A)⟶((A∈ON)∨(A=ON))))
 Lem lem_union_of_ordinal_set_in_on   # checked library proof
   (∀(A:Class)(((A set)∧(A⊆ON))⟶(⋃A∈ON)))
+Lem lem_family_value_of_set   # checked library proof
+  (∀(F:Class)∀(x:Class)∀(b:Class)((F family)⟶((F(x) set)⟶(((x,b)∈F)⟶(b=F(x))))))
+Lem lem_singletons_with_common_member   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(t:Class)((a singleton)⟶((b singleton)⟶((t∈a)⟶((t∈b)⟶(a=b))))))
+Lem lem_family_pairs_from_values   # checked library proof
+  (∀(F:Class)∀(G:Class)∀(a:Class)∀(b:Class)((F family)⟶((G family)⟶((a∈Dom(G))⟶((F(a)=G(a))⟶(((a,b)∈F)⟶((a,b)∈G)))))))
+Lem lem_class_function_from_graph   # checked library proof
+  (∀(F:Class)(isPureGraph(F)⟶(isSingleValued(F)⟶(F class-function))))
+Lem lem_class_function_from_pairs   # checked library proof
+  (∀(F:Class)((∀(pv∈F)∃(av:Class)∃(bv:Class)((av set)∧((bv set)∧(pv=(av,bv)))))⟶((∀(xv:Class)∀(yv:Class)∀(zv:Class)(((xv,yv)∈F)⟶(((xv,zv)∈F)⟶(yv=zv))))⟶((F class-function)∧isSingleValued(F)))))
+Lem lem_card_less_eq_from_injection   # checked library proof
+  (∀(G:Class)∀(A:Class)∀(B:Class)((G class-function)⟶((Dom(G)=A)⟶((G[A]⊆B)⟶((G injective)⟶(A≼B))))))
+Lem lem_injection_values   # checked library proof
+  (∀(A:Class)∀(B:Class)((A≼B)⟶∃(f:Class)((f class-function)∧((A⊆Dom(f))∧((∀(x∈A)(f(x)∈B))∧∀(x:Class)∀(y:Class)((x∈A)⟶((y∈A)⟶((f(x)=f(y))⟶(x=y)))))))))
+Lem lem_binary_union_least   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(c:Class)((a⊆c)⟶((b⊆c)⟶((a∪b)⊆c))))
+Lem lem_binary_union_set   # checked library proof
+  (∀(a:Class)∀(b:Class)(((a set)∧(b set))⟶((a∪b) set)))
+Lem lem_ordinal_binary_union   # checked library proof
+  (∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶((a∪b)∈ON)))
+Lem lem_class_of_pairs_is_set   # checked library proof
+  (∀(A:Class)∀(B:Class)∀(X:Class)((A set)⟶((B set)⟶((∀(z∈X)∃(av:Class)∃(bv:Class)((av∈A)∧((bv∈B)∧(z=(av,bv)))))⟶(X set)))))
+Lem lem_restriction_is_function   # checked library proof
+  (∀(F:Class)∀(D:Class)((F class-function)⟶((D set)⟶(Restrict(F,D) function))))
+Lem lem_family_membership_on_domain   # checked library proof
+  (∀(F:Class)∀(G:Class)(FamIn(F,G)⟷((Dom(F)=Dom(G))∧∀(x∈Dom(G))(F(x)∈G(x)))))
+Lem lem_class_epsilon_quantifiers_by_let   # checked library proof
+  (∀(P:Class)(((∃(x:Class)(x⊆P))⟷(let x = ϵx.x⊆P in (x⊆P)))∧((∀(x:Class)(x⊆P))⟷(let x = ϵx.¬(x⊆P) in (x⊆P)))))
+Lem lem_set_unless_wide   # checked library proof
+  (∀(B:Class)(isTight(V)⟶((∀(f:Class)¬((f class-function)∧((V⊆Dom(f))∧((∀(xi∈V)(f(xi)∈B))∧∀(xi:Class)∀(yi:Class)((xi∈V)⟶((yi∈V)⟶((f(xi)=f(yi))⟶(xi=yi))))))))⟶(B set))))
+Lem lem_restriction_to_domain   # checked library proof
+  (∀(F:Class)((F class-function)⟶(Restrict(F,Dom(F))=F)))
+Lem lem_set_class_function   # checked library proof
+  (∀(F:Class)((F class-function)⟶((Dom(F) set)⟶(F function))))
+Lem lem_restriction_of_larger_function   # checked library proof
+  (∀(f:Class)∀(F:Class)∀(x:Class)(((f class-function)∧(F class-function))⟶((f⊆F)⟶((x⊆Dom(f))⟶(Restrict(F,x)=Restrict(f,x))))))
+Lem lem_restriction_of_larger_graph   # checked library proof
+  (∀(f:Class)∀(F:Class)∀(A:Class)((f class-function)⟶((F class-function)⟶((f⊆F)⟶((Dom(f)=A)⟶(Restrict(F,A)=f))))))
+Lem lem_recursion_law_values   # checked library proof
+  (∀(F:Class)∀(G:Class)∀(A:Class)(RecursionLaw(F,G,A)⟷(∀(B∈A)(F(B)=G(Restrict(F,B))))))
+Lem lem_approximation_expanded   # checked library proof
+  (∀(G:Class)∀(f:Class)∀(A:Class)(ApproxOn(G,f,A)⟷(((f class-function)∧(Dom(f)=A))∧((A∈ON)∧∀(B∈A)(f(B)=G(Restrict(f,B)))))))
+Lem lem_approximation_value   # checked library proof
+  (∀(G:Class)∀(f:Class)∀(h:Class)∀(a:Class)∀(b:Class)∀(x:Class)(ApproxOn(G,f,a)⟶(ApproxOn(G,h,b)⟶((x∈a)⟶((x∈b)⟶(f(x)=h(x)))))))
+Lem lem_approximation_unique   # checked library proof
+  (∀(G:Class)∀(f:Class)∀(h:Class)∀(A:Class)(ApproxOn(G,f,A)⟶(ApproxOn(G,h,A)⟶(f=h))))
+Lem lem_glued_function   # checked library proof
+  (∀(G:Class)∀(A:Class)((isTransClass(A)∧∀(x∈A)∃(f:Class)ApproxOn(G,f,(x∪{x})))⟶∃(F:Class)(((F class-function)∧(Dom(F)=A))∧∀(b:Class)∀(f:Class)((b∈A)⟶(ApproxOn(G,f,(b∪{b}))⟶(f⊆F))))))
+Lem lem_law_of_larger_function   # checked library proof
+  (∀(G:Class)∀(f:Class)∀(F:Class)∀(b:Class)∀(B:Class)(ApproxOn(G,f,b)⟶((F class-function)⟶((f⊆F)⟶((B∈b)⟶(F(B)=G(Restrict(F,B))))))))
+Lem lem_glued_law   # checked library proof
+  (∀(G:Class)∀(A:Class)∀(F:Class)((isTransClass(A)∧∀(x∈A)∃(f:Class)ApproxOn(G,f,(x∪{x})))⟶((F class-function)⟶((∀(b:Class)∀(f:Class)((b∈A)⟶(ApproxOn(G,f,(b∪{b}))⟶(f⊆F))))⟶∀(B∈A)(F(B)=G(Restrict(F,B)))))))
+Lem lem_recursion_approximation_glue   # checked library proof
+  (∀(G:Class)∀(A∈ON)((∀(x∈A)∃(f:Class)ApproxOn(G,f,(x∪{x})))⟶∃(h:Class)(ApproxOn(G,h,A)∧∀(x∈A)∀(f:Class)(ApproxOn(G,f,x)⟶(Restrict(h,x)=f)))))
+Lem lem_successor_recursion_approximation   # checked library proof
+  (∀(G:Class)∀(g:Class)∀(A:Class)((G class-function)⟶((Dom(G)=V)⟶(ApproxOn(G,g,A)⟶∃(h:Class)(ApproxOn(G,h,(A∪{A}))∧((Restrict(h,A)=g)∧(h(A)=G(g))))))))
+Lem lem_ordinal_recursion_approximation   # checked library proof
+  (∀(G:Class)((G class-function)⟶((Dom(G)=V)⟶∀(A∈ON)∃(f:Class)ApproxOn(G,f,A))))
+Lem lem_iteration_values_set   # checked library proof
+  (∀(S:Class)∀(F:Class)∀(b:Class)((b set)⟶({y|∃(c∈b)(y=S(F(c)))} set)))
+Lem lem_equal_iteration_values   # checked library proof
+  (∀(S:Class)∀(F:Class)∀(H:Class)∀(b:Class)((∀(c∈b)(F(c)=H(c)))⟶({y|∃(c∈b)(y=S(F(c)))}={y|∃(c∈b)(y=S(H(c)))})))
+Lem lem_ordinal_iteration_step_set   # checked library proof
+  (∀(S:Class)∀(a:Class)∀(f:Class)((a set)⟶((f set)⟶(OrdIterationStep(S,a,f) set))))
+Lem lem_ordinal_iteration_step_function   # checked library proof
+  (∀(S:Class)∀(a:Class)((a set)⟶∃(G:Class)(((G class-function)∧(Dom(G)=V))∧∀(f:Class)((f set)⟶(G(f)=OrdIterationStep(S,a,f))))))
+Lem lem_ordinal_iteration_solution_exists   # checked library proof
+  (∀(S:Class)∀(a:Class)((a set)⟶∃(F:Class)OrdIterationSolution(S,a,F)))
+Lem lem_ordinal_iteration_solution_unique   # checked library proof
+  (∀(S:Class)∀(a:Class)∀(H:Class)∀(F:Class)(OrdIterationSolution(S,a,H)⟶(OrdIterationSolution(S,a,F)⟶(H⊆F))))
+Lem lem_iteration_members   # checked library proof
+  (∀(S:Class)∀(a:Class)∀(b:Class)∀(z:Class)((a set)⟶((b∈ON)⟶((∀(c∈b)(S(OrdIteration(S,a)(c)) set))⟶((z∈OrdIteration(S,a)(b))⟷((z∈a)∨∃(c∈b)(z∈S(OrdIteration(S,a)(c)))))))))
+Lem lem_card_less_eq_reflexive   # checked library proof
+  (∀(X:Class)(X≼X))
+Lem lem_injection_implies_cardinality_inclusion   # checked library proof
+  (∀(X:Class)∀(D:Class)((X≼D)⟶(|X|⊆|D|)))
+Lem lem_strict_cardinal_comparison_implies_class_comparison   # checked library proof
+  (∀(X:Class)∀(D:Class)((|X|≺|D|)⟶(X≺D)))
+Lem lem_proper_tight_class_is_universal   # checked library proof
+  (∀(U:Class)(((U proper)∧isTight(U))⟶(U=V)))
+Lem lem_proper_universe_eq_von_neumann_stage   # checked library proof
+  (∀(U:Class)(((U proper)∧(U class-universe))⟶(isNonemptyLimitOrd((U∩ON))∧(U=VStageGraph((U∩ON))))))
+Lem lem_power_function_value   # checked library proof
+  (∀(x:Class)((x set)⟶({p|∃(f:Class)((f set)∧(p=(f,𝒫(f))))}(x)=𝒫(x))))
+Lem lem_least_stage   # checked library proof
+  (∀(H:Class)∀(x:Class)((∃(a∈ON)(x⊆H(a)))⟶(((⋂{a|(a∈ON)∧(x⊆H(a))}∈ON)∧(x⊆H(⋂{a|(a∈ON)∧(x⊆H(a))})))∧∀(b:Class)(((b∈ON)∧(x⊆H(b)))⟶(⋂{a|(a∈ON)∧(x⊆H(a))}⊆b)))))
+Lem lem_least_stage_function   # checked library proof
+  (∀(H:Class)∃(R:Class)((R class-function)∧∀(x:Class)((x set)⟶((∃(a∈ON)(x⊆H(a)))⟶((x∈Dom(R))∧(R(x)=⋂{a|(a∈ON)∧(x⊆H(a))}))))))
+Lem lem_member_of_stage_function   # checked library proof
+  (∀(H:Class)∀(a:Class)∀(b:Class)∀(x:Class)((((H class-function)∧(Dom(H)=ON))∧∀(A∈ON)(H(A)=⋃{y|∃(b∈A)(y=𝒫(H(b)))}))⟶((a∈ON)⟶((b∈a)⟶((x set)⟶((x⊆H(b))⟶(x∈H(a))))))))
+Lem lem_stage_function_monotone   # checked library proof
+  (∀(H:Class)∀(B:Class)∀(C:Class)((((H class-function)∧(Dom(H)=ON))∧∀(A∈ON)(H(A)=⋃{y|∃(b∈A)(y=𝒫(H(b)))}))⟶((B∈ON)⟶((C∈ON)⟶((B⊆C)⟶(H(B)⊆H(C)))))))
 Lem lem_stage_function_covers   # checked library proof
   (∀(H:Class)((((H class-function)∧(Dom(H)=ON))∧∀(A∈ON)(H(A)=⋃{y|∃(b∈A)(y=𝒫(H(b)))}))⟶∀(x:Class)((x set)⟶∃(a∈ON)(x⊆H(a)))))
 Lem lem_von_neumann_stage_graph_function   # checked library proof
@@ -3548,124 +3861,460 @@ Lem lem_least_von_neumann_stage   # checked library proof
   (∀(x:Class)((x set)⟶(((⋂{a|(a∈ON)∧(x⊆VStageGraph(a))}∈ON)∧(x⊆VStageGraph(⋂{a|(a∈ON)∧(x⊆VStageGraph(a))})))∧∀(b:Class)(((b∈ON)∧(x⊆VStageGraph(b)))⟶(⋂{a|(a∈ON)∧(x⊆VStageGraph(a))}⊆b)))))
 Lem lem_successor_of_rank_in_family   # checked library proof
   (∀(R:Class)∀(x:Class)∀(a∈x)(((R(a)∪{R(a)}) set)⟶((R(a)∪{R(a)})∈{z|∃(y∈x)(z=(R(y)∪{R(y)}))})))
+Lem lem_member_of_rank_family   # checked library proof
+  (∀(R:Class)∀(x:Class)∀(z∈⋃{z|∃(y∈x)(z=(R(y)∪{R(y)}))})∃(y∈x)(z∈(R(y)∪{R(y)})))
+Lem lem_successor_in_ordinals   # checked library proof
+  (∀(a∈ON)((a∪{a})∈ON))
+Lem lem_union_of_ranks_in_ordinals   # checked library proof
+  (∀(R:Class)∀(x:Class)((∀(x:Class)((x set)⟶(((R(x)∈ON)∧(x⊆VStageGraph(R(x))))∧∀(b:Class)(((b∈ON)∧(x⊆VStageGraph(b)))⟶(R(x)⊆b)))))⟶((x set)⟶(⋃{z|∃(y∈x)(z=(R(y)∪{R(y)}))}∈ON))))
+Lem lem_rank_of_member   # checked library proof
+  (∀(R:Class)∀(x:Class)∀(y:Class)((∀(x:Class)((x set)⟶(((R(x)∈ON)∧(x⊆VStageGraph(R(x))))∧∀(b:Class)(((b∈ON)∧(x⊆VStageGraph(b)))⟶(R(x)⊆b)))))⟶((x set)⟶((y∈x)⟶(R(y)∈R(x))))))
 Lem lem_least_rank_satisfies_rank_laws   # checked library proof
   (∀(R:Class)((∀(x:Class)((x set)⟶(((R(x)∈ON)∧(x⊆VStageGraph(R(x))))∧∀(b:Class)(((b∈ON)∧(x⊆VStageGraph(b)))⟶(R(x)⊆b)))))⟶SetRankLaws(R,VStageGraph)))
+Lem lem_rank_family_inclusion   # checked library proof
+  (∀(R:Class)∀(F:Class)∀(x:Class)((∀(y∈x)(R(y)=F(y)))⟶(⋃{z|∃(y∈x)(z=(R(y)∪{R(y)}))}⊆⋃{z|∃(y∈x)(z=(F(y)∪{F(y)}))})))
 Lem lem_set_rank_graph_function   # checked library proof
   (((SetRankGraph class-function)∧(Dom(SetRankGraph)=V))∧∀(x:Class)((x set)⟶(((SetRankGraph(x)∈ON)∧(x⊆VStageGraph(SetRankGraph(x))))∧∀(b:Class)(((b∈ON)∧(x⊆VStageGraph(b)))⟶(SetRankGraph(x)⊆b)))))
-Lem lem_member_of_rank_family   # checked library proof
-  (∀(x:Class)∀(z∈⋃{z|∃(y∈x)(z=(SetRankGraph(y)∪{SetRankGraph(y)}))})∃(y∈x)(z∈(SetRankGraph(y)∪{SetRankGraph(y)})))
-Lem lem_new_values_distinct   # checked library proof
-  (∀(F:Class)∀(x:Class)∀(y:Class)((F class-function)⟶((Dom(F)=ON)⟶((x∈ON)⟶((y∈ON)⟶((F(x)∉{u|∃(b∈V)((b,u)∈Restrict(F,x))})⟶((F(y)∉{u|∃(b∈V)((b,u)∈Restrict(F,y))})⟶((F(x)=F(y))⟶(x=y)))))))))
-Lem lem_image_monotone   # checked library proof
-  (∀(F:Class)∀(A:Class)∀(B:Class)((A⊆B)⟶(F[A]⊆F[B])))
-Lem lem_dunaev_pair_set_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(d:Class)∀(e:Class)(((d set)∧(e set))⟶((d,e) set)))
-Lem lem_tagged_projection_set_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(s:Class)∀(L:Class)((L set)⟶(pr(s)(L) set)))
-Lem lem_dunaev_pair_set_iff_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(A:Class)∀(B:Class)(((A,B) set)⟷((A set)∧(B set))))
-Lem lem_single_valued_graph_value_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(x:Class)∀(y:Class)(isSingleValued(F)⟶(((x,y)∈F)⟶(F(x)=y))))
-Lem lem_class_function_from_graph_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)(isPureGraph(F)⟶(isSingleValued(F)⟶(F class-function))))
-Lem lem_card_less_eq_transitive_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(X:Class)∀(D:Class)∀(a:Class)((X≼D)⟶((D≼a)⟶(X≼a))))
-Lem lem_recursion_approximation_glue_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(A∈ON)((∀(x∈A)∃(f:Class)ApproxOn(G,f,(x∪{x})))⟶∃(h:Class)(ApproxOn(G,h,A)∧∀(x∈A)∀(f:Class)(ApproxOn(G,f,x)⟶(Restrict(h,x)=f)))))
-Lem lem_successor_recursion_approximation_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(g:Class)∀(A:Class)((G class-function)⟶((Dom(G)=V)⟶(ApproxOn(G,g,A)⟶∃(h:Class)(ApproxOn(G,h,(A∪{A}))∧((Restrict(h,A)=g)∧(h(A)=G(g))))))))
-Lem lem_ordinal_recursion_approximation_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)((G class-function)⟶((Dom(G)=V)⟶∀(A∈ON)∃(f:Class)ApproxOn(G,f,A))))
-Lem lem_transfinite_recursion_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)(((G class-function)∧(Dom(G)=V))⟶∃!(F:Class)RecSolution(G,F)))
-Lem lem_set_from_injection_into_set_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(X:Class)∀(D:Class)((X≼D)⟶((D set)⟶(X set))))
-Lem lem_set_restriction_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(D:Class)((F class-function)⟶((D set)⟶(Restrict(F,D) set))))
-Lem lem_set_image_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(D:Class)((D set)⟶(F[D] set)))
-Lem lem_universe_injects_into_ordinals_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶(V≼ON))
-Lem lem_subclass_implies_card_less_eq_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(X:Class)∀(D:Class)((X⊆D)⟶(X≼D)))
-Lem lem_proper_class_iff_cardinality_ordinals_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(X:Class)((X proper)⟷(|X|=ON)))
-Lem lem_cardinality_injects_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(X:Class)(|X|≼X))
-Lem lem_universal_class_is_tight_from_union   # checked library proof
-  ((∀(x:Class)((x set)⟶(⋃x set)))⟶isTight(V))
-Lem lem_binary_union_set   # checked library proof
-  (∀(a:Class)∀(b:Class)(((a set)∧(b set))⟶((a∪b) set)))
-Lem lem_ordinal_binary_union   # checked library proof
-  (∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶((a∪b)∈ON)))
-Lem lem_ordinal_iteration_step_set   # checked library proof
-  (∀(S:Class)∀(a:Class)∀(f:Class)((a set)⟶((f set)⟶(OrdIterationStep(S,a,f) set))))
-Lem lem_ordinal_iteration_solution_exists   # checked library proof
-  (∀(S:Class)∀(a:Class)((a set)⟶∃(F:Class)OrdIterationSolution(S,a,F)))
-Lem lem_ordinal_iteration_solution_unique   # checked library proof
-  (∀(S:Class)∀(a:Class)∀(H:Class)∀(F:Class)(OrdIterationSolution(S,a,H)⟶(OrdIterationSolution(S,a,F)⟶(H⊆F))))
-Lem lem_ordinal_successor_map_expanded   # checked library proof
-  (OrdSuccessorMap={p|∃(x∈ON)(p=(x,(x∪{x})))})
-Lem lem_ordinal_successor_map_value   # checked library proof
-  (∀(x∈ON)(OrdSuccessorMap(x)=(x∪{x})))
-Lem lem_successor_not_empty   # checked library proof
-  (∀(m:Class)((m set)⟶((m∪{m})≠∅)))
-Lem lem_ordinal_product_map_value   # checked library proof
-  (∀(a∈ON)∀(x∈ON)(OrdProductMap(a)(x)=OrdSum(x,a)))
-Lem lem_ordinal_with_member_contains_zero   # checked library proof
-  (∀(a:Class)∀(x:Class)((a∈ON)⟶((x∈a)⟶(∅∈a))))
-Lem lem_ordinal_power_map_value   # checked library proof
-  (∀(a∈ON)∀(x∈ON)(OrdPowerMap(a)(x)=OrdProd(x,a)))
-Lem lem_ordinal_power_expanded   # checked library proof
-  (∀(a:Class)∀(b:Class)(OrdPow(a,b)=OrdIteration(OrdPowerMap(a),(∅∪{∅}))(b)))
-Lem lem_ordinal_power_contains_one   # checked library proof
-  (∀(a:Class)∀(b:Class)∀(z:Class)((a∈ON)⟶((b∈ON)⟶((z∈(∅∪{∅}))⟶(z∈OrdPow(a,b))))))
-Lem lem_member_of_earlier_ordinal_power   # checked library proof
-  (∀(a:Class)∀(b:Class)∀(c:Class)∀(z:Class)((a∈ON)⟶((b∈ON)⟶((c∈b)⟶((z∈OrdProd(OrdPow(a,c),a))⟶(z∈OrdPow(a,b)))))))
+Lem lem_set_rank_equation   # checked library proof
+  (∀(x:Class)((x set)⟶(SetRankGraph(x)=⋃{z|∃(y∈x)(z=(SetRankGraph(y)∪{SetRankGraph(y)}))})))
+Lem lem_empty_set_is_set   # checked library proof
+  (∅ set)
+Lem lem_m_type_tree   # checked library proof
+  (∀(F:Class)∀(t∈MType(F))(((t function)∧isPureGraph(t))∧((∅∈Dom(t))∧MKeysEnabled(F,t))))
+Lem lem_m_root_pair   # checked library proof
+  (∀(F:Class)∀(t:Class)∀(a:Class)((t∈MType(F))⟶(((∅,a)∈t)⟷(a=t(∅)))))
+Lem lem_m_branch_pair   # checked library proof
+  (∀(F:Class)∀(t:Class)∀(c:Class)∀(r:Class)∀(l:Class)((t∈MType(F))⟶((((c,r),l)∈t)⟶∃(i∈F(t(∅)))((c=(t(∅),i))∧((r,l)∈MTail(t,(t(∅),i)))))))
+Lem lem_m_tail_pair   # checked library proof
+  (∀(t:Class)∀(c:Class)∀(r:Class)∀(l:Class)(((r,l)∈MTail(t,c))⟶(((c,r),l)∈t)))
+Lem lem_cardinality_without_bound   # checked library proof
+  (∀(X:Class)((¬(∃(a:Class)(a∈{a|(a∈ON)∧(X≼a)})))⟶(|X|=ON)))
+Lem lem_proper_class_without_bound   # checked library proof
+  (∀(X:Class)((X proper)⟶(|X|=ON)))
+Lem lem_class_of_cardinality_ordinals_is_proper   # checked library proof
+  (∀(X:Class)((|X|=ON)⟶(X proper)))
+Lem lem_set_injects_into_ordinal_cardinal   # checked library proof
+  (∀(X:Class)((X set)⟶((|X|∈ON)∧(X≼|X|))))
 Lem lem_ordinal_cardinality_sub   # checked library proof
   (∀(a∈ON)(|a|⊆a))
+Lem lem_endless_class_without_value   # checked library proof
+  (∀(f:Class)∀(X:Class)∀(n:Class)((X⊆ON)⟶((∀(u∈X)∃(w∈X)(u∈w))⟶((∀(u:Class)∀(v:Class)((u∈X)⟶((v∈X)⟶((f(u)=f(v))⟶(u=v)))))⟶∀(u∈X)∃(w∈{x|(x∈X)∧(f(x)≠n)})(u∈w)))))
+Lem lem_no_endless_class_in_number   # checked library proof
+  (ω⊆{n|∀(f:Class)∀(X:Class)((X⊆ON)⟶((∃(u:Class)(u∈X))⟶((∀(u∈X)∃(w∈X)(u∈w))⟶((∀(u:Class)∀(v:Class)((u∈X)⟶((v∈X)⟶((f(u)=f(v))⟶(u=v)))))⟶¬(∀(u∈X)(f(u)∈n))))))})
+Lem lem_maps_into_by_induction   # checked library proof
+  (∀(F:Class)∀(K:Class)∀(U:Class)(isTransClass(K)⟶((∀(x∈K)((∀(y∈x)(F(y)∈U))⟶(F(x)∈U)))⟶MapsInto(F,K,U))))
+Lem lem_closed_class_contains_stages   # checked library proof
+  (∀(F:Class)∀(U:Class)((isVStageSequence(F)∧(isTransClass(U)∧(isPowerful(U)∧isIndexedUnionClosed(U))))⟶MapsInto(F,(U∩ON),U)))
+Lem lem_closed_class_contains_ranks   # checked library proof
+  (∀(R:Class)∀(F:Class)∀(U:Class)((SetRankLaws(R,F)∧(isTransClass(U)∧(isPowerful(U)∧isIndexedUnionClosed(U))))⟶MapsInto(R,U,U)))
+Lem lem_universal_class_indexed_union_closed   # checked library proof
+  isIndexedUnionClosed(V)
+Lem lem_zero_ordinal   # checked library proof
+  (∅∈ON)
+Lem lem_ordinal_successor   # checked library proof
+  (∀(a∈ON)((a∪{a})∈ON))
+Lem lem_not_in_subclass   # checked library proof
+  (∀(a:Class)∀(b∈a)¬(a⊆b))
+Lem lem_equal_if_not_less   # checked library proof
+  (∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶((a∉b)⟶((b∉a)⟶(a=b)))))
+Lem lem_ordinal_with_member_contains_zero   # checked library proof
+  (∀(a:Class)∀(x:Class)((a∈ON)⟶((x∈a)⟶(∅∈a))))
+Lem lem_ordinal_below   # checked library proof
+  (∀(b:Class)∀(c:Class)((b∈ON)⟶((c∈b)⟶(c∈ON))))
+Lem lem_ordinal_under_member   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(c:Class)(((a∈ON)∧(c∈ON))⟶((a⊆b)⟶((b∈c)⟶(a∈c)))))
+Lem lem_stage_member_below   # checked library proof
+  (∀(a:Class)∀(x:Class)((a∈ON)⟶((x∈VStageGraph(a))⟶∃(b∈a)(x⊆VStageGraph(b)))))
+Lem lem_rank_segment_in_power_class   # checked library proof
+  (∀(U:Class)∀(x:Class)((x set)⟶({v|(v∈U)∧(SetRankGraph(v)⊆SetRankGraph(x))}⊆𝒫(VStageGraph(SetRankGraph(x))))))
+Lem lem_ordinal_sub_stage   # checked library proof
+  (∀(a∈ON)(a⊆VStageGraph(a)))
+Lem lem_member_of_successor   # checked library proof
+  (∀(a:Class)((a set)⟶(a∈Succ(a))))
+Lem lem_member_in_successor   # checked library proof
+  (∀(b:Class)∀(a:Class)((b∈a)⟶(b∈Succ(a))))
+Lem lem_successor_cases   # checked library proof
+  (∀(x:Class)∀(a:Class)((x∈Succ(a))⟶((x∈a)∨(x=a))))
+Lem lem_successor_in_omega   # checked library proof
+  (∀(n∈ω)(Succ(n)∈ω))
+Lem lem_omega_member   # checked library proof
+  (∀(m:Class)∀(n∈ω)((m∈n)⟶(m∈ω)))
+Lem lem_omega_member_transitive   # checked library proof
+  (∀(k:Class)∀(m:Class)∀(n∈ω)((m∈n)⟶((k∈m)⟶(k∈n))))
+Lem lem_omega_induction   # checked library proof
+  (∀(Q:Class)((set0∈Q)⟶((∀(n∈Q)(Succ(n)∈Q))⟶(ω⊆Q))))
+Lem lem_successor_stage   # checked library proof
+  (∀(n:Class)∀(x:Class)((n∈ω)⟶((x⊆VStageGraph(n))⟶((x set)⟶(x∈VStageGraph(Succ(n)))))))
+Lem lem_power_class_in_next_stage   # checked library proof
+  (∀(X:Class)∀(n∈ω)((X⊆VStageGraph(n))⟶(𝒫(X)⊆VStageGraph(Succ(n)))))
+Lem lem_common_finite_stage   # checked library proof
+  (∀(X:Class)∀(Y:Class)((X∈VStageGraph(ω))⟶((Y∈VStageGraph(ω))⟶∃(n∈ω)((X⊆VStageGraph(n))∧(Y⊆VStageGraph(n))))))
+Lem lem_member_not_equal   # checked library proof
+  (∀(a:Class)∀(b:Class)((a∈b)⟶(a≠b)))
+Lem lem_equal_values_equal_images   # checked library proof
+  (∀(F:Class)∀(H:Class)∀(A:Class)((∀(x∈A)(F(x)=H(x)))⟶(F[A]=H[A])))
+Lem lem_image_injects   # checked library proof
+  (∀(F:Class)∀(A:Class)(F[A]≼A))
+Lem lem_image_monotone   # checked library proof
+  (∀(F:Class)∀(A:Class)∀(B:Class)((A⊆B)⟶(F[A]⊆F[B])))
+Lem lem_new_values_inject   # checked library proof
+  (∀(F:Class)∀(K:Class)∀(W:Class)((K⊆ON)⟶((∀(a∈K)((F(a)∈W)∧(F(a)∉F[a])))⟶(K≼W))))
+Lem lem_least_rank_member   # checked library proof
+  (∀(W:Class)∀(R:Class)((∀(x∈W)(R(x)∈ON))⟶((∃(x:Class)(x∈W))⟶∃(x∈W)∀(y∈W)(R(x)⊆R(y)))))
+Lem lem_not_set_is_proper   # checked library proof
+  (∀(X:Class)((¬(X set))⟶(X proper)))
+Lem lem_cardinality_below_proper   # checked library proof
+  (∀(X:Class)∀(Y:Class)((¬(Y set))⟶(|X|⊆|Y|)))
+Lem lem_less_is_not_above   # checked library proof
+  (∀(X:Class)∀(Y:Class)((X≺Y)⟶¬(|Y|⊆|X|)))
 Lem lem_successor_cardinal_member   # checked library proof
   (∀(X:Class)∀(a:Class)((a∈SuccCard(X))⟷((a∈ON)∧(a≼X))))
 Lem lem_successor_cardinal_sub_ordinals   # checked library proof
   (∀(X:Class)(SuccCard(X)⊆ON))
 Lem lem_successor_cardinal_sub_larger_set   # checked library proof
   (∀(X:Class)∀(Y:Class)((Y set)⟶((X≺Y)⟶(SuccCard(X)⊆|Y|))))
+Lem lem_tagged_projection_set_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(s:Class)∀(L:Class)((L set)⟶(pr(s)(L) set)))
+Lem lem_dunaev_pair_set_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(d:Class)∀(e:Class)(((d set)∧(e set))⟶((d,e) set)))
+Lem lem_dunaev_pair_set_iff_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(A:Class)∀(B:Class)(((A,B) set)⟷((A set)∧(B set))))
+Lem lem_eval_unique_pair_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(f:Class)∀(x:Class)∀(y:Class)((((x,y)∈f)∧((y set)∧∀(z:Class)(((x,z)∈f)⟶(z=y))))⟶(f(x)=y)))
+Lem lem_single_valued_graph_value_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(x:Class)∀(y:Class)(isSingleValued(F)⟶(((x,y)∈F)⟶(F(x)=y))))
+Lem lem_class_function_from_graph_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)(isPureGraph(F)⟶(isSingleValued(F)⟶(F class-function))))
+Lem lem_class_function_from_pairs_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)((∀(pv∈F)∃(av:Class)∃(bv:Class)((av set)∧((bv set)∧(pv=(av,bv)))))⟶((∀(xv:Class)∀(yv:Class)∀(zv:Class)(((xv,yv)∈F)⟶(((xv,zv)∈F)⟶(yv=zv))))⟶((F class-function)∧isSingleValued(F)))))
+Lem lem_first_component_in_domain_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(x:Class)∀(y:Class)(((x,y)∈F)⟶(x∈Dom(F))))
+Lem lem_card_less_eq_transitive_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(X:Class)∀(D:Class)∀(a:Class)((X≼D)⟶((D≼a)⟶(X≼a))))
+Lem lem_set_from_injection_into_set_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(X:Class)∀(D:Class)((X≼D)⟶((D set)⟶(X set))))
+Lem lem_proper_class_without_bound_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(X:Class)((X proper)⟶(|X|=ON)))
+Lem lem_class_function_pair_value_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(x:Class)∀(y:Class)((F class-function)⟶(((x,y)∈F)⟶(y=F(x)))))
+Lem lem_class_function_member_pair_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)((F class-function)⟶∀(p∈F)(p=(pr1(p),F(pr1(p))))))
+Lem lem_restriction_to_domain_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)((F class-function)⟶(Restrict(F,Dom(F))=F)))
+Lem lem_binary_union_set_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(a:Class)∀(b:Class)(((a set)∧(b set))⟶((a∪b) set)))
+Lem lem_class_of_pairs_is_set_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(A:Class)∀(B:Class)∀(X:Class)((A set)⟶((B set)⟶((∀(z∈X)∃(av:Class)∃(bv:Class)((av∈A)∧((bv∈B)∧(z=(av,bv)))))⟶(X set)))))
+Lem lem_set_image_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(D:Class)((D set)⟶(F[D] set)))
+Lem lem_set_restriction_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(D:Class)((F class-function)⟶((D set)⟶(Restrict(F,D) set))))
+Lem lem_restriction_is_function_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(D:Class)((F class-function)⟶((D set)⟶(Restrict(F,D) function))))
+Lem lem_set_class_function_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)((F class-function)⟶((Dom(F) set)⟶(F function))))
+Lem lem_approximation_expanded_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(f:Class)∀(A:Class)(ApproxOn(G,f,A)⟷(((f class-function)∧(Dom(f)=A))∧((A∈ON)∧∀(B∈A)(f(B)=G(Restrict(f,B)))))))
+Lem lem_class_function_graph_pair_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(x:Class)((F class-function)⟶((x∈Dom(F))⟶((x,F(x))∈F))))
+Lem lem_class_functions_agree_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(H:Class)((G class-function)⟶((H class-function)⟶∀(z:Class)((G(pr1(z))=H(pr1(z)))⟶((z∈G)⟷(z∈H))))))
+Lem lem_class_function_agreement_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(H:Class)((G class-function)⟶((H class-function)⟶GraphAgree(G,H))))
+Lem lem_approx_coherence_on_overlap_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(g:Class)∀(h:Class)∀(A:Class)(TransfiniteApprox(G,g)⟶(TransfiniteApprox(G,h)⟶((A∈(Dom(g)∩Dom(h)))⟶((Restrict(g,A)=Restrict(h,A))∧((g(A)=G(Restrict(g,A)))∧(g(A)=h(A))))))))
+Lem lem_approximation_value_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(f:Class)∀(h:Class)∀(a:Class)∀(b:Class)∀(x:Class)(ApproxOn(G,f,a)⟶(ApproxOn(G,h,b)⟶((x∈a)⟶((x∈b)⟶(f(x)=h(x)))))))
+Lem lem_glued_function_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(A:Class)((isTransClass(A)∧∀(x∈A)∃(f:Class)ApproxOn(G,f,(x∪{x})))⟶∃(F:Class)(((F class-function)∧(Dom(F)=A))∧∀(b:Class)∀(f:Class)((b∈A)⟶(ApproxOn(G,f,(b∪{b}))⟶(f⊆F))))))
+Lem lem_restriction_of_larger_function_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(f:Class)∀(F:Class)∀(x:Class)(((f class-function)∧(F class-function))⟶((f⊆F)⟶((x⊆Dom(f))⟶(Restrict(F,x)=Restrict(f,x))))))
+Lem lem_law_of_larger_function_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(f:Class)∀(F:Class)∀(b:Class)∀(B:Class)(ApproxOn(G,f,b)⟶((F class-function)⟶((f⊆F)⟶((B∈b)⟶(F(B)=G(Restrict(F,B))))))))
+Lem lem_glued_law_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(A:Class)∀(F:Class)((isTransClass(A)∧∀(x∈A)∃(f:Class)ApproxOn(G,f,(x∪{x})))⟶((F class-function)⟶((∀(b:Class)∀(f:Class)((b∈A)⟶(ApproxOn(G,f,(b∪{b}))⟶(f⊆F))))⟶∀(B∈A)(F(B)=G(Restrict(F,B)))))))
+Lem lem_restriction_of_larger_graph_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(f:Class)∀(F:Class)∀(A:Class)((f class-function)⟶((F class-function)⟶((f⊆F)⟶((Dom(f)=A)⟶(Restrict(F,A)=f))))))
+Lem lem_class_function_sub_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(H:Class)∀(F:Class)∀(D:Class)((H class-function)⟶((F class-function)⟶((Dom(H)=D)⟶((∀(u∈D)(H(u)=F(u)))⟶(H⊆F))))))
+Lem lem_recursion_approximation_glue_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(A∈ON)((∀(x∈A)∃(f:Class)ApproxOn(G,f,(x∪{x})))⟶∃(h:Class)(ApproxOn(G,h,A)∧∀(x∈A)∀(f:Class)(ApproxOn(G,f,x)⟶(Restrict(h,x)=f)))))
+Lem lem_successor_recursion_approximation_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(g:Class)∀(A:Class)((G class-function)⟶((Dom(G)=V)⟶(ApproxOn(G,g,A)⟶∃(h:Class)(ApproxOn(G,h,(A∪{A}))∧((Restrict(h,A)=g)∧(h(A)=G(g))))))))
+Lem lem_ordinal_recursion_approximation_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)((G class-function)⟶((Dom(G)=V)⟶∀(A∈ON)∃(f:Class)ApproxOn(G,f,A))))
+Lem lem_class_function_ext_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(H:Class)∀(D:Class)((F class-function)⟶((H class-function)⟶((Dom(F)=D)⟶((Dom(H)=D)⟶((∀(u∈D)(F(u)=H(u)))⟶(F=H)))))))
+Lem lem_recursion_values_unique_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(F:Class)∀(H:Class)∀(A:Class)((F class-function)⟶((H class-function)⟶((RecursionLaw(F,G,ON)∧RecursionLaw(H,G,ON))⟶((A∈ON)⟶((Restrict(F,A)=Restrict(H,A))∧(F(A)=H(A))))))))
+Lem lem_recursion_graph_unique_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(F:Class)∀(H:Class)((F class-function)⟶((H class-function)⟶((Dom(F)=ON)⟶((Dom(H)=ON)⟶((RecursionLaw(F,G,ON)∧RecursionLaw(H,G,ON))⟶(F=H)))))))
+Lem lem_recursion_solution_unique_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)∀(F:Class)∀(H:Class)((RecSolution(G,F)∧RecSolution(G,H))⟶(F=H)))
+Lem lem_transfinite_recursion_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(G:Class)(((G class-function)∧(Dom(G)=V))⟶∃!(F:Class)RecSolution(G,F)))
+Lem lem_restriction_graph_pair_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(a:Class)∀(x:Class)((F class-function)⟶((x∈a)⟶((x∈Dom(F))⟶((x,F(x))∈Restrict(F,a))))))
+Lem lem_restriction_domain_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(a:Class)(((F class-function)∧(a⊆Dom(F)))⟶(Dom(Restrict(F,a))=a)))
+Lem lem_restriction_value_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(a:Class)∀(b:Class)(((F class-function)∧((b∈a)∧(b∈Dom(F))))⟶(Restrict(F,a)(b)=F(b))))
+Lem lem_set_domain_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(D:Class)((D set)⟶(Dom(D) set)))
+Lem lem_subclass_implies_card_less_eq_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(X:Class)∀(D:Class)((X⊆D)⟶(X≼D)))
+Lem lem_image_injects_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(A:Class)(F[A]≼A))
+Lem lem_new_values_inject_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(K:Class)∀(W:Class)((K⊆ON)⟶((∀(a∈K)((F(a)∈W)∧(F(a)∉F[a])))⟶(K≼W))))
+Lem lem_exhaustion_by_rank_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(K:Class)∀(W:Class)∀(R:Class)(isOrdClass(K)⟶((∀(w∈W)(R(w)∈ON))⟶((∀(w∈W)¬(K≼{v|(v∈W)∧(R(v)⊆R(w))}))⟶(W≼K)))))
+Lem lem_least_stage_function_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(H:Class)∃(R:Class)((R class-function)∧∀(x:Class)((x set)⟶((∃(a∈ON)(x⊆H(a)))⟶((x∈Dom(R))∧(R(x)=⋂{a|(a∈ON)∧(x⊆H(a))}))))))
+Lem lem_union_of_ordinal_set_in_on_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(A:Class)(((A set)∧(A⊆ON))⟶(⋃A∈ON)))
+Lem lem_stage_function_covers_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(H:Class)((((H class-function)∧(Dom(H)=ON))∧∀(A∈ON)(H(A)=⋃{y|∃(b∈A)(y=𝒫(H(b)))}))⟶∀(x:Class)((x set)⟶∃(a∈ON)(x⊆H(a)))))
+Lem lem_iteration_values_set_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(S:Class)∀(F:Class)∀(b:Class)((b set)⟶({y|∃(c∈b)(y=S(F(c)))} set)))
+Lem lem_ordinal_iteration_step_set_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(S:Class)∀(a:Class)∀(f:Class)((a set)⟶((f set)⟶(OrdIterationStep(S,a,f) set))))
+Lem lem_ordinal_iteration_step_function_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(S:Class)∀(a:Class)((a set)⟶∃(G:Class)(((G class-function)∧(Dom(G)=V))∧∀(f:Class)((f set)⟶(G(f)=OrdIterationStep(S,a,f))))))
+Lem lem_ordinal_iteration_solution_exists_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(S:Class)∀(a:Class)((a set)⟶∃(F:Class)OrdIterationSolution(S,a,F)))
+Lem lem_power_function_value_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(x:Class)((x set)⟶({p|∃(f:Class)((f set)∧(p=(f,𝒫(f))))}(x)=𝒫(x))))
+Lem lem_von_neumann_stage_function_exists_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∃(H:Class)(((H class-function)∧(Dom(H)=ON))∧∀(A∈ON)(H(A)=⋃{y|∃(b∈A)(y=𝒫(H(b)))})))
+Lem lem_value_at_proper_class_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(F:Class)∀(a:Class)((a proper)⟶(F(a)=V)))
+Lem lem_stage_function_laws_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(H:Class)((((H class-function)∧(Dom(H)=ON))∧∀(A∈ON)(H(A)=⋃{y|∃(b∈A)(y=𝒫(H(b)))}))⟶isVStageSequence(H)))
+Lem lem_stage_function_unique_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(H:Class)((((H class-function)∧(Dom(H)=ON))∧∀(A∈ON)(H(A)=⋃{y|∃(b∈A)(y=𝒫(H(b)))}))⟶∀(F:Class)(((F class-function)∧isVStageSequence(F))⟶(H⊆F))))
+Lem lem_von_neumann_stage_graph_function_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶(((VStageGraph class-function)∧(Dom(VStageGraph)=ON))∧∀(A∈ON)(VStageGraph(A)=⋃{y|∃(b∈A)(y=𝒫(VStageGraph(b)))})))
+Lem lem_every_set_in_von_neumann_stage_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(x:Class)((x set)⟶∃(a∈ON)(x⊆VStageGraph(a))))
+Lem lem_least_von_neumann_stage_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(x:Class)((x set)⟶(((⋂{a|(a∈ON)∧(x⊆VStageGraph(a))}∈ON)∧(x⊆VStageGraph(⋂{a|(a∈ON)∧(x⊆VStageGraph(a))})))∧∀(b:Class)(((b∈ON)∧(x⊆VStageGraph(b)))⟶(⋂{a|(a∈ON)∧(x⊆VStageGraph(a))}⊆b)))))
+Lem lem_set_rank_function_exists_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∃(R:Class)(((R class-function)∧(Dom(R)=V))∧∀(x:Class)((x set)⟶(((R(x)∈ON)∧(x⊆VStageGraph(R(x))))∧∀(b:Class)(((b∈ON)∧(x⊆VStageGraph(b)))⟶(R(x)⊆b))))))
+Lem lem_union_of_ranks_in_ordinals_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(R:Class)∀(x:Class)((∀(x:Class)((x set)⟶(((R(x)∈ON)∧(x⊆VStageGraph(R(x))))∧∀(b:Class)(((b∈ON)∧(x⊆VStageGraph(b)))⟶(R(x)⊆b)))))⟶((x set)⟶(⋃{z|∃(y∈x)(z=(R(y)∪{R(y)}))}∈ON))))
+Lem lem_von_neumann_stage_graph_laws_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶isVStageSequence(VStageGraph))
+Lem lem_rank_of_member_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(R:Class)∀(x:Class)∀(y:Class)((∀(x:Class)((x set)⟶(((R(x)∈ON)∧(x⊆VStageGraph(R(x))))∧∀(b:Class)(((b∈ON)∧(x⊆VStageGraph(b)))⟶(R(x)⊆b)))))⟶((x set)⟶((y∈x)⟶(R(y)∈R(x))))))
+Lem lem_least_rank_satisfies_rank_laws_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(R:Class)((∀(x:Class)((x set)⟶(((R(x)∈ON)∧(x⊆VStageGraph(R(x))))∧∀(b:Class)(((b∈ON)∧(x⊆VStageGraph(b)))⟶(R(x)⊆b)))))⟶SetRankLaws(R,VStageGraph)))
+Lem lem_set_rank_function_unique_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(R:Class)((((R class-function)∧(Dom(R)=V))∧SetRankLaws(R,VStageGraph))⟶∀(F:Class)(((F class-function)∧SetRankLaws(F,VStageGraph))⟶(R⊆F))))
+Lem lem_set_rank_graph_function_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶(((SetRankGraph class-function)∧(Dom(SetRankGraph)=V))∧∀(x:Class)((x set)⟶(((SetRankGraph(x)∈ON)∧(x⊆VStageGraph(SetRankGraph(x))))∧∀(b:Class)(((b∈ON)∧(x⊆VStageGraph(b)))⟶(SetRankGraph(x)⊆b))))))
+Lem lem_set_rank_is_least_stage_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(x:Class)((x set)⟶(((SetRankGraph(x)∈ON)∧(x⊆VStageGraph(SetRankGraph(x))))∧∀(b:Class)(((b∈ON)∧(x⊆VStageGraph(b)))⟶(SetRankGraph(x)⊆b)))))
+Lem lem_von_neumann_stage_monotone_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(a:Class)∀(b:Class)((a∈ON)⟶((b∈ON)⟶((a⊆b)⟶(VStageGraph(a)⊆VStageGraph(b))))))
+Lem lem_rank_segment_in_power_class_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(U:Class)∀(x:Class)((x set)⟶({v|(v∈U)∧(SetRankGraph(v)⊆SetRankGraph(x))}⊆𝒫(VStageGraph(SetRankGraph(x))))))
+Lem lem_von_neumann_stage_graph_is_class_function_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶((VStageGraph class-function)∧(Dom(VStageGraph)=ON)))
+Lem lem_von_neumann_stage_set_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(a∈ON)(VStageGraph(a) set))
+Lem lem_universe_injects_into_ordinals_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶(V≼ON))
+Lem lem_injection_implies_cardinality_inclusion_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(X:Class)∀(D:Class)((X≼D)⟶(|X|⊆|D|)))
+Lem lem_ordinal_cardinality_sub_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(a∈ON)(|a|⊆a))
+Lem lem_cardinality_injects_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶∀(X:Class)(|X|≼X))
+Lem lem_universal_class_is_tight_from_union   # checked library proof
+  ((∀(x:Class)((x set)⟶(⋃x set)))⟶isTight(V))
+Lem lem_ordinal_successor_map_expanded   # checked library proof
+  (OrdSuccessorMap={p|∃(x∈ON)(p=(x,(x∪{x})))})
+Lem lem_ordinal_successor_map_value   # checked library proof
+  (∀(x∈ON)(OrdSuccessorMap(x)=(x∪{x})))
+Lem lem_ordinal_successor_map_closed   # checked library proof
+  (∀(x∈ON)(OrdSuccessorMap(x)∈ON))
+Lem lem_ordinal_sum_one_step   # checked library proof
+  (∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶∀(z:Class)((z∈OrdSum(a,b))⟷((z∈a)∨∃(c∈b)(z∈(OrdSum(a,c)∪{OrdSum(a,c)}))))))
+Lem lem_ordinal_sum_member_right   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(c:Class)(((a∈ON)∧(b∈ON))⟶((c∈b)⟶(OrdSum(a,c)∈OrdSum(a,b)))))
+Lem lem_ordinal_sum_least   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(X:Class)(((a∈ON)∧(b∈ON))⟶((a⊆X)⟶((∀(d∈b)(OrdSum(a,d)∈X))⟶(OrdSum(a,b)⊆X)))))
+Lem lem_ordinal_product_map_value   # checked library proof
+  (∀(a∈ON)∀(x∈ON)(OrdProductMap(a)(x)=OrdSum(x,a)))
+Lem lem_ordinal_product_map_closed   # checked library proof
+  (∀(a∈ON)∀(x∈ON)(OrdProductMap(a)(x)∈ON))
+Lem lem_ordinal_product_place   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(u:Class)∀(v:Class)(((a∈ON)∧(b∈ON))⟶((u∈b)⟶((v∈a)⟶(OrdSum(OrdProd(a,u),v)∈OrdProd(a,b))))))
+Lem lem_ordinal_product_least   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(X:Class)(((a∈ON)∧(b∈ON))⟶((∀(d∈b)∀(r∈a)(OrdSum(OrdProd(a,d),r)∈X))⟶(OrdProd(a,b)⊆X))))
+Lem lem_ordinal_product_start   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(c:Class)(((a∈ON)∧(b∈ON))⟶((∅∈a)⟶((c∈b)⟶(OrdProd(a,c)∈OrdProd(a,b))))))
+Lem lem_one_ordinal   # checked library proof
+  ((∅∪{∅})∈ON)
+Lem lem_zero_in_one   # checked library proof
+  (∅∈(∅∪{∅}))
+Lem lem_member_of_one   # checked library proof
+  (∀(x∈(∅∪{∅}))(x=∅))
+Lem lem_ordinal_product_split   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(z:Class)(((a∈ON)∧(b∈ON))⟶((z∈OrdProd(a,b))⟶∃(u∈b)∃(v∈a)(z=OrdSum(OrdProd(a,u),v)))))
+Lem lem_ordinal_quotients_equal_order   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(c:Class)∀(r:Class)∀(s:Class)(((a∈ON)∧(c∈ON))⟶(((r∈a)∧(s∈a))⟶((OrdSum(OrdProd(a,b),r)=OrdSum(OrdProd(a,c),s))⟶(b∉c)))))
+Lem lem_closed_set   # checked library proof
+  (∀(X:Class)∀(N:Class)∀(x:Class)((∀(y∈X)((N(y) set)∧(N(y)⊆X)))⟶((x∈X)⟶∃(Y:Class)((Y set)∧((x∈Y)∧((Y⊆X)∧∀(y∈Y)(N(y)⊆Y)))))))
+Lem lem_pair_in_class_product   # checked library proof
+  (∀(A:Class)∀(B:Class)∀(a:Class)∀(b:Class)((a∈A)⟶((b∈B)⟶((a,b)∈ClassProduct(A,B)))))
 Lem lem_class_product_projections   # checked library proof
   (∀(A:Class)∀(B:Class)∀(z∈ClassProduct(A,B))((pr1(z)∈A)∧((pr2(z)∈B)∧(z=(pr1(z),pr2(z))))))
+Lem lem_class_product_member_eq   # checked library proof
+  (∀(A:Class)∀(B:Class)∀(C:Class)∀(D:Class)∀(u:Class)∀(v:Class)((u∈ClassProduct(A,B))⟶((v∈ClassProduct(C,D))⟶((pr1(u)=pr1(v))⟶((pr2(u)=pr2(v))⟶(u=v))))))
 Lem lem_class_product_swap   # checked library proof
   (∀(A:Class)∀(B:Class)(ClassProduct(A,B)≼ClassProduct(B,A)))
 Lem lem_class_product_associate   # checked library proof
   (∀(A:Class)∀(B:Class)∀(C:Class)(ClassProduct(ClassProduct(A,B),C)≼ClassProduct(A,ClassProduct(B,C))))
+Lem lem_class_injects_into_product_at   # checked library proof
+  (∀(A:Class)∀(B:Class)∀(b∈B)(A≼ClassProduct(A,B)))
+Lem lem_m_paths_closed   # checked library proof
+  ((∅∈MPaths)∧∀(c:Class)∀(q:Class)(((c set)∧(q∈MPaths))⟶((c,q)∈MPaths)))
+Lem lem_arrow_pair   # checked library proof
+  (∀(A:Class)∀(X:Class)∀(f:Class)∀(x:Class)∀(y:Class)((f∈Arrow(A,X))⟶(((x,y)∈f)⟶((x∈A)∧(y∈X)∧(f(x)=y)))))
+Lem lem_arrow_value_pair   # checked library proof
+  (∀(A:Class)∀(X:Class)∀(f:Class)∀(x:Class)((f∈Arrow(A,X))⟶((x∈A)⟶((x,f(x))∈f))))
+Lem lem_function_space_value   # checked library proof
+  (∀(A:Class)∀(X:Class)∀(f:Class)∀(x:Class)((f∈Arrow(A,X))⟶((x∈A)⟶(f(x)∈X))))
+Lem lem_arrow_from_pairs   # checked library proof
+  (∀(A:Class)∀(X:Class)∀(f:Class)((A set)⟶((∀(z∈f)∃(u:Class)∃(v:Class)((z=(u,v))∧((u∈A)∧(v∈X))))⟶((∀(x∈A)∃(y:Class)((x,y)∈f))⟶(isSingleValued(f)⟶(f∈Arrow(A,X)))))))
+Lem lem_arrow_sub_equal   # checked library proof
+  (∀(A:Class)∀(X:Class)∀(Y:Class)∀(f:Class)∀(g:Class)((f∈Arrow(A,X))⟶((g∈Arrow(A,Y))⟶((f⊆g)⟶(f=g)))))
+Lem lem_arrow_equal   # checked library proof
+  (∀(A:Class)∀(X:Class)∀(Y:Class)∀(f:Class)∀(g:Class)((f∈Arrow(A,X))⟶((g∈Arrow(A,Y))⟶((∀(xv∈A)(f(xv)=g(xv)))⟶(f=g)))))
+Lem lem_class_function_in_arrow   # checked library proof
+  (∀(A:Class)∀(X:Class)∀(F:Class)((A set)⟶((F class-function)⟶((Dom(F)=A)⟶((∀(xv∈A)(F(xv)∈X))⟶(F∈Arrow(A,X)))))))
+Lem lem_ordinal_power_map_value   # checked library proof
+  (∀(a∈ON)∀(x∈ON)(OrdPowerMap(a)(x)=OrdProd(x,a)))
+Lem lem_ordinal_power_map_closed   # checked library proof
+  (∀(a∈ON)∀(x∈ON)(OrdPowerMap(a)(x)∈ON))
+Lem lem_ordinal_power_expanded   # checked library proof
+  (∀(a:Class)∀(b:Class)(OrdPow(a,b)=OrdIteration(OrdPowerMap(a),(∅∪{∅}))(b)))
+Lem lem_ordinal_power_step   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(d:Class)(((a∈ON)∧(b∈ON))⟶((d∈b)⟶(OrdProd(OrdPow(a,d),a)⊆OrdPow(a,b)))))
+Lem lem_ordinal_power_least   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(X:Class)(((a∈ON)∧(b∈ON))⟶((∅∈X)⟶((∀(d∈b)(OrdProd(OrdPow(a,d),a)⊆X))⟶(OrdPow(a,b)⊆X)))))
+Lem lem_ordinal_power_contains_one   # checked library proof
+  (∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶((∅∪{∅})⊆OrdPow(a,b))))
+Lem lem_ordinal_power_less   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(c:Class)(((a∈ON)∧(b∈ON))⟶(((∅∪{∅})∈a)⟶((c∈b)⟶(OrdPow(a,c)∈OrdPow(a,b))))))
+Lem lem_equal_to_union   # checked library proof
+  (∀(K:Class)∀(T:Class)((∀(y∈K)(y⊆T))⟶((∀(z∈T)∃(y∈K)(z∈y))⟶(T=⋃K))))
+Lem lem_limit_of_values   # checked library proof
+  (∀(K:Class)∀(T∈ON)((T=⋃K)⟶((∀(z:Class)∀(y:Class)((z∈T)⟶((y∈K)⟶(y∈T))))⟶isLimitOrd(T))))
+Lem lem_successor_in_limit   # checked library proof
+  (∀(b:Class)∀(c:Class)(((b∈ON)∧isLimitOrd(b))⟶((c∈b)⟶(((c∈ON)∧((c∪{c})∈ON))∧(((c∪{c})∈b)∧(c∈(c∪{c})))))))
+Lem lem_union_into_disjoint_parts   # checked library proof
+  (∀(P:Class)∀(Q:Class)∀(U:Class)∀(W:Class)∀(C:Class)((P≼U)⟶((Q≼W)⟶((U⊆C)⟶((W⊆C)⟶((∀(x:Class)¬((x∈U)∧(x∈W)))⟶((P∪Q)≼C)))))))
 Lem lem_sum_tags_differ   # checked library proof
   (set0≠set1)
+Lem lem_tagged_copies   # checked library proof
+  (∀(K:Class)(((K≼ClassProduct(K,{set0}))∧(ClassProduct(K,{set0})≼K))∧((K≼ClassProduct(K,{set1}))∧(ClassProduct(K,{set1})≼K))))
+Lem lem_tagged_parts_disjoint   # checked library proof
+  (∀(A:Class)∀(B:Class)∀(x:Class)¬((x∈ClassProduct(A,{set0}))∧(x∈ClassProduct(B,{set1}))))
 Lem lem_class_sum_members   # checked library proof
   (∀(A:Class)∀(B:Class)∀(z:Class)((z∈ClassSum(A,B))⟷((z∈ClassProduct(A,{set0}))∨(z∈ClassProduct(B,{set1})))))
-Lem lem_class_sum_swap   # checked library proof
-  (∀(A:Class)∀(B:Class)(ClassSum(A,B)≼ClassSum(B,A)))
+Lem lem_class_sum_parts   # checked library proof
+  (∀(A:Class)∀(B:Class)((ClassProduct(A,{set0})⊆ClassSum(A,B))∧(ClassProduct(B,{set1})⊆ClassSum(A,B))))
+Lem lem_tagged_in   # checked library proof
+  (∀(K:Class)∀(t:Class)∀(x∈K)((t set)⟶((x,t)∈ClassProduct(K,{t}))))
 Lem lem_class_sum_into_disjoint_parts   # checked library proof
   (∀(A:Class)∀(B:Class)∀(U:Class)∀(W:Class)∀(C:Class)((A≼U)⟶((B≼W)⟶((U⊆C)⟶((W⊆C)⟶((∀(x:Class)¬((x∈U)∧(x∈W)))⟶(ClassSum(A,B)≼C)))))))
-Lem lem_class_product_sum_split   # checked library proof
-  (∀(A:Class)∀(B:Class)∀(C:Class)(ClassProduct(A,ClassSum(B,C))≼ClassSum(ClassProduct(A,B),ClassProduct(A,C))))
+Lem lem_disjoint_symmetric   # checked library proof
+  (∀(U:Class)∀(W:Class)((∀(x:Class)¬((x∈U)∧(x∈W)))⟶∀(x:Class)¬((x∈W)∧(x∈U))))
+Lem lem_class_sum_swap   # checked library proof
+  (∀(A:Class)∀(B:Class)(ClassSum(A,B)≼ClassSum(B,A)))
+Lem lem_products_disjoint   # checked library proof
+  (∀(A:Class)∀(P:Class)∀(Q:Class)((∀(x:Class)¬((x∈P)∧(x∈Q)))⟶∀(x:Class)¬((x∈ClassProduct(A,P))∧(x∈ClassProduct(A,Q)))))
+Lem lem_class_product_right_subclass   # checked library proof
+  (∀(A:Class)∀(P:Class)∀(Q:Class)((P⊆Q)⟶(ClassProduct(A,P)⊆ClassProduct(A,Q))))
 Lem lem_class_product_sum_join   # checked library proof
   (∀(A:Class)∀(B:Class)∀(C:Class)(ClassSum(ClassProduct(A,B),ClassProduct(A,C))≼ClassProduct(A,ClassSum(B,C))))
+Lem lem_class_product_sum_split   # checked library proof
+  (∀(A:Class)∀(B:Class)∀(C:Class)(ClassProduct(A,ClassSum(B,C))≼ClassSum(ClassProduct(A,B),ClassProduct(A,C))))
 Lem lem_class_sum_associate   # checked library proof
   (∀(A:Class)∀(B:Class)∀(C:Class)(ClassSum(ClassSum(A,B),C)≼ClassSum(A,ClassSum(B,C))))
-Lem lem_least_rank_member   # checked library proof
-  (∀(W:Class)∀(R:Class)((∀(x∈W)(R(x)∈ON))⟶((∃(x:Class)(x∈W))⟶∃(x∈W)∀(y∈W)(R(x)⊆R(y)))))
 Lem lem_sum_injects_into_product_with_omega   # checked library proof
   (∀(A:Class)∀(B:Class)((B≼A)⟶(ClassSum(A,B)≼ClassProduct(A,ω))))
+Lem lem_sum_from_square   # checked library proof
+  (∀(A:Class)∀(B:Class)((ω≼A)⟶((ClassProduct(A,A)≼A)⟶((B≼A)⟶(ClassSum(A,B)≼A)))))
+Lem lem_singleton_injects   # checked library proof
+  (∀(A:Class)∀(a:Class)∀(b∈A)({a}≼A))
+Lem lem_ordinal_union_member   # checked library proof
+  (∀(a:Class)∀(x:Class)∀(y:Class)((a∈ON)⟶((x∈a)⟶((y∈a)⟶((x∪y)∈a)))))
+Lem lem_ordinal_in_successor   # checked library proof
+  (∀(a:Class)∀(b:Class)(((a∈ON)∧(b∈ON))⟶((a⊆b)⟶(a∈(b∪{b})))))
+Lem lem_cardinal_not_below_member   # checked library proof
+  (∀(K:Class)∀(x:Class)(isCard(K)⟶((x∈K)⟶((x∈ON)⟶¬(K≼x)))))
+Lem lem_successor_square_is_smaller   # checked library proof
+  (∀(a:Class)∀(d:Class)(((a∈ON)∧((ω⊆a)∧isCard(a)))⟶((∀(b∈a)((ω⊆b)⟶(ClassProduct(b,b)≼b)))⟶((d∈a)⟶¬(a≼ClassProduct((d∪{d}),(d∪{d})))))))
 Lem lem_infinite_cardinal_square   # checked library proof
-  (∀(a∈ON)((ω⊆a)⟶(isCard(a)⟶((∀(dg12603∈a)((ω⊆dg12603)⟶(ClassProduct(dg12603,dg12603)≼dg12603)))⟶(ClassProduct(a,a)≼a)))))
-Lem lem_restriction_is_function   # checked library proof
-  (∀(F:Class)∀(D:Class)((F class-function)⟶((D set)⟶(Restrict(F,D) function))))
+  (∀(a:Class)(((a∈ON)∧((ω⊆a)∧isCard(a)))⟶((∀(b∈a)((ω⊆b)⟶(ClassProduct(b,b)≼b)))⟶(ClassProduct(a,a)≼a))))
+Lem lem_square_from_cardinality   # checked library proof
+  (∀(A:Class)((ClassProduct(|A|,|A|)≼|A|)⟶(ClassProduct(A,A)≼A)))
+Lem lem_infinite_cardinality_contains_omega   # checked library proof
+  (∀(A:Class)((ω≼A)⟶(ω⊆|A|)))
+Lem lem_infinite_class_has_member   # checked library proof
+  (∀(A:Class)((ω≼A)⟶∃(y:Class)(y∈A)))
+Lem lem_infinite_square_injects   # checked library proof
+  (∀(A:Class)((ω≼A)⟶(ClassProduct(A,A)≼A)))
+Lem lem_infinite_class_has_two_members   # checked library proof
+  (∀(A:Class)((ω≼A)⟶∃(p:Class)∃(q:Class)(((p∈A)∧(q∈A))∧(p≠q))))
+Lem lem_successor_injects   # checked library proof
+  (∀(X:Class)∀(a:Class)((ω≼X)⟶((a≼X)⟶((a∪{a})≼X))))
+Lem lem_member_of_functions   # checked library proof
+  (∀(X:Class)∀(A:Class)∀(f∈Functions(X,A))((f function)∧((Dom(f)=X)∧∀(x∈X)(f(x)∈A))))
+Lem lem_functions_intro   # checked library proof
+  (∀(X:Class)∀(A:Class)∀(f:Class)((f function)⟶((Dom(f)=X)⟶((∀(x∈X)(f(x)∈A))⟶(f∈Functions(X,A))))))
+Lem lem_functions_set   # checked library proof
+  (∀(X:Class)∀(A:Class)((X set)⟶((A set)⟶(Functions(X,A) set))))
 Lem lem_restriction_in_functions   # checked library proof
   (∀(F:Class)∀(a:Class)∀(B:Class)((F class-function)⟶((a set)⟶((a⊆Dom(F))⟶((∀(x∈a)(F(x)∈B))⟶(Restrict(F,a)∈Functions(a,B)))))))
 Lem lem_card_less_eq_by_relation   # checked library proof
   (∀(R:Class)∀(A:Class)∀(B:Class)((∀(x∈A)∃(y∈B)((x,y)∈R))⟶((∀(x:Class)∀(y:Class)∀(z:Class)(((x,z)∈R)⟶(((y,z)∈R)⟶(x=y))))⟶(A≼B))))
 Lem lem_set_injection   # checked library proof
   (∀(a:Class)∀(X:Class)((a set)⟶((a≼X)⟶∃(h:Class)((h set)∧((h∈Functions(a,X))∧∀(u:Class)∀(v:Class)((u∈a)⟶((v∈a)⟶((h(u)=h(v))⟶(u=v)))))))))
+Lem lem_union_into_product   # checked library proof
+  (∀(X:Class)∀(I:Class)((∀(x∈I)(x≼X))⟶(⋃I≼ClassProduct(I,X))))
+Lem lem_value_of_functions   # checked library proof
+  (∀(X:Class)∀(A:Class)∀(f:Class)∀(x:Class)((f∈Functions(X,A))⟶((x∈X)⟶(f(x)∈A))))
+Lem lem_surjection_from_injection   # checked library proof
+  (∀(X:Class)∀(Y:Class)((X≼Y)⟶((∃(x:Class)(x∈X))⟶∃(h:Class)((h class-function)∧((∀(y∈Y)(h(y)∈X))∧∀(x∈X)∃(y∈Y)(h(y)=x))))))
+Lem lem_successor_cardinal_closed   # checked library proof
+  (∀(X:Class)∀(a:Class)((ω≼X)⟶((a∈SuccCard(X))⟶((a∪{a})∈SuccCard(X)))))
+Lem lem_function_into_successor_bounded   # checked library proof
+  (∀(X:Class)∀(Y:Class)∀(f:Class)((ω≼X)⟶((Y≺SuccCard(X))⟶((f∈Functions(Y,SuccCard(X)))⟶∃(d∈SuccCard(X))(f∈Functions(Y,d))))))
+Lem lem_class_injects_into_functions   # checked library proof
+  (∀(Y:Class)∀(A:Class)((Y set)⟶((∃(y:Class)(y∈Y))⟶(A≼Functions(Y,A)))))
+Lem lem_cofinal_ordinal   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(f:Class)((b∈ON)⟶(((f class-function)∧(b⊆Dom(f)))⟶((∀(y∈b)(f(y)∈a))⟶((∀(x∈a)∃(y∈b)(x⊆f(y)))⟶(b∈{b|(b∈ON)∧∃(g∈Functions(b,a))∀(x∈a)∃(y∈b)(x⊆g(y))}))))))
+Lem lem_cofinality_below   # checked library proof
+  (∀(a:Class)∀(b∈{b|(b∈ON)∧∃(g∈Functions(b,a))∀(x∈a)∃(y∈b)(x⊆g(y))})(Cofinality(a)⊆b))
+Lem lem_successor_cardinal_map_value   # checked library proof
+  (∀(x∈ON)({p|∃(x∈ON)(p=(x,SuccCard(x)))}(x)=SuccCard(x)))
+Lem lem_iterated_successor_cardinals   # checked library proof
+  (isAlephSequence(OrdIteration({p|∃(x∈ON)(p=(x,SuccCard(x)))},ω))∧∀(b∈ON)(OrdIteration({p|∃(x∈ON)(p=(x,SuccCard(x)))},ω)(b)∈ON))
+Lem lem_aleph_member   # checked library proof
+  (∀(F:Class)∀(b:Class)∀(z:Class)(isAlephSequence(F)⟶((b∈ON)⟶((z∈F(b))⟷((z∈ω)∨∃(c∈b)(z∈SuccCard(F(c))))))))
+Lem lem_aleph_contains_omega   # checked library proof
+  (∀(F:Class)∀(b:Class)(isAlephSequence(F)⟶((b∈ON)⟶(ω⊆F(b)))))
+Lem lem_aleph_contains_step   # checked library proof
+  (∀(F:Class)∀(b:Class)∀(d:Class)(isAlephSequence(F)⟶((b∈ON)⟶((d∈b)⟶(SuccCard(F(d))⊆F(b))))))
 Lem lem_aleph_in_on   # checked library proof
-  (∀(F:Class)(isAlephSequence(F)⟶∀(b∈ON)(F(b)∈ON)))
+  (∀(F:Class)∀(b:Class)(isAlephSequence(F)⟶((b∈ON)⟶(F(b)∈ON))))
+Lem lem_ordinal_sub_aleph   # checked library proof
+  (∀(F:Class)∀(a:Class)(isAlephSequence(F)⟶((a∈ON)⟶(a⊆F(a)))))
 Lem lem_member_of_closed_class_is_subclass   # checked library proof
   (∀(U:Class)∀(x:Class)((isTransClass(U)∧(isPairful(U)∧(isPowerful(U)∧isIndexedUnionClosed(U))))⟶((x∈U)⟶(x⊆U))))
 Lem lem_closed_class_has_pairs   # checked library proof
@@ -3675,21 +4324,23 @@ Lem lem_closed_class_has_power_classes   # checked library proof
 Lem lem_closed_class_has_smaller_sets   # checked library proof
   (∀(U:Class)∀(x:Class)∀(y:Class)((isTransClass(U)∧(isPairful(U)∧(isPowerful(U)∧isIndexedUnionClosed(U))))⟶((x⊆y)⟶((y∈U)⟶(x∈U)))))
 Lem lem_closed_class_contains_small_subclasses   # checked library proof
-  (∀(U:Class)∀(S:Class)∀(B:Class)((isTransClass(U)∧(isPairful(U)∧(isPowerful(U)∧isIndexedUnionClosed(U))))⟶((S∈U)⟶((B⊆U)⟶((B≼S)⟶(B∈U))))))
+  (∀(U:Class)∀(D:Class)∀(B:Class)((isTransClass(U)∧(isPairful(U)∧(isPowerful(U)∧isIndexedUnionClosed(U))))⟶((D∈U)⟶((B⊆U)⟶((B≼D)⟶(B∈U))))))
 Lem lem_closed_class_injects_into_its_ordinals   # checked library proof
   (∀(U:Class)((isTransClass(U)∧(isPairful(U)∧(isPowerful(U)∧isIndexedUnionClosed(U))))⟶(U≼(U∩ON))))
-Lem lem_inaccessible_has_unions   # checked library proof
-  (∀(K:Class)∀(a:Class)∀(b:Class)(isInaccessible(K)⟶((a∈K)⟶((b∈K)⟶((a∪b)∈K)))))
-Lem lem_inaccessible_has_successors   # checked library proof
-  (∀(K:Class)∀(b:Class)(isInaccessible(K)⟶((b∈K)⟶((b∪{b})∈K))))
+Lem lem_code_of_function   # checked library proof
+  (∀(U:Class)∀(I:Class)∀(Y:Class)∀(g:Class)((U class-preuniverse)⟶((I set)⟶((I≺U)⟶((I⊆U)⟶((Y⊆U)⟶((g∈Functions(I,Y))⟶({z|∃(i∈I)(z=opairK(i,g(i)))}∈U))))))))
+Lem lem_functions_have_codes   # checked library proof
+  (∀(U:Class)∀(I:Class)∀(Y:Class)((U class-preuniverse)⟶((I set)⟶((I≺U)⟶((I⊆U)⟶((Y⊆U)⟶(Functions(I,Y)≼U)))))))
+Lem lem_inaccessible_contains_smaller_cardinalities   # checked library proof
+  (∀(K:Class)∀(X:Class)(isInaccessible(K)⟶((X≺K)⟶(|X|∈K))))
+Lem lem_inaccessible_stage_step   # checked library proof
+  (∀(K:Class)∀(a:Class)(isInaccessible(K)⟶((a∈K)⟶((∀(b∈a)(VStageGraph(b)≺K))⟶(VStageGraph(a)≺K)))))
 Lem lem_inaccessible_stage_smaller   # checked library proof
   (∀(K:Class)(isInaccessible(K)⟶∀(a∈K)(VStageGraph(a)≺K)))
-Lem lem_ordinal_sub_stage   # checked library proof
-  (∀(a∈ON)(a⊆VStageGraph(a)))
-Lem lem_member_of_successor   # checked library proof
-  (∀(a:Class)((a set)⟶(a∈Succ(a))))
-Lem lem_member_in_successor   # checked library proof
-  (∀(b:Class)∀(a:Class)((b∈a)⟶(b∈Succ(a))))
+Lem lem_inaccessible_stage_indexed_union_closed   # checked library proof
+  (∀(K:Class)(isInaccessible(K)⟶isIndexedUnionClosed(VStageGraph(K))))
+Lem lem_aleph_omega_cofinal   # checked library proof
+  (∀(A:Class)(isAlephSequence(A)⟶((A[ω]⊆A(ω))∧∀(x∈A(ω))∃(y∈A[ω])(x⊆y))))
 Lem lem_numeral_0_in_omega   # checked library proof
   (set0∈ω)
 Lem lem_numeral_0_is_set   # checked library proof
@@ -3798,12 +4449,60 @@ Lem lem_numeral_26_in_omega   # checked library proof
   (set26∈ω)
 Lem lem_numeral_26_is_set   # checked library proof
   (set26 set)
+Lem lem_numeral_1_members   # checked library proof
+  (set0∈set1)
+Lem lem_numeral_2_members   # checked library proof
+  ((set0∈set2)∧(set1∈set2))
+Lem lem_numeral_3_members   # checked library proof
+  ((set0∈set3)∧((set1∈set3)∧(set2∈set3)))
+Lem lem_numeral_4_members   # checked library proof
+  ((set0∈set4)∧((set1∈set4)∧((set2∈set4)∧(set3∈set4))))
+Lem lem_numeral_5_members   # checked library proof
+  ((set0∈set5)∧((set1∈set5)∧((set2∈set5)∧((set3∈set5)∧(set4∈set5)))))
+Lem lem_numeral_6_members   # checked library proof
+  ((set0∈set6)∧((set1∈set6)∧((set2∈set6)∧((set3∈set6)∧((set4∈set6)∧(set5∈set6))))))
+Lem lem_numeral_7_members   # checked library proof
+  ((set0∈set7)∧((set1∈set7)∧((set2∈set7)∧((set3∈set7)∧((set4∈set7)∧((set5∈set7)∧(set6∈set7)))))))
+Lem lem_numeral_8_members   # checked library proof
+  ((set0∈set8)∧((set1∈set8)∧((set2∈set8)∧((set3∈set8)∧((set4∈set8)∧((set5∈set8)∧((set6∈set8)∧(set7∈set8))))))))
+Lem lem_numeral_9_members   # checked library proof
+  ((set0∈set9)∧((set1∈set9)∧((set2∈set9)∧((set3∈set9)∧((set4∈set9)∧((set5∈set9)∧((set6∈set9)∧((set7∈set9)∧(set8∈set9)))))))))
+Lem lem_numeral_10_members   # checked library proof
+  ((set0∈set10)∧((set1∈set10)∧((set2∈set10)∧((set3∈set10)∧((set4∈set10)∧((set5∈set10)∧((set6∈set10)∧((set7∈set10)∧((set8∈set10)∧(set9∈set10))))))))))
+Lem lem_numeral_11_members   # checked library proof
+  ((set0∈set11)∧((set1∈set11)∧((set2∈set11)∧((set3∈set11)∧((set4∈set11)∧((set5∈set11)∧((set6∈set11)∧((set7∈set11)∧((set8∈set11)∧((set9∈set11)∧(set10∈set11)))))))))))
+Lem lem_numeral_12_members   # checked library proof
+  ((set0∈set12)∧((set1∈set12)∧((set2∈set12)∧((set3∈set12)∧((set4∈set12)∧((set5∈set12)∧((set6∈set12)∧((set7∈set12)∧((set8∈set12)∧((set9∈set12)∧((set10∈set12)∧(set11∈set12))))))))))))
+Lem lem_numeral_13_members   # checked library proof
+  ((set0∈set13)∧((set1∈set13)∧((set2∈set13)∧((set3∈set13)∧((set4∈set13)∧((set5∈set13)∧((set6∈set13)∧((set7∈set13)∧((set8∈set13)∧((set9∈set13)∧((set10∈set13)∧((set11∈set13)∧(set12∈set13)))))))))))))
+Lem lem_numeral_14_members   # checked library proof
+  ((set0∈set14)∧((set1∈set14)∧((set2∈set14)∧((set3∈set14)∧((set4∈set14)∧((set5∈set14)∧((set6∈set14)∧((set7∈set14)∧((set8∈set14)∧((set9∈set14)∧((set10∈set14)∧((set11∈set14)∧((set12∈set14)∧(set13∈set14))))))))))))))
+Lem lem_numeral_15_members   # checked library proof
+  ((set0∈set15)∧((set1∈set15)∧((set2∈set15)∧((set3∈set15)∧((set4∈set15)∧((set5∈set15)∧((set6∈set15)∧((set7∈set15)∧((set8∈set15)∧((set9∈set15)∧((set10∈set15)∧((set11∈set15)∧((set12∈set15)∧((set13∈set15)∧(set14∈set15)))))))))))))))
+Lem lem_numeral_16_members   # checked library proof
+  ((set0∈set16)∧((set1∈set16)∧((set2∈set16)∧((set3∈set16)∧((set4∈set16)∧((set5∈set16)∧((set6∈set16)∧((set7∈set16)∧((set8∈set16)∧((set9∈set16)∧((set10∈set16)∧((set11∈set16)∧((set12∈set16)∧((set13∈set16)∧((set14∈set16)∧(set15∈set16))))))))))))))))
+Lem lem_numeral_17_members   # checked library proof
+  ((set0∈set17)∧((set1∈set17)∧((set2∈set17)∧((set3∈set17)∧((set4∈set17)∧((set5∈set17)∧((set6∈set17)∧((set7∈set17)∧((set8∈set17)∧((set9∈set17)∧((set10∈set17)∧((set11∈set17)∧((set12∈set17)∧((set13∈set17)∧((set14∈set17)∧((set15∈set17)∧(set16∈set17)))))))))))))))))
+Lem lem_numeral_18_members   # checked library proof
+  ((set0∈set18)∧((set1∈set18)∧((set2∈set18)∧((set3∈set18)∧((set4∈set18)∧((set5∈set18)∧((set6∈set18)∧((set7∈set18)∧((set8∈set18)∧((set9∈set18)∧((set10∈set18)∧((set11∈set18)∧((set12∈set18)∧((set13∈set18)∧((set14∈set18)∧((set15∈set18)∧((set16∈set18)∧(set17∈set18))))))))))))))))))
+Lem lem_numeral_19_members   # checked library proof
+  ((set0∈set19)∧((set1∈set19)∧((set2∈set19)∧((set3∈set19)∧((set4∈set19)∧((set5∈set19)∧((set6∈set19)∧((set7∈set19)∧((set8∈set19)∧((set9∈set19)∧((set10∈set19)∧((set11∈set19)∧((set12∈set19)∧((set13∈set19)∧((set14∈set19)∧((set15∈set19)∧((set16∈set19)∧((set17∈set19)∧(set18∈set19)))))))))))))))))))
+Lem lem_numeral_20_members   # checked library proof
+  ((set0∈set20)∧((set1∈set20)∧((set2∈set20)∧((set3∈set20)∧((set4∈set20)∧((set5∈set20)∧((set6∈set20)∧((set7∈set20)∧((set8∈set20)∧((set9∈set20)∧((set10∈set20)∧((set11∈set20)∧((set12∈set20)∧((set13∈set20)∧((set14∈set20)∧((set15∈set20)∧((set16∈set20)∧((set17∈set20)∧((set18∈set20)∧(set19∈set20))))))))))))))))))))
+Lem lem_numeral_21_members   # checked library proof
+  ((set0∈set21)∧((set1∈set21)∧((set2∈set21)∧((set3∈set21)∧((set4∈set21)∧((set5∈set21)∧((set6∈set21)∧((set7∈set21)∧((set8∈set21)∧((set9∈set21)∧((set10∈set21)∧((set11∈set21)∧((set12∈set21)∧((set13∈set21)∧((set14∈set21)∧((set15∈set21)∧((set16∈set21)∧((set17∈set21)∧((set18∈set21)∧((set19∈set21)∧(set20∈set21)))))))))))))))))))))
+Lem lem_numeral_22_members   # checked library proof
+  ((set0∈set22)∧((set1∈set22)∧((set2∈set22)∧((set3∈set22)∧((set4∈set22)∧((set5∈set22)∧((set6∈set22)∧((set7∈set22)∧((set8∈set22)∧((set9∈set22)∧((set10∈set22)∧((set11∈set22)∧((set12∈set22)∧((set13∈set22)∧((set14∈set22)∧((set15∈set22)∧((set16∈set22)∧((set17∈set22)∧((set18∈set22)∧((set19∈set22)∧((set20∈set22)∧(set21∈set22))))))))))))))))))))))
+Lem lem_numeral_23_members   # checked library proof
+  ((set0∈set23)∧((set1∈set23)∧((set2∈set23)∧((set3∈set23)∧((set4∈set23)∧((set5∈set23)∧((set6∈set23)∧((set7∈set23)∧((set8∈set23)∧((set9∈set23)∧((set10∈set23)∧((set11∈set23)∧((set12∈set23)∧((set13∈set23)∧((set14∈set23)∧((set15∈set23)∧((set16∈set23)∧((set17∈set23)∧((set18∈set23)∧((set19∈set23)∧((set20∈set23)∧((set21∈set23)∧(set22∈set23)))))))))))))))))))))))
+Lem lem_numeral_24_members   # checked library proof
+  ((set0∈set24)∧((set1∈set24)∧((set2∈set24)∧((set3∈set24)∧((set4∈set24)∧((set5∈set24)∧((set6∈set24)∧((set7∈set24)∧((set8∈set24)∧((set9∈set24)∧((set10∈set24)∧((set11∈set24)∧((set12∈set24)∧((set13∈set24)∧((set14∈set24)∧((set15∈set24)∧((set16∈set24)∧((set17∈set24)∧((set18∈set24)∧((set19∈set24)∧((set20∈set24)∧((set21∈set24)∧((set22∈set24)∧(set23∈set24))))))))))))))))))))))))
+Lem lem_numeral_25_members   # checked library proof
+  ((set0∈set25)∧((set1∈set25)∧((set2∈set25)∧((set3∈set25)∧((set4∈set25)∧((set5∈set25)∧((set6∈set25)∧((set7∈set25)∧((set8∈set25)∧((set9∈set25)∧((set10∈set25)∧((set11∈set25)∧((set12∈set25)∧((set13∈set25)∧((set14∈set25)∧((set15∈set25)∧((set16∈set25)∧((set17∈set25)∧((set18∈set25)∧((set19∈set25)∧((set20∈set25)∧((set21∈set25)∧((set22∈set25)∧((set23∈set25)∧(set24∈set25)))))))))))))))))))))))))
+Lem lem_numeral_26_members   # checked library proof
+  ((set0∈set26)∧((set1∈set26)∧((set2∈set26)∧((set3∈set26)∧((set4∈set26)∧((set5∈set26)∧((set6∈set26)∧((set7∈set26)∧((set8∈set26)∧((set9∈set26)∧((set10∈set26)∧((set11∈set26)∧((set12∈set26)∧((set13∈set26)∧((set14∈set26)∧((set15∈set26)∧((set16∈set26)∧((set17∈set26)∧((set18∈set26)∧((set19∈set26)∧((set20∈set26)∧((set21∈set26)∧((set22∈set26)∧((set23∈set26)∧((set24∈set26)∧(set25∈set26))))))))))))))))))))))))))
 Lem lem_containing_empty_is_no_pair   # checked library proof
   (∀(n:Class)∀(a:Class)∀(b:Class)((∅∈n)⟶(n≠(a,b))))
-Lem lem_power_class_in_next_stage   # checked library proof
-  (∀(X:Class)∀(n∈ω)((X⊆VStageGraph(n))⟶(𝒫(X)⊆VStageGraph(Succ(n)))))
-Lem lem_member_not_equal   # checked library proof
-  (∀(a:Class)∀(b:Class)((a∈b)⟶(a≠b)))
 Lem lem_one_bit_longer_member   # checked library proof
   (∀(N:Class)∀(b:Class)∀(n:Class)(((b∈set2)∧(n∈N))⟶((b,n)∈OneBitLonger(N))))
 Lem lem_name_codes_in_hf   # checked library proof
@@ -4065,7 +4764,7 @@ Lem lem_numeral_code_2_image   # checked library proof
 Lem lem_one_bit_longer_code_image   # checked library proof
   (∀(x:Class)∀(s:Class)∀(a:Class)∀(u:Class)(CodeImage(x,s,TermCodes,a,u)⟶CodeImage(x,s,TermCodes,OneBitLongerCode(a),OneBitLongerCode(u))))
 Lem lem_derives_syntax_codes   # checked library proof
-  (∀(D:Class)(DerivesSyntaxSteps(D)⟶(((TermCodes⊆{dg44326|DerivesMember(D,dg44326,TermCodesCode)})∧(FormulaCodes⊆{dg44326|DerivesMember(D,dg44326,FormulaCodesCode)}))∧(ArgumentCodes⊆{dg44326|DerivesMember(D,dg44326,ArgumentCodesCode)}))))
+  (∀(D:Class)(DerivesSyntaxSteps(D)⟶(((TermCodes⊆{dg20764|DerivesMember(D,dg20764,TermCodesCode)})∧(FormulaCodes⊆{dg20764|DerivesMember(D,dg20764,FormulaCodesCode)}))∧(ArgumentCodes⊆{dg20764|DerivesMember(D,dg20764,ArgumentCodesCode)}))))
 Lem lem_bit_list_cases   # checked library proof
   (∀(c∈BitLists)((c=∅)∨∃(b:Class)∃(n:Class)((b∈set2)∧((n∈BitLists)∧(c=(b,n))))))
 Lem lem_equality_code_image   # checked library proof
@@ -4090,8 +4789,24 @@ Lem lem_substitution_pairs_code_has_sort   # checked library proof
   (∀(a:Class)∀(b:Class)(((a∈TermCodes)∧(b∈TermCodes))⟶(SubstitutionPairsCode(a,b)∈TermCodes)))
 Lem lem_scope_code_has_sort   # checked library proof
   (∀(a:Class)∀(b:Class)∀(c:Class)∀(d:Class)∀(e:Class)∀(k:Class)(((a∈TermCodes)∧((b∈TermCodes)∧((c∈TermCodes)∧((d∈TermCodes)∧((e∈TermCodes)∧(k∈TermCodes))))))⟶(ScopeCode(a,b,c,d,e,k)∈FormulaCodes)))
+Lem lem_derives_scope_in_formula   # checked library proof
+  (∀(D:Class)∀(x:Class)∀(s:Class)∀(t:Class)∀(u:Class)∀(y:Class)∀(p:Class)∀(q:Class)∀(a:Class)∀(b:Class)∀(c:Class)(DerivesSubstitutionSteps(D)⟶(((x∈NameCodes)∧(((x,t)∈CodeTermPairs)∧((s,u)∈CodeTermPairs)))⟶(((y∈NameCodes)∧((p∈FormulaCodes)∧(q∈FormulaCodes)))⟶((((y,a)∈CodeTermPairs)∧(((p,b)∈CodeTermPairs)∧((q,c)∈CodeTermPairs)))⟶((((y=x)∧(q=p))∨((y≠x)∧(DerivesMember(D,(p,q),SubstitutionPairsCode(t,u))∧((p∈NotFreeCodes(x))∨(s∈NotFreeCodes(y))))))⟶Provable(D,ScopeCode(t,u,a,FormulaCodesCode,b,c))))))))
+Lem lem_derives_scope_in_term   # checked library proof
+  (∀(D:Class)∀(x:Class)∀(s:Class)∀(t:Class)∀(u:Class)∀(y:Class)∀(p:Class)∀(q:Class)∀(a:Class)∀(b:Class)∀(c:Class)(DerivesSubstitutionSteps(D)⟶(((x∈NameCodes)∧(((x,t)∈CodeTermPairs)∧((s,u)∈CodeTermPairs)))⟶(((y∈NameCodes)∧((p∈TermCodes)∧(q∈TermCodes)))⟶((((y,a)∈CodeTermPairs)∧(((p,b)∈CodeTermPairs)∧((q,c)∈CodeTermPairs)))⟶((((y=x)∧(q=p))∨((y≠x)∧(DerivesMember(D,(p,q),SubstitutionPairsCode(t,u))∧((p∈NotFreeCodes(x))∨(s∈NotFreeCodes(y))))))⟶Provable(D,ScopeCode(t,u,a,TermCodesCode,b,c))))))))
+Lem lem_empty_context   # checked library proof
+  (∅∈ContextCodes)
+Lem lem_longer_context   # checked library proof
+  (∀(p:Class)∀(g:Class)((p∈FormulaCodes)⟶((g∈ContextCodes)⟶((p,g)∈ContextCodes))))
+Lem lem_first_in_context   # checked library proof
+  (∀(p:Class)∀(g:Class)((p∈FormulaCodes)⟶((g∈ContextCodes)⟶((p,(p,g))∈ContextMemberPairs))))
+Lem lem_context_induction   # checked library proof
+  (∀(Q:Class)((∅∈Q)⟶((∀(pv:Class)∀(gv:Class)((pv∈FormulaCodes)⟶((gv∈ContextCodes)⟶((gv∈Q)⟶((pv,gv)∈Q)))))⟶(ContextCodes⊆Q))))
 Lem lem_context_member_parts   # checked library proof
-  (∀(p:Class)∀(g:Class)(((p,g)∈ContextMemberPairs)⟶((p∈FormulaCodes)∧(g∈ContextCodes))))
+  (∀(x:Class)∀(g:Class)(((x,g)∈ContextMemberPairs)⟶((x∈FormulaCodes)∧(g∈ContextCodes))))
+Lem lem_later_in_context   # checked library proof
+  (∀(p:Class)∀(q:Class)∀(g:Class)((q∈FormulaCodes)⟶(((p,g)∈ContextMemberPairs)⟶((p,(q,g))∈ContextMemberPairs))))
+Lem lem_member_of_larger_context   # checked library proof
+  (∀(p:Class)∀(g:Class)∀(h:Class)(ContextInclusion(g,h)⟶(((p,g)∈ContextMemberPairs)⟶((p,h)∈ContextMemberPairs))))
 Lem lem_formula_codes_code_image   # checked library proof
   (∀(x:Class)∀(s:Class)CodeImage(x,s,TermCodes,FormulaCodesCode,FormulaCodesCode))
 Lem lem_context_codes_code_image   # checked library proof
@@ -4118,6 +4833,34 @@ Lem lem_context_members_code_has_sort   # checked library proof
   (∀(a∈TermCodes)(ContextMembersCode(a)∈TermCodes))
 Lem lem_context_codes_code_closed   # checked library proof
   isClosedTermCode(ContextCodesCode)
+Lem lem_list_conjunction_pair_parts   # checked library proof
+  (∀(l:Class)∀(u:Class)(((l,u)∈ListConjunctionPairs)⟶((l∈ContextCodes)∧((u∈FormulaCodes)∧(((l,u)∈ListConjunctionPairs)∧(((l=∅)∧(u=EmptyConjunctionCode))∨∃(p:Class)∃(g:Class)∃(v:Class)((l=(p,g))∧((u=ConjunctionCode(p,v))∧((g,v)∈ListConjunctionPairs)))))))))
+Lem lem_list_disjunction_pair_parts   # checked library proof
+  (∀(l:Class)∀(u:Class)(((l,u)∈ListDisjunctionPairs)⟶((l∈ContextCodes)∧((u∈FormulaCodes)∧(((l,u)∈ListDisjunctionPairs)∧(((l=∅)∧(u=EmptyDisjunctionCode))∨∃(p:Class)∃(g:Class)∃(v:Class)((l=(p,g))∧((u=DisjunctionCode(p,v))∧((g,v)∈ListDisjunctionPairs)))))))))
+Lem lem_derivable_propositional_rules   # checked library proof
+  (∀(D:Class)PropositionalRules(DerivableSequents(D)))
+Lem lem_derivable_member   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(p:Class)(((p,g)∈ContextMemberPairs)⟶((g,p)∈DerivableSequents(D))))
+Lem lem_derivable_from_longer_context   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(p:Class)∀(q:Class)((g∈ContextCodes)⟶(((p∈FormulaCodes)∧(q∈FormulaCodes))⟶(((g,q)∈DerivableSequents(D))⟶(((p,g),q)∈DerivableSequents(D))))))
+Lem lem_derivable_implication   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(p:Class)∀(q:Class)((g∈ContextCodes)⟶(((p∈FormulaCodes)∧(q∈FormulaCodes))⟶(((g,ImplicationCode(p,q))∈DerivableSequents(D))⟷(((p,g),q)∈DerivableSequents(D))))))
+Lem lem_derivable_cut   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(p:Class)∀(q:Class)((g∈ContextCodes)⟶(((p∈FormulaCodes)∧(q∈FormulaCodes))⟶(((g,p)∈DerivableSequents(D))⟶((((p,g),q)∈DerivableSequents(D))⟶((g,q)∈DerivableSequents(D)))))))
+Lem lem_derivable_through   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(p:Class)∀(r:Class)∀(q:Class)((g∈ContextCodes)⟶(((p∈FormulaCodes)∧(r∈FormulaCodes))⟶((q∈FormulaCodes)⟶((((r,g),q)∈DerivableSequents(D))⟶((((p,g),r)∈DerivableSequents(D))⟶(((p,g),q)∈DerivableSequents(D))))))))
+Lem lem_derivable_propositional_axiom   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(z:Class)((g∈ContextCodes)⟶(PropositionalAxiom(z)⟶((g,z)∈DerivableSequents(D)))))
+Lem lem_derivable_conjunction_axiom   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(z:Class)((g∈ContextCodes)⟶(ConjunctionAxiom(z)⟶((g,z)∈DerivableSequents(D)))))
+Lem lem_derivable_conjunction   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(p:Class)∀(q:Class)((g∈ContextCodes)⟶(((p∈FormulaCodes)∧(q∈FormulaCodes))⟶(((g,ConjunctionCode(p,q))∈DerivableSequents(D))⟷(((g,p)∈DerivableSequents(D))∧((g,q)∈DerivableSequents(D)))))))
+Lem lem_derivable_disjunction_axiom   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(z:Class)((g∈ContextCodes)⟶(DisjunctionAxiom(z)⟶((g,z)∈DerivableSequents(D)))))
+Lem lem_derivable_either   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(p:Class)∀(q:Class)((g∈ContextCodes)⟶(((p∈FormulaCodes)∧(q∈FormulaCodes))⟶((((p,g),DisjunctionCode(p,q))∈DerivableSequents(D))∧(((q,g),DisjunctionCode(p,q))∈DerivableSequents(D))))))
+Lem lem_derivable_from_disjunction   # checked library proof
+  (∀(D:Class)∀(g:Class)∀(p:Class)∀(q:Class)∀(r:Class)((g∈ContextCodes)⟶(((p∈FormulaCodes)∧(q∈FormulaCodes))⟶((r∈FormulaCodes)⟶((((DisjunctionCode(p,q),g),r)∈DerivableSequents(D))⟷((((p,g),r)∈DerivableSequents(D))∧(((q,g),r)∈DerivableSequents(D))))))))
 Lem lem_sethood_name_has_code_term   # checked library proof
   (∃(b:Class)((SethoodName,b)∈CodeTermPairs))
 Lem lem_equality_name_has_code_term   # checked library proof
@@ -4284,6 +5027,78 @@ Lem lem_formula_codes_have_code_terms   # checked library proof
   (FormulaCodes⊆Dom(CodeTermPairs))
 Lem lem_term_code_is_pair   # checked library proof
   (∀(t∈TermCodes)∃(a:Class)∃(b:Class)(t=(a,b)))
+Lem lem_tag_0_is_no_other   # checked library proof
+  ((set1≠set0)∧((set2≠set0)∧((set3≠set0)∧((set4≠set0)∧((set5≠set0)∧((set6≠set0)∧((set7≠set0)∧((set8≠set0)∧((set9≠set0)∧((set10≠set0)∧((set11≠set0)∧((set12≠set0)∧((set13≠set0)∧((set14≠set0)∧((set15≠set0)∧((set16≠set0)∧((set17≠set0)∧((set18≠set0)∧((set19≠set0)∧((set20≠set0)∧((set21≠set0)∧((set22≠set0)∧((set23≠set0)∧((set24≠set0)∧((set25≠set0)∧(set26≠set0))))))))))))))))))))))))))
+Lem lem_tag_1_is_no_other   # checked library proof
+  ((set0≠set1)∧((set2≠set1)∧((set3≠set1)∧((set4≠set1)∧((set5≠set1)∧((set6≠set1)∧((set7≠set1)∧((set8≠set1)∧((set9≠set1)∧((set10≠set1)∧((set11≠set1)∧((set12≠set1)∧((set13≠set1)∧((set14≠set1)∧((set15≠set1)∧((set16≠set1)∧((set17≠set1)∧((set18≠set1)∧((set19≠set1)∧((set20≠set1)∧((set21≠set1)∧((set22≠set1)∧((set23≠set1)∧((set24≠set1)∧((set25≠set1)∧(set26≠set1))))))))))))))))))))))))))
+Lem lem_tag_2_is_no_other   # checked library proof
+  ((set0≠set2)∧((set1≠set2)∧((set3≠set2)∧((set4≠set2)∧((set5≠set2)∧((set6≠set2)∧((set7≠set2)∧((set8≠set2)∧((set9≠set2)∧((set10≠set2)∧((set11≠set2)∧((set12≠set2)∧((set13≠set2)∧((set14≠set2)∧((set15≠set2)∧((set16≠set2)∧((set17≠set2)∧((set18≠set2)∧((set19≠set2)∧((set20≠set2)∧((set21≠set2)∧((set22≠set2)∧((set23≠set2)∧((set24≠set2)∧((set25≠set2)∧(set26≠set2))))))))))))))))))))))))))
+Lem lem_tag_3_is_no_other   # checked library proof
+  ((set0≠set3)∧((set1≠set3)∧((set2≠set3)∧((set4≠set3)∧((set5≠set3)∧((set6≠set3)∧((set7≠set3)∧((set8≠set3)∧((set9≠set3)∧((set10≠set3)∧((set11≠set3)∧((set12≠set3)∧((set13≠set3)∧((set14≠set3)∧((set15≠set3)∧((set16≠set3)∧((set17≠set3)∧((set18≠set3)∧((set19≠set3)∧((set20≠set3)∧((set21≠set3)∧((set22≠set3)∧((set23≠set3)∧((set24≠set3)∧((set25≠set3)∧(set26≠set3))))))))))))))))))))))))))
+Lem lem_tag_4_is_no_other   # checked library proof
+  ((set0≠set4)∧((set1≠set4)∧((set2≠set4)∧((set3≠set4)∧((set5≠set4)∧((set6≠set4)∧((set7≠set4)∧((set8≠set4)∧((set9≠set4)∧((set10≠set4)∧((set11≠set4)∧((set12≠set4)∧((set13≠set4)∧((set14≠set4)∧((set15≠set4)∧((set16≠set4)∧((set17≠set4)∧((set18≠set4)∧((set19≠set4)∧((set20≠set4)∧((set21≠set4)∧((set22≠set4)∧((set23≠set4)∧((set24≠set4)∧((set25≠set4)∧(set26≠set4))))))))))))))))))))))))))
+Lem lem_tag_5_is_no_other   # checked library proof
+  ((set0≠set5)∧((set1≠set5)∧((set2≠set5)∧((set3≠set5)∧((set4≠set5)∧((set6≠set5)∧((set7≠set5)∧((set8≠set5)∧((set9≠set5)∧((set10≠set5)∧((set11≠set5)∧((set12≠set5)∧((set13≠set5)∧((set14≠set5)∧((set15≠set5)∧((set16≠set5)∧((set17≠set5)∧((set18≠set5)∧((set19≠set5)∧((set20≠set5)∧((set21≠set5)∧((set22≠set5)∧((set23≠set5)∧((set24≠set5)∧((set25≠set5)∧(set26≠set5))))))))))))))))))))))))))
+Lem lem_tag_6_is_no_other   # checked library proof
+  ((set0≠set6)∧((set1≠set6)∧((set2≠set6)∧((set3≠set6)∧((set4≠set6)∧((set5≠set6)∧((set7≠set6)∧((set8≠set6)∧((set9≠set6)∧((set10≠set6)∧((set11≠set6)∧((set12≠set6)∧((set13≠set6)∧((set14≠set6)∧((set15≠set6)∧((set16≠set6)∧((set17≠set6)∧((set18≠set6)∧((set19≠set6)∧((set20≠set6)∧((set21≠set6)∧((set22≠set6)∧((set23≠set6)∧((set24≠set6)∧((set25≠set6)∧(set26≠set6))))))))))))))))))))))))))
+Lem lem_tag_7_is_no_other   # checked library proof
+  ((set0≠set7)∧((set1≠set7)∧((set2≠set7)∧((set3≠set7)∧((set4≠set7)∧((set5≠set7)∧((set6≠set7)∧((set8≠set7)∧((set9≠set7)∧((set10≠set7)∧((set11≠set7)∧((set12≠set7)∧((set13≠set7)∧((set14≠set7)∧((set15≠set7)∧((set16≠set7)∧((set17≠set7)∧((set18≠set7)∧((set19≠set7)∧((set20≠set7)∧((set21≠set7)∧((set22≠set7)∧((set23≠set7)∧((set24≠set7)∧((set25≠set7)∧(set26≠set7))))))))))))))))))))))))))
+Lem lem_tag_8_is_no_other   # checked library proof
+  ((set0≠set8)∧((set1≠set8)∧((set2≠set8)∧((set3≠set8)∧((set4≠set8)∧((set5≠set8)∧((set6≠set8)∧((set7≠set8)∧((set9≠set8)∧((set10≠set8)∧((set11≠set8)∧((set12≠set8)∧((set13≠set8)∧((set14≠set8)∧((set15≠set8)∧((set16≠set8)∧((set17≠set8)∧((set18≠set8)∧((set19≠set8)∧((set20≠set8)∧((set21≠set8)∧((set22≠set8)∧((set23≠set8)∧((set24≠set8)∧((set25≠set8)∧(set26≠set8))))))))))))))))))))))))))
+Lem lem_tag_9_is_no_other   # checked library proof
+  ((set0≠set9)∧((set1≠set9)∧((set2≠set9)∧((set3≠set9)∧((set4≠set9)∧((set5≠set9)∧((set6≠set9)∧((set7≠set9)∧((set8≠set9)∧((set10≠set9)∧((set11≠set9)∧((set12≠set9)∧((set13≠set9)∧((set14≠set9)∧((set15≠set9)∧((set16≠set9)∧((set17≠set9)∧((set18≠set9)∧((set19≠set9)∧((set20≠set9)∧((set21≠set9)∧((set22≠set9)∧((set23≠set9)∧((set24≠set9)∧((set25≠set9)∧(set26≠set9))))))))))))))))))))))))))
+Lem lem_tag_10_is_no_other   # checked library proof
+  ((set0≠set10)∧((set1≠set10)∧((set2≠set10)∧((set3≠set10)∧((set4≠set10)∧((set5≠set10)∧((set6≠set10)∧((set7≠set10)∧((set8≠set10)∧((set9≠set10)∧((set11≠set10)∧((set12≠set10)∧((set13≠set10)∧((set14≠set10)∧((set15≠set10)∧((set16≠set10)∧((set17≠set10)∧((set18≠set10)∧((set19≠set10)∧((set20≠set10)∧((set21≠set10)∧((set22≠set10)∧((set23≠set10)∧((set24≠set10)∧((set25≠set10)∧(set26≠set10))))))))))))))))))))))))))
+Lem lem_tag_11_is_no_other   # checked library proof
+  ((set0≠set11)∧((set1≠set11)∧((set2≠set11)∧((set3≠set11)∧((set4≠set11)∧((set5≠set11)∧((set6≠set11)∧((set7≠set11)∧((set8≠set11)∧((set9≠set11)∧((set10≠set11)∧((set12≠set11)∧((set13≠set11)∧((set14≠set11)∧((set15≠set11)∧((set16≠set11)∧((set17≠set11)∧((set18≠set11)∧((set19≠set11)∧((set20≠set11)∧((set21≠set11)∧((set22≠set11)∧((set23≠set11)∧((set24≠set11)∧((set25≠set11)∧(set26≠set11))))))))))))))))))))))))))
+Lem lem_tag_12_is_no_other   # checked library proof
+  ((set0≠set12)∧((set1≠set12)∧((set2≠set12)∧((set3≠set12)∧((set4≠set12)∧((set5≠set12)∧((set6≠set12)∧((set7≠set12)∧((set8≠set12)∧((set9≠set12)∧((set10≠set12)∧((set11≠set12)∧((set13≠set12)∧((set14≠set12)∧((set15≠set12)∧((set16≠set12)∧((set17≠set12)∧((set18≠set12)∧((set19≠set12)∧((set20≠set12)∧((set21≠set12)∧((set22≠set12)∧((set23≠set12)∧((set24≠set12)∧((set25≠set12)∧(set26≠set12))))))))))))))))))))))))))
+Lem lem_tag_13_is_no_other   # checked library proof
+  ((set0≠set13)∧((set1≠set13)∧((set2≠set13)∧((set3≠set13)∧((set4≠set13)∧((set5≠set13)∧((set6≠set13)∧((set7≠set13)∧((set8≠set13)∧((set9≠set13)∧((set10≠set13)∧((set11≠set13)∧((set12≠set13)∧((set14≠set13)∧((set15≠set13)∧((set16≠set13)∧((set17≠set13)∧((set18≠set13)∧((set19≠set13)∧((set20≠set13)∧((set21≠set13)∧((set22≠set13)∧((set23≠set13)∧((set24≠set13)∧((set25≠set13)∧(set26≠set13))))))))))))))))))))))))))
+Lem lem_tag_14_is_no_other   # checked library proof
+  ((set0≠set14)∧((set1≠set14)∧((set2≠set14)∧((set3≠set14)∧((set4≠set14)∧((set5≠set14)∧((set6≠set14)∧((set7≠set14)∧((set8≠set14)∧((set9≠set14)∧((set10≠set14)∧((set11≠set14)∧((set12≠set14)∧((set13≠set14)∧((set15≠set14)∧((set16≠set14)∧((set17≠set14)∧((set18≠set14)∧((set19≠set14)∧((set20≠set14)∧((set21≠set14)∧((set22≠set14)∧((set23≠set14)∧((set24≠set14)∧((set25≠set14)∧(set26≠set14))))))))))))))))))))))))))
+Lem lem_tag_15_is_no_other   # checked library proof
+  ((set0≠set15)∧((set1≠set15)∧((set2≠set15)∧((set3≠set15)∧((set4≠set15)∧((set5≠set15)∧((set6≠set15)∧((set7≠set15)∧((set8≠set15)∧((set9≠set15)∧((set10≠set15)∧((set11≠set15)∧((set12≠set15)∧((set13≠set15)∧((set14≠set15)∧((set16≠set15)∧((set17≠set15)∧((set18≠set15)∧((set19≠set15)∧((set20≠set15)∧((set21≠set15)∧((set22≠set15)∧((set23≠set15)∧((set24≠set15)∧((set25≠set15)∧(set26≠set15))))))))))))))))))))))))))
+Lem lem_tag_16_is_no_other   # checked library proof
+  ((set0≠set16)∧((set1≠set16)∧((set2≠set16)∧((set3≠set16)∧((set4≠set16)∧((set5≠set16)∧((set6≠set16)∧((set7≠set16)∧((set8≠set16)∧((set9≠set16)∧((set10≠set16)∧((set11≠set16)∧((set12≠set16)∧((set13≠set16)∧((set14≠set16)∧((set15≠set16)∧((set17≠set16)∧((set18≠set16)∧((set19≠set16)∧((set20≠set16)∧((set21≠set16)∧((set22≠set16)∧((set23≠set16)∧((set24≠set16)∧((set25≠set16)∧(set26≠set16))))))))))))))))))))))))))
+Lem lem_tag_17_is_no_other   # checked library proof
+  ((set0≠set17)∧((set1≠set17)∧((set2≠set17)∧((set3≠set17)∧((set4≠set17)∧((set5≠set17)∧((set6≠set17)∧((set7≠set17)∧((set8≠set17)∧((set9≠set17)∧((set10≠set17)∧((set11≠set17)∧((set12≠set17)∧((set13≠set17)∧((set14≠set17)∧((set15≠set17)∧((set16≠set17)∧((set18≠set17)∧((set19≠set17)∧((set20≠set17)∧((set21≠set17)∧((set22≠set17)∧((set23≠set17)∧((set24≠set17)∧((set25≠set17)∧(set26≠set17))))))))))))))))))))))))))
+Lem lem_tag_18_is_no_other   # checked library proof
+  ((set0≠set18)∧((set1≠set18)∧((set2≠set18)∧((set3≠set18)∧((set4≠set18)∧((set5≠set18)∧((set6≠set18)∧((set7≠set18)∧((set8≠set18)∧((set9≠set18)∧((set10≠set18)∧((set11≠set18)∧((set12≠set18)∧((set13≠set18)∧((set14≠set18)∧((set15≠set18)∧((set16≠set18)∧((set17≠set18)∧((set19≠set18)∧((set20≠set18)∧((set21≠set18)∧((set22≠set18)∧((set23≠set18)∧((set24≠set18)∧((set25≠set18)∧(set26≠set18))))))))))))))))))))))))))
+Lem lem_tag_19_is_no_other   # checked library proof
+  ((set0≠set19)∧((set1≠set19)∧((set2≠set19)∧((set3≠set19)∧((set4≠set19)∧((set5≠set19)∧((set6≠set19)∧((set7≠set19)∧((set8≠set19)∧((set9≠set19)∧((set10≠set19)∧((set11≠set19)∧((set12≠set19)∧((set13≠set19)∧((set14≠set19)∧((set15≠set19)∧((set16≠set19)∧((set17≠set19)∧((set18≠set19)∧((set20≠set19)∧((set21≠set19)∧((set22≠set19)∧((set23≠set19)∧((set24≠set19)∧((set25≠set19)∧(set26≠set19))))))))))))))))))))))))))
+Lem lem_tag_20_is_no_other   # checked library proof
+  ((set0≠set20)∧((set1≠set20)∧((set2≠set20)∧((set3≠set20)∧((set4≠set20)∧((set5≠set20)∧((set6≠set20)∧((set7≠set20)∧((set8≠set20)∧((set9≠set20)∧((set10≠set20)∧((set11≠set20)∧((set12≠set20)∧((set13≠set20)∧((set14≠set20)∧((set15≠set20)∧((set16≠set20)∧((set17≠set20)∧((set18≠set20)∧((set19≠set20)∧((set21≠set20)∧((set22≠set20)∧((set23≠set20)∧((set24≠set20)∧((set25≠set20)∧(set26≠set20))))))))))))))))))))))))))
+Lem lem_tag_21_is_no_other   # checked library proof
+  ((set0≠set21)∧((set1≠set21)∧((set2≠set21)∧((set3≠set21)∧((set4≠set21)∧((set5≠set21)∧((set6≠set21)∧((set7≠set21)∧((set8≠set21)∧((set9≠set21)∧((set10≠set21)∧((set11≠set21)∧((set12≠set21)∧((set13≠set21)∧((set14≠set21)∧((set15≠set21)∧((set16≠set21)∧((set17≠set21)∧((set18≠set21)∧((set19≠set21)∧((set20≠set21)∧((set22≠set21)∧((set23≠set21)∧((set24≠set21)∧((set25≠set21)∧(set26≠set21))))))))))))))))))))))))))
+Lem lem_tag_22_is_no_other   # checked library proof
+  ((set0≠set22)∧((set1≠set22)∧((set2≠set22)∧((set3≠set22)∧((set4≠set22)∧((set5≠set22)∧((set6≠set22)∧((set7≠set22)∧((set8≠set22)∧((set9≠set22)∧((set10≠set22)∧((set11≠set22)∧((set12≠set22)∧((set13≠set22)∧((set14≠set22)∧((set15≠set22)∧((set16≠set22)∧((set17≠set22)∧((set18≠set22)∧((set19≠set22)∧((set20≠set22)∧((set21≠set22)∧((set23≠set22)∧((set24≠set22)∧((set25≠set22)∧(set26≠set22))))))))))))))))))))))))))
+Lem lem_tag_23_is_no_other   # checked library proof
+  ((set0≠set23)∧((set1≠set23)∧((set2≠set23)∧((set3≠set23)∧((set4≠set23)∧((set5≠set23)∧((set6≠set23)∧((set7≠set23)∧((set8≠set23)∧((set9≠set23)∧((set10≠set23)∧((set11≠set23)∧((set12≠set23)∧((set13≠set23)∧((set14≠set23)∧((set15≠set23)∧((set16≠set23)∧((set17≠set23)∧((set18≠set23)∧((set19≠set23)∧((set20≠set23)∧((set21≠set23)∧((set22≠set23)∧((set24≠set23)∧((set25≠set23)∧(set26≠set23))))))))))))))))))))))))))
+Lem lem_tag_24_is_no_other   # checked library proof
+  ((set0≠set24)∧((set1≠set24)∧((set2≠set24)∧((set3≠set24)∧((set4≠set24)∧((set5≠set24)∧((set6≠set24)∧((set7≠set24)∧((set8≠set24)∧((set9≠set24)∧((set10≠set24)∧((set11≠set24)∧((set12≠set24)∧((set13≠set24)∧((set14≠set24)∧((set15≠set24)∧((set16≠set24)∧((set17≠set24)∧((set18≠set24)∧((set19≠set24)∧((set20≠set24)∧((set21≠set24)∧((set22≠set24)∧((set23≠set24)∧((set25≠set24)∧(set26≠set24))))))))))))))))))))))))))
+Lem lem_tag_25_is_no_other   # checked library proof
+  ((set0≠set25)∧((set1≠set25)∧((set2≠set25)∧((set3≠set25)∧((set4≠set25)∧((set5≠set25)∧((set6≠set25)∧((set7≠set25)∧((set8≠set25)∧((set9≠set25)∧((set10≠set25)∧((set11≠set25)∧((set12≠set25)∧((set13≠set25)∧((set14≠set25)∧((set15≠set25)∧((set16≠set25)∧((set17≠set25)∧((set18≠set25)∧((set19≠set25)∧((set20≠set25)∧((set21≠set25)∧((set22≠set25)∧((set23≠set25)∧((set24≠set25)∧(set26≠set25))))))))))))))))))))))))))
+Lem lem_tag_26_is_no_other   # checked library proof
+  ((set0≠set26)∧((set1≠set26)∧((set2≠set26)∧((set3≠set26)∧((set4≠set26)∧((set5≠set26)∧((set6≠set26)∧((set7≠set26)∧((set8≠set26)∧((set9≠set26)∧((set10≠set26)∧((set11≠set26)∧((set12≠set26)∧((set13≠set26)∧((set14≠set26)∧((set15≠set26)∧((set16≠set26)∧((set17≠set26)∧((set18≠set26)∧((set19≠set26)∧((set20≠set26)∧((set21≠set26)∧((set22≠set26)∧((set23≠set26)∧((set24≠set26)∧(set25≠set26))))))))))))))))))))))))))
+Lem lem_nullary_compatible_in_part   # checked library proof
+  (∀(k:Class)∀(R:Class)∀(V:Class)(NullaryCompatible(k,R)⟶((∀(a:Class)∀(d:Class)((((k,a),d)∈R)⟶(((k,a),d)∈V)))⟶NullaryCompatible(k,(R∩V)))))
+Lem lem_unary_compatible_in_part   # checked library proof
+  (∀(k:Class)∀(A:Class)∀(R:Class)∀(V:Class)(UnaryCompatible(k,A,R)⟶((∀(a:Class)∀(d:Class)((((k,a),d)∈R)⟶(((k,a),d)∈V)))⟶UnaryCompatible(k,A,(R∩V)))))
+Lem lem_binary_compatible_in_part   # checked library proof
+  (∀(k:Class)∀(A:Class)∀(B:Class)∀(R:Class)∀(V:Class)(BinaryCompatible(k,A,B,R)⟶((∀(a:Class)∀(d:Class)((((k,a),d)∈R)⟶(((k,a),d)∈V)))⟶BinaryCompatible(k,A,B,(R∩V)))))
+Lem lem_ternary_compatible_in_part   # checked library proof
+  (∀(k:Class)∀(A:Class)∀(B:Class)∀(C:Class)∀(R:Class)∀(V:Class)(TernaryCompatible(k,A,B,C,R)⟶((∀(a:Class)∀(d:Class)((((k,a),d)∈R)⟶(((k,a),d)∈V)))⟶TernaryCompatible(k,A,B,C,(R∩V)))))
+Lem lem_symbol_compatible_in_part   # checked library proof
+  (∀(k:Class)∀(R:Class)∀(V:Class)(SymbolCompatible(k,R)⟶((∀(a:Class)∀(d:Class)((((k,a),d)∈R)⟶(((k,a),d)∈V)))⟶SymbolCompatible(k,(R∩V)))))
+Lem lem_binder_compatible_in_part   # checked library proof
+  (∀(k:Class)∀(x:Class)∀(s:Class)∀(R:Class)∀(V:Class)(BinderCompatible(k,x,s,R)⟶((∀(a:Class)∀(d:Class)((((k,a),d)∈R)⟶(((k,a),d)∈V)))⟶BinderCompatible(k,x,s,(R∩V)))))
+Lem lem_named_binder_compatible_in_part   # checked library proof
+  (∀(k:Class)∀(x:Class)∀(s:Class)∀(R:Class)∀(V:Class)(NamedBinderCompatible(k,x,s,R)⟶((∀(a:Class)∀(d:Class)((((k,a),d)∈R)⟶(((k,a),d)∈V)))⟶NamedBinderCompatible(k,x,s,(R∩V)))))
+Lem lem_binding_compatible_in_part   # checked library proof
+  (∀(k:Class)∀(x:Class)∀(s:Class)∀(W:Class)∀(S:Class)∀(R:Class)∀(V:Class)(BindingCompatible(k,x,s,W,S,R)⟶((∀(a:Class)∀(d:Class)((((k,a),d)∈R)⟶(((k,a),d)∈V)))⟶BindingCompatible(k,x,s,W,S,(R∩V)))))
+Lem lem_variable_substitution_compatible_in_part   # checked library proof
+  (∀(k:Class)∀(x:Class)∀(s:Class)∀(S:Class)∀(R:Class)∀(V:Class)(VariableSubstitution(k,x,s,S,R)⟶((∀(a:Class)∀(d:Class)((((k,a),d)∈R)⟶(((k,a),d)∈V)))⟶VariableSubstitution(k,x,s,S,(R∩V)))))
 Lem lem_substitution_in_constant   # checked library proof
   (∀(x:Class)∀(s:Class)∀(k:Class)∀(e:Class)(((k=set0)∨((k=set1)∨((k=set25)∨(k=set26))))⟶((((k,∅),e)∈SubstitutionPairs(x,s))⟶(e=(k,∅)))))
 Lem lem_substitution_in_negation   # checked library proof
@@ -4346,8 +5161,6 @@ Lem lem_numerals_in_omega   # checked library proof
   ((set0∈ω)∧(set1∈ω)∧(set2∈ω)∧(set3∈ω))
 Lem lem_set3_distinct   # checked library proof
   ((set3≠set0)∧(set3≠set1)∧(set3≠set2))
-Lem lem_function_space_value   # checked library proof
-  (∀(A:Class)∀(X:Class)∀(f:Class)∀(x:Class)((f∈Arrow(A,X))⟶((x∈A)⟶(f(x)∈X))))
 Lem lem_no_branches   # checked library proof
   (∀(X:Class)(∅∈Arrow(set0,X)))
 Lem lem_one_branch_pairs   # checked library proof
@@ -4400,6 +5213,10 @@ Lem lem_relation_composition_pair   # checked library proof
   (∀(p:Class)∀(q:Class)∀(s:Class)∀(t:Class)(((s,t)∈RelationComposition(p,q))⟷(∃(u:Class)(((s,u)∈p)∧((u,t)∈q)))))
 Lem lem_relation_choice_pair   # checked library proof
   (∀(b:Class)∀(p:Class)∀(q:Class)∀(s:Class)∀(t:Class)(((s,t)∈RelationChoice(b,p,q))⟷(((s∈b)∧((s,t)∈p))∨((s∉b)∧((s,t)∈q)))))
+Lem lem_choice_where_true   # checked library proof
+  (∀(b:Class)∀(p:Class)∀(q:Class)∀(s:Class)∀(t:Class)((s∈b)⟶(((s,t)∈RelationChoice(b,p,q))⟷((s,t)∈p))))
+Lem lem_choice_where_false   # checked library proof
+  (∀(b:Class)∀(p:Class)∀(q:Class)∀(s:Class)∀(t:Class)((s∉b)⟶(((s,t)∈RelationChoice(b,p,q))⟷((s,t)∈q))))
 Lem lem_relation_composition_on_states   # checked library proof
   (∀(S:Class)∀(p:Class)∀(q:Class)((S set)⟶((p∈StateRelations(S))⟶((q∈StateRelations(S))⟶(RelationComposition(p,q)∈StateRelations(S))))))
 Lem lem_relation_choice_on_states   # checked library proof
@@ -4442,18 +5259,6 @@ Lem lem_identity_relation_on_states   # checked library proof
   (∀(S:Class)((S set)⟶(IdentityRelation(S)∈StateRelations(S))))
 Lem lem_loop_relation_unfolded   # checked library proof
   (∀(S:Class)∀(b:Class)∀(p:Class)(LoopRelation(S,b,p)=RelationChoice(b,RelationComposition(p,LoopRelation(S,b,p)),IdentityRelation(S))))
-Lem lem_arrow_pair   # checked library proof
-  (∀(A:Class)∀(X:Class)∀(f:Class)∀(x:Class)∀(y:Class)((f∈Arrow(A,X))⟶(((x,y)∈f)⟶((x∈A)∧(y∈X)∧(f(x)=y)))))
-Lem lem_arrow_value_pair   # checked library proof
-  (∀(A:Class)∀(X:Class)∀(f:Class)∀(x:Class)((f∈Arrow(A,X))⟶((x∈A)⟶((x,f(x))∈f))))
-Lem lem_arrow_from_pairs   # checked library proof
-  (∀(A:Class)∀(X:Class)∀(f:Class)((A set)⟶((∀(z∈f)∃(u:Class)∃(v:Class)((z=(u,v))∧((u∈A)∧(v∈X))))⟶((∀(x∈A)∃(y:Class)((x,y)∈f))⟶(isSingleValued(f)⟶(f∈Arrow(A,X)))))))
-Lem lem_arrow_sub_equal   # checked library proof
-  (∀(A:Class)∀(X:Class)∀(Y:Class)∀(f:Class)∀(g:Class)((f∈Arrow(A,X))⟶((g∈Arrow(A,Y))⟶((f⊆g)⟶(f=g)))))
-Lem lem_arrow_equal   # checked library proof
-  (∀(A:Class)∀(X:Class)∀(Y:Class)∀(f:Class)∀(g:Class)((f∈Arrow(A,X))⟶((g∈Arrow(A,Y))⟶((∀(x∈A)(f(x)=g(x)))⟶(f=g)))))
-Lem lem_arrow_into_larger   # checked library proof
-  (∀(A:Class)∀(X:Class)∀(Y:Class)∀(f∈Arrow(A,X))((X⊆Y)⟶(f∈Arrow(A,Y))))
 Lem lem_composition_is_pair   # checked library proof
   (∀(p:Class)∀(q:Class)∀(z∈RelationComposition(p,q))∃(x:Class)∃(y:Class)(z=(x,y)))
 Lem lem_composition_pair   # checked library proof
@@ -4476,16 +5281,6 @@ Lem lem_substitution_sub_equal   # checked library proof
   (∀(s:Class)∀(t:Class)((s∈Substitutions)⟶((t∈Substitutions)⟶((∀(x:Class)∀(y:Class)(((x,y)∈s)⟶((x,y)∈t)))⟶(s=t)))))
 Lem lem_identity_in_substitutions   # checked library proof
   (IdentityRelation(ω)∈Substitutions)
-Lem lem_successor_cases   # checked library proof
-  (∀(x:Class)∀(a:Class)((x∈Succ(a))⟶((x∈a)∨(x=a))))
-Lem lem_successor_in_omega   # checked library proof
-  (∀(n∈ω)(Succ(n)∈ω))
-Lem lem_omega_member   # checked library proof
-  (∀(m:Class)∀(n∈ω)((m∈n)⟶(m∈ω)))
-Lem lem_omega_member_transitive   # checked library proof
-  (∀(k:Class)∀(m:Class)∀(n∈ω)((m∈n)⟶((k∈m)⟶(k∈n))))
-Lem lem_omega_induction   # checked library proof
-  (∀(Q:Class)((set0∈Q)⟶((∀(n∈Q)(Succ(n)∈Q))⟶(ω⊆Q))))
 Lem lem_size_parts   # checked library proof
   (∀(n∈CubeSizes)((n∈ω)∧(set0∈n)∧(set1∈n)))
 Lem lem_successor_size   # checked library proof
@@ -4552,8 +5347,6 @@ Lem lem_cube_on_box_pair   # checked library proof
   (∀(A:Class)∀(n:Class)∀(w:Class)∀(x:Class)∀(r:Class)∀(c:Class)(((r,c)∈CubeOnBox(A,n,w,x))⟶((r∈OpenBox(n,w))∧(c=A((x,r))))))
 Lem lem_cube_on_box   # checked library proof
   (∀(X:Class)∀(A:Class)∀(n:Class)∀(w:Class)∀(a:Class)(CubicalSet(X,A)⟶((a∈X)⟶((CubeOnBox(A,n,w,a)∈Arrow(OpenBox(n,w),X))∧∀(r∈OpenBox(n,w))(CubeOnBox(A,n,w,a)(r)=A((a,r)))))))
-Lem lem_below_successor   # checked library proof
-  (∀(i:Class)∀(n:Class)((i∈n)⟶(i∈Succ(n))))
 Lem lem_wall_successor   # checked library proof
   (∀(n:Class)∀(v∈Walls(n))(v∈Walls(Succ(n))))
 Lem lem_box_successor   # checked library proof
@@ -4620,6 +5413,10 @@ Lem lem_free_given_member   # checked library proof
   (∀(K:Class)∀(A:Class)∀(k∈K)(GivenCube(k)∈FreeKan(K,A)))
 Lem lem_filler_is_new_cube   # checked library proof
   (∀(X:Class)∀(A:Class)∀(n:Class)∀(w:Class)∀(b:Class)((n∈CubeSizes)⟶((w∈Walls(n))⟶(BoxContents(X,FreeAction(A),n,w,b)⟶NewCube(X,A,n,w,b,Cut(n))))))
+Lem lem_image_in_arrow   # checked library proof
+  (∀(X:Class)∀(Y:Class)∀(n:Class)∀(q0:Class)∀(b0:Class)∀(k0:Class)((b0∈Arrow(OpenBox(n,q0),X))⟶((∀(x∈X)(k0(x)∈Y))⟶((ImageOfBox(n,q0,b0,k0)∈Arrow(OpenBox(n,q0),Y))∧∀(r∈OpenBox(n,q0))(ImageOfBox(n,q0,b0,k0)(r)=k0(b0(r)))))))
+Lem lem_image_is_related   # checked library proof
+  (∀(X:Class)∀(D:Class)∀(Y:Class)∀(B:Class)∀(R:Class)∀(n:Class)∀(w:Class)∀(b:Class)∀(g:Class)((n∈CubeSizes)⟶(BoxContents(X,D,n,w,b)⟶(CubicalMap(X,D,Y,B,g)⟶((∀(r∈OpenBox(n,w))((b(r),g(b(r)))∈R))⟶RelatedBox(Y,B,R,n,w,b,ImageOfBox(n,w,b,g)))))))
 Lem lem_lifted_box_larger   # checked library proof
   (∀(K:Class)∀(A:Class)∀(Y:Class)∀(B:Class)∀(P:Class)∀(Q:Class)∀(n:Class)∀(w:Class)∀(b:Class)∀(d:Class)∀(s:Class)((P⊆Q)⟶(LiftedBox(K,A,Y,B,P,n,w,b,d,s)⟶LiftedBox(K,A,Y,B,Q,n,w,b,d,s))))
 Lem lem_chosen_filler   # checked library proof
@@ -4640,14 +5437,18 @@ Lem lem_extension_closed   # checked library proof
   (∀(K:Class)∀(A:Class)∀(Y:Class)∀(B:Class)∀(f:Class)∀(c:Class)(ExtensionData(K,A,Y,B,f,c)⟶ExtensionClosed(K,A,Y,B,f,c,Extension(K,A,Y,B,f,c))))
 Lem lem_extension_cases   # checked library proof
   (∀(K:Class)∀(A:Class)∀(Y:Class)∀(B:Class)∀(f:Class)∀(c:Class)∀(z0:Class)(ExtensionData(K,A,Y,B,f,c)⟶((z0∈Extension(K,A,Y,B,f,c))⟶(GivenValue(K,f,z0)∨FilledValue(K,A,Y,B,c,Extension(K,A,Y,B,f,c),z0)))))
+Lem lem_extension_pair_cases   # checked library proof
+  (∀(K:Class)∀(A:Class)∀(Y:Class)∀(B:Class)∀(f:Class)∀(c:Class)∀(x:Class)∀(y:Class)(ExtensionData(K,A,Y,B,f,c)⟶(((x,y)∈Extension(K,A,Y,B,f,c))⟶((∃(k0:Class)((k0∈K)∧(x=GivenCube(k0))∧(y=f(k0))))∨∃(n0:Class)∃(w0:Class)∃(b0:Class)∃(d0:Class)∃(s0:Class)(LiftedBox(K,A,Y,B,Extension(K,A,Y,B,f,c),n0,w0,b0,d0,s0)∧(x=FillCube(n0,w0,b0,s0))∧(y=B((c(((n0,w0),d0)),s0))))))))
 Lem lem_extension_pair   # checked library proof
   (∀(K:Class)∀(A:Class)∀(Y:Class)∀(B:Class)∀(f:Class)∀(c:Class)∀(x:Class)∀(y:Class)(ExtensionData(K,A,Y,B,f,c)⟶(((x,y)∈Extension(K,A,Y,B,f,c))⟶((x∈FreeKan(K,A))∧(y∈Y)))))
 Lem lem_extension_moved   # checked library proof
   (∀(K:Class)∀(A:Class)∀(Y:Class)∀(B:Class)∀(f:Class)∀(c:Class)∀(x:Class)∀(y:Class)∀(t:Class)(ExtensionData(K,A,Y,B,f,c)⟶(((x,y)∈Extension(K,A,Y,B,f,c))⟶((t∈Substitutions)⟶((FreeAction(A)((x,t)),B((y,t)))∈Extension(K,A,Y,B,f,c))))))
 Lem lem_values_unique   # checked library proof
   (∀(X:Class)∀(R:Class)∀(a:Class)∀(p:Class)∀(q:Class)((a∈UniquelyRelated(X,R))⟶(((a,p)∈R)⟶(((a,q)∈R)⟶(p=q)))))
+Lem lem_values_are_box   # checked library proof
+  (∀(X:Class)∀(D:Class)∀(Y:Class)∀(B:Class)∀(R:Class)∀(n:Class)∀(w:Class)∀(b:Class)((n∈CubeSizes)⟶(BoxContents(UniquelyRelated(X,R),D,n,w,b)⟶((∀(x:Class)∀(y:Class)(((x,y)∈R)⟶(y∈Y)))⟶((∀(x:Class)∀(y:Class)∀(t:Class)(((x,y)∈R)⟶((t∈Substitutions)⟶((D((x,t)),B((y,t)))∈R))))⟶RelatedBox(Y,B,R,n,w,b,RelationComposition(b,R)))))))
 Lem lem_values_of_box   # checked library proof
-  (∀(K:Class)∀(A:Class)∀(Y:Class)∀(B:Class)∀(f:Class)∀(c:Class)∀(n:Class)∀(w:Class)∀(b:Class)∀(R:Class)(ExtensionData(K,A,Y,B,f,c)⟶((R=Extension(K,A,Y,B,f,c))⟶(BoxIn(UniquelyRelated(FreeKan(K,A),R),FreeAction(A),n,w,b)⟶RelatedBox(Y,B,R,n,w,b,RelationComposition(b,R))))))
+  (∀(K:Class)∀(A:Class)∀(Y:Class)∀(B:Class)∀(f:Class)∀(c:Class)∀(n:Class)∀(w:Class)∀(b:Class)(ExtensionData(K,A,Y,B,f,c)⟶((n∈CubeSizes)⟶(BoxContents(UniquelyRelated(FreeKan(K,A),Extension(K,A,Y,B,f,c)),FreeAction(A),n,w,b)⟶RelatedBox(Y,B,Extension(K,A,Y,B,f,c),n,w,b,RelationComposition(b,Extension(K,A,Y,B,f,c)))))))
 Lem lem_values_equal   # checked library proof
   (∀(X:Class)∀(A:Class)∀(Y:Class)∀(B:Class)∀(R:Class)∀(n:Class)∀(w:Class)∀(b:Class)∀(d:Class)∀(e:Class)(BoxContents(UniquelyRelated(X,R),A,n,w,b)⟶(RelatedBox(Y,B,R,n,w,b,d)⟶(RelatedBox(Y,B,R,n,w,b,e)⟶(d=e)))))
 Lem lem_member_of_values   # checked library proof
@@ -4688,8 +5489,6 @@ Lem lem_point_size   # checked library proof
   (∀(n∈CubeSizes)HasSize(PointAction,n,set0))
 Lem lem_two_members   # checked library proof
   ((set0∈set2)∧(set1∈set2)∧(set2∈ω))
-Lem lem_successor_member   # checked library proof
-  (∀(n:Class)((n set)⟶(n∈Succ(n))))
 Lem lem_no_cycle   # checked library proof
   (∀(i:Class)∀(l∈ω)((i∈l)⟶((l∈i)⟶⊥)))
 Lem lem_successor_injective   # checked library proof
@@ -4698,8 +5497,6 @@ Lem lem_omega_cases   # checked library proof
   (∀(m∈ω)((m=set0)∨∃(i∈ω)(m=Succ(i))))
 Lem lem_below_two   # checked library proof
   (∀(j∈set2)((j=set0)∨(j=set1)))
-Lem lem_member_in_successor_all   # checked library proof
-  (∀(i:Class)∀(x∈i)(x∈Succ(i)))
 Lem lem_successor_monotone   # checked library proof
   (∀(i:Class)∀(c∈ω)(((i∈c)⟶(Succ(i)∈Succ(c)))∧((Succ(i)∈Succ(c))⟶(i∈c))))
 Lem lem_shift_cases   # checked library proof
@@ -4770,6 +5567,12 @@ Lem lem_tube_end   # checked library proof
   (∀(X:Class)∀(A:Class)∀(n:Class)∀(u:Class)∀(d:Class)∀(x:Class)∀(y:Class)∀(s∈Substitutions)(((set2,set1)∈s)⟶(FitsEnd(X,A,n,u,d,set1,y)⟶(TubeValue(A,OpenBox(n,u),d,x,y,s)=A((y,RelationComposition(ShiftMap,s)))))))
 Lem lem_two_value   # checked library proof
   (∀(s∈Substitutions)(((set2,s(set2))∈s)∧(s(set2)∈ω)∧(AtEnd(s(set2))∈Substitutions)))
+Lem lem_end_moved   # checked library proof
+  (∀(X:Class)∀(A:Class)∀(n:Class)∀(u:Class)∀(d:Class)∀(e:Class)∀(x:Class)∀(s:Class)∀(t:Class)(CubicalSet(X,A)⟶(FitsEnd(X,A,n,u,d,e,x)⟶((s∈Substitutions)⟶((t∈Substitutions)⟶(A((x,RelationComposition(ShiftMap,RelationComposition(s,t))))=A((A((x,RelationComposition(ShiftMap,s))),t))))))))
+Lem lem_rest_cut   # checked library proof
+  (∀(n:Class)∀(s:Class)((n∈CubeSizes)⟶(RelationComposition(ShiftMap,RelationComposition(Cut(Succ(n)),s))=RelationComposition(Cut(n),RelationComposition(ShiftMap,s)))))
+Lem lem_end_cut   # checked library proof
+  (∀(X:Class)∀(A:Class)∀(n:Class)∀(u:Class)∀(d:Class)∀(e:Class)∀(x:Class)∀(s:Class)(CubicalSet(X,A)⟶((n∈CubeSizes)⟶(FitsEnd(X,A,n,u,d,e,x)⟶((s∈Substitutions)⟶(A((x,RelationComposition(ShiftMap,RelationComposition(Cut(Succ(n)),s))))=A((x,RelationComposition(ShiftMap,s)))))))))
 Lem lem_tube_value_in   # checked library proof
   (∀(X:Class)∀(A:Class)∀(n:Class)∀(q0:Class)∀(u:Class)∀(d:Class)∀(x:Class)∀(y:Class)∀(g0:Class)(TubeData(X,A,n,q0,u,d,x,y)⟶((g0∈OpenBox(Succ(n),q0))⟶(TubeValue(A,OpenBox(n,u),d,x,y,g0)∈X))))
 Lem lem_tube_value_moved   # checked library proof
@@ -5027,8 +5830,14 @@ Lem lem_singleton_set_congruence   # checked library proof
   (∀(a:Class)∀(P:Class)((a=P)⟶({a}={P})))
 Lem lem_unordered_pair_congruence   # checked library proof
   (∀(a:Class)∀(b:Class)∀(P:Class)∀(Q:Class)((a=P)⟶((b=Q)⟶({a,b}={P,Q}))))
+Lem lem_subclass_congruence   # checked library proof
+  (∀(X:Class)∀(Y:Class)∀(P:Class)∀(Q:Class)((X=P)⟶((Y=Q)⟶((X⊆Y)⟷(P⊆Q)))))
+Lem lem_transitive_class_congruence   # checked library proof
+  (∀(A:Class)∀(P:Class)((A=P)⟶(isTransClass(A)⟷isTransClass(P))))
 Lem lem_unary_union_congruence   # checked library proof
   (∀(K:Class)∀(P:Class)((K=P)⟶(⋃K=⋃P)))
+Lem lem_is_set_congruence   # checked library proof
+  (∀(X:Class)∀(P:Class)((X=P)⟶((X set)⟷(P set))))
 Lem lem_tagged_element_congruence   # checked library proof
   (∀(a:Class)∀(n:Class)∀(P:Class)∀(Q:Class)((a=P)⟶((n=Q)⟶(TaggedElement(a,n)=TaggedElement(P,Q)))))
 Lem lem_mark_congruence   # checked library proof
@@ -5037,22 +5846,72 @@ Lem lem_dunaev_ordered_pair_congruence   # checked library proof
   (∀(A:Class)∀(B:Class)∀(P:Class)∀(Q:Class)((A=P)⟶((B=Q)⟶((A,B)=(P,Q)))))
 Lem lem_value_at_arg_congruence   # checked library proof
   (∀(F:Class)∀(a:Class)∀(P:Class)∀(Q:Class)((F=P)⟶((a=Q)⟶(F(a)=P(Q)))))
-Lem lem_relational_image_congruence   # checked library proof
-  (∀(F:Class)∀(A:Class)∀(P:Class)∀(Q:Class)((F=P)⟶((A=Q)⟶(F[A]=P[Q]))))
+Lem lem_power_class_congruence   # checked library proof
+  (∀(K:Class)∀(P:Class)((K=P)⟶(𝒫(K)=𝒫(P))))
 Lem lem_tagged_projection_congruence   # checked library proof
   (∀(s:Class)∀(L:Class)∀(P:Class)∀(Q:Class)((s=P)⟶((L=Q)⟶(pr(s)(L)=pr(P)(Q)))))
 Lem lem_first_projection_congruence   # checked library proof
   (∀(L:Class)∀(P:Class)((L=P)⟶(pr1(L)=pr1(P))))
 Lem lem_second_projection_congruence   # checked library proof
   (∀(L:Class)∀(P:Class)((L=P)⟶(pr2(L)=pr2(P))))
-Lem lem_m_tail_congruence   # checked library proof
-  (∀(t:Class)∀(c:Class)∀(P:Class)∀(Q:Class)((t=P)⟶((c=Q)⟶(MTail(t,c)=MTail(P,Q)))))
+Lem lem_relational_image_congruence   # checked library proof
+  (∀(F:Class)∀(A:Class)∀(P:Class)∀(Q:Class)((F=P)⟶((A=Q)⟶(F[A]=P[Q]))))
+Lem lem_is_proper_class_congruence   # checked library proof
+  (∀(K:Class)∀(P:Class)((K=P)⟶((K proper)⟷(P proper))))
+Lem lem_kuratowski_pair_congruence   # checked library proof
+  (∀(a:Class)∀(b:Class)∀(P:Class)∀(Q:Class)((a=P)⟶((b=Q)⟶(opairK(a,b)=opairK(P,Q)))))
 Lem lem_big_domain_congruence   # checked library proof
   (∀(F:Class)∀(P:Class)((F=P)⟶(Dom(F)=Dom(P))))
-Lem lem_power_class_congruence   # checked library proof
-  (∀(K:Class)∀(P:Class)((K=P)⟶(𝒫(K)=𝒫(P))))
-Lem lem_function_space_congruence   # checked library proof
-  (∀(A:Class)∀(X:Class)∀(P:Class)∀(Q:Class)((A=P)⟶((X=Q)⟶(Arrow(A,X)=Arrow(P,Q)))))
+Lem lem_has_concentrated_values_congruence   # checked library proof
+  (∀(F:Class)∀(P:Class)((F=P)⟶((F concentrated set values)⟷(P concentrated set values))))
+Lem lem_flat_congruence   # checked library proof
+  (∀(F:Class)∀(P:Class)((F=P)⟶((F flat proper values)⟷(P flat proper values))))
+Lem lem_flat_values_congruence   # checked library proof
+  (∀(F:Class)∀(P:Class)((F=P)⟶((F flat proper values)⟷(P flat proper values))))
+Lem lem_pure_graph_congruence   # checked library proof
+  (∀(G:Class)∀(P:Class)((G=P)⟶(isPureGraph(G)⟷isPureGraph(P))))
+Lem lem_family_congruence   # checked library proof
+  (∀(F:Class)∀(P:Class)((F=P)⟶((F family)⟷(P family))))
+Lem lem_set_valued_congruence   # checked library proof
+  (∀(F:Class)∀(P:Class)((F=P)⟶((F set-valued)⟷(P set-valued))))
+Lem lem_is_set_valued_congruence   # checked library proof
+  (∀(F:Class)∀(P:Class)((F=P)⟶((F set-valued)⟷(P set-valued))))
+Lem lem_class_function_congruence   # checked library proof
+  (∀(F:Class)∀(P:Class)((F=P)⟶((F class-function)⟷(P class-function))))
+Lem lem_function_congruence   # checked library proof
+  (∀(f:Class)∀(P:Class)((f=P)⟶((f function)⟷(P function))))
+Lem lem_set_function_congruence   # checked library proof
+  (∀(f:Class)∀(P:Class)((f=P)⟶((f function)⟷(P function))))
+Lem lem_domain_restriction_congruence   # checked library proof
+  (∀(F:Class)∀(A:Class)∀(P:Class)∀(Q:Class)((F=P)⟶((A=Q)⟶(Restrict(F,A)=Restrict(P,Q)))))
+Lem lem_recursion_law_congruence   # checked library proof
+  (∀(F:Class)∀(G:Class)∀(A:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((F=P)⟶((G=Q)⟶((A=R)⟶(RecursionLaw(F,G,A)⟷RecursionLaw(P,Q,R))))))
+Lem lem_transfinite_approximation_congruence   # checked library proof
+  (∀(G:Class)∀(g:Class)∀(P:Class)∀(Q:Class)((G=P)⟶((g=Q)⟶(TransfiniteApprox(G,g)⟷TransfiniteApprox(P,Q)))))
+Lem lem_approximation_on_congruence   # checked library proof
+  (∀(G:Class)∀(f:Class)∀(A:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((G=P)⟶((f=Q)⟶((A=R)⟶(ApproxOn(G,f,A)⟷ApproxOn(P,Q,R))))))
+Lem lem_ordinal_iteration_step_congruence   # checked library proof
+  (∀(S:Class)∀(a:Class)∀(f:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((S=P)⟶((a=Q)⟶((f=R)⟶(OrdIterationStep(S,a,f)=OrdIterationStep(P,Q,R))))))
+Lem lem_ordinal_iteration_solution_congruence   # checked library proof
+  (∀(S:Class)∀(a:Class)∀(F:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((S=P)⟶((a=Q)⟶((F=R)⟶(OrdIterationSolution(S,a,F)⟷OrdIterationSolution(P,Q,R))))))
+Lem lem_unary_intersection_congruence   # checked library proof
+  (∀(K:Class)∀(P:Class)((K=P)⟶(⋂K=⋂P)))
+Lem lem_m_tail_congruence   # checked library proof
+  (∀(t:Class)∀(c:Class)∀(P:Class)∀(Q:Class)((t=P)⟶((c=Q)⟶(MTail(t,c)=MTail(P,Q)))))
+Lem lem_set_valued_domain_congruence   # checked library proof
+  (∀(F:Class)∀(P:Class)((F=P)⟶(dom(F)=dom(P))))
+Lem lem_set_valued_range_congruence   # checked library proof
+  (∀(F:Class)∀(P:Class)((F=P)⟶(ran(F)=ran(P))))
+Lem lem_class_map_congruence   # checked library proof
+  (∀(G:Class)∀(A:Class)∀(B:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((G=P)⟶((A=Q)⟶((B=R)⟶((G:A→B)⟷(P:Q→R))))))
+Lem lem_card_less_eq_congruence   # checked library proof
+  (∀(A:Class)∀(B:Class)∀(P:Class)∀(Q:Class)((A=P)⟶((B=Q)⟶((A≼B)⟷(P≼Q)))))
+Lem lem_binary_inter_congruence   # checked library proof
+  (∀(A:Class)∀(B:Class)∀(P:Class)∀(Q:Class)((A=P)⟶((B=Q)⟶((A∩B)=(P∩Q)))))
+Lem lem_binary_intersection_congruence   # checked library proof
+  (∀(A:Class)∀(B:Class)∀(P:Class)∀(Q:Class)((A=P)⟶((B=Q)⟶((A∩B)=(P∩Q)))))
+Lem lem_cardinality_congruence   # checked library proof
+  (∀(K:Class)∀(P:Class)((K=P)⟶(|K|=|P|)))
 Lem lem_ordinal_iteration_congruence   # checked library proof
   (∀(S:Class)∀(a:Class)∀(P:Class)∀(Q:Class)((S=P)⟶((a=Q)⟶(OrdIteration(S,a)=OrdIteration(P,Q)))))
 Lem lem_ordinal_sum_congruence   # checked library proof
@@ -5061,22 +5920,28 @@ Lem lem_ordinal_product_map_congruence   # checked library proof
   (∀(a:Class)∀(P:Class)((a=P)⟶(OrdProductMap(a)=OrdProductMap(P))))
 Lem lem_ordinal_product_congruence   # checked library proof
   (∀(a:Class)∀(b:Class)∀(P:Class)∀(Q:Class)((a=P)⟶((b=Q)⟶(OrdProd(a,b)=OrdProd(P,Q)))))
+Lem lem_m_keys_enabled_congruence   # checked library proof
+  (∀(F:Class)∀(t:Class)∀(P:Class)∀(Q:Class)((F=P)⟶((t=Q)⟶(MKeysEnabled(F,t)⟷MKeysEnabled(P,Q)))))
+Lem lem_total_on_congruence   # checked library proof
+  (∀(f:Class)∀(A:Class)∀(P:Class)∀(Q:Class)((f=P)⟶((A=Q)⟶(TotalOn(f,A)⟷TotalOn(P,Q)))))
+Lem lem_function_space_congruence   # checked library proof
+  (∀(A:Class)∀(X:Class)∀(P:Class)∀(Q:Class)((A=P)⟶((X=Q)⟶(Arrow(A,X)=Arrow(P,Q)))))
 Lem lem_ordinal_power_map_congruence   # checked library proof
   (∀(a:Class)∀(P:Class)((a=P)⟶(OrdPowerMap(a)=OrdPowerMap(P))))
 Lem lem_ordinal_power_congruence   # checked library proof
   (∀(a:Class)∀(b:Class)∀(P:Class)∀(Q:Class)((a=P)⟶((b=Q)⟶(OrdPow(a,b)=OrdPow(P,Q)))))
-Lem lem_binary_inter_congruence   # checked library proof
-  (∀(A:Class)∀(B:Class)∀(P:Class)∀(Q:Class)((A=P)⟶((B=Q)⟶((A∩B)=(P∩Q)))))
-Lem lem_binary_intersection_congruence   # checked library proof
-  (∀(A:Class)∀(B:Class)∀(P:Class)∀(Q:Class)((A=P)⟶((B=Q)⟶((A∩B)=(P∩Q)))))
-Lem lem_unary_intersection_congruence   # checked library proof
-  (∀(K:Class)∀(P:Class)((K=P)⟶(⋂K=⋂P)))
-Lem lem_cardinality_congruence   # checked library proof
-  (∀(K:Class)∀(P:Class)((K=P)⟶(|K|=|P|)))
+Lem lem_maps_into_congruence   # checked library proof
+  (∀(F:Class)∀(A:Class)∀(U:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((F=P)⟶((A=Q)⟶((U=R)⟶(MapsInto(F,A,U)⟷MapsInto(P,Q,R))))))
 Lem lem_functions_class_congruence   # checked library proof
   (∀(X:Class)∀(A:Class)∀(P:Class)∀(Q:Class)((X=P)⟶((A=Q)⟶(Functions(X,A)=Functions(P,Q)))))
 Lem lem_class_product_congruence   # checked library proof
   (∀(A:Class)∀(B:Class)∀(P:Class)∀(Q:Class)((A=P)⟶((B=Q)⟶(ClassProduct(A,B)=ClassProduct(P,Q)))))
+Lem lem_successor_cardinal_congruence   # checked library proof
+  (∀(X:Class)∀(P:Class)((X=P)⟶(SuccCard(X)=SuccCard(P))))
+Lem lem_is_cardinal_congruence   # checked library proof
+  (∀(C:Class)∀(P:Class)((C=P)⟶(isCard(C)⟷isCard(P))))
+Lem lem_card_less_congruence   # checked library proof
+  (∀(A:Class)∀(B:Class)∀(P:Class)∀(Q:Class)((A=P)⟶((B=Q)⟶((A≺B)⟷(P≺Q)))))
 Lem lem_cofinality_congruence   # checked library proof
   (∀(a:Class)∀(P:Class)((a=P)⟶(Cofinality(a)=Cofinality(P))))
 Lem lem_bit_0_congruence   # checked library proof
@@ -5095,12 +5960,110 @@ Lem lem_successor_congruence   # checked library proof
   (∀(a:Class)∀(P:Class)((a=P)⟶(Succ(a)=Succ(P))))
 Lem lem_pair_code_congruence   # checked library proof
   (∀(s:Class)∀(t:Class)∀(P:Class)∀(Q:Class)((s=P)⟶((t=Q)⟶(PairCode(s,t)=PairCode(P,Q)))))
+Lem lem_axiom_rule_congruence   # checked library proof
+  (∀(D:Class)∀(R:Class)∀(P:Class)∀(Q:Class)((D=P)⟶((R=Q)⟶(AxiomRule(D,R)⟷AxiomRule(P,Q)))))
+Lem lem_assumption_rule_congruence   # checked library proof
+  (∀(R:Class)∀(P:Class)((R=P)⟶(AssumptionRule(R)⟷AssumptionRule(P))))
+Lem lem_inclusion_rule_congruence   # checked library proof
+  (∀(R:Class)∀(P:Class)((R=P)⟶(InclusionRule(R)⟷InclusionRule(P))))
+Lem lem_detachment_rule_congruence   # checked library proof
+  (∀(R:Class)∀(P:Class)((R=P)⟶(DetachmentRule(R)⟷DetachmentRule(P))))
+Lem lem_discharge_rule_congruence   # checked library proof
+  (∀(R:Class)∀(P:Class)((R=P)⟶(DischargeRule(R)⟷DischargeRule(P))))
+Lem lem_propositional_rules_congruence   # checked library proof
+  (∀(R:Class)∀(P:Class)((R=P)⟶(PropositionalRules(R)⟷PropositionalRules(P))))
+Lem lem_instance_rule_congruence   # checked library proof
+  (∀(R:Class)∀(P:Class)((R=P)⟶(InstanceRule(R)⟷InstanceRule(P))))
+Lem lem_generalization_rule_congruence   # checked library proof
+  (∀(R:Class)∀(P:Class)((R=P)⟶(GeneralizationRule(R)⟷GeneralizationRule(P))))
+Lem lem_witness_rule_congruence   # checked library proof
+  (∀(R:Class)∀(P:Class)((R=P)⟶(WitnessRule(R)⟷WitnessRule(P))))
+Lem lem_choice_of_name_rule_congruence   # checked library proof
+  (∀(R:Class)∀(P:Class)((R=P)⟶(ChoiceOfNameRule(R)⟷ChoiceOfNameRule(P))))
+Lem lem_quantifier_rules_congruence   # checked library proof
+  (∀(R:Class)∀(P:Class)((R=P)⟶(QuantifierRules(R)⟷QuantifierRules(P))))
+Lem lem_derivation_rules_congruence   # checked library proof
+  (∀(D:Class)∀(R:Class)∀(P:Class)∀(Q:Class)((D=P)⟶((R=Q)⟶(DerivationRules(D,R)⟷DerivationRules(P,Q)))))
+Lem lem_derivable_sequents_congruence   # checked library proof
+  (∀(D:Class)∀(P:Class)((D=P)⟶(DerivableSequents(D)=DerivableSequents(P))))
+Lem lem_provable_congruence   # checked library proof
+  (∀(D:Class)∀(p:Class)∀(P:Class)∀(Q:Class)((D=P)⟶((p=Q)⟶(Provable(D,p)⟷Provable(P,Q)))))
 Lem lem_membership_code_congruence   # checked library proof
   (∀(s:Class)∀(t:Class)∀(P:Class)∀(Q:Class)((s=P)⟶((t=Q)⟶(MembershipCode(s,t)=MembershipCode(P,Q)))))
+Lem lem_variable_substitution_congruence   # checked library proof
+  (∀(k:Class)∀(x:Class)∀(s:Class)∀(S:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(T:Class)∀(U:Class)∀(W:Class)((k=P)⟶((x=Q)⟶((s=T)⟶((S=U)⟶((R=W)⟶(VariableSubstitution(k,x,s,S,R)⟷VariableSubstitution(P,Q,T,U,W))))))))
+Lem lem_nullary_compatible_congruence   # checked library proof
+  (∀(k:Class)∀(R:Class)∀(P:Class)∀(Q:Class)((k=P)⟶((R=Q)⟶(NullaryCompatible(k,R)⟷NullaryCompatible(P,Q)))))
+Lem lem_related_in_congruence   # checked library proof
+  (∀(R:Class)∀(A:Class)∀(p:Class)∀(q:Class)∀(P:Class)∀(Q:Class)∀(S:Class)∀(T:Class)((R=P)⟶((A=Q)⟶((p=S)⟶((q=T)⟶(RelatedIn(R,A,p,q)⟷RelatedIn(P,Q,S,T)))))))
+Lem lem_tagged_related_congruence   # checked library proof
+  (∀(R:Class)∀(k:Class)∀(c:Class)∀(d:Class)∀(P:Class)∀(Q:Class)∀(S:Class)∀(T:Class)((R=P)⟶((k=Q)⟶((c=S)⟶((d=T)⟶(TaggedRelated(R,k,c,d)⟷TaggedRelated(P,Q,S,T)))))))
+Lem lem_unary_compatible_congruence   # checked library proof
+  (∀(k:Class)∀(A:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)((k=P)⟶((A=Q)⟶((R=S)⟶(UnaryCompatible(k,A,R)⟷UnaryCompatible(P,Q,S))))))
+Lem lem_binary_compatible_congruence   # checked library proof
+  (∀(k:Class)∀(A:Class)∀(B:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)∀(T:Class)((k=P)⟶((A=Q)⟶((B=S)⟶((R=T)⟶(BinaryCompatible(k,A,B,R)⟷BinaryCompatible(P,Q,S,T)))))))
+Lem lem_ternary_compatible_congruence   # checked library proof
+  (∀(k:Class)∀(A:Class)∀(B:Class)∀(C:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)∀(T:Class)∀(U:Class)((k=P)⟶((A=Q)⟶((B=S)⟶((C=T)⟶((R=U)⟶(TernaryCompatible(k,A,B,C,R)⟷TernaryCompatible(P,Q,S,T,U))))))))
+Lem lem_connective_compatible_congruence   # checked library proof
+  (∀(R:Class)∀(P:Class)((R=P)⟶(isConnectiveCompatible(R)⟷isConnectiveCompatible(P))))
+Lem lem_symbol_compatible_congruence   # checked library proof
+  (∀(k:Class)∀(R:Class)∀(P:Class)∀(Q:Class)((k=P)⟶((R=Q)⟶(SymbolCompatible(k,R)⟷SymbolCompatible(P,Q)))))
+Lem lem_other_name_closed_congruence   # checked library proof
+  (∀(k:Class)∀(x:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)((k=P)⟶((x=Q)⟶((R=S)⟶(OtherNameClosed(k,x,R)⟷OtherNameClosed(P,Q,S))))))
+Lem lem_unary_closed_congruence   # checked library proof
+  (∀(k:Class)∀(A:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)((k=P)⟶((A=Q)⟶((R=S)⟶(UnaryClosed(k,A,R)⟷UnaryClosed(P,Q,S))))))
+Lem lem_binary_closed_congruence   # checked library proof
+  (∀(k:Class)∀(A:Class)∀(B:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)∀(T:Class)((k=P)⟶((A=Q)⟶((B=S)⟶((R=T)⟶(BinaryClosed(k,A,B,R)⟷BinaryClosed(P,Q,S,T)))))))
+Lem lem_ternary_closed_congruence   # checked library proof
+  (∀(k:Class)∀(A:Class)∀(B:Class)∀(C:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)∀(T:Class)∀(U:Class)((k=P)⟶((A=Q)⟶((B=S)⟶((C=T)⟶((R=U)⟶(TernaryClosed(k,A,B,C,R)⟷TernaryClosed(P,Q,S,T,U))))))))
+Lem lem_connective_closed_congruence   # checked library proof
+  (∀(F:Class)∀(R:Class)∀(P:Class)∀(Q:Class)((F=P)⟶((R=Q)⟶(ConnectiveClosed(F,R)⟷ConnectiveClosed(P,Q)))))
+Lem lem_atom_closed_congruence   # checked library proof
+  (∀(T:Class)∀(L:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)((T=P)⟶((L=Q)⟶((R=S)⟶(AtomClosed(T,L,R)⟷AtomClosed(P,Q,S))))))
+Lem lem_not_free_binder_closed_congruence   # checked library proof
+  (∀(k:Class)∀(x:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)((k=P)⟶((x=Q)⟶((R=S)⟶(NotFreeBinderClosed(k,x,R)⟷NotFreeBinderClosed(P,Q,S))))))
+Lem lem_not_free_named_binder_closed_congruence   # checked library proof
+  (∀(k:Class)∀(x:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)((k=P)⟶((x=Q)⟶((R=S)⟶(NotFreeNamedBinderClosed(k,x,R)⟷NotFreeNamedBinderClosed(P,Q,S))))))
+Lem lem_not_free_binding_closed_congruence   # checked library proof
+  (∀(k:Class)∀(x:Class)∀(V:Class)∀(S:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(T:Class)∀(U:Class)∀(W:Class)((k=P)⟶((x=Q)⟶((V=T)⟶((S=U)⟶((R=W)⟶(NotFreeBindingClosed(k,x,V,S,R)⟷NotFreeBindingClosed(P,Q,T,U,W))))))))
+Lem lem_not_free_formula_binder_closed_congruence   # checked library proof
+  (∀(x:Class)∀(R:Class)∀(P:Class)∀(Q:Class)((x=P)⟶((R=Q)⟶(NotFreeFormulaBinderClosed(x,R)⟷NotFreeFormulaBinderClosed(P,Q)))))
+Lem lem_not_free_term_binder_closed_congruence   # checked library proof
+  (∀(x:Class)∀(R:Class)∀(P:Class)∀(Q:Class)((x=P)⟶((R=Q)⟶(NotFreeTermBinderClosed(x,R)⟷NotFreeTermBinderClosed(P,Q)))))
+Lem lem_list_closed_congruence   # checked library proof
+  (∀(T:Class)∀(L:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)((T=P)⟶((L=Q)⟶((R=S)⟶(ListClosed(T,L,R)⟷ListClosed(P,Q,S))))))
+Lem lem_not_free_closed_congruence   # checked library proof
+  (∀(x:Class)∀(R:Class)∀(P:Class)∀(Q:Class)((x=P)⟶((R=Q)⟶(NotFreeClosed(x,R)⟷NotFreeClosed(P,Q)))))
+Lem lem_not_free_codes_congruence   # checked library proof
+  (∀(x:Class)∀(P:Class)((x=P)⟶(NotFreeCodes(x)=NotFreeCodes(P))))
+Lem lem_scope_substitution_congruence   # checked library proof
+  (∀(x:Class)∀(s:Class)∀(y:Class)∀(A:Class)∀(p:Class)∀(q:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)∀(T:Class)∀(U:Class)∀(W:Class)∀(Y:Class)((x=P)⟶((s=Q)⟶((y=S)⟶((A=T)⟶((p=U)⟶((q=W)⟶((R=Y)⟶(ScopeSubstitution(x,s,y,A,p,q,R)⟷ScopeSubstitution(P,Q,S,T,U,W,Y))))))))))
+Lem lem_binder_compatible_congruence   # checked library proof
+  (∀(k:Class)∀(x:Class)∀(s:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)∀(T:Class)((k=P)⟶((x=Q)⟶((s=S)⟶((R=T)⟶(BinderCompatible(k,x,s,R)⟷BinderCompatible(P,Q,S,T)))))))
+Lem lem_named_binder_compatible_congruence   # checked library proof
+  (∀(k:Class)∀(x:Class)∀(s:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)∀(T:Class)((k=P)⟶((x=Q)⟶((s=S)⟶((R=T)⟶(NamedBinderCompatible(k,x,s,R)⟷NamedBinderCompatible(P,Q,S,T)))))))
+Lem lem_binding_compatible_congruence   # checked library proof
+  (∀(k:Class)∀(x:Class)∀(s:Class)∀(V:Class)∀(S:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(T:Class)∀(U:Class)∀(W:Class)∀(Y:Class)((k=P)⟶((x=Q)⟶((s=T)⟶((V=U)⟶((S=W)⟶((R=Y)⟶(BindingCompatible(k,x,s,V,S,R)⟷BindingCompatible(P,Q,T,U,W,Y)))))))))
+Lem lem_formula_binder_compatible_congruence   # checked library proof
+  (∀(x:Class)∀(s:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)((x=P)⟶((s=Q)⟶((R=S)⟶(FormulaBinderCompatible(x,s,R)⟷FormulaBinderCompatible(P,Q,S))))))
+Lem lem_term_binder_compatible_congruence   # checked library proof
+  (∀(x:Class)∀(s:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)((x=P)⟶((s=Q)⟶((R=S)⟶(TermBinderCompatible(x,s,R)⟷TermBinderCompatible(P,Q,S))))))
+Lem lem_list_compatible_congruence   # checked library proof
+  (∀(R:Class)∀(P:Class)((R=P)⟶(isListCompatible(R)⟷isListCompatible(P))))
+Lem lem_substitution_closed_congruence   # checked library proof
+  (∀(x:Class)∀(s:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(S:Class)((x=P)⟶((s=Q)⟶((R=S)⟶(SubstitutionClosed(x,s,R)⟷SubstitutionClosed(P,Q,S))))))
+Lem lem_substitution_pairs_congruence   # checked library proof
+  (∀(x:Class)∀(s:Class)∀(P:Class)∀(Q:Class)((x=P)⟶((s=Q)⟶(SubstitutionPairs(x,s)=SubstitutionPairs(P,Q)))))
+Lem lem_code_image_congruence   # checked library proof
+  (∀(x:Class)∀(s:Class)∀(K:Class)∀(a:Class)∀(b:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)((x=P)⟶((s=Q)⟶((K=R)⟶((a=S)⟶((b=T)⟶(CodeImage(x,s,K,a,b)⟷CodeImage(P,Q,R,S,T))))))))
+Lem lem_derives_member_congruence   # checked library proof
+  (∀(D:Class)∀(c:Class)∀(r:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((D=P)⟶((c=Q)⟶((r=R)⟶(DerivesMember(D,c,r)⟷DerivesMember(P,Q,R))))))
 Lem lem_negation_code_congruence   # checked library proof
   (∀(p:Class)∀(P:Class)((p=P)⟶(NegationCode(p)=NegationCode(P))))
 Lem lem_equality_code_congruence   # checked library proof
   (∀(s:Class)∀(t:Class)∀(P:Class)∀(Q:Class)((s=P)⟶((t=Q)⟶(EqualityCode(s,t)=EqualityCode(P,Q)))))
+Lem lem_derives_unequal_congruence   # checked library proof
+  (∀(D:Class)∀(c:Class)∀(d:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((D=P)⟶((c=Q)⟶((d=R)⟶(DerivesUnequal(D,c,d)⟷DerivesUnequal(P,Q,R))))))
 Lem lem_substitution_pairs_code_congruence   # checked library proof
   (∀(t:Class)∀(u:Class)∀(P:Class)∀(Q:Class)((t=P)⟶((u=Q)⟶(SubstitutionPairsCode(t,u)=SubstitutionPairsCode(P,Q)))))
 Lem lem_scope_code_congruence   # checked library proof
@@ -5109,12 +6072,14 @@ Lem lem_context_inclusion_code_congruence   # checked library proof
   (∀(s:Class)∀(t:Class)∀(P:Class)∀(Q:Class)((s=P)⟶((t=Q)⟶(ContextInclusionCode(s,t)=ContextInclusionCode(P,Q)))))
 Lem lem_not_free_in_context_code_congruence   # checked library proof
   (∀(s:Class)∀(t:Class)∀(P:Class)∀(Q:Class)((s=P)⟶((t=Q)⟶(NotFreeInContextCode(s,t)=NotFreeInContextCode(P,Q)))))
+Lem lem_conjunction_code_congruence   # checked library proof
+  (∀(p:Class)∀(q:Class)∀(P:Class)∀(Q:Class)((p=P)⟶((q=Q)⟶(ConjunctionCode(p,q)=ConjunctionCode(P,Q)))))
+Lem lem_disjunction_code_congruence   # checked library proof
+  (∀(p:Class)∀(q:Class)∀(P:Class)∀(Q:Class)((p=P)⟶((q=Q)⟶(DisjunctionCode(p,q)=DisjunctionCode(P,Q)))))
 Lem lem_logical_axiom_code_congruence   # checked library proof
   (∀(t:Class)∀(P:Class)((t=P)⟶(LogicalAxiomCode(t)=LogicalAxiomCode(P))))
-Lem lem_not_free_codes_congruence   # checked library proof
-  (∀(x:Class)∀(P:Class)((x=P)⟶(NotFreeCodes(x)=NotFreeCodes(P))))
-Lem lem_substitution_pairs_congruence   # checked library proof
-  (∀(x:Class)∀(s:Class)∀(P:Class)∀(Q:Class)((x=P)⟶((s=Q)⟶(SubstitutionPairs(x,s)=SubstitutionPairs(P,Q)))))
+Lem lem_term_instance_congruence   # checked library proof
+  (∀(x:Class)∀(s:Class)∀(p:Class)∀(q:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)((x=P)⟶((s=Q)⟶((p=R)⟶((q=S)⟶(TermInstance(x,s,p,q)⟷TermInstance(P,Q,R,S)))))))
 Lem lem_implication_code_congruence   # checked library proof
   (∀(p:Class)∀(q:Class)∀(P:Class)∀(Q:Class)((p=P)⟶((q=Q)⟶(ImplicationCode(p,q)=ImplicationCode(P,Q)))))
 Lem lem_provable_code_congruence   # checked library proof
@@ -5123,28 +6088,58 @@ Lem lem_label_branches_congruence   # checked library proof
   (∀(l:Class)∀(P:Class)((l=P)⟶(LabelBranches(l)=LabelBranches(P))))
 Lem lem_relation_choice_congruence   # checked library proof
   (∀(b:Class)∀(p:Class)∀(q:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((b=P)⟶((p=Q)⟶((q=R)⟶(RelationChoice(b,p,q)=RelationChoice(P,Q,R))))))
+Lem lem_loop_closed_congruence   # checked library proof
+  (∀(S:Class)∀(b:Class)∀(p:Class)∀(R:Class)∀(P:Class)∀(Q:Class)∀(T:Class)∀(U:Class)((S=P)⟶((b=Q)⟶((p=T)⟶((R=U)⟶(LoopClosed(S,b,p,R)⟷LoopClosed(P,Q,T,U)))))))
 Lem lem_loop_relation_congruence   # checked library proof
   (∀(S:Class)∀(b:Class)∀(p:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((S=P)⟶((b=Q)⟶((p=R)⟶(LoopRelation(S,b,p)=LoopRelation(P,Q,R))))))
 Lem lem_relation_composition_congruence   # checked library proof
   (∀(p:Class)∀(q:Class)∀(P:Class)∀(Q:Class)((p=P)⟶((q=Q)⟶(RelationComposition(p,q)=RelationComposition(P,Q)))))
 Lem lem_program_step_congruence   # checked library proof
   (∀(S:Class)∀(l:Class)∀(k:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((S=P)⟶((l=Q)⟶((k=R)⟶(ProgramStep(S,l,k)=ProgramStep(P,Q,R))))))
+Lem lem_w_closed_congruence   # checked library proof
+  (∀(F:Class)∀(X:Class)∀(P:Class)∀(Q:Class)((F=P)⟶((X=Q)⟶(WClosed(F,X)⟷WClosed(P,Q)))))
+Lem lem_w_type_congruence   # checked library proof
+  (∀(F:Class)∀(P:Class)((F=P)⟶(WType(F)=WType(P))))
+Lem lem_w_recursion_law_congruence   # checked library proof
+  (∀(F:Class)∀(X:Class)∀(a:Class)∀(H:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)((F=P)⟶((X=Q)⟶((a=R)⟶((H=S)⟶(WRecursionLaw(F,X,a,H)⟷WRecursionLaw(P,Q,R,S)))))))
+Lem lem_w_algebra_hom_congruence   # checked library proof
+  (∀(F:Class)∀(X:Class)∀(a:Class)∀(H:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)((F=P)⟶((X=Q)⟶((a=R)⟶((H=S)⟶(WAlgHom(F,X,a,H)⟷WAlgHom(P,Q,R,S)))))))
 Lem lem_outcomes_congruence   # checked library proof
   (∀(p:Class)∀(s:Class)∀(P:Class)∀(Q:Class)((p=P)⟶((s=Q)⟶(Outcomes(p,s)=Outcomes(P,Q)))))
-Lem lem_given_cube_congruence   # checked library proof
-  (∀(k:Class)∀(P:Class)((k=P)⟶(GivenCube(k)=GivenCube(P))))
 Lem lem_walls_congruence   # checked library proof
   (∀(n:Class)∀(P:Class)((n=P)⟶(Walls(n)=Walls(P))))
 Lem lem_open_box_congruence   # checked library proof
   (∀(n:Class)∀(w:Class)∀(P:Class)∀(Q:Class)((n=P)⟶((w=Q)⟶(OpenBox(n,w)=OpenBox(P,Q)))))
+Lem lem_join_law_congruence   # checked library proof
+  (∀(A:Class)∀(n:Class)∀(w:Class)∀(b:Class)∀(x:Class)∀(y:Class)∀(s:Class)∀(z:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)∀(U:Class)∀(W:Class)∀(Y:Class)((A=P)⟶((n=Q)⟶((w=R)⟶((b=S)⟶((x=T)⟶((y=U)⟶((s=W)⟶((z=Y)⟶(JoinLaw(A,n,w,b,x,y,s,z)⟷JoinLaw(P,Q,R,S,T,U,W,Y)))))))))))
+Lem lem_given_cube_congruence   # checked library proof
+  (∀(k:Class)∀(P:Class)((k=P)⟶(GivenCube(k)=GivenCube(P))))
 Lem lem_fill_cube_congruence   # checked library proof
   (∀(n:Class)∀(w:Class)∀(b:Class)∀(s:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)((n=P)⟶((w=Q)⟶((b=R)⟶((s=S)⟶(FillCube(n,w,b,s)=FillCube(P,Q,R,S)))))))
 Lem lem_moved_filler_congruence   # checked library proof
   (∀(n:Class)∀(w:Class)∀(b:Class)∀(s:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)((n=P)⟶((w=Q)⟶((b=R)⟶((s=S)⟶(MovedFiller(n,w,b,s)=MovedFiller(P,Q,R,S)))))))
-Lem lem_uniquely_related_congruence   # checked library proof
-  (∀(X:Class)∀(R:Class)∀(P:Class)∀(Q:Class)((X=P)⟶((R=Q)⟶(UniquelyRelated(X,R)=UniquelyRelated(P,Q)))))
 Lem lem_cut_congruence   # checked library proof
   (∀(n:Class)∀(P:Class)((n=P)⟶(Cut(n)=Cut(P))))
+Lem lem_box_contents_congruence   # checked library proof
+  (∀(X:Class)∀(A:Class)∀(n:Class)∀(w:Class)∀(b:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)((X=P)⟶((A=Q)⟶((n=R)⟶((w=S)⟶((b=T)⟶(BoxContents(X,A,n,w,b)⟷BoxContents(P,Q,R,S,T))))))))
+Lem lem_free_action_congruence   # checked library proof
+  (∀(A:Class)∀(P:Class)((A=P)⟶(FreeAction(A)=FreeAction(P))))
+Lem lem_new_cube_congruence   # checked library proof
+  (∀(X:Class)∀(A:Class)∀(n:Class)∀(w:Class)∀(b:Class)∀(s:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)∀(U:Class)((X=P)⟶((A=Q)⟶((n=R)⟶((w=S)⟶((b=T)⟶((s=U)⟶(NewCube(X,A,n,w,b,s)⟷NewCube(P,Q,R,S,T,U)))))))))
+Lem lem_free_closed_congruence   # checked library proof
+  (∀(K:Class)∀(A:Class)∀(X:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((K=P)⟶((A=Q)⟶((X=R)⟶(FreeClosed(K,A,X)⟷FreeClosed(P,Q,R))))))
+Lem lem_free_kan_congruence   # checked library proof
+  (∀(K:Class)∀(A:Class)∀(P:Class)∀(Q:Class)((K=P)⟶((A=Q)⟶(FreeKan(K,A)=FreeKan(P,Q)))))
+Lem lem_related_box_congruence   # checked library proof
+  (∀(Y:Class)∀(B:Class)∀(R:Class)∀(n:Class)∀(w:Class)∀(b:Class)∀(d:Class)∀(P:Class)∀(Q:Class)∀(S:Class)∀(T:Class)∀(U:Class)∀(W:Class)∀(Z:Class)((Y=P)⟶((B=Q)⟶((R=S)⟶((n=T)⟶((w=U)⟶((b=W)⟶((d=Z)⟶(RelatedBox(Y,B,R,n,w,b,d)⟷RelatedBox(P,Q,S,T,U,W,Z))))))))))
+Lem lem_lifted_box_congruence   # checked library proof
+  (∀(K:Class)∀(A:Class)∀(Y:Class)∀(B:Class)∀(R:Class)∀(n:Class)∀(w:Class)∀(b:Class)∀(d:Class)∀(s:Class)∀(dg88736:Class)∀(dg88737:Class)∀(dg88738:Class)∀(dg88739:Class)∀(dg88740:Class)∀(dg88741:Class)∀(dg88742:Class)∀(dg88743:Class)∀(dg88744:Class)∀(dg88745:Class)((K=dg88736)⟶((A=dg88737)⟶((Y=dg88738)⟶((B=dg88739)⟶((R=dg88740)⟶((n=dg88741)⟶((w=dg88742)⟶((b=dg88743)⟶((d=dg88744)⟶((s=dg88745)⟶(LiftedBox(K,A,Y,B,R,n,w,b,d,s)⟷LiftedBox(dg88736,dg88737,dg88738,dg88739,dg88740,dg88741,dg88742,dg88743,dg88744,dg88745)))))))))))))
+Lem lem_has_size_congruence   # checked library proof
+  (∀(A:Class)∀(n:Class)∀(x:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((A=P)⟶((n=Q)⟶((x=R)⟶(HasSize(A,n,x)⟷HasSize(P,Q,R))))))
+Lem lem_has_walls_congruence   # checked library proof
+  (∀(A:Class)∀(n:Class)∀(w:Class)∀(b:Class)∀(x:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)((A=P)⟶((n=Q)⟶((w=R)⟶((b=S)⟶((x=T)⟶(HasWalls(A,n,w,b,x)⟷HasWalls(P,Q,R,S,T))))))))
+Lem lem_filler_congruence   # checked library proof
+  (∀(X:Class)∀(A:Class)∀(n:Class)∀(w:Class)∀(b:Class)∀(x:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)∀(U:Class)((X=P)⟶((A=Q)⟶((n=R)⟶((w=S)⟶((b=T)⟶((x=U)⟶(Filler(X,A,n,w,b,x)⟷Filler(P,Q,R,S,T,U)))))))))
 Lem lem_prepend_congruence   # checked library proof
   (∀(v:Class)∀(s:Class)∀(P:Class)∀(Q:Class)((v=P)⟶((s=Q)⟶(Prepend(v,s)=Prepend(P,Q)))))
 Lem lem_lifted_wall_congruence   # checked library proof
@@ -5155,10 +6150,14 @@ Lem lem_tube_value_congruence   # checked library proof
   (∀(A:Class)∀(o:Class)∀(d:Class)∀(x:Class)∀(y:Class)∀(s:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)∀(U:Class)((A=P)⟶((o=Q)⟶((d=R)⟶((x=S)⟶((y=T)⟶((s=U)⟶(TubeValue(A,o,d,x,y,s)=TubeValue(P,Q,R,S,T,U)))))))))
 Lem lem_lifted_map_congruence   # checked library proof
   (∀(s:Class)∀(P:Class)((s=P)⟶(LiftedMap(s)=LiftedMap(P))))
+Lem lem_paths_to_congruence   # checked library proof
+  (∀(X:Class)∀(A:Class)∀(a:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((X=P)⟶((A=Q)⟶((a=R)⟶(PathsTo(X,A,a)=PathsTo(P,Q,R))))))
+Lem lem_path_action_congruence   # checked library proof
+  (∀(A:Class)∀(P:Class)((A=P)⟶(PathAction(A)=PathAction(P))))
+Lem lem_filler_starts_at_congruence   # checked library proof
+  (∀(K:Class)∀(A:Class)∀(a:Class)∀(n:Class)∀(w:Class)∀(d:Class)∀(x:Class)∀(z:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)∀(U:Class)∀(W:Class)∀(Y:Class)((K=P)⟶((A=Q)⟶((a=R)⟶((n=S)⟶((w=T)⟶((d=U)⟶((x=W)⟶((z=Y)⟶(FillerStartsAt(K,A,a,n,w,d,x,z)⟷FillerStartsAt(P,Q,R,S,T,U,W,Y)))))))))))
 Lem lem_tube_congruence   # checked library proof
   (∀(A:Class)∀(b:Class)∀(o:Class)∀(d:Class)∀(x:Class)∀(y:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)∀(U:Class)((A=P)⟶((b=Q)⟶((o=R)⟶((d=S)⟶((x=T)⟶((y=U)⟶(Tube(A,b,o,d,x,y)=Tube(P,Q,R,S,T,U)))))))))
-Lem lem_free_action_congruence   # checked library proof
-  (∀(A:Class)∀(P:Class)((A=P)⟶(FreeAction(A)=FreeAction(P))))
 Lem lem_path_filler_from_congruence   # checked library proof
   (∀(A:Class)∀(a:Class)∀(n:Class)∀(w:Class)∀(d:Class)∀(x:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)∀(U:Class)((A=P)⟶((a=Q)⟶((n=R)⟶((w=S)⟶((d=T)⟶((x=U)⟶(PathFillerFrom(A,a,n,w,d,x)=PathFillerFrom(P,Q,R,S,T,U)))))))))
 Lem lem_image_of_box_congruence   # checked library proof
@@ -5167,8 +6166,20 @@ Lem lem_start_map_congruence   # checked library proof
   (∀(A:Class)∀(P:Class)((A=P)⟶(StartMap(A)=StartMap(P))))
 Lem lem_path_filler_congruence   # checked library proof
   (∀(A:Class)∀(a:Class)∀(n:Class)∀(w:Class)∀(d:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)((A=P)⟶((a=Q)⟶((n=R)⟶((w=S)⟶((d=T)⟶(PathFiller(A,a,n,w,d)=PathFiller(P,Q,R,S,T))))))))
+Lem lem_cubical_map_congruence   # checked library proof
+  (∀(K:Class)∀(A:Class)∀(Y:Class)∀(B:Class)∀(f:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)((K=P)⟶((A=Q)⟶((Y=R)⟶((B=S)⟶((f=T)⟶(CubicalMap(K,A,Y,B,f)⟷CubicalMap(P,Q,R,S,T))))))))
+Lem lem_box_in_congruence   # checked library proof
+  (∀(X:Class)∀(A:Class)∀(n:Class)∀(w:Class)∀(b:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)((X=P)⟶((A=Q)⟶((n=R)⟶((w=S)⟶((b=T)⟶(BoxIn(X,A,n,w,b)⟷BoxIn(P,Q,R,S,T))))))))
+Lem lem_preserves_fillers_congruence   # checked library proof
+  (∀(K:Class)∀(A:Class)∀(Y:Class)∀(B:Class)∀(c:Class)∀(g:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)∀(U:Class)((K=P)⟶((A=Q)⟶((Y=R)⟶((B=S)⟶((c=T)⟶((g=U)⟶(PreservesFillers(K,A,Y,B,c,g)⟷PreservesFillers(P,Q,R,S,T,U)))))))))
+Lem lem_free_extension_congruence   # checked library proof
+  (∀(K:Class)∀(A:Class)∀(Y:Class)∀(B:Class)∀(f:Class)∀(c:Class)∀(g:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)∀(T:Class)∀(U:Class)∀(W:Class)((K=P)⟶((A=Q)⟶((Y=R)⟶((B=S)⟶((f=T)⟶((c=U)⟶((g=W)⟶(FreeExtension(K,A,Y,B,f,c,g)⟷FreeExtension(P,Q,R,S,T,U,W))))))))))
 Lem lem_chain_point_congruence   # checked library proof
   (∀(l:Class)∀(m:Class)∀(P:Class)∀(Q:Class)((l=P)⟶((m=Q)⟶(ChainPoint(l,m)=ChainPoint(P,Q)))))
+Lem lem_still_point_congruence   # checked library proof
+  (∀(X:Class)∀(A:Class)∀(a:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((X=P)⟶((A=Q)⟶((a=R)⟶(StillPoint(X,A,a)⟷StillPoint(P,Q,R))))))
+Lem lem_path_to_base_congruence   # checked library proof
+  (∀(l:Class)∀(p:Class)∀(P:Class)∀(Q:Class)((l=P)⟶((p=Q)⟶(PathToBase(l,p)⟷PathToBase(P,Q)))))
 Lem lem_cube_on_box_congruence   # checked library proof
   (∀(A:Class)∀(n:Class)∀(w:Class)∀(x:Class)∀(P:Class)∀(Q:Class)∀(R:Class)∀(S:Class)((A=P)⟶((n=Q)⟶((w=R)⟶((x=S)⟶(CubeOnBox(A,n,w,x)=CubeOnBox(P,Q,R,S)))))))
 Lem lem_chain_square_congruence   # checked library proof
@@ -5179,8 +6190,6 @@ Lem lem_expression_step_congruence   # checked library proof
   (∀(s:Class)∀(l:Class)∀(k:Class)∀(P:Class)∀(Q:Class)∀(R:Class)((s=P)⟶((l=Q)⟶((k=R)⟶(ExpressionStep(s,l,k)=ExpressionStep(P,Q,R))))))
 Lem lem_two_branches_congruence   # checked library proof
   (∀(c:Class)∀(d:Class)∀(P:Class)∀(Q:Class)((c=P)⟶((d=Q)⟶(TwoBranches(c,d)=TwoBranches(P,Q)))))
-Lem lem_w_type_congruence   # checked library proof
-  (∀(F:Class)∀(P:Class)((F=P)⟶(WType(F)=WType(P))))
 Lem lem_branch_signature_congruence   # checked library proof
   (∀(L:Class)∀(P:Class)((L=P)⟶(BranchSignature(L)=BranchSignature(P))))
 Lem lem_labelled_trees_congruence   # checked library proof
