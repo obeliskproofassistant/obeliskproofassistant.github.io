@@ -94,6 +94,17 @@ class LinkCheckerTests(unittest.TestCase):
         self.outline("MKTD1A", theorem)  # the symbol row has no name link
         self.assertFalse(self.report()["ok"])
 
+    def test_link_to_a_line_of_another_page_of_a_theory_file(self):
+        self.write("texts/a/long.html", '<script id="line-parts" type="application/json">[1, 3]</script><span id="L1"></span><span id="L2"></span>')
+        self.write("texts/a/long-2.html", '<span id="L3"></span><span id="L4"></span>')
+
+        def reasons(address):
+            self.write("index.html", f'<a href="texts/a/{address}">a line</a>')
+            return [e[2] for e in self.report()["errors"]]
+        for address in ("long.html#L2", "long.html#L4", "long-2.html#L3"):
+            self.assertEqual(reasons(address), [])
+        self.assertEqual(reasons("long.html#L5"), ["missing anchor"])
+
     def test_link_to_a_row_of_another_part(self):
         self.write("generated/MKTD3.obt", "")   # its outline has no text to compare with
         self.outline("MKTD3", '<title>MKTD3 outline, part 1 of 2</title><script id="outline-rows" type="application/json">'
