@@ -16,8 +16,8 @@ process.stdout.write(JSON.stringify([links.map(link => signRole(...link)),
                                      texts.map(t => variableParts(t).map(([p, v]) => v ? `{${p}}` : p).join(''))]));
 """
 ROLES = [("#term-binding-7", "x", "variable"), ("../glossary/math.html#judgement", "⊢", "mark"), ("#el", "(", "mark"),
-         ("#Forall_formation", "Π", "binder"), ("#Id_formation", "=", "relation"), ("#NormedSpace_formation", "NormedSpace", "type"),
-         ("#LargeType_formation", "LargeType_0", "type"), ("#el", "el", "function"), ("#V", "V", "function"), ("#gadd", "+", "function")]
+         ("#Forall.form", "Π", "binder"), ("#Id.form", "=", "relation"), ("#NormedSpace.form", "NormedSpace", "type"),
+         ("#LargeType.form", "LargeType_0", "type"), ("#el", "el", "function"), ("#V", "V", "function"), ("#gadd", "+", "function")]
 # a variable stands in braces
 TEXTS = [", {hE} : ", "{c'} ⊢ (({x_1}", " : type, {A}", "0) := ", "{K}, {E}, {F}"]
 
