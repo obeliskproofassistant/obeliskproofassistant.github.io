@@ -1,0 +1,102 @@
+# texts/integration/binomial_limit.obt
+# The binomial means with n = N^2 steps of the length h = 1/N and the probability 1 - e^(-uh) tend to the value at u, since the mean place is near u and the variance is at most uh.
+# From the author's thesis on Schroedinger operators (#19), section 6.6: a step of Bernstein's theorem (exponential_sums.obt).
+#
+#   gridSteps n          the number (n + 1)^2; with h = 1/(n + 1) one has gridSteps n * (h h) = 1
+#   HasParabola f u b    for each e > 0 there is a C >= 0 with |f(a) - b| <= e + C (a - u)^2 for all a >= 0
+# Proved:
+# - spread_small: the bound of laplace_mean_near is at most e + C h (u^4 + u);
+# - parabola_from_continuity: a function that is bounded on the numbers >= 0 and continuous at u has such parabolas;
+# - means_tend: then the means at 0 tend to b.
+use "binomial_mean.obt";
+use "series.obt";
+use "../functional_analysis/hilbert_space.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let N_ n := (fnat K n) ;
+let r_ n := (freciprocal K n) ;
+Schema fnat_of_sum (n k : Nat) : N_ (nadd n k) = N_ n + N_ k :=
+  (nat_rec (k. N_ (nadd n k) = N_ n + N_ k) (calc N_ n = N_ n + 0 by algebra) (k. s. (calc N_ (nadd n k) + 1 = (N_ n + N_ k) + 1 by s = N_ n + (N_ k + 1) by algebra)) k) ;
+# (n + 1)^2, by (n + 2)^2 = (n + 1)^2 + 2 (n + 1) + 1
+# Example: gridSteps 2 = 9.
+abbrevTerm gridSteps (n : Nat) : Nat := (nat_rec (n. Nat) (succ zero) (n. s. (succ (nadd (nadd s (succ n)) (succ n)))) n) ;
+Schema square_next (c : Scalar) : ((c * c + c) + c) + 1 = (c + 1) * (c + 1) := (calc ((c * c + c) + c) + 1 = (c + 1) * (c + 1) by algebra) ;
+Schema grid_square (n : Nat) : N_ (gridSteps K n) = N_ (succ n) * N_ (succ n) :=
+  (nat_rec (n. N_ (gridSteps K n) = N_ (succ n) * N_ (succ n)) (calc 0 + 1 = (0 + 1) * (0 + 1) by algebra)
+    (n. s. (eq_trans (eq_map (z. z + 1) (eq_trans (fnat_of_sum K (nadd (gridSteps K n) (succ n)) (succ n)) (eq_map (z. z + N_ (succ n)) (eq_trans (fnat_of_sum K (gridSteps K n) (succ n)) (eq_map (z. z + N_ (succ n)) s)))))
+      square_next)) n) ;
+Schema grid_product (n : Nat) : N_ (gridSteps K n) * (r_ n * r_ n) = 1 :=
+  (calc N_ (gridSteps K n) * (r_ n * r_ n) = (N_ (succ n) * N_ (succ n)) * (r_ n * r_ n) by grid_square = (r_ n * N_ (succ n)) * (r_ n * N_ (succ n)) by algebra
+    = 1 * 1 by eq_map (z. z * z) (finv_left (fpos_ne_zero (fnat_succ_pos K n))) = 1 by algebra) ;
+Schema grid_step_nonneg (n : Nat) : 0 <= r_ n := (fst (freciprocal_pos K n)) ;
+Schema grid_step_below (n : Nat) : r_ n <= 1 := (fle_eq (calc r_ n * 1 = r_ n by algebra) (finv_left (fpos_ne_zero (fnat_succ_pos K n)))
+    (fmul_le (fst (freciprocal_pos K n)) (fle_eq refl (calc 1 + N_ n = N_ n + 1 by algebra) (fle_add_nonneg 1 (fnat_nonneg K n))))) ;
+
+# ---- the mean place and the variance ----
+Schema place_error (N h u q : Scalar) (g : N * (h * h) = 1) : (0 - u) + N * (h * q) = (N * h) * (q - u * h) :=
+  (calc (0 - u) + N * (h * q) = (N * h) * (q - u * h) + (N * (h * h) - 1) * u by algebra = (N * h) * (q - u * h) + (1 - 1) * u by g = (N * h) * (q - u * h) by algebra) ;
+Schema place_near (N h u q : Scalar) (N0 : 0 <= N) (h0 : 0 <= h) (g : N * (h * h) = 1) (k : |q - u * h| <= (u * h) * ((u * h) * (1 * 1))) : |(0 - u) + N * (h * q)| <= (u * u) * h :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (place_error u q g)))
+    (fle_eq refl (calc (N * h) * ((u * h) * ((u * h) * (1 * 1))) = (N * (h * h)) * ((u * u) * h) by algebra = 1 * ((u * u) * h) by g = (u * u) * h by algebra)
+      (weighted_size (fmul_nonneg N0 h0) k))) ;
+Schema square_of_near (x s : Scalar) (k : |x| <= s) : x * x <= s * s := (fle_eq fabs_square refl (fsquare_le (fabs_nonneg x) k)) ;
+Schema variance_below (N h q s : Scalar) (g : N * (h * h) = 1) (q0 : 0 <= q) (k : q <= s) : N * (h * h * (q * (1 - q))) <= s :=
+  (fle_trans (fle_eq (calc q + (-(q * q)) = N * (h * h) * (q + (-(q * q))) by (calc q + (-(q * q)) = 1 * (q + (-(q * q))) by algebra = N * (h * h) * (q + (-(q * q))) by eq_sym g) = N * (h * h * (q * (1 - q))) by algebra) (calc q + 0 = q by algebra)
+    (fle_add_both (fle_refl q) (fneg_nonpos (fsquare_nonneg q)))) k) ;
+Schema square_shrinks (w h : Scalar) (h0 : 0 <= h) (h1 : h <= 1) : (w * h) * (w * h) <= h * (w * w) :=
+  (fle_eq (calc (h * (w * w)) * h = (w * h) * (w * h) by algebra) (calc (h * (w * w)) * 1 = h * (w * w) by algebra) (fmul_le (fmul_nonneg h0 (fsquare_nonneg w)) h1)) ;
+Schema spread_small (N h u q e C : Scalar) (N0 : 0 <= N) (h0 : 0 <= h) (h1 : h <= 1) (g : N * (h * h) = 1) (q0 : 0 <= q) (k : |q - u * h| <= (u * h) * ((u * h) * (1 * 1))) (l : q <= u * h) (C0 : 0 <= C)
+  : e + C * (((0 - u) + N * (h * q)) * ((0 - u) + N * (h * q)) + N * (h * h * (q * (1 - q)))) <= e + C * (h * ((u * u) * (u * u) + u)) :=
+  (fle_add_both (fle_refl e) (fmul_le C0 (fle_eq refl
+    (calc h * ((u * u) * (u * u)) + u * h = h * ((u * u) * (u * u) + u) by algebra)
+    (fle_add_both (fle_trans (square_of_near (place_near N0 h0 g k)) (square_shrinks (u * u) h0 h1)) (variance_below g q0 l))))) ;
+Schema mean_at_start (n : Nat) (h u q e C b : Scalar) (f : NumFun K Scalar) (h0 : 0 <= h) (h1 : h <= 1) (g : N_ n * (h * h) = 1) (q0 : 0 <= q) (q1 : q <= 1) (k : |q - u * h| <= (u * h) * ((u * h) * (1 * 1))) (l : q <= u * h) (C0 : 0 <= C)
+  (near : (Forall (a : Scalar) (a0 : 0 <= a) -> |f a - b| <= e + C * ((a - u) * (a - u)))) : |(binomialMean K q h f n) 0 - b| <= e + C * (h * ((u * u) * (u * u) + u)) :=
+  (fle_trans
+    ((laplace_mean_near q0 q1 h0 near n) 0 fle_refl) (spread_small fnat_nonneg h0 h1 g q0 k l C0)) ;
+Section (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K 1 d) ;
+Schema loss_nonneg (t : Scalar) (t0 : 0 <= t) : 0 <= 1 - d t := (fsub_nonneg (snd ((fst (snd i)) t t0))) ;
+Schema loss_at_most_one (t : Scalar) (t0 : 0 <= t) : 1 - d t <= 1 := (fle_eq K (1 + (-(d t))) (1 - d t) (1 + 0) 1 refl (calc 1 + 0 = 1 by algebra) (fle_add_both (fle_refl 1) (fneg_nonpos (fst (fst ((fst (snd i)) t t0)))))) ;
+Schema loss_near (t : Scalar) (t0 : 0 <= t) : |(1 - d t) - t| <= t * (t * (1 * 1)) :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc (1 - d t) - t = -(d t - (1 - t * 1)) by algebra)) fabs_neg)) ((snd (snd (snd i))) t t0)) ;
+Schema laplace_loss_below (t : Scalar) (t0 : 0 <= t) : 1 - d t <= t :=
+  (fle_trans fle_abs (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc 1 - d t = -(d t - 1) by algebra)) (fabs_neg (d t - 1)))) (fle_eq (refl (|d t - 1|)) (calc t * 1 = t by algebra) ((fst (snd (snd i))) t t0)))) ;
+let mean_at f u n := ((binomialMean K (1 - d (u * r_ n)) (r_ n) f (gridSteps K n)) 0) ;
+Schema mean_rate (f : NumFun K Scalar) (u : Scalar) (u0 : 0 <= u) (b e C : Scalar) (C0 : 0 <= C) (near : (Forall (a : Scalar) (a0 : 0 <= a) -> |f a - b| <= e + C * ((a - u) * (a - u)))) (n : Nat) : |mean_at f u n - b| <= e + C * (r_ n * ((u * u) * (u * u) + u)) :=
+  (mean_at_start grid_step_nonneg grid_step_below grid_product (loss_nonneg i (fmul_nonneg u0 grid_step_nonneg))
+    (loss_at_most_one i (fmul_nonneg u0 grid_step_nonneg)) (loss_near i (fmul_nonneg u0 grid_step_nonneg)) (laplace_loss_below i (fmul_nonneg u0 grid_step_nonneg)) C0 near) ;
+End ;
+# ---- continuous functions have parabolas above and below ----
+# See the head of the file.
+# Example: f continuous and bounded on the numbers >= 0, and b = f(u).
+# Counterexample: f(a) = 1 for a = u and 0 elsewhere, with b = 0.
+abbrevFm HasParabola (f : NumFun K Scalar) (u b : Scalar) := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (C : Scalar) * Both (0 <= C) (Forall (a : Scalar) (a0 : 0 <= a) -> |f a - b| <= e + C * ((a - u) * (a - u))))) ;
+Schema far_square (D c x : Scalar) (D0 : 0 <= D) (c0 : 0 < c) (l : c <= |x|) : D <= D * inv (c * c) * (x * x) :=
+  (fle_eq (calc D * inv (c * c) * (c * c) = D * (inv (c * c) * (c * c)) by algebra = D * 1 by finv_left (fpos_ne_zero (fmul_pos c0 c0)) = D by algebra) (eq_map (z. D * inv (c * c) * z) (fabs_square x))
+    (fmul_le (fmul_nonneg D0 (fst (finv_pos (fmul_pos c0 c0)))) (fsquare_le (fst c0) l))) ;
+Schema parabola_above (f : NumFun K Scalar) (u b e D c : Scalar) (e0 : 0 <= e) (D0 : 0 <= D) (c0 : 0 < c) (bounded : (Forall (a : Scalar) (a0 : 0 <= a) -> |f a - b| <= D)) (near : (Forall (a : Scalar) (a0 : 0 <= a) (l : |a - u| <= c) -> |f a - b| <= e)) (a : Scalar) (a0 : 0 <= a)
+  : |f a - b| <= e + D * inv (c * c) * ((a - u) * (a - u)) :=
+  (or_elim
+    (l. (fle_trans (near a a0 l) (fle_add_nonneg e (fmul_nonneg (fmul_nonneg D0 (fst (finv_pos (fmul_pos c0 c0)))) (fsquare_nonneg (a - u))))))
+    (l. (fle_trans (bounded a a0) (fle_trans (far_square D0 c0 (fst l)) (fle_eq (calc 0 + D * inv (c * c) * ((a - u) * (a - u)) = D * inv (c * c) * ((a - u) * (a - u)) by algebra) (refl (e + D * inv (c * c) * ((a - u) * (a - u)))) (fle_add_both e0 (fle_refl (D * inv (c * c) * ((a - u) * (a - u)))))))))
+    (fle_or_lt (|a - u|) c)) ;
+Schema parabola_from_continuity (f : NumFun K Scalar) (u b D : Scalar) (D0 : 0 <= D) (bounded : (Forall (a : Scalar) (a0 : 0 <= a) -> |f a - b| <= D)) (near : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (c : Scalar) * Both (0 < c) (Forall (a : Scalar) (a0 : 0 <= a) (l : |a - u| <= c) -> |f a - b| <= e)))) : HasParabola K f u b :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (c. k. (exists_intro (D * inv (c * c))
+    (both (fmul_nonneg D0 (fst (finv_pos (fmul_pos (fst k) (fst k))))) (fn (a : Scalar) (a0 : 0 <= a) => (parabola_above (fst e0) D0 (fst k) bounded (snd k) a0))))) (near e e0))) ;
+Schema small_multiples (em : ExcludedMiddle) (complete : SupremumLaw K) (x e : Scalar) (x0 : 0 <= x) (e0 : 0 < e) : Eventually (n. r_ n * x <= e) :=
+  proof
+    have p : 0 < x + 1 by flt_le_trans (fzero_lt_one K) (fle_eq refl (calc 1 + x = x + 1 by algebra) (fle_add_nonneg 1 x0))
+    have w : (Forall (r : Scalar) (r0 : 0 <= r) (k : r <= inv (x + 1) * e) -> r * x <= e) by (fn (r : Scalar) (r0 : 0 <= r) (k : r <= inv (x + 1) * e) =>
+      (fle_trans (fmul_le r0 (fle_add_nonneg x (fst (fzero_lt_one K)))) (fle_eq (calc (x + 1) * r = r * (x + 1) by algebra) (calc (x + 1) * (inv (x + 1) * e) = (inv (x + 1) * (x + 1)) * e by algebra = 1 * e by finv_left (fpos_ne_zero p) = e by algebra) (fmul_le (fst p) k))))
+    show Eventually (n. r_ n * x <= e) by eventually_map (n. r_ n <= inv (x + 1) * e) (n. r_ n * x <= e) (n. k. w (r_ n) grid_step_nonneg k) (freciprocals_vanish em complete (fmul_pos (finv_pos p) e0))
+  qed ;
+Section (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K 1 d) ;
+let mean_at f u n := ((binomialMean K (1 - d (u * r_ n)) (r_ n) f (gridSteps K n)) 0) ;
+Schema means_tend (em : ExcludedMiddle) (complete : SupremumLaw K) (f : NumFun K Scalar) (u : Scalar) (u0 : 0 <= u) (b : Scalar) (p : HasParabola K f u b) : TendsTo K (fn (n : Nat) => mean_at f u n) b :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (C. k. (eventually_map
+      (n. l. (fle_trans (mean_rate i u0 (fst k) (snd k)) (fle_eq (refl (half * e + C * (r_ n * ((u * u) * (u * u) + u)))) (fhalf_sum e)
+        (fle_add_both (fle_refl (half * e)) (fle_eq (calc r_ n * (C * ((u * u) * (u * u) + u)) = C * (r_ n * ((u * u) * (u * u) + u)) by algebra) refl l)))))
+      (small_multiples K em complete (C * ((u * u) * (u * u) + u)) (half * e) (fmul_nonneg (fst k) (fadd_nonneg (fsquare_nonneg (u * u)) u0)) (fhalf_of_pos e0)))) (p (half * e) (fhalf_of_pos e0)))) ;
+End ;
+End ;

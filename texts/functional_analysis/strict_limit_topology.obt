@@ -1,0 +1,164 @@
+# texts/functional_analysis/strict_limit_topology.obt
+# The topology of the strict inductive limit V of the spaces A n (strict_limit.obt).
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 3.39, for real scalars. The notes give
+# the definition and say that V is a locally convex space; the rest is standard.
+#
+# How to read the names (V, m, I, P, A as in strict_limit.obt):
+#   HasPartBall n U c   U contains all x of A n with s (x - c) < e, for a finite sum s of the P n i and a number e > 0
+#   IsLimitBaseSet U    U is convex, balanced and absorbing, and U is open in each A n; these are the sets of the Definition 3.39
+# Proved:
+# - limit_trace_within, limit_trace_open: the topology of V gives on A n the topology of A n;
+# - limit_separating: V has the Hausdorff property, if each A n has it (with family_hausdorff);
+# - limit_map_below, limit_map_continuous: a linear map on V is continuous exactly if it is so on each A n;
+# - base_set_from_open, open_from_base_sets: W is open exactly if for each c in W there is a set U with IsLimitBaseSet and c + U in W. This is the topology of
+#   the Definition 3.39.
+#
+# The notes also mention that V is complete if the A n are; they give no proof; it is proved in strict_limit_complete.obt.
+use "strict_limit.obt" ;
+use "separating_hyperplane.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (I : (LargeType 0)) (P : (Pi (n : Nat) (i : I) -> SizeOn K V m))
+  (A : (Pi (n : Nat) -> Sets (el V))) ;
+open scalar_signs K ;
+open groups_signs ;
+# See the head of the file.
+# Example: V = R^2, A n = V, P n i x = |x1| + |x2|, U the disc |x| < 1 and c = (1/2, 0).
+# Counterexample: the same with c = (1, 0).
+abbrevFm HasPartBall (n : Nat) (U : Sets (el V)) (c : el V) := (Exists (s : SizeOn K V m) * Both (IsFiniteSum K V m I (P n) s)
+  (Exists (e : Scalar) * Both (0 < e)
+  (Forall (x : el V) (a : (A n) x) (l : s (x -_V c) < e) -> U x))) ;
+# See the head of the file.
+# Example: V = the continuous functions on R with compact support, A n = those that are 0 outside of [-n, n], P n i x = the largest |x(t)|, and U = the x with
+# (1 + |t|) |x(t)| < 1/2 for all t.
+# Counterexample: the x with |x(0)| <= 1: it is not open in A 1.
+abbrevFm IsLimitBaseSet (U : Sets (el V)) := (Both (Both (IsConvex K V m U) (Both (IsBalanced K V m U) (IsAbsorbing K V m U)))
+  (Forall (n : Nat) (c : el V) (a : (A n) c) (h : U c) -> HasPartBall K V m I P A n U c)) ;
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0))
+  (P : (Pi (n : Nat) (i : I) -> SizeOn K V m)) (A : (Pi (n : Nat) -> Sets (el V))) (ch : IsStrictChain K V m I P A) ;
+open scalar_signs K ;
+open groups_signs ;
+let On n q := (IsBelowOnPart K V m I (P n) Nat A n q) ;
+let IsOpenHere W := ((familyOpens K V m (LimitSize K V m I P A) (limitFamily K V m I P A)) W) ;
+Schema limit_family : IsSeminormFamily K V m (LimitSize K V m I P A) (limitFamily K V m I P A) := (fn (i : LimitSize K V m I P A) => fst (snd i)) ;
+Schema limit_member (q : SizeOn K V m) (h : IsLimitSize K V m I P A q) : IsFiniteSum K V m (LimitSize K V m I P A) (limitFamily K V m I P A) q :=
+  (finite_sum_one (limitFamily K V m I P A) (pair q h)) ;
+Schema limit_through (n : Nat) (q : SizeOn K V m) (h : IsBelowOnPart K V m (LimitSize K V m I P A) (limitFamily K V m I P A) Nat A n q) : On n q :=
+  (part_bounded_through vl (chain_subspace vl ch) ((fst (snd ch)) n) (fn (x : el V) (a : (A n) x) => a) (fn (i : LimitSize K V m I P A) => (snd (snd i)) n) h) ;
+Schema limit_sum_on_part (n : Nat) (s : SizeOn K V m) (g : IsFiniteSum K V m (LimitSize K V m I P A) (limitFamily K V m I P A) s) : On n s :=
+  (part_bounded_finite_sum vl (chain_subspace vl ch) ((fst (snd ch)) n) (fn (x : el V) (a : (A n) x) => a)
+    (fn (i : LimitSize K V m I P A) => (snd (snd i)) n) g) ;
+Schema small_by_bound (a b C d e : Scalar) (C0 : 0 <= C) (h : |a| <= C * b) (l : b < d) (k : C * d <= half * e) (e0 : 0 < e) : a < e :=
+  (fle_lt_trans (fle_trans fle_abs (fle_trans h (fle_trans (fmul_le C0 (fst l)) k))) (fhalf_less e0)) ;
+# an open set of V contains a ball of A n around each of its points in A n
+Schema limit_trace_within (n : Nat) (W : Sets (el V)) (o : IsOpenHere W) (c : el V) (a : (A n) c) (w : W c) : HasPartBall K V m I P A n W c :=
+  (exists_elim (q. g. exists_elim (e. j. exists_elim (s. g'. exists_elim (C. b. exists_elim (d. k.
+      exists_intro s (both (fst g')
+        (exists_intro d (both (fst k) (fn (x : el V) (a' : (A n) x) (l : s (x -_V c) < d) =>
+          (snd j) x (small_by_bound vl ch (fst b) ((snd b) (x -_V c) (subspace_difference vl (chain_subspace vl ch) a' a)) l (snd k) (fst j)))))))
+      (short_enough (fst b) (fhalf_of_pos (fst j)))) (snd g')) (limit_sum_on_part vl ch n (fst g))) (snd g)) (o c w)) ;
+Section (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) (rel (ring K))) (dc : DependentChoice (NumberedOf (SizeOn K V m))) ;
+Schema member_on_part (n : Nat) (s : SizeOn K V m) (g : IsFiniteSum K V m I (P n) s) : Both (IsPartSize K V m (A n) s) (On n s) :=
+  ((fn (h : IsPartSize K V m (A n) s) => both h (part_bounded_by vl g (fst (fzero_lt_one K)) (fn (x : el V) (a : (A n) x) =>
+      fle_of_eq (calc |s x| = s x by fabs_of_nonneg (part_size_nonneg vl (chain_subspace vl ch) h a) = 1 * s x by algebra))))
+    (finite_sum_on_part vl (chain_subspace vl ch) ((fst (snd ch)) n) (fn (x : el V) (a : (A n) x) => a) g)) ;
+# each ball of A n contains the part in A n of an open set of V
+Schema limit_trace_open (n : Nat) (c : el V) (a : (A n) c) (s : SizeOn K V m) (g : IsFiniteSum K V m I (P n) s) (e : Scalar) (e0 : 0 < e)
+  : (Exists (W : Sets (el V)) * Both (Both (IsOpenHere W) (W c)) (Forall (x : el V) (a : (A n) x) (w : W x) -> s (x -_V c) < e)) :=
+  (exists_elim (q. h. exists_intro (seminormBall K V m q c e)
+      (both (both (seminorm_ball_open vl (limit_family vl ch) (limit_member vl ch (fst h))) (seminorm_ball_center vl (fst (fst h)) e0))
+        (fn (x : el V) (a' : (A n) x) (w : q (x -_V c) < e) => transport (z. z < e)
+          ((snd h) (x -_V c) (subspace_difference vl (chain_subspace vl ch) a' a)) w)))
+    (size_extends vl ch em complete uc dc (member_on_part vl ch em complete uc dc g))) ;
+Schema limit_separating (t : (Forall (n : Nat) (x : el V) (a : (A n) x) (z : (Forall (i : I) -> ((P n) i) x = 0)) -> x =_V 0_V)) : IsSeparatingFamily K V m vl
+  (LimitSize K V m I P A) (limitFamily K V m I P A) (limit_family K V m vl I P A ch) :=
+  (fn (x : el V) (z : (Forall (i : LimitSize K V m I P A) -> (fst i) x = 0)) => exists_elim (n. a. t n x a (fn (i : I) =>
+      exists_elim (q. h. eq_trans (eq_sym ((snd h) x a)) (z (pair q (fst h))))
+        (size_extends vl ch em complete uc dc (member_on_part vl ch em complete uc dc (finite_sum_one (P n) i))))) (chain_reaches vl ch x)) ;
+End ;
+
+# ---- the sets of the Definition 3.39 ----
+Schema open_ball_is_base (q : SizeOn K V m) (g : IsFiniteSum K V m (LimitSize K V m I P A) (limitFamily K V m I P A) q) (e : Scalar) (e0 : 0 < e)
+  : IsLimitBaseSet K V m I P A (seminormBall K V m q 0_V e) :=
+  proof
+    have s : IsSeminorm K V m q by finite_sum_seminorm vl (limit_family vl ch) g
+    have o : IsOpenHere (seminormBall K V m q 0_V e) by seminorm_ball_open vl (limit_family vl ch) g
+    have cv : IsConvex K V m (seminormBall K V m q 0_V e) by seminorm_ball_convex vl s
+    have bal : IsBalanced K V m (seminormBall K V m q 0_V e) by ball_balanced vl (limit_family vl ch) s
+    have ab : IsAbsorbing K V m (seminormBall K V m q 0_V e) by open_absorbing vl (limit_family vl ch) o (seminorm_ball_center vl s e0)
+    show IsLimitBaseSet K V m I P A (seminormBall K V m q 0_V e) by both (both cv (both bal ab))
+      (fn (n : Nat) (c : el V) (a : (A n) c) (h : (seminormBall K V m q 0_V e) c) => limit_trace_within vl ch o a h)
+  qed ;
+Schema without_zero (q : SizeOn K V m) (y : el V) : q (y -_V 0_V) = q y := (eq_map (z. q z) (calc y -_V 0_V =_V y by algebra)) ;
+Schema base_set_from_open (W : Sets (el V)) (o : IsOpenHere W) (c : el V) (w : W c) :
+  (Exists (U : Sets (el V)) * Both (IsLimitBaseSet K V m I P A U) (Forall (x : el V) (u : U (x -_V c)) -> W x)) :=
+  (exists_elim (q. g. exists_elim (e. j. exists_intro (seminormBall K V m q 0_V e)
+      (both (open_ball_is_base vl ch (fst g) (fst j)) (fn (x : el V) (u : q (x -_V c -_V 0_V) < e) => (snd j) x
+        (transport (z. z < e) (without_zero vl ch q (x -_V c)) u))))
+    (snd g)) (o c w)) ;
+# ---- the Minkowski functional of a set of the Definition 3.39 ----
+Section (U : Sets (el V)) (bu : IsLimitBaseSet K V m I P A U) (g : SizeOn K V m) (mk : IsMinkowski K V m U g) ;
+let cv := (fst (fst bu)) ;
+let bal := (fst (snd (fst bu))) ;
+let ab := (snd (snd (fst bu))) ;
+Schema inverse_multiple_small (t r e : Scalar) (t0 : 0 < t) (h : r < t * e) : inv t * r < e :=
+  (flt_eq refl (calc inv t * (t * e) = inv t * t * e by algebra = 1 * e by finv_left (fpos_ne_zero t0) = e by algebra)
+    (fmul_lt_left (finv_pos t0) h)) ;
+Schema room_for_multiple (r e d : Scalar) (e0 : 0 < e) (d0 : 0 < d) : r < (inv e * r + d) * e :=
+  (flt_eq refl (calc r + d * e = 1 * r + d * e by algebra = inv e * e * r + d * e by eq_sym (finv_left (fpos_ne_zero e0)) at 1 = (inv e * r + d) * e by algebra)
+    (fabove r (fmul_pos d0 e0))) ;
+Schema gauge_bounded_at (n : Nat) (s : SizeOn K V m) (hs : IsPartSize K V m (A n) s) (e : Scalar) (e0 : 0 < e)
+  (b : (Forall (x : el V) (a : (A n) x) (l : s (x -_V 0_V) < e) -> U x))
+  (x : el V) (a : (A n) x) : g x <= inv e * s x :=
+  (fle_with_room (fn (d : Scalar) (d0 : 0 < d) =>
+    proof
+      let t := (inv e * s x + d)
+      have s0 : 0 <= s x by part_size_nonneg vl (chain_subspace vl ch) hs a
+      have t0 : 0 < t by fadd_pos_right (fmul_nonneg (fst (finv_pos e0)) s0) d0
+      have a' : (A n) (m (inv t) x) by subspace_multiple vl (chain_subspace vl ch) a
+      have v : s (m (inv t) x -_V 0_V) = inv t * s x by eq_trans (without_zero vl ch)
+        (eq_trans ((snd hs) (inv t) x a) (eq_map (z. z * s x) (fabs_of_nonneg (fst (finv_pos t0)))))
+      have l : s (m (inv t) x -_V 0_V) < e by transport (z. z < e) (eq_sym v) (inverse_multiple_small vl ch bu mk t0 (room_for_multiple vl ch bu mk e0 d0))
+      show g x <= inv e * s x + d by minkowski_below vl cv ab mk (both t0 (b (m (inv t) x) a' l))
+    qed)) ;
+Schema gauge_is_limit_size : IsLimitSize K V m I P A g :=
+  (both (minkowski_seminorm vl cv ab mk bal) (fn (n : Nat) => exists_elim (s. h. exists_elim (e. b.
+      part_bounded_by vl (fst h) (fst (finv_pos (fst b))) (fn (x : el V) (a : (A n) x) =>
+        transport (z. z <= inv e * s x) (eq_sym (fabs_of_nonneg (minkowski_nonneg vl cv ab mk x)))
+          (gauge_bounded_at vl ch bu mk (finite_sum_on_part vl (chain_subspace vl ch) ((fst (snd ch)) n) (fn (x : el V) (a : (A n) x) => a) (fst h)) (fst b)
+            (snd b) a)))
+    (snd h)) ((snd bu) n 0_V (fst (chain_subspace vl ch n)) (zero_inside vl cv ab)))) ;
+Schema ball_in_base_set (x : el V) (l : g (x -_V 0_V) < 1) : U x := (below_one_inside vl cv ab mk (transport (z. z < 1) (without_zero vl ch g x) l)) ;
+End ;
+Schema open_from_base_sets (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar) (W : Sets (el V))
+  (h : (Forall (c : el V) (w : W c) -> (Exists (U : Sets (el V)) * Both (IsLimitBaseSet K V m I P A U) (Forall (x : el V) (u : U (x -_V c)) -> W x))))
+    : IsOpenHere W :=
+  (fn (c : el V) (w : W c) => exists_elim (U. u. exists_elim (g. mk. has_seminorm_ball (limit_member vl ch (gauge_is_limit_size vl ch (fst u) mk))
+    (fzero_lt_one K)
+      (fn (x : el V) (l : g (x -_V c) < 1) => (snd u) x (ball_in_base_set vl ch (fst u) mk (transport (z. z < 1) (eq_sym (without_zero vl ch g (x -_V c))) l))))
+    (minkowski_exists (snd (snd (fst (fst u)))) em complete uc)) (h c w)) ;
+End ;
+
+# ---- linear maps ----
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0))
+  (P : (Pi (n : Nat) (i : I) -> SizeOn K V m)) (A : (Pi (n : Nat) -> Sets (el V))) (ch : IsStrictChain K V m I P A)
+  (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (x : el V') -> el V')) (vl' : VectorSpaceLaws K V' (c. x. m' c x)) (I' : (LargeType 0))
+  (r : (Pi (i : I') -> SizeOn K V' m')) (hr : IsSeminormFamily K V' m' I' r) (T : (Pi (x : el V) -> el V'))
+  (l : (Both (Forall (x y : el V) -> Id (el V') (T (gadd V x y)) (gadd V' (T x) (T y)))
+    (Forall (c : rel (ring K)) (x : el V) -> Id (el V') (T (m c x)) (m' c (T x))))) ;
+open scalar_signs K ;
+open groups_signs ;
+Schema limit_map_below (c : IsFamilyContinuousMap K V m vl (LimitSize K V m I P A) (limitFamily K V m I P A)
+  (limit_family K V m vl I P A ch) V' m' vl' I' r hr T l) (i : I') (n : Nat) : IsBelowOnPart K V m I (P n) Nat A n (fn (x : el V) => (r i) (T x)) :=
+  (limit_through vl ch (exists_elim (s. g. exists_elim (C. b.
+      part_bounded_by vl (fst g) (fst b) (fn (x : el V) (a : (A n) x) => (snd b) x)) (snd g))
+    (map_below c i))) ;
+Schema limit_map_continuous (b : (Forall (i : I') (n : Nat) -> IsBelowOnPart K V m I (P n) Nat A n (fn (x : el V) => (r i) (T x))))
+  : IsFamilyContinuousMap K V m vl (LimitSize K V m I P A) (limitFamily K V m I P A) (limit_family K V m vl I P A ch) V' m' vl' I' r hr T l :=
+  (map_continuous (fn (i : I') =>
+    below_sum_by vl (limit_family vl ch)
+      (limit_member K V m vl I P A ch (fn (x : el V) => (r i) (T x)) (both (pulled_seminorm vl (limit_family vl ch) vl' hr l (hr i))
+        (fn (n : Nat) => (b i) n))) (fst (fzero_lt_one K)) (fn (x : el V) => fle_of_eq
+        (calc |(r i) (T x)| = (r i) (T x) by fabs_of_nonneg (seminorm_nonneg vl' (hr i)) = 1 * (r i) (T x) by algebra)))) ;
+End ;

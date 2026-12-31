@@ -1,0 +1,81 @@
+# texts/schroedinger/generic_points.obt
+# The set of the points with the common spectrum is kept by the action: the rest of Proposition "Spectra of minimal and ergodic systems" (2), chapter 6 of the author's thesis on
+# Schroedinger operators (#19). Ergodic sets and "Full A" (A has measure 1): orbit_closure.obt. The spectra: orbit_closure_spectrum.obt.
+#
+#   IsGenericPoint x          x is in the support of the measure, and the orbit of x comes near to each point of the support
+#   IsKeptByAction            if A has full measure, so has the set of all x with T(g, x) in A
+#   generic_kept              under this premise, T(g, x) is generic if x is
+#   full_generic_points       if the action is ergodic, almost all points are generic
+#   generic_union             sets Sp x that grow along orbit closures: for a generic x, Sp x is the union of the Sp y, y in the support
+#   generic_spectrum          so for all generic x the spectrum of H_x = -L + V_x is the union of the spectra of the H_y, y in the support
+#
+# [WHY] The good points of orbit_closure.obt depend on a list of balls, and that set need not be kept. The generic points contain it and need no list.
+use "orbit_closure_spectrum.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Section (X : Large) (Full : (Pi (A : (Pi (x : X) -> prop)) -> prop)) (d : (Pi (x y : X) -> Scalar)) (T : (Pi (g : Vec E) (x : X) -> X)) ;
+# See the head of the file.
+# Example: X = the circle with the length as measure, turned by all angles: each point. Counterexample: X = R, T(g, x) = x, Full A says that A contains 0 and 1: no point.
+abbrevFm IsGenericPoint (x : X) := (Both (InSupport K E X Full d x) (Forall (y : X) (s : InSupport K E X Full d y) -> InOrbitClosure K E X d T x y)) ;
+# See the head of the file.
+# Example: A has full measure if the complement of A has length 0 on R, and T(g, x) = x + g. Counterexample: Full A says that A contains 0, and T(g, x) = x + g on R.
+abbrevFm IsKeptByAction := (Forall (g : Vec E) (A : (Pi (x : X) -> prop)) (h : Full A) -> Full (fn (x : X) => A ((T g) x))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : NormedSpace K) (X : (LargeType 0)) (d : (Pi (x y : X) -> (rel (ring K)))) (T : (Pi (g : (el (vecs E))) (x : X) -> X)) (m : IsMetric K X d) (a : IsActionOf K E X T)
+  (Full : (Pi (A : (Pi (x : X) -> prop)) -> prop)) (f : IsFullness K E X Full) (c : MovesContinuously K E X d T) ;
+open normed_signs K ;
+Schema closure_kept (g : Vec E) (x y : X) (i : InOrbitClosure K E X d T x y) : InOrbitClosure K E X d T ((T g) x) y :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (b. j. (exists_intro (b -_E g)
+    (transport (z. (d y) z <= e) (eq_sym (eq_trans ((snd a) (b -_E g) g x) (eq_map (b. (T b) x) (calc (b +_E (gneg (vecs E) g)) +_E g = b by algebra)))) j))) (i e e0))) ;
+Section (k : IsKeptByAction K E X Full d T) ;
+Schema support_moved (g : Vec E) (x : X) (s : InSupport K E X Full d x) : InSupport K E X Full d ((T g) x) :=
+  (fn (e : Scalar) (e0 : 0 < e) (l : Full (fn (w : X) => (Not ((d ((T g) x)) w <= e)))) => (exists_elim (r. q.
+    (s r (fst q) ((fst (snd f)) (fn (w : X) => (Not ((d ((T g) x)) ((T g) w) <= e))) (fn (w : X) => (Not ((d x) w <= r)))
+      (fn (w : X) (o : (Not ((d ((T g) x)) ((T g) w) <= e))) (t : (d x) w <= r) => (o ((snd q) w t))) (k g (fn (w : X) => (Not ((d ((T g) x)) w <= e))) l)))) (c g x e e0))) ;
+Schema generic_kept : KeepsOrbits K E X d T (fn (x : X) => (IsGenericPoint K E X Full d T x)) :=
+  (fn (g : Vec E) (x : X) (h : IsGenericPoint K E X Full d T x) => (both (support_moved em complete m a f c k g (fst h))
+    (fn (y : X) (s : InSupport K E X Full d y) => (closure_kept em complete m a f c g ((snd h) y s))))) ;
+End ;
+Section (b : (Pi (k : Nat) -> X)) (db : IsDenseList K E X d b) (g : IsErgodic K E X Full d T) ;
+Schema full_generic_points : Full (fn (x : X) => (IsGenericPoint K E X Full d T x)) :=
+  ((fst (snd f)) (fn (x : X) => (Both (Forall (k n : Nat) (h : Full (fn (x : X) => (MeetsListedBall K E X d T b k n x))) -> (MeetsListedBall K E X d T b k n x)) (Forall (k n : Nat) (h : Full (fn (x : X) => (Not (InListedBall K E X d b k n x)))) -> (Not (InListedBall K E X d b k n x)))))
+    (fn (x : X) => (IsGenericPoint K E X Full d T x))
+    (fn (x : X) (h : (Both (Forall (k n : Nat) (h : Full (fn (x : X) => (MeetsListedBall K E X d T b k n x))) -> (MeetsListedBall K E X d T b k n x)) (Forall (k n : Nat) (h : Full (fn (x : X) => (Not (InListedBall K E X d b k n x)))) -> (Not (InListedBall K E X d b k n x))))) =>
+      (both (good_in_support em complete m a db f h) (fn (y : X) (s : InSupport K E X Full d y) => (good_reaches_support em complete m a db f c g h s))))
+    (full_good_points em complete m a db f)) ;
+End ;
+Section (P : Large) (Sp : (Pi (x : X) (z : P) -> prop)) (l : (Forall (x y : X) (i : InOrbitClosure K E X d T x y) (z : P) (j : Sp y z) -> Sp x z)) (x : X) (h : IsGenericPoint K E X Full d T x) (z : P) ;
+Schema generic_union : (Both (Forall (j : Sp x z) -> (Exists (y : X) * Both (InSupport K E X Full d y) (Sp y z))) (Forall (j : (Exists (y : X) * Both (InSupport K E X Full d y) (Sp y z))) -> Sp x z)) :=
+  (both (fn (j : Sp x z) => (exists_intro x (both (fst h) j))) (fn (j : (Exists (y : X) * Both (InSupport K E X Full d y) (Sp y z))) => (exists_elim (y. w. (l x y ((snd h) y (fst w)) z (snd w))) j))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (J : (Pi (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) -> (rel (ring (cf_reals Z))))) (v : (GivesLineValues (cf_reals Z) J)) (r : Nat) ;
+let K := (cf_reals Z) ;
+open power_signs K J r ;
+open l2_signs Z Points Simple Power rpart ipart ;
+let F := (normedPower K r) ;
+let x +_P c := (gadd (vecs (normedPower K r)) x c) ;
+let -_P c := (gneg (vecs (normedPower K r)) c) ;
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice Points Real)) (cv : (CountableChoice Points))
+    (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R))
+    (q : (SpaceLaws Z G m B Q)) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (ux : (UniqueChoice (el G) (el G)))
+    (P : (Pi (t : Real) -> (Map G G))) (hP : (IsLaplaceSemigroup Z rpart ipart r Power G m B Q R q n nq P))
+    (U : (Pi (c : Points) -> (Map G G))) (jU : (AreTranslations Z (normedPower K r) Power rpart ipart G R U))
+    (Om : (LargeType 0)) (dist : (Pi (z w : Om) -> Real)) (act : (Pi (u : Points) (z : Om) -> Om)) (dm : (IsMetric K Om dist)) (da : (IsActionOf K (normedPower K r) Om act))
+    (v1 : (Pi (z : Om) -> Real)) (M : Real) (bv : (Forall (z : Om) -> (fle K (fabs K (v1 z)) M))) (co : (Forall (y : Om) -> (SeenContinuouslyAt K (normedPower K r) Om dist act v1 y)))
+    (mz : (Forall (z : Om) -> (IsMeasurable K Points Simple Power (fn (u : Points) => (v1 ((act u) z))))))
+    (Wz : (Pi (z : Om) -> (Map G G))) (jz : (Forall (z : Om) -> (MapsVectors Fun InL2 G R (mulReal Z Points (fn (u : Points) => (v1 ((act u) z)))) (Wz z)))) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let Spec x z := (InGraphSpectrum Space (SumWith Space (slopeGraph Space n nq P) (Wz x)) z) ;
+let Spectra := (fn (x : Om) (z : Number) => Spec x z) ;
+# See the head of the file. "Full A" says that A has measure 1.
+Schema generic_spectrum (Full : (Pi (A : (Pi (x : Om) -> prop)) -> prop)) (f : (IsFullness K F Om Full)) (c : (MovesContinuously K F Om dist act)) (x : Om) (i : (IsGenericPoint K F Om Full dist act x)) (z : Number) :
+    (Both (Forall (j : Spec x z) -> (Exists (y : Om) * (Both (InSupport K F Om Full dist y) (Spec y z)))) (Forall (j : (Exists (y : Om) * (Both (InSupport K F Om Full dist y) (Spec y z)))) -> Spec x z)) :=
+  (generic_union em complete dm da f c
+    (spectra_grow em complete p v cc un uc cv s h ux hP jU dm da bv co mz jz) i z) ;
+End ;
+End ;

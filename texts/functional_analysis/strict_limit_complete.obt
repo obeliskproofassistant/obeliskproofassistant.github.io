@@ -1,0 +1,259 @@
+# texts/functional_analysis/strict_limit_complete.obt
+# The strict inductive limit of complete spaces is complete: each Cauchy net of V converges, if each part A n with its seminorms P n i is complete.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the remark after Definition 3.39, for real scalars. The notes give no proof.
+#
+# How to read the names (V, m, I, P, A as in strict_limit.obt; x is a net in V with the indices D and the order le):
+#   IsCompleteOn A p     each Cauchy net with all its points in A has a limit in A, for the seminorms p i on A
+#   ComesNearPart n      for each continuous seminorm q, each index a and each e > 0 there are b after a and y in A n with q (x b - y) < e
+#   PartPoint n          the type of all (q, e, b, y) with q (x b - y) < e and y in A n; IsNearerPartPoint is its order: later b, larger q, smaller e
+# Proved:
+# - comes_near_part: a Cauchy net comes near to one of the parts, by strict_limit_gap.obt;
+# - part_points_cauchy: the points y of PartPoint n are a Cauchy net in A n;
+# - strict_limit_complete: V is complete.
+#
+# [WHY] The points y need no choice: all of them together are one net, whose indices contain the points. Countable choice is used once, for the seminorms q 0, q 1, ... in comes_near_part.
+use "strict_limit_gap.obt" ;
+use "nets.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (I : (LargeType 0)) ;
+open scalar_signs K ;
+open groups_signs ;
+# See the head of the file.
+# Example: V = R^2, A the first axis and p i x = |x1|.
+# Counterexample: V = R, A = the rational numbers and p i x = |x|.
+abbrevFm IsCompleteOn (A : Sets (el V)) (p : (Pi (i : I) -> SizeOn K V m)) :=
+  (Forall (D : Large) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) (x : (Pi (a : D) -> el V)) (inside : (Forall (a : D) -> A (x a)))
+  (h : (Forall (i : I) (e : Scalar) (e0 : 0 < e) -> (Exists (a : D) * (Forall (b c : D) (h : le a b) (k : le a c) -> (p i) (x b -_V x c) < e))))
+  -> (Exists (c : el V) * Both (A c) (Forall (i : I) (e : Scalar) (e0 : 0 < e) -> AfterSome D le (fn (b : D) => (p i) (x b -_V c) < e)))) ;
+Section (P : (Pi (n : Nat) (i : I) -> SizeOn K V m)) (A : (Pi (n : Nat) -> Sets (el V))) (D : Large) (le : (Pi (a : D) (b : D) -> prop))
+  (x : (Pi (a : D) -> el V)) (n : Nat) ;
+# See the head of the file.
+# Example: V = R^2, A 0 = the first axis, A k = V for k > 0, n = 0, and x j = (j, 1/(j + 1)).
+# Counterexample: the same with x j = (0, 1).
+abbrevFm ComesNearPart := (Forall (q : SizeOn K V m) (hq : IsLimitSize K V m I P A q) (a : D) (e : Scalar) (e0 : 0 < e) ->
+  (Exists (b : D) * Both (le a b) (Exists (y : el V) * Both ((A n) y) (q (x b -_V y) < e)))) ;
+# Example: in the example above q x = |x1| + |x2|, e = 1/2, b = 5 and y = (5, 0).
+# Counterexample: the same with b = 0.
+abbrevFm IsPartPoint (q : SizeOn K V m) (e : Scalar) (b : D) (y : el V) :=
+  (Both (Both (IsLimitSize K V m I P A q) (0 < e)) (Both ((A n) y) (q (x b -_V y) < e))) ;
+# Example: the example above.
+abbrevTerm PartPoint : Large := (Sigma (q : SizeOn K V m) * (Sigma (e : Scalar) *
+  (Sigma (b : D) * (Sigma (y : el V) * IsPartPoint K V m I P A D le x n q e b y)))) ;
+# Example: the example above.
+abbrevTerm partPointWith (q : SizeOn K V m) (e : Scalar) (b : D) (y : el V) (h : IsPartPoint K V m I P A D le x n q e b y) : PartPoint K V m I P A D le x n :=
+  (pair (q. (Sigma (e : Scalar) * (Sigma (b : D) * (Sigma (y : el V) * IsPartPoint K V m I P A D le x n q e b y)))) q
+  (pair (e. (Sigma (b : D) * (Sigma (y : el V) * IsPartPoint K V m I P A D le x n q e b y))) e
+  (pair (b. (Sigma (y : el V) * IsPartPoint K V m I P A D le x n q e b y)) b (pair (y. IsPartPoint K V m I P A D le x n q e b y) y h)))) ;
+# Example: in the example above (q, 1/2, 5, (5, 0)) comes before (q, 1/4, 7, (7, 0)).
+# Counterexample: the other way round.
+abbrevTerm IsNearerPartPoint : (Pi (z z' : PartPoint K V m I P A D le x n) -> prop) :=
+  (fn (z z' : PartPoint K V m I P A D le x n) => (Both (Both (Forall (v : el V) -> (fst z) v <= (fst z') v) (fst (snd z') <= fst (snd z)))
+  (le (fst (snd (snd z))) (fst (snd (snd z')))))) ;
+# Example: (q, 1/2, 5, (5, 0)) gives (5, 0).
+abbrevTerm partPointOf : (Pi (z : PartPoint K V m I P A D le x n) -> el V) := (fn (z : PartPoint K V m I P A D le x n) => fst (snd (snd (snd z)))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0))
+  (P : (Pi (n : Nat) (i : I) -> SizeOn K V m)) (A : (Pi (n : Nat) -> Sets (el V))) (ch : IsStrictChain K V m I P A) ;
+open scalar_signs K ;
+open groups_signs ;
+let IsLimit q := (IsLimitSize K V m I P A q) ;
+Schema limit_size_zero : IsLimit (zeroSize K V m) := (both zero_seminorm
+  (fn (n : Nat) => part_bounded_zero vl (chain_subspace vl ch n) ((fst (snd ch)) n) (fn (x : el V) (a : (A n) x) => a))) ;
+Schema limit_size_sum (q r : SizeOn K V m) (h : IsLimit q) (k : IsLimit r) : IsLimit (sumSize K V m q r) :=
+  (both (sum_seminorm (fst h) (fst k)) (fn (n : Nat) => part_bounded_sum vl (chain_subspace vl ch n) ((fst (snd ch)) n) (fn (x : el V) (a : (A n) x) => a)
+    ((snd h) n) ((snd k) n))) ;
+
+Section (D : Large) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) (x : (Pi (a : D) -> el V))
+  (cauchy : IsCauchyNet K V m vl (LimitSize K V m I P A) (limitFamily K V m I P A) (limit_family K V m vl I P A ch) D le x) ;
+let ComesTo n := (ComesNearPart K V m I P A D le x n) ;
+# ---- the net comes near to a part ----
+let Away n q e := (Both (Both (IsLimit q) (0 < e)) (Exists (a : D) * (Forall (b : D) (l : le a b) (y : el V) (h : (A n) y) (k : q (x b -_V y) < e) -> False))) ;
+let SizeAndNumber := (Sigma (q : SizeOn K V m) * Scalar) ;
+Schema away_if_not (em : ExcludedMiddle) (n : Nat) (no : Not (ComesTo n)) : (Exists (z : SizeAndNumber) * Away n (fst z) (snd z)) :=
+  (by_contradiction em (nn. no (fn (q : SizeOn K V m) (hq : IsLimit q) (a : D) (e : Scalar) (e0 : 0 < e) => by_contradiction em (nb.
+    nn (exists_intro (pair q e) (both (both hq e0) (exists_intro a (fn (b : D) (l : le a b) (y : el V) (h : (A n) y) (k : q (x b -_V y) < e) => nb
+      (exists_intro b (both l (exists_intro y (both h k)))))))))))) ;
+Schema not_away_from_all (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar) (Q : (Pi (k : Nat) -> SizeOn K V m))
+  (r : (Pi (k : Nat) -> Scalar)) (h : (Forall (k : Nat) -> Away k (Q k) (r k))) : False :=
+  proof
+    obtain (g : SizeOn K V m) where hg : IsLimit g and w : (Forall (x : el V) (l : g x < 1) -> (IsNearAllParts K V m A Q r) x) by seminorm_near_parts vl ch
+      (fn (k : Nat) => fst (fst (h k))) (fn (k : Nat) => snd (fst (h k))) em complete uc
+    obtain (a : D) where c : (Forall (b c : D) (h : le a b) (k : le a c) -> g (x b -_V x c) < 1) by cauchy (pair g hg) 1 fzero_lt_one
+    obtain (k : Nat) where i : (A k) (x a) by chain_reaches vl ch (x a)
+    obtain (a' : D) where away : (Forall (b : D) (l : le a' b) (y : el V) (i : (A k) y) (j : (Q k) (x b -_V y) < r k) -> False) by snd (h k)
+    obtain (b : D) where l : le a b and l' : le a' b by (snd (snd (snd dir))) a a'
+    obtain (y : el V) where j : (A k) y and s : (Q k) (x b -_V x a -_V y) < r k by w (x b -_V x a) (c b a l ((fst (snd dir)) a)) k
+    show False by away b l' (x a +_V y) (subspace_sum vl (chain_subspace vl ch k) i j)
+      (transport (z. (Q k) z < r k) (calc x b -_V x a -_V y =_V x b -_V (x a +_V y) by algebra) s)
+  qed ;
+# See the head of the file.
+Schema comes_near_part (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar) (cc : CountableChoice SizeAndNumber) :
+  (Exists (n : Nat) * ComesTo n) :=
+  (by_contradiction em (no. exists_elim (u. h. not_away_from_all K V m vl I P A ch D le dir x cauchy em complete uc (fn (k : Nat) => fst (u k))
+    (fn (k : Nat) => snd (u k)) h)
+    (cc (fn (n : Nat) (z : SizeAndNumber) => Away n (fst z) (snd z)) (fn (n : Nat) => away_if_not dir cauchy em
+      (fn (y : ComesTo n) => no (exists_intro n y)))))) ;
+
+# ---- the points of the part that are near to the net ----
+Section (n : Nat) (near : ComesTo n) ;
+let Points := (PartPoint K V m I P A D le x n) ;
+let After := (IsNearerPartPoint K V m I P A D le x n) ;
+let place := (partPointOf K V m I P A D le x n) ;
+Schema part_point_exists (q : SizeOn K V m) (hq : IsLimit q) (e : Scalar) (e0 : 0 < e) (a : D) :
+  (Exists (z : Points) * Both (Both (Id (SizeOn K V m) (fst z) q) (Id (rel (ring K)) (fst (snd z)) e)) (le a (fst (snd (snd z))))) :=
+  (exists_elim (b. h. exists_elim (y. k. exists_intro (pair q (pair e (pair b (pair y (both (both hq e0) k))))) (both (both refl refl) (fst h))) (snd h))
+    (near q hq a e e0)) ;
+Schema place_in_part (z : Points) : (A n) (place z) := (fst (snd (snd (snd (snd (snd z)))))) ;
+Schema place_near (z : Points) : (fst z) (x (fst (snd (snd z))) -_V place z) < fst (snd z) := (snd (snd (snd (snd (snd (snd z)))))) ;
+Schema point_size_limit (z : Points) : IsLimit (fst z) := (fst (fst (snd (snd (snd (snd z)))))) ;
+Schema point_radius_positive (z : Points) : 0 < fst (snd z) := (snd (fst (snd (snd (snd (snd z)))))) ;
+Schema after_parts (z z' : Points) (i : (Forall (v : el V) -> (fst z) v <= (fst z') v)) (j : fst (snd z') <= fst (snd z))
+  (l : le (fst (snd (snd z))) (fst (snd (snd z')))) : After z z' := (both (both i j) l) ;
+Schema after_size (z z' : Points) (h : After z z') (v : el V) : (fst z) v <= (fst z') v := (fst (fst h)) v ;
+Schema after_radius (z z' : Points) (h : After z z') : fst (snd z') <= fst (snd z) := (snd (fst h)) ;
+Schema after_index (z z' : Points) (h : After z z') : le (fst (snd (snd z))) (fst (snd (snd z'))) := (snd h) ;
+Schema after_from (z : Points) (q : SizeOn K V m) (e : Scalar) (b : D) (y : el V) (h : IsPartPoint K V m I P A D le x n q e b y)
+  (i : (Forall (v : el V) -> (fst z) v <= q v)) (j : e <= fst (snd z)) (l : le (fst (snd (snd z))) b) : After z (partPointWith K V m I P A D le x n q e b y h)
+  := (both (both i j) l) ;
+Schema sum_above_second (q r : SizeOn K V m) (s : IsSeminorm K V m q) (v : el V) : r v <= q v + r v :=
+  (fle_eq K (r v) (r v) (r v + q v) (q v + r v) refl (calc r v + q v = q v + r v by algebra) (fle_add_nonneg (seminorm_nonneg vl s v))) ;
+Schema later_part_point (z z' : Points) : (Exists (w : Points) * Both (After z w) (After z' w)) :=
+  proof
+    obtain (e : Scalar) where e0 : 0 < e and e1 : e <= fst (snd z) and e2 : e <= fst (snd z') by smaller_above (point_radius_positive dir cauchy near z)
+      (point_radius_positive dir cauchy near z')
+    obtain (a : D) where a1 : le (fst (snd (snd z))) a and a2 : le (fst (snd (snd z'))) a by (snd (snd (snd dir))) (fst (snd (snd z))) (fst (snd (snd z')))
+    let q := (sumSize K V m (fst z) (fst z'))
+    have hq : IsLimit q by limit_size_sum vl ch (point_size_limit dir cauchy near z) (point_size_limit dir cauchy near z')
+    obtain (b : D) where l : le a b and h : (Exists (y : el V) * Both ((A n) y) (q (x b -_V y) < e)) by near q hq a e e0
+    obtain (y : el V) where k : Both ((A n) y) (q (x b -_V y) < e) by h
+    have p : IsPartPoint K V m I P A D le x n q e b y by both (both hq e0) k
+    have one : After z (partPointWith K V m I P A D le x n q e b y p) by after_from dir cauchy near
+      (fn (v : el V) => fle_add_nonneg (seminorm_nonneg vl (fst (point_size_limit dir cauchy near z')) v)) e1
+      ((fst (snd (snd dir))) (fst (snd (snd z))) a b a1 l)
+    have two : After z' (partPointWith K V m I P A D le x n q e b y p) by after_from dir cauchy near
+      (fn (v : el V) => sum_above_second dir cauchy near (fst (point_size_limit dir cauchy near z))) e2 ((fst (snd (snd dir))) (fst (snd (snd z'))) a b a2 l)
+    show (Exists (w : Points) * Both (After z w) (After z' w)) by exists_intro (partPointWith K V m I P A D le x n q e b y p) (both one two)
+  qed ;
+Schema point_itself (z : Points) : After z z := (both (both (fn (v : el V) => fle_refl) fle_refl) ((fst (snd dir)) (fst (snd (snd z))))) ;
+Schema some_part_point : (Exists (z : Points) * After z z) :=
+  (exists_elim (a. l. exists_elim (z. h. exists_intro z (point_itself dir cauchy near z))
+    (part_point_exists dir cauchy near (limit_size_zero vl ch) (fzero_lt_one K) a)) (fst dir)) ;
+Schema part_points_in_order (z z' z'' : Points) (h : After z z') (k : After z' z'') : After z z'' :=
+  (after_parts dir cauchy near (fn (v : el V) => fle_trans (after_size dir cauchy near h v) (after_size dir cauchy near k v))
+    (fle_trans (after_radius dir cauchy near k) (after_radius dir cauchy near h))
+    ((fst (snd (snd dir))) (fst (snd (snd z))) (fst (snd (snd z'))) (fst (snd (snd z''))) (after_index dir cauchy near h) (after_index dir cauchy near k))) ;
+Schema part_points_directed : IsDirected Points After :=
+  (both (some_part_point dir cauchy near) (both (fn (z : Points) => point_itself dir cauchy near z)
+    (both (fn (z z' z'' : Points) (h : After z z') (k : After z' z'') => part_points_in_order dir cauchy near h k)
+    (fn (z z' : Points) => later_part_point dir cauchy near z z')))) ;
+# after a point (q, t, b, y) the points are nearer than t to the net, measured by q
+Schema point_after_near (q : SizeOn K V m) (t : Scalar) (z z' : Points) (i : Id (SizeOn K V m) (fst z) q) (j : Id (rel (ring K)) (fst (snd z)) t)
+  (h : After z z') : q (x (fst (snd (snd z'))) -_V place z') < t :=
+  proof
+    let v := (x (fst (snd (snd z'))) -_V place z')
+    have one : (fst z) v <= (fst z') v by (fst (fst h)) v
+    have two : (fst z) v < fst (snd z) by fle_lt_trans one (flt_le_trans (place_near dir cauchy near z') (snd (fst h)))
+    show q v < t by transport (r. q v < r) j (transport (r. r v < fst (snd z)) i two)
+  qed ;
+Schema three_parts_of (e a b c s : Scalar) (h : a < half * (half * e)) (k : b < half * e) (l : c < half * (half * e)) (i : s <= a + (b + c)) : s < e :=
+  (fle_lt_trans i (flt_eq refl (calc half * (half * e) + (half * e + half * (half * e)) = half * (half * e) + half *
+    (half * e) + half * e by algebra = half * e + half * e by fhalf_sum = e by fhalf_sum) (flt_add_both h (flt_add_both k l)))) ;
+Schema four_points (q : SizeOn K V m) (s : IsSeminorm K V m q) (a b c d : el V) : q (a -_V d) <= q (a -_V b) + (q (b -_V c) + q (c -_V d)) :=
+  (fle_trans (seminorm_between vl s a b d) (fle_add_both fle_refl (seminorm_between vl s b c d))) ;
+Schema part_points_cauchy (q : SizeOn K V m) (hq : IsLimit q) (e : Scalar) (e0 : 0 < e) :
+  (Exists (z : Points) * (Forall (z' z'' : Points) (h : After z z') (k : After z z'') -> q (place z' -_V place z'') < e)) :=
+  proof
+    let t := (half * (half * e))
+    have t0 : 0 < t by fhalf_of_pos (fhalf_of_pos e0)
+    obtain (a : D) where c : (Forall (b c : D) (h : le a b) (k : le a c) -> q (x b -_V x c) < half * e) by cauchy (pair q hq) (half * e) (fhalf_of_pos e0)
+    obtain (z : Points) where i : Both (Id (SizeOn K V m) (fst z) q) (Id (rel (ring K)) (fst (snd z)) t) and l : le a
+      (fst (snd (snd z))) by part_point_exists dir cauchy near hq t0 a
+    have all : (Forall (z' z'' : Points) (h : After z z') (k : After z z'') -> q (place z' -_V place z'') < e) by
+      (fn (z' z'' : Points) (h : After z z') (k : After z z'') =>
+      three_parts_of dir cauchy near (transport (r. r < t) (seminorm_swap vl (fst hq) (x (fst (snd (snd z')))) (place z'))
+        (point_after_near dir cauchy near (fst i) (snd i) h))
+        (c (fst (snd (snd z'))) (fst (snd (snd z''))) ((fst (snd (snd dir))) a (fst (snd (snd z))) (fst (snd (snd z'))) l (snd h))
+          ((fst (snd (snd dir))) a (fst (snd (snd z))) (fst (snd (snd z''))) l (snd k)))
+        (point_after_near dir cauchy near (fst i) (snd i) k) (four_points dir cauchy near (fst hq) (place z') (x (fst (snd (snd z'))))
+          (x (fst (snd (snd z'')))) (place z'')))
+    show (Exists (z : Points) * (Forall (z' z'' : Points) (h : After z z') (k : After z z'') -> q (place z' -_V place z'') < e)) by exists_intro z all
+  qed ;
+Schema part_points_cauchy_here (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar)
+  (dc : DependentChoice (NumberedOf (SizeOn K V m))) (i : I) (e : Scalar) (e0 : 0 < e)
+  : (Exists (z : Points) * (Forall (z' z'' : Points) (h : After z z') (k : After z z'') -> ((P n) i) (place z' -_V place z'') < e)) :=
+  proof
+    obtain (q : SizeOn K V m) where hq : IsLimit q and same : (Forall (x : el V) (a : (A n) x) -> q x = ((P n) i) x) by size_extends vl ch em complete uc dc
+      (member_on_part vl ch em complete uc dc (finite_sum_one (P n) i))
+    obtain (z : Points) where h : (Forall (z' z'' : Points) (h : After z z') (k : After z z'') -> q
+      (place z' -_V place z'') < e) by part_points_cauchy dir cauchy near hq e0
+    show (Exists (z : Points) * (Forall (z' z'' : Points) (h : After z z') (k : After z z'') -> ((P n) i) (place z' -_V place z'') < e)) by exists_intro z
+      (fn (z' z'' : Points) (h' : After z z') (k : After z z'') =>
+      transport (r. r < e) (same (place z' -_V place z'') (subspace_difference vl (chain_subspace vl ch n) (place_in_part dir cauchy near z')
+        (place_in_part dir cauchy near z''))) (h z' z'' h' k))
+  qed ;
+# ---- the limit of these points is the limit of the net ----
+Section (c : el V) (ac : (A n) c) (lim : (Forall (i : I) (e : Scalar) (e0 : 0 < e) -> AfterSome Points After
+  (fn (z : Points) => ((P n) i) (place z -_V c) < e))) ;
+let Tends q := (Forall (e : Scalar) (e0 : 0 < e) -> AfterSome Points After (fn (z : Points) => q (place z -_V c) < e)) ;
+Schema place_sum_tends (q r : SizeOn K V m) (h : Tends q) (k : Tends r) : Tends (sumSize K V m q r) :=
+  (fn (e : Scalar) (e0 : 0 < e) => after_implies (part_points_directed dir cauchy near)
+    (after_both (part_points_directed dir cauchy near) (h (half * e) (fhalf_of_pos e0)) (k (half * e) (fhalf_of_pos e0)))
+    (fn (z : Points) (i : Both (q (place z -_V c) < half * e) (r (place z -_V c) < half * e)) => flt_eq refl fhalf_sum (flt_add_both (fst i) (snd i)))) ;
+Schema place_finite_sum_tends (q : SizeOn K V m) (g : IsFiniteSum K V m I (P n) q) : Tends q :=
+  (g (fn (r : SizeOn K V m) => Tends r) (fn (e : Scalar) (e0 : 0 < e) => after_always (part_points_directed dir cauchy near) (fn (z : Points) => e0))
+    (fn (i : I) => lim i)
+    (fn (r r' : SizeOn K V m) (a : Tends r) (b : Tends r') => place_sum_tends dir cauchy near ac lim a b)) ;
+Schema place_limit_tends (q : SizeOn K V m) (hq : IsLimit q) : Tends q :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    proof
+      obtain (s : SizeOn K V m) where g : IsFiniteSum K V m I (P n) s and h :
+        (Exists (C : Scalar) * Both (0 <= C) (Forall (x : el V) (a : (A n) x) -> |q x| <= C * s x)) by (snd hq) n
+      obtain (C : Scalar) where C0 : 0 <= C and b : (Forall (x : el V) (a : (A n) x) -> |q x| <= C * s x) by h
+      obtain (d : Scalar) where d0 : 0 < d and d1 : C * d <= half * e by short_enough C0 (fhalf_of_pos e0)
+      show AfterSome Points After (fn (z : Points) => q (place z -_V c) < e) by after_implies (part_points_directed dir cauchy near)
+        ((place_finite_sum_tends dir cauchy near ac lim g) d d0)
+        (fn (z : Points) (l : s (place z -_V c) < d) => small_by_bound vl ch C0
+          (b (place z -_V c) (subspace_difference vl (chain_subspace vl ch n) (place_in_part dir cauchy near z) ac)) l d1 e0)
+    qed) ;
+Schema net_tends_by_size (q : SizeOn K V m) (hq : IsLimit q) (e : Scalar) (e0 : 0 < e) : AfterSome D le (fn (b : D) => q (x b -_V c) < e) :=
+  proof
+    let t := (half * (half * e))
+    have t0 : 0 < t by fhalf_of_pos (fhalf_of_pos e0)
+    obtain (a : D) where k : (Forall (b c : D) (h : le a b) (k : le a c) -> q (x b -_V x c) < half * e) by cauchy (pair q hq) (half * e) (fhalf_of_pos e0)
+    obtain (z : Points) where i : Both (Id (SizeOn K V m) (fst z) q) (Id (rel (ring K)) (fst (snd z)) t) and l : le a
+      (fst (snd (snd z))) by part_point_exists dir cauchy near hq t0 a
+    obtain (z' : Points) where j : (Forall (w : Points) (h : After z' w) -> q (place w -_V c) < t) by (place_limit_tends dir cauchy near ac lim hq) t t0
+    obtain (w : Points) where h1 : After z w and h2 : After z' w by later_part_point dir cauchy near z z'
+    let y := (x (fst (snd (snd w))))
+    have near_y : q (y -_V place w) < t by point_after_near dir cauchy near (fst i) (snd i) h1
+    have after_a : le a (fst (snd (snd w))) by (fst (snd (snd dir))) a (fst (snd (snd z))) (fst (snd (snd w))) l (snd h1)
+    have all : (Forall (b : D) (r : le a b) -> q (x b -_V c) < e) by (fn (b : D) (r : le a b) =>
+      fle_lt_trans (four_points dir cauchy near (fst hq) (x b) y (place w) c)
+        (flt_eq refl (calc half * e + (t + t) = half * e + half * e by fhalf_sum = e by fhalf_sum)
+        (flt_add_both (k b (fst (snd (snd w))) r after_a) (flt_add_both near_y (j w h2)))))
+    show AfterSome D le (fn (b : D) => q (x b -_V c) < e) by exists_intro a all
+  qed ;
+End ;
+End ;
+End ;
+# See the head of the file.
+Schema strict_limit_complete (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar)
+  (cc : CountableChoice (Sigma (q : SizeOn K V m) * Scalar)) (dc : DependentChoice (NumberedOf (SizeOn K V m)))
+  (parts : (Forall (n : Nat) -> IsCompleteOn K V m I (A n) (P n))) : IsCompleteFamily K V m vl (LimitSize K V m I P A) (limitFamily K V m I P A)
+    (limit_family K V m vl I P A ch) :=
+  (fn (D : Large) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) (x : (Pi (a : D) -> el V))
+    (cauchy : IsCauchyNet K V m vl (LimitSize K V m I P A) (limitFamily K V m I P A) (limit_family vl ch) D le x) =>
+    proof
+      obtain (n : Nat) where near : ComesNearPart K V m I P A D le x n by comes_near_part dir cauchy em complete uc cc
+      obtain (c : el V) where ac : (A n) c and lim : (Forall (i : I) (e : Scalar) (e0 : 0 < e) -> AfterSome (PartPoint K V m I P A D le x n)
+        (IsNearerPartPoint K V m I P A D le x n) (fn (z : PartPoint K V m I P A D le x n) => ((P n) i) ((partPointOf K V m I P A D le x n) z -_V c) < e))
+        by parts n (PartPoint K V m I P A D le x n) (IsNearerPartPoint K V m I P A D le x n) (part_points_directed dir cauchy near)
+          (partPointOf K V m I P A D le x n) (fn (z : PartPoint K V m I P A D le x n) => place_in_part dir cauchy near z)
+          (fn (i : I) (e : Scalar) (e0 : 0 < e) => part_points_cauchy_here dir cauchy near em complete uc dc i e0)
+      show (Exists (c : el V) * NetTendsTo D le (el V) (familyOpens K V m (LimitSize K V m I P A) (limitFamily K V m I P A)) x c) by exists_intro c
+        (net_tends_from_seminorms K V m vl (LimitSize K V m I P A) (limitFamily K V m I P A) (limit_family vl ch) D le dir x c
+        (fn (i : LimitSize K V m I P A) => (fn (e : Scalar) (e0 : 0 < e) => net_tends_by_size dir cauchy near ac lim (snd i) e0)))
+    qed) ;
+End ;

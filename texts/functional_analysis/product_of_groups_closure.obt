@@ -1,0 +1,77 @@
+# texts/functional_analysis/product_of_groups_closure.obt
+# The product formula of Trotter for unitary groups: (e^(i t/n A) e^(i t/n B))^n x -> e^(i t C) x, for self-adjoint operators A and B for which A + B is essentially self-adjoint, and C the closure of A + B.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 2.103, stated there without a proof. product_of_groups.obt has the case that A + B itself is self-adjoint.
+#
+# How to read the names (A and B are the graphs of the operators):
+#   relationSum A B              the graph of A + B on the x that are in both domains
+#   IsEssentiallySelfAdjoint G   the closure of the graph G, closureGraph G, is self-adjoint (essential_selfadjoint.obt)
+#   IsGroupOf ... A U            U(t) = e^(i t A), see stone_converse.obt
+#   reversedFamily U             t -> U(-t)
+# Proved:
+# - turned_sum_is_dense: j^(-1) (A + B) is dense in the graph of j^(-1) C, for |j| = 1;
+# - product_of_groups_closure: the formula for each x, uniformly for 0 <= t <= b, and the same for -t instead of t.
+#
+# [WHY] As in product_of_groups.obt, the theorem for contraction semigroups (product_with_closure.obt) is used twice, with i A and with -i A.
+use "product_with_closure.obt";
+use "product_of_groups.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema closure_domain_dense (G : Relation E) (d : DenseDomain E G) : DenseDomain E (closureGraph E G) :=
+  (fn (x : Vec) (e : Real) (p : pos E e) => exists_elim (y. h. exists_intro y (both
+    (exists_elim (z. a. exists_intro z (graph_in_closure a)) (fst h)) (snd h))) (d x e p)) ;
+Section (n : Map (vectors E) R) (nq : NormOf E n) ;
+let N := (normedFrom E n nq) ;
+Section (A B : Relation E) (j k : Complex) (forth : (Forall (y : Vec) -> k \Scaling (j \Scaling y) = y))
+  (back : (Forall (y : Vec) -> j \Scaling (k \Scaling y) = y)) (keeps : (Forall (y : Vec) -> n (k \Scaling y) =_R n y)) ;
+let Turned := (sumOfGraphs Reals N (x. y. A x (j \Scaling y)) (x. y. B x (j \Scaling y))) ;
+let C := (closureGraph E (relationSum E A B)) ;
+Schema turned_back_near (z y : Vec) (e : Real) (h : IsNear Reals N e z (j \Scaling y)) : IsNear Reals N e (k \Scaling z) y :=
+  (transport (r. r <=_R e)
+    (eq_trans (eq_sym (keeps (vsub E z (j \Scaling y))))
+      (eq_map (r. n r) (eq_trans (scale_difference_of_vectors k z (j \Scaling y)) (eq_map (r. vsub E (k \Scaling z) r) (forth y))))) h) ;
+Schema turned_pair (x' z' : Vec) (s : (relationSum E A B) x' z') : Turned x' (k \Scaling z') :=
+  (turned_sum_out forth back (transport (z. (relationSum E A B) x' z) (eq_sym (back z')) s)) ;
+Schema turned_pair_found (x y x' z' : Vec) (e : Real) (e0 : pos E e) (s : (relationSum E A B) x' z') (l : dsq E x' x <=_R e *_R e)
+  (m : dsq E z' (j \Scaling y) <=_R e *_R e) : (Exists (x' y' : Vec) * Both (Turned x' y') (Both (IsNear Reals N e x' x) (IsNear Reals N e y' y))) :=
+  (exists_intro x' (exists_intro (k \Scaling z')
+    (both (turned_pair forth back keeps s) (both
+      (distance_near (fst e0) l) (turned_back_near A B forth back keeps (distance_near (fst e0) m)))))) ;
+Schema turned_pairs_near (x y : Vec) (h : C x (j \Scaling y)) : (nearbyPairs Reals N (x. y. Turned x y)) x y :=
+  (fn (e : Real) (e0 : pos E e) => exists_elim (x'. h'. exists_elim (z'. c. turned_pair_found nq forth back keeps e0 (fst c) (fst (snd c)) (snd (snd c))) h')
+    (h (e *_R e) (fmul_pos e0 e0))) ;
+Schema turned_sum_is_dense : IsDenseInGraph Reals N (x. y. Turned x y) (x. y. C x (j \Scaling y)) :=
+  (both
+    (fn (x y : Vec) (s : Turned x y) => graph_in_closure (turned_sum_in forth back s))
+      (fn (x y : Vec) (h : C x (j \Scaling y)) => turned_pairs_near forth back keeps h)) ;
+End ;
+
+Section (one : complex 1_R =_C rone (cf_ring (field_of E))) (i : Complex) (u : IsImaginaryNumber E i) (em : ExcludedMiddle) (hs : HilbertSpace E)
+  (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (cc : CountableChoice (Path Reals N))
+  (A B : Relation E) (sA : SelfAdjointGraph E A) (sB : SelfAdjointGraph E B) (sC : IsEssentiallySelfAdjoint E (relationSum E A B)) (dA : DenseDomain E A)
+    (dB : DenseDomain E B) (dC : DenseDomain E (relationSum E A B)) (U V W : (Pi (t : Real) -> Operator E))
+  (gU : IsGroupOf E one A sA i u n nq U) (gV : IsGroupOf E one B sB i u n nq V) (gW : IsGroupOf E one (closureGraph E (relationSum E A B)) sC i u n nq W) ;
+let C := (closureGraph E (relationSum E A B)) ;
+Schema imaginary_length (y : Vec) : n (i \Scaling y) =_R n y := (imaginary_keeps_norm (fst gU) u one) ;
+Schema turned_and_returned (y : Vec) : conj i \Scaling (i \Scaling y) = y := (imaginary_forth u one (fst gU)) ;
+Schema conjugate_length (y : Vec) : n (conj i \Scaling y) =_R n y :=
+  (eq_trans (eq_sym (imaginary_length em hs uc cc dA dB dC gU gV gW)) (eq_map (z. n z) (imaginary_back u y))) ;
+Schema closure_forward (b : Real) (b0 : 0_R <=_R b) (x : Vec) : ProductFormula Reals N (splitStep Reals N U V) W b x :=
+  (product_with_core em (fst hs) (hilbert_is_banach hs) cc uc (group_is_generated em hs uc dA gU) (group_is_generated em hs uc dB gV)
+    (group_is_generated em hs uc (closure_domain_dense dC) gW)
+    (turned_sum_is_dense (fn (y : Vec) => turned_and_returned em hs uc cc dA dB dC gU gV gW) (fn (y : Vec) => imaginary_back u)
+      (fn (y : Vec) => conjugate_length em hs uc cc dA dB dC gU gV gW y)) b0) ;
+Schema closure_backward (b : Real) (b0 : 0_R <=_R b) (x : Vec) : ProductFormula Reals N
+  (splitStep Reals N (reversedFamily Reals N U) (reversedFamily Reals N V)) (reversedFamily Reals N W) b x :=
+  (product_with_core em (fst hs) (hilbert_is_banach hs) cc uc (reversed_is_generated em hs uc gU) (reversed_is_generated em hs uc gV)
+    (reversed_is_generated em hs uc gW)
+    (turned_sum_is_dense (fn (y : Vec) => imaginary_back u) (fn (y : Vec) => turned_and_returned em hs uc cc dA dB dC gU gV gW)
+      (fn (y : Vec) => imaginary_length em hs uc cc dA dB dC gU gV gW y)) b0) ;
+# See the head of the file.
+Schema product_of_groups_closure (b : Real) (b0 : 0_R <=_R b) (x : Vec) : Both (ProductFormula Reals N (splitStep Reals N U V) W b x)
+    (ProductFormula Reals N (splitStep Reals N (reversedFamily Reals N U) (reversedFamily Reals N V)) (reversedFamily Reals N W) b x) :=
+  (both
+    (closure_forward em hs uc cc dA dB dC gU gV gW b0) (closure_backward em hs uc cc dA dB dC gU gV gW b0)) ;
+End ;
+End ;
+End ;

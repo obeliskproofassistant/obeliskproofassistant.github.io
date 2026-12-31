@@ -1,0 +1,205 @@
+# texts/functional_analysis/smooth_test_functions.obt
+# Test functions exist, and each bump on R is a uniform limit of test functions that are 0 outside of one bounded set.
+#
+# How to read the names (IsHump, Averages: self_similar_bump.obt; copyOf F s b = the function F(s x - b): bump_copies.obt; IsTestSpace: distributions.obt):
+#   humpChain k        the derivative number k of a self-similar hump F: humpChain (k + 1) x = 2^(k + 1) (humpChain k (2 x + 1) - humpChain k (2 x - 1))
+#   copyChain s b k    the derivative number k of F(s x + b), which is s^k humpChain k (s x + b)
+#   HasWideParts       each interval [-r, r] is contained in one of the sets S j
+# Proved:
+# - hump_chain_slope: humpChain is a chain of derivatives;
+# - copy_element: each function F(s x - b) with s >= 1 is a test function;
+# - test_function_near: for a bump f that is 0 for |x| >= R, and e > 0, there is a test function g that is 0 for |x| >= R + 1 with |g - f| <= e everywhere.
+#
+# [WHY] The approximation is a sum of copies of F over a grid (hump_sums.obt), so no convolution is needed.
+use "distributions.obt" ;
+use "hump_sums.obt" ;
+use "plane_sums.obt" ;
+use "wave_transform.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Two := (1 + 1) ;
+Schema quadratic_of_multiple (f g : RealMap) (c C : Scalar) (h : HasQuadraticSlope K f g C) : HasQuadraticSlope K (fn (x : Scalar) => c * f x)
+  (fn (x : Scalar) => c * g x) (|c| * C) :=
+  (fn (x y : Scalar) => (calc |c * f y - c * f x - (y - x) * (c * g x)| = |c * (f y - f x - (y - x) * g x)| by algebra = |c| * |f y - f x -
+    (y - x) * g x| by fabs_mul
+    <= |c| * (C * ((y - x) * (y - x))) by fmul_le fabs_nonneg (h x y) = |c| * C * ((y - x) * (y - x)) by algebra)) ;
+# Example: f x = 3 x and L = 3. Counterexample: f x = x^2, for each L.
+abbrevFm MovesAtMost (f : RealMap) (L : Scalar) := (Forall (p q : Scalar) -> |f p - f q| <= L * |p - q|) ;
+Schema moves_after_line (f : RealMap) (L s b : Scalar) (h : MovesAtMost K f L) : MovesAtMost K (fn (x : Scalar) => f (s * x + b)) (L * |s|) :=
+  (fn (p q : Scalar) => (calc |f (s * p + b) - f (s * q + b)| <= L * |s * p + b - (s * q + b)| by h (s * p + b) (s * q + b) = L * |s *
+    (p - q)| by algebra = L * (|s| * |p - q|) by fabs_mul at |s * (p - q)|
+    = L * |s| * |p - q| by algebra)) ;
+Schema gap_moves_at_most (f g : RealMap) (L M : Scalar) (h : MovesAtMost K f L) (k : MovesAtMost K g M) : MovesAtMost K (fn (x : Scalar) => f x - g x) (L + M)
+  :=
+  (fn (p q : Scalar) => (calc |f p - g p - (f q - g q)| = |f p - f q + (-(g p - g q))| by algebra <= |f p - f q| + | -(g p - g q)| by fabs_triangle = |f p - f q| + |g p - g q| by fabs_neg at | -(g p - g q)|
+    <= L * |p - q| + M * |p - q| by fle_add_both (h p q) (k p q) = (L + M) * |p - q| by algebra)) ;
+Schema multiple_moves (f : RealMap) (c L : Scalar) (h : MovesAtMost K f L) : MovesAtMost K (fn (x : Scalar) => c * f x) (|c| * L) :=
+  (fn (p q : Scalar) => (calc |c * f p - c * f q| = |c * (f p - f q)| by algebra = |c| * |f p - f q| by fabs_mul <= |c| * (L * |p - q|) by fmul_le fabs_nonneg
+    (h p q) = |c| * L * |p - q| by algebra)) ;
+Schema slope_in_full (f g : RealMap) (C L a b : Scalar) (C0 : 0 <= C) (L0 : 0 <= L) (h : HasQuadraticSlope K f g C) (k : MovesAtMost K g L)
+  : IsCurvePrimitive K (fieldNormed K) g f a b :=
+  (slope_from_squares (fadd_nonneg C0 L0)
+    (fn (p q : Scalar) => fle_trans (h p q) (fmul_le_right fsquare_nonneg (fle_add_nonneg L0)))
+    (fn (p q : Scalar) => fle_trans (k p q) (fmul_le_right fabs_nonneg (calc L <= L + C by fle_add_nonneg C0 = C + L by algebra)))) ;
+Schema doubled_far (x c : Scalar) (c1 : |c| = 1) (l : 1 <= |x|) : 1 <= |Two * x + c| :=
+  (order_from_gap (calc |c| + 1 = Two * 1 by (calc |c| + 1 = 1 + 1 by c1 at |c| = Two * 1 by algebra) <= Two * |x| by fmul_le
+    (fst (ftwo_pos K)) l = |Two| * |x| by sym fabs_of_nonneg (fst (ftwo_pos K)) at Two = |Two * x| by sym fabs_mul
+    = |Two * x + c + (-c)| by algebra <= |Two * x + c| + | -c| by fabs_triangle = |Two * x + c| + |c| by fabs_neg at | -c|)
+    (calc |Two * x + c| + |c| - (|c| + 1) = |Two * x + c| - 1 by algebra)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F)
+  (av : Averages K F F) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Two := (1 + 1) ;
+let Four := (Two + Two) ;
+# Example: humpChain 0 = F, and humpChain 1 x = 2 (F(2 x + 1) - F(2 x - 1)).
+abbrevTerm humpChain : Derivatives K := (fn (k : Nat) => nat_rec (k. RealMap) F
+  (k. g. (fn (x : Scalar) => powered K Two Two k * (g (Two * x + 1) - g (Two * x + (-1))))) k) ;
+let D := (humpChain em K complete F h av) ;
+Schema doubled_as_sum (x c : Scalar) : F (x + x + c) = F (Two * x + c) := (eq_map (z. F z) (calc x + x + c = Two * x + c by algebra)) ;
+Schema first_chain_value (x : Scalar) : Two * (F (x + x + 1) - F (x + x + (-1))) = (D (succ zero)) x :=
+  (calc Two * (F (x + x + 1) - F (x + x + (-1))) = Two * (F (Two * x + 1) - F (x + x + (-1))) by doubled_as_sum em complete h av at F (x + x + 1) = Two *
+    (F (Two * x + 1) - F (Two * x + (-1))) by doubled_as_sum em complete h av at F (x + x + (-1))) ;
+Schema nonneg_twice (x : Scalar) (x0 : 0 <= x) : 0 <= x + x := (fadd_nonneg x0 x0) ;
+# Example: C = 32 for k = 0.
+abbrevFm ChainStep (k : Nat) := (Exists (C : Scalar) * Both (0 <= C) (HasQuadraticSlope K (D k) (D (succ k)) C)) ;
+abbrevFm ChainMoves (k : Nat) := (Exists (L : Scalar) * Both (0 <= L) (MovesAtMost K (D k) L)) ;
+Schema first_chain_step : ChainStep em K complete F h av zero :=
+  (exists_intro (Four * (Two * Two) + Four * (Two * Two))
+    (both
+      (nonneg_twice em complete h av (fmul_nonneg four_at_least_zero fsquare_nonneg))
+      (quadratic_same (fn (x : Scalar) => refl) (fn (x : Scalar) => first_chain_value)
+        (self_similar_slope em complete h av)))) ;
+Schema chain_step_slope (c g2p g2m : Scalar) : c * (Two * g2p - Two * g2m) = Two * c * (g2p - g2m) :=
+  (calc c * (Two * g2p - Two * g2m) = Two * c * (g2p - g2m) by algebra) ;
+Schema next_chain_step (k : Nat) (C : Scalar) (C0 : 0 <= C) (q : HasQuadraticSlope K (D k) (D (succ k)) C) : HasQuadraticSlope K (D (succ k))
+  (D (succ (succ k))) (|powered K Two Two k| * (C * (Two * Two) + C * (Two * Two))) :=
+  (quadratic_same
+    (fn (x : Scalar) => refl) (fn (x : Scalar) => chain_step_slope em complete h av)
+    (quadratic_of_multiple (powered K Two Two k)
+      (quadratic_difference
+        (quadratic_after_line Two 1 q) (quadratic_after_line Two (-1) q)))) ;
+Schema chain_step (k : Nat) : ChainStep em K complete F h av k :=
+  (nat_rec (k. ChainStep em K complete F h av k) first_chain_step
+    (k. r. exists_elim (C. j. exists_intro (|powered K Two Two k| * (C * (Two * Two) + C * (Two * Two)))
+      (both
+        (fmul_nonneg fabs_nonneg (nonneg_twice em complete h av (fmul_nonneg (fst j) fsquare_nonneg)))
+        (next_chain_step (fst j) (snd j)))) r) k) ;
+Schema chain_moves (k : Nat) : ChainMoves em K complete F h av k :=
+  (nat_rec (k. ChainMoves em K complete F h av k) (exists_intro Four (both four_at_least_zero (snd (snd (snd h)))))
+    (k. r. exists_elim (L. j. exists_intro (|powered K Two Two k| * (L * |Two| + L * |Two|))
+      (both
+        (fmul_nonneg fabs_nonneg (nonneg_twice em complete h av (fmul_nonneg (fst j) fabs_nonneg)))
+        (multiple_moves (powered K Two Two k)
+          (gap_moves_at_most (moves_after_line Two 1 (snd j)) (moves_after_line Two (-1) (snd j)))))) r) k) ;
+Schema chain_far (k : Nat) : (Forall (x : Scalar) (l : 1 <= |x|) -> (D k) x = 0) :=
+  (nat_rec (k. (Forall (x : Scalar) (l : 1 <= |x|) -> (D k) x = 0)) (fn (x : Scalar) (l : 1 <= |x|) => hump_far h l)
+    (k. r. (fn (x : Scalar) (l : 1 <= |x|) => (calc powered K Two Two k * ((D k) (Two * x + 1) - (D k) (Two * x + (-1))) = powered K Two Two k *
+      (0 - (D k) (Two * x + (-1))) by r (Two * x + 1) (doubled_far (fabs_of_nonneg (fst (fzero_lt_one K))) l) at (D k) (Two * x + 1)
+      = powered K Two Two k * (0 - 0) by r (Two * x + (-1)) (doubled_far (eq_trans fabs_neg (fabs_of_nonneg (fst (fzero_lt_one K)))) l) at (D k)
+        (Two * x + (-1)) = 0 by algebra))) k) ;
+# ---- the copies of F ----
+# Example: s = 2, b = 3 and k = 1: the function 2 F'(2 x + 3).
+abbrevTerm copyChain (s b : Scalar) : Derivatives K := (fn (k : Nat) (x : Scalar) => powered K s 1 k * (D k) (s * x + b)) ;
+Schema copy_chain_slope (s b : Scalar) : IsDerivativeChain K (copyChain em K complete F h av s b) :=
+  proof
+    take k u z
+    let c := (powered K s 1 k)
+    obtain C where C0 : 0 <= C and q : HasQuadraticSlope K (D k) (D (succ k)) C by chain_step em complete h av k
+    obtain L where L0 : 0 <= L and mv : MovesAtMost K (D (succ k)) L by chain_moves em complete h av (succ k)
+    have q1 : HasQuadraticSlope K (fn (x : Scalar) => c * (D k) (s * x + b)) (fn (x : Scalar) => c * (s * (D (succ k)) (s * x + b))) (|c| * (C * (s * s))) by
+      quadratic_of_multiple c (quadratic_after_line s b q)
+    have q2 : HasQuadraticSlope K ((copyChain em K complete F h av s b) k) ((copyChain em K complete F h av s b) (succ k)) (|c| * (C * (s * s))) by
+      quadratic_same
+        (fn (x : Scalar) => refl) (fn (x : Scalar) => (calc c * (s * (D (succ k)) (s * x + b)) = s * c * (D (succ k)) (s * x + b) by algebra)) q1
+    have m1 : MovesAtMost K ((copyChain em K complete F h av s b) (succ k)) (|powered K s 1 (succ k)| * (L * |s|)) by multiple_moves (powered K s 1 (succ k))
+      (moves_after_line s b mv)
+    show IsCurvePrimitive K Line ((copyChain em K complete F h av s b) (succ k)) ((copyChain em K complete F h av s b) k) u z by
+      slope_in_full
+        (fmul_nonneg fabs_nonneg (fmul_nonneg C0 fsquare_nonneg)) (fmul_nonneg fabs_nonneg (fmul_nonneg L0 fabs_nonneg)) q2 m1
+  qed ;
+Schema copy_far_away (s b x : Scalar) (s1 : 1 <= s) (l : |b| + 1 <= |x|) : 1 <= |s * x + b| :=
+  (order_from_gap
+    (calc |b| + 1 <= |x| by l = 1 * |x| by algebra <= s * |x| by fmul_le_right fabs_nonneg s1 = |s| * |x| by sym fabs_of_nonneg
+      (fle_trans (fst (fzero_lt_one K)) s1) at s = |s * x| by sym fabs_mul = |s * x + b + (-b)| by algebra
+      <= |s * x + b| + | -b| by fabs_triangle = |s * x + b| + |b| by fabs_neg at | -b|)
+    (calc |s * x + b| + |b| - (|b| + 1) = |s * x + b| - 1 by algebra)) ;
+Schema copy_chain_far (s b : Scalar) (s1 : 1 <= s) (k : Nat) (x : Scalar) (l : |b| + 1 <= |x|) : ((copyChain em K complete F h av s b) k) x = 0 :=
+  (calc powered K s 1 k * (D k) (s * x + b) = powered K s 1 k * 0 by (chain_far em complete h av k) (s * x + b)
+    (copy_far_away em complete h av s1 l) = 0 by algebra) ;
+End ;
+
+# ---- test functions ----
+Section (K : OrderedField) (J : (LargeType 0)) (S : (Pi (j : J) -> Sets (rel (ring K)))) ;
+open normed_signs K ;
+# Example: S j = [-j, j]. Counterexample: S j = [0, j].
+abbrevFm HasWideParts := (Forall (r : Scalar) -> (Exists (j : J) * (Forall (t : Scalar) (l : |t| <= r) -> (S j) t))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (av : Averages K F F)
+  (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K))
+    (p : (Pi (n : Nat) -> SizeOn K V m))
+  (lin : IsLinearEvaluation K V m ev) (sz : IsWeightedSize K V m ev (evenWeight K) p) (J : (LargeType 0)) (S : (Pi (j : J) -> Sets (rel (ring K))))
+    (ts : IsTestSpace K V m ev J S) (wd : HasWideParts K J S) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let val x := ((ev x) zero) ;
+let Copy s b := (copyChain em K complete F h av s b) ;
+Schema copy_chain_element (s b : Scalar) (s1 : 1 <= s) : (Exists (x : el V) * (Forall (k : Nat) (t : Scalar) -> ((ev x) k) t = ((Copy s b) k) t)) :=
+  (exists_elim (j. i. (fst (snd ts)) (Copy s b) copy_chain_slope j (fn (k : Nat) (t : Scalar) (o : Not ((S j) t)) => copy_chain_far s1
+    (or_elim (l. l) (l. false_elim (o (i t l))) (fle_total (|b| + 1) (|t|))))) (wd (|b| + 1))) ;
+# See the head of the file.
+Schema copy_element (s b : Scalar) (s1 : 1 <= s) : (Exists (x : el V) * (Forall (t : Scalar) -> (val x) t = (copyOf K F s b) t)) :=
+  (exists_elim (x. e. exists_intro x (fn (t : Scalar) => (calc (val x) t = 1 * F (s * t + (-b)) by (e zero) t = F (s * t + (-b)) by algebra)))
+    (copy_chain_element em complete h av vl lin sz ts wd (-b) s1)) ;
+Schema grid_element (f : RealMap) (s R : Scalar) (s1 : 1 <= s) (n : Nat) : (Exists (x : el V) * (Forall (t : Scalar) -> (val x) t = gridSum K F f s R n t)) :=
+  (nat_rec (n. (Exists (x : el V) * (Forall (t : Scalar) -> (val x) t = gridSum K F f s R n t)))
+    (exists_intro 0_V (fn (t : Scalar) => zero_has_no_values vl lin sz S))
+    (n. r. exists_elim (x. e. exists_elim (y. o. exists_intro (x +_V m (f (gridNode K s R n)) y)
+      (fn (t : Scalar) => (calc (val (x +_V m (f (gridNode K s R n)) y)) t = (val x) t + (val (m (f (gridNode K s R n)) y)) t by
+        ((((fst lin) x) (m (f (gridNode K s R n)) y)) zero) t
+        = (val x) t + f (gridNode K s R n) * (val y) t by ((((snd lin) (f (gridNode K s R n))) y) zero) t at (val (m (f (gridNode K s R n)) y)) t
+        = gridSum K F f s R n t + f (gridNode K s R n) * (val y) t by e t at (val x) t = gridSum K F f s R n t + f (gridNode K s R n) *
+          (copyOf K F s (gridShift K s R n)) t by o t at (val y) t
+        = gridSum K F f s R n t + (copyOf K F s (gridShift K s R n)) t * f (gridNode K s R n) by algebra)))
+          (copy_element em complete h av vl lin sz ts wd (gridShift K s R n) s1)) r) n) ;
+Schema count_above (t : Scalar) : (Exists (n : Nat) * t <= fnat K n) :=
+  (exists_elim (N. a. exists_intro (nadd N zero) (calc t <= fnat K (nadd N zero) * 1 by a zero = fnat K (nadd N zero) by algebra))
+    (naturals_reach em complete t (fzero_lt_one K))) ;
+Schema scale_for_room (N e : Scalar) (N0 : 0 <= N) (e0 : 0 < e) : (Exists (s : Scalar) * Both (1 <= s) (N * inv s <= e)) :=
+  proof
+    let q := (N * inv e)
+    have q0 : 0 <= q by fmul_nonneg N0 (fst (finv_pos e0))
+    have s1 : 1 <= 1 + q by fle_add_nonneg q0
+    have sp : 0 < 1 + q by flt_le_trans fzero_lt_one s1
+    have l : N <= e * (1 + q) by (calc N = 1 * N by algebra = inv e * e * N by sym finv_left
+      (fpos_ne_zero e0) at 1 = e * q by algebra <= e * q + e by fle_add_nonneg (fst e0) = e * (1 + q) by algebra)
+    show (Exists (s : Scalar) * Both (1 <= s) (N * inv s <= e)) by exists_intro (1 + q) (both s1
+      (calc N * inv (1 + q) <= e * (1 + q) * inv (1 + q) by fmul_le_right (fst (finv_pos sp)) l = e * ((1 + q) * inv (1 + q)) by algebra = e * 1 by finv_right
+        (fpos_ne_zero sp) = e by algebra))
+  qed ;
+# See the head of the file.
+Schema test_function_near (f : RealMap) (N R e : Scalar) (N0 : 0 <= N) (R0 : 0 <= R) (sl : BumpSlope K Line f N) (z : VanishesFrom K Line f R) (e0 : 0 < e) :
+  (Exists (x : el V) * Both (Forall (t : Scalar) -> |(val x) t - f t| <= e) (Forall (t : Scalar) (l : R + 1 <= |t|) -> (val x) t = 0)) :=
+  proof
+    obtain s where s1 : 1 <= s and k : N * inv s <= e by scale_for_room em complete h av vl lin sz ts wd N0 e0
+    obtain M where g : s * R + s * R <= fnat K M by count_above em complete h av vl lin sz ts wd (s * R + s * R)
+    obtain x where i : (Forall (t : Scalar) -> (val x) t = gridSum K F f s R (succ M) t) by grid_element em complete h av vl lin sz ts wd f R s1 (succ M)
+    have near : (Forall (t : Scalar) -> |(val x) t - f t| <= e) by (fn (t : Scalar) =>
+      (calc |(val x) t - f t| = |gridSum K F f s R (succ M) t - f t| by i t at (val x) t
+      <= N * inv s by grid_sum_near h sl N0 (flt_le_trans fzero_lt_one s1) g
+        (fn (y : Scalar) (l : y <= -R) => z y (calc R = -(-R) by algebra <= -y by fle_neg l <= |y| by fneg_le_abs))
+        (fn (y : Scalar) (l : R <= y) => z y (fle_trans l fle_abs))
+      <= e by k))
+    have far : (Forall (t : Scalar) (l : R + 1 <= |t|) -> (val x) t = 0) by (fn (t : Scalar) (l : R + 1 <= |t|) => eq_trans (i t) (grid_sum_far h s1 z l))
+    show (Exists (x : el V) * Both (Forall (t : Scalar) -> |(val x) t - f t| <= e) (Forall (t : Scalar) (l : R + 1 <= |t|) -> (val x) t = 0)) by
+      exists_intro x (both near far)
+  qed ;
+End ;

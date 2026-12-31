@@ -1,0 +1,67 @@
+# texts/functional_analysis/unit_function.obt
+# A Lipschitz function f with compact support and the integral 1 of f^2.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): used for Theorem 2.95.
+#
+# Proved:
+# - good_integral_exists: the full integral of a function with compact support that is Lipschitz (IsLineGood: product_slopes.obt; IsFullIntegral: full_integral.obt);
+# - unit_function_exists: there is such an f with the integral 1 of f^2.
+#
+# [WHY] f is a level function k divided by the root of the integral of k^2, which is at least 1, as k = 1 on [0, 1].
+use "good_primitive.obt" ;
+use "whole_line_integral.obt" ;
+use "hilbert_is_banach.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) ;
+open normed_signs K ;
+let RealMap := (Pi (r : Scalar) -> Scalar) ;
+let Line := (fieldNormed K) ;
+let Good f := (Exists (N : Scalar) * IsLineGood K N f) ;
+Schema good_integral_exists (f : RealMap) (g : Good f) : (Exists (I : Scalar) * IsFullIntegral K Line f I) :=
+  (exists_elim (N. i. full_exists em complete (field_banach complete) cc us
+    (fn (a b : Scalar) => continuous_from_distance (fst i) (fst (snd i)) a b) (fst i) (snd (snd (snd i)))) g) ;
+Schema ends_far_out (N : Scalar) (N0 : 0 <= N) : Both (-(N + 1) <= -N) (Both (N <= N + 1) (Both (-(N + 1) <= 0) (1 <= N + 1))) :=
+  proof
+    have o : 0 <= 1 by fst (fzero_lt_one K)
+    have l : N <= N + 1 by fle_add_nonneg o
+    show Both (-(N + 1) <= -N) (Both (N <= N + 1) (Both (-(N + 1) <= 0) (1 <= N + 1))) by both (fle_neg l)
+      (both l (both (fneg_nonpos (fadd_nonneg N0 o)) (second_bound_below_sum N0)))
+  qed ;
+Schema square_integral_large (f : RealMap) (g : Good f) (o : (Forall (r : Scalar) (l : |r| <= 1) -> f r = 1)) (I : Scalar)
+  (v : IsFullIntegral K Line (fn (r : Scalar) => f r * f r) I) : 1 <= I :=
+  (exists_elim (M. m. exists_elim (N. n. integral_above em K complete (fn (r : Scalar) => f r * f r) 1 (M * M) (-(N + 1)) (N + 1) I
+    (fn (t : Scalar) => both fsquare_nonneg
+      (fle_eq fabs_square refl (fsquare_le fabs_nonneg ((fst (snd (snd m))) t))))
+    (fn (t : Scalar) (l : 0 <= t) (l' : t <= 1) => fle_of_eq (calc 1 = 1 * 1 by algebra = f t * f t by
+      eq_map (z. z * z) (eq_sym (o t (fle_eq (eq_sym (fabs_of_nonneg l)) refl l')))))
+    (fst (snd (snd (ends_far_out em complete cc us (fst n))))) (snd (snd (snd (ends_far_out em complete cc us (fst n)))))
+    ((snd n) (-(N + 1)) (N + 1) (fst (ends_far_out em complete cc us (fst n))) (fst (snd (ends_far_out em complete cc us (fst n)))))) v) g) ;
+Schema square_times_square (c x : Scalar) : c * c * (x * x) = c * x * (c * x) := (calc c * c * (x * x) = c * x * (c * x) by algebra) ;
+Schema inverse_squares_give_one (d I : Scalar) (d0 : 0 < d) (e : d * d = I) : inv d * inv d * I = 1 :=
+  (calc inv d * inv d * I = inv d * inv d * (d * d) by sym e = (d * inv d) * (d * inv d) by algebra = 1 * (d * inv d) by finv_right (fpos_ne_zero d0)
+    = 1 * 1 by finv_right (fpos_ne_zero d0) = 1 by algebra) ;
+Schema divided_square_integral (k : RealMap) (d I : Scalar) (d0 : 0 < d) (e : d * d = I) (v : IsFullIntegral K Line (fn (r : Scalar) => k r * k r) I)
+  : IsFullIntegral K Line (fn (r : Scalar) => inv d * k r * (inv d * k r)) 1 :=
+  proof
+    have m : IsFullIntegral K Line (fn (r : Scalar) => inv d * inv d * (k r * k r)) (inv d * inv d * I) by
+      full_multiple em complete (inv d * inv d) v
+    have w : IsFullIntegral K Line (fn (r : Scalar) => inv d * inv d * (k r * k r)) 1 by
+      transport (w. IsFullIntegral K Line (fn (r : Scalar) => inv d * inv d * (k r * k r)) w) (inverse_squares_give_one em complete cc us d0 e) m
+    show IsFullIntegral K Line (fn (r : Scalar) => inv d * k r * (inv d * k r)) 1 by full_same em complete
+      (fn (r : Scalar) => square_times_square em complete cc us (inv d) (k r)) w
+  qed ;
+Schema divided_unit (k : RealMap) (g : Good k) (o : (Forall (r : Scalar) (l : |r| <= 1) -> k r = 1)) (I : Scalar)
+  (v : IsFullIntegral K Line (fn (r : Scalar) => k r * k r) I) : (Exists (f : RealMap) * Both (Good f)
+    (IsFullIntegral K Line (fn (r : Scalar) => f r * f r) 1)) :=
+  proof
+    have l : 1 <= I by square_integral_large em complete cc us g o v
+    obtain (d : Scalar) where hd by positive_root complete (flt_le_trans (fzero_lt_one K) l)
+    show (Exists (f : RealMap) * Both (Good f) (IsFullIntegral K Line (fn (r : Scalar) => f r * f r) 1)) by exists_intro (fn (r : Scalar) => inv d * k r)
+      (both (good_line_multiple g) (divided_square_integral em complete cc us (fst hd) (snd hd) v))
+  qed ;
+# See the head of the file.
+Schema unit_function_exists : (Exists (f : RealMap) * Both (Good f) (IsFullIntegral K Line (fn (r : Scalar) => f r * f r) 1)) :=
+  (exists_elim (k. h. exists_elim (I. v. divided_unit em complete cc us (fst h) (snd h) v)
+    (good_integral_exists em complete cc us (good_times (fst h) (fst h))))
+    (level_function_exists (fst (fzero_lt_one K)))) ;
+End ;

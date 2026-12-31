@@ -1,0 +1,159 @@
+# texts/functional_analysis/strict_limit_gap.obt
+# Neighbourhoods of the parts of a strict inductive limit (strict_limit.obt): for continuous seminorms q 0, q 1, ... on V and numbers r k > 0, the x that have for each k a y in A k with q k (x - y) < r k. This set U is convex, balanced and
+# absorbing, and open in each A n, so it contains a ball {x : g x < 1} of one continuous seminorm g. It is the main step of the proof that the limit of complete spaces is complete (strict_limit_complete.obt).
+#
+# How to read the names (V, m, I, P, A as in strict_limit.obt):
+#   IsNearPart k x       x has a y in A k with q k (x - y) < r k
+#   IsNearAllParts x     this holds for each k
+# Proved:
+# - near_parts_base_set: these x form a set as in Definition 3.39 of the notes;
+# - seminorm_near_parts: there is a continuous seminorm g with g x < 1 only for such x.
+#
+# [WHY] For x in A n the conditions with k >= n hold with y = x, so only finitely many are left on A n. This is why infinitely many conditions still give a neighbourhood of 0. The usual proof takes the convex hull of a union of
+# neighbourhoods in the A k instead, and has to split finite sums.
+use "strict_limit_topology.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (A : (Pi (n : Nat) -> Sets (el V)))
+  (Q : (Pi (k : Nat) -> SizeOn K V m)) (r : (Pi (k : Nat) -> rel (ring K))) ;
+open scalar_signs K ;
+open groups_signs ;
+# Example: V = the sequences with finitely many terms other than 0, A k = those with x j = 0 for j >= k, q k x = the largest |x j|, r k = 1: each x with |x j| < 1 for all j >= k.
+# Counterexample: there x = (0, 2, 0, ...) and k = 1.
+abbrevFm IsNearPart (k : Nat) (x : el V) := (Exists (y : el V) * Both ((A k) y) ((Q k) (x -_V y) < r k)) ;
+# Example: in the example above the x with |x j| < 1 for all j.
+# Counterexample: there x = (0, 2, 0, ...).
+abbrevTerm IsNearAllParts : Sets (el V) := (fn (x : el V) => (Forall (k : Nat) -> IsNearPart K V m A Q r k x)) ;
+# Each k has this property or comes from j on.
+# Example: in the example above j = 1 and x = (1/2, 2, 0, ...).
+# Counterexample: there j = 2 and the same x.
+abbrevTerm IsNearFirstParts (j : Nat) : Sets (el V) := (fn (x : el V) =>
+  (Forall (k : Nat) -> Or (IsNearPart K V m A Q r k x) (Exists (i : Nat) * Id Nat k (nadd j i)))) ;
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0))
+  (P : (Pi (n : Nat) (i : I) -> SizeOn K V m)) (A : (Pi (n : Nat) -> Sets (el V))) (ch : IsStrictChain K V m I P A) (Q : (Pi (k : Nat) -> SizeOn K V m))
+    (r : (Pi (k : Nat) -> rel (ring K)))
+  (hQ : (Forall (k : Nat) -> IsLimitSize K V m I P A (Q k))) (r0 : (Forall (k : Nat) -> flt K (rzero (ring K)) (r k))) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+let NearPart k x := (IsNearPart K V m A Q r k x) ;
+let U := (IsNearAllParts K V m A Q r) ;
+let First j := (IsNearFirstParts K V m A Q r j) ;
+Schema part_is_near (k : Nat) (x : el V) (a : (A k) x) : NearPart k x :=
+  (exists_intro x (both a (transport (z. z < r k) (eq_sym (eq_trans (seminorm_same vl (fst (hQ k)) (calc x -_V x =_V 0_V by algebra))
+    (seminorm_zero vl (fst (hQ k))))) (r0 k)))) ;
+Schema combination_difference (a b : Scalar) (x y u v : el V) : m a (x -_V u) +_V m b (y -_V v) -_V 0_V =_V m a x +_V m b y -_V (m a u +_V m b v) :=
+  (eq_trans (eq_map2 (z. w. z +_V w -_V 0_V) (multiple_sub vl (fst (hQ zero)) a x u) (multiple_sub vl (fst (hQ zero)) b y v))
+    (calc m a x -_V m a u +_V (m b y -_V m b v) -_V 0_V =_V m a x +_V m b y -_V (m a u +_V m b v) by algebra)) ;
+Schema near_parts_convex : IsConvex K V m U :=
+  (fn (x y : el V) (h : U x) (h' : U y) (a b : Scalar) (a0 : 0 <= a) (b0 : 0 <= b) (s : a + b = 1) (k : Nat) =>
+    proof
+      obtain (u : el V) where hu : (A k) u and lu : (Q k) (x -_V u) < r k by h k
+      obtain (v : el V) where hv : (A k) v and lv : (Q k) (y -_V v) < r k by h' k
+      have i : (A k) (m a u +_V m b v) by subspace_sum vl (chain_subspace vl ch k) (subspace_multiple vl (chain_subspace vl ch k) a hu)
+        (subspace_multiple vl (chain_subspace vl ch k) b hv)
+      have l : (Q k) (m a (x -_V u) +_V m b (y -_V v) -_V 0_V) < r k by
+        (seminorm_ball_convex vl (fst (hQ k)) 0_V (r k)) (x -_V u) (y -_V v) (transport (z. z < r k) (eq_sym (without_zero vl ch (Q k) (x -_V u))) lu)
+          (transport (z. z < r k) (eq_sym (without_zero vl ch (Q k) (y -_V v))) lv) a b a0 b0 s
+      show NearPart k (m a x +_V m b y) by exists_intro (m a u +_V m b v)
+        (both i (transport (z. z < r k) (seminorm_same vl (fst (hQ k)) (combination_difference vl ch hQ r0 a b x y u v)) l))
+    qed) ;
+Schema near_parts_balanced : IsBalanced K V m U :=
+  (fn (c : Scalar) (c1 : |c| <= 1) (x : el V) (h : U x) (k : Nat) =>
+    proof
+      obtain (y : el V) where hy : (A k) y and l : (Q k) (x -_V y) < r k by h k
+      have q0 : 0 <= (Q k) (x -_V y) by seminorm_nonneg vl (fst (hQ k)) (x -_V y)
+      have same : (Q k) (m c x -_V m c y) = |c| * (Q k) (x -_V y) by eq_trans (seminorm_same vl (fst (hQ k)) (eq_sym (multiple_sub vl (fst (hQ zero)) c x y)))
+        ((snd (fst (hQ k))) c (x -_V y))
+      have less : |c| * (Q k) (x -_V y) <= (Q k) (x -_V y) by fle_eq (calc (Q k) (x -_V y) * |c| = |c| * (Q k) (x -_V y) by algebra)
+        (calc (Q k) (x -_V y) * 1 = (Q k) (x -_V y) by algebra) (fmul_le q0 c1)
+      show NearPart k (m c x) by exists_intro (m c y) (both (subspace_multiple vl (chain_subspace vl ch k) c hy)
+        (transport (z. z < r k) (eq_sym same) (fle_lt_trans less l)))
+    qed) ;
+
+# ---- the set is open on each part ----
+Schema near_part_open (k : Nat) : (familyOpens K V m (LimitSize K V m I P A) (limitFamily K V m I P A)) (fn (x : el V) => NearPart k x) :=
+  (fn (c : el V) (h : NearPart k c) =>
+    proof
+      obtain (y : el V) where hy : (A k) y and l : (Q k) (c -_V y) < r k by h
+      show HasSeminormBall K V m (LimitSize K V m I P A) (limitFamily K V m I P A) (fn (x : el V) => NearPart k x) c by
+        has_seminorm_ball (limit_member vl ch (hQ k)) (fsub_pos l) (fn (x : el V) (i : (Q k) (x -_V c) < r k - (Q k) (c -_V y)) => exists_intro y (both hy
+          (fle_lt_trans (seminorm_between vl (fst (hQ k)) x c y) (flt_eq refl (calc r k - (Q k) (c -_V y) + (Q k) (c -_V y) = r k by algebra)
+            (flt_add ((Q k) (c -_V y)) i)))))
+    qed) ;
+Schema first_parts_step (j : Nat) (x : el V) (h : (First j) x) (h' : NearPart j x) : (First (succ j)) x :=
+  (fn (k : Nat) => or_elim (n. or_left n) (l. exists_elim (i. e. (nat_rec
+    (i. (Forall (e : Id Nat k (nadd j i)) -> Or (NearPart k x) (Exists (i : Nat) * Id Nat k (nadd (succ j) i))))
+    (fn (e : Id Nat k j) => or_left (transport (z. NearPart z x) (eq_sym e) h'))
+    (i. old. (fn (e : Id Nat k (succ (nadd j i))) => or_right (exists_intro i (eq_trans e (eq_sym nadd_succ_left))))) i) e) l) (h k)) ;
+Section (n : Nat) (c : el V) (a : (A n) c) (u : U c) ;
+let Ball W := (HasPartBall K V m I P A n W c) ;
+Schema size_on_part (s : SizeOn K V m) (g : IsFiniteSum K V m I (P n) s) (x : el V) (h : (A n) x) : 0 <= s (x -_V c) :=
+  (finite_sum_nonneg vl (chain_subspace vl ch n) ((fst (snd ch)) n) (fn (x : el V) (a : (A n) x) => a) g
+    (subspace_difference vl (chain_subspace vl ch n) h a)) ;
+Schema ball_of_both (W W' : Sets (el V)) (h : Ball W) (h' : Ball W') : Ball (fn (x : el V) => Both (W x) (W' x)) :=
+  proof
+    obtain (s : SizeOn K V m) where g : IsFiniteSum K V m I (P n) s and h1 :
+      (Exists (e : Scalar) * Both (0 < e) (Forall (x : el V) (a : (A n) x) (l : s (x -_V c) < e) -> W x)) by h
+    obtain (e : Scalar) where e0 : 0 < e and b : (Forall (x : el V) (a : (A n) x) (l : s (x -_V c) < e) -> W x) by h1
+    obtain (s' : SizeOn K V m) where g' : IsFiniteSum K V m I (P n) s' and h2 :
+      (Exists (e : Scalar) * Both (0 < e) (Forall (x : el V) (a : (A n) x) (l : s' (x -_V c) < e) -> W' x)) by h'
+    obtain (e' : Scalar) where e0' : 0 < e' and b' : (Forall (x : el V) (a : (A n) x) (l : s' (x -_V c) < e') -> W' x) by h2
+    obtain (d : Scalar) where d0 : 0 < d and d1 : d <= e and d2 : d <= e' by smaller_above e0 e0'
+    show Ball (fn (x : el V) => Both (W x) (W' x)) by exists_intro (sumSize K V m s s')
+      (both (finite_sum_add g g') (exists_intro d (both d0 (fn (x : el V) (a' : (A n) x) (l : s (x -_V c) + s' (x -_V c) < d) => both
+      (b x a' (fle_lt_trans (fle_add_nonneg (size_on_part vl ch hQ r0 a u g' a')) (flt_le_trans l d1)))
+      (b' x a' (fle_lt_trans (fle_eq K (s' (x -_V c)) (s' (x -_V c)) (s' (x -_V c) + s (x -_V c)) (s (x -_V c) + s' (x -_V c)) refl
+        (calc s' (x -_V c) + s (x -_V c) = s (x -_V c) + s' (x -_V c) by algebra) (fle_add_nonneg (size_on_part vl ch hQ r0 a u g a')))
+        (flt_le_trans l d2)))))))
+  qed ;
+Schema ball_larger (W W' : Sets (el V)) (h : Ball W) (w : (Forall (x : el V) (a : (A n) x) (i : W x) -> W' x)) : Ball W' :=
+  (exists_elim (s. g. exists_elim (e. b. exists_intro s (both (fst g) (exists_intro e
+    (both (fst b) (fn (x : el V) (a' : (A n) x) (l : s (x -_V c) < e) => w x a' ((snd b) x a' l)))))) (snd g)) h) ;
+Schema first_parts_ball (j : Nat) : Ball (First j) :=
+  (nat_rec (j. Ball (First j)) (exists_intro (zeroSize K V m) (both finite_sum_zero
+    (exists_intro 1 (both fzero_lt_one (fn (x : el V) (a' : (A n) x) (l : 0 < 1) (k : Nat) => or_right (exists_intro k (eq_sym nadd_zero_left)))))))
+    (j. h. ball_larger vl ch hQ r0 a u (ball_of_both vl ch hQ r0 a u h (limit_trace_within vl ch (near_part_open vl ch hQ r0 j) a (u j)))
+      (fn (x : el V) (a' : (A n) x) (t : Both ((First j) x) (NearPart j x)) => first_parts_step vl ch hQ r0 (fst t) (snd t))) j) ;
+Schema near_parts_ball : Ball U :=
+  (ball_larger vl ch hQ r0 a u (first_parts_ball vl ch hQ r0 a u n) (fn (x : el V) (a' : (A n) x) (t : (First n) x) (k : Nat) =>
+    or_elim (h. h) (l. exists_elim (i. e. part_is_near vl ch hQ r0 (transport (z. (A z) x) (eq_sym e) (chain_after vl ch a'))) l) (t k))) ;
+End ;
+
+# ---- the set is absorbing ----
+Schema zero_near_parts : U 0_V := (fn (k : Nat) => part_is_near vl ch hQ r0 (fst (chain_subspace vl ch k))) ;
+Schema inverse_time_small (t s e : Scalar) (t0 : 0 < t) (h : s < t * e) : inv t * s < e :=
+  (flt_eq refl (calc inv t * (t * e) = inv t * t * e by algebra = 1 * e by finv_left (fpos_ne_zero t0) = e by algebra) (fmul_lt_left (finv_pos t0) h)) ;
+Schema time_for_size (s e : Scalar) (e0 : 0 < e) : s < (inv e * s + 1) * e :=
+  (flt_eq refl (calc s + e = 1 * s + e by algebra = inv e * e * s + e by eq_sym (finv_left (fpos_ne_zero e0)) at 1 = (inv e * s + 1) * e by algebra)
+    (fabove s e0)) ;
+Schema near_parts_absorbing : IsAbsorbing K V m U :=
+  (fn (x : el V) =>
+    proof
+      obtain (n : Nat) where a : (A n) x by chain_reaches vl ch x
+      have z : (A n) 0_V by fst (chain_subspace vl ch n)
+      obtain (s : SizeOn K V m) where g : IsFiniteSum K V m I (P n) s and h1 :
+        (Exists (e : Scalar) * Both (0 < e) (Forall (x : el V) (a : (A n) x) (l : s (x -_V 0_V) < e) -> U x)) by near_parts_ball vl ch hQ r0 z
+        (zero_near_parts vl ch hQ r0)
+      obtain (e : Scalar) where e0 : 0 < e and b : (Forall (x : el V) (a : (A n) x) (l : s (x -_V 0_V) < e) -> U x) by h1
+      have hs : IsPartSize K V m (A n) s by finite_sum_on_part vl (chain_subspace vl ch n) ((fst (snd ch)) n) (fn (x : el V) (a : (A n) x) => a) g
+      let t := (inv e * s x + 1)
+      have t0 : 0 < t by fadd_pos_right (fmul_nonneg (fst (finv_pos e0)) (part_size_nonneg vl (chain_subspace vl ch n) hs a)) fzero_lt_one
+      have v : s (m (inv t) x -_V 0_V) = inv t * s x by eq_trans (without_zero vl ch s (m (inv t) x))
+        (eq_trans ((snd hs) (inv t) x a) (eq_map (z. z * s x) (fabs_of_nonneg (fst (finv_pos t0)))))
+      show (Exists (t : Scalar) * IsScaledInto K V m U x t) by exists_intro t
+        (both t0 (b (m (inv t) x) (subspace_multiple vl (chain_subspace vl ch n) (inv t) a)
+        (transport (z. z < e) (eq_sym v) (inverse_time_small vl ch hQ r0 t0 (time_for_size vl ch hQ r0 e0)))))
+    qed) ;
+
+# See the head of the file.
+Schema near_parts_base_set : IsLimitBaseSet K V m I P A U :=
+  (both (both (near_parts_convex vl ch hQ r0) (both (near_parts_balanced vl ch hQ r0) (near_parts_absorbing vl ch hQ r0)))
+    (fn (n : Nat) (c : el V) (a : (A n) c) (u : U c) => near_parts_ball vl ch hQ r0 a u)) ;
+Schema seminorm_near_parts (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar) :
+  (Exists (g : SizeOn K V m) * Both (IsLimitSize K V m I P A g) (Forall (x : el V) (l : g x < 1) -> U x)) :=
+  (exists_elim (g. mk. exists_intro g (both (gauge_is_limit_size vl ch (near_parts_base_set vl ch hQ r0) mk)
+    (fn (x : el V) (l : g x < 1) => ball_in_base_set vl ch (near_parts_base_set vl ch hQ r0) mk (transport (z. z < 1) (eq_sym (without_zero vl ch g x)) l))))
+    (minkowski_exists (near_parts_absorbing vl ch hQ r0) em complete uc)) ;
+End ;

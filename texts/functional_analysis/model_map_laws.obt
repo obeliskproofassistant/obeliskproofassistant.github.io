@@ -1,0 +1,128 @@
+# texts/functional_analysis/model_map_laws.obt
+# Maps S from the functions on the line to vectors that carry multiplication by h to h(Q) and translation to U.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): used for Theorem 2.95.
+#
+# How to read the names (Good f: IsLineGood N f for some N, that is f is Lipschitz and 0 far out, product_slopes.obt; Phi h = h(Q)):
+#   IsModelMap S      S is linear on such functions, S(h f) = h(Q) S(f), S(f(r + s)) = U(s) S(f), and |S(f)|^2 <= C m^2 if |f| <= m and f = 0 for |r| >= R, with C for each R
+# Proved:
+# - model_map_exists: for each vector x = g(Q) z there is such an S, where S(f) is the integral of f(Q) U(t) x over t (IsWindowAverage: model_maps.obt).
+use "model_maps.obt" ;
+use "good_primitive.obt" ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let Good f := (Exists (N : Real) * IsLineGood Reals N f) ;
+# |S(f)|^2 <= C m^2 if |f| <= m and f = 0 for |r| >= R.
+# Example: S(f) = the class of f in L^2 of the line, and C = 2 R.
+# Counterexample: S(f) = the class of the derivative of f, for each C and each R > 0.
+abbrevFm IsSizedOn (S : (Pi (f : RealFun) -> Vec)) (R' C' : Real) := (Forall (f : RealFun) (m : Real) (g : Good f)
+  (z : (Forall (r : Real) (l : R' <=_R fabs Reals r) -> f r =_R 0_R)) (b : (Forall (r : Real) -> fabs Reals (f r) <=_R m)) -> sqnorm (S f) <=_R C' *_R
+  (m *_R m)) ;
+End ;
+
+Section (E : InnerProductSpace) (U : (Pi (t : (el (Rx E))) -> Operator E)) (Phi : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) ;
+open inner_signs E ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let Good f := (Exists (N : Real) * IsLineGood Reals N f) ;
+# Example: S(f) = the class of f in L^2 of the line.
+# Counterexample: S(f) = f(0) in C, as f(r) = 1 near 0 gives h(0) = 0 for h(r) = r f(r), but not for each translate of h.
+abbrevFm IsModelMap (S : (Pi (f : RealFun) -> Vec)) :=
+  Both (Both (Forall (f h : RealFun) (g : Good f) (e : (Forall (r : Real) -> f r =_R h r)) -> S f = S h)
+      (Both (Forall (f h : RealFun) (g : Good f) (g' : Good h) -> S (fn (r : Real) => f r +_R h r) = S f + S h)
+        (Forall (b : Real) (f : RealFun) (g : Good f) -> S (fn (r : Real) => b *_R f r) = complex b \Scaling (S f))))
+    (Both (Forall (h f : RealFun) (k : IsBoundedContinuous E h) (g : Good f) (g' : Good (fn (r : Real) => h r *_R f r)) -> S (fn (r : Real) => h r *_R f r) =
+      (Phi h) (S f))
+      (Both (Forall (s : Real) (f : RealFun) (g : Good f) -> S (fn (r : Real) => f (r +_R s)) = (U s) (S f))
+        (Forall (R' : Real) (r0 : 0_R <=_R R') -> (Exists (C' : Real) * Both (0_R <=_R C') (IsSizedOn E S R' C'))))) ;
+Section (S : (Pi (f : RealFun) -> Vec)) ;
+Schema model_map_intro (h1 : (Forall (f h : RealFun) (g : Good f) (e : (Forall (r : Real) -> f r =_R h r)) -> S f = S h))
+  (h2 : (Forall (f h : RealFun) (g : Good f) (g' : Good h) -> S (fn (r : Real) => f r +_R h r) = S f + S h))
+  (h3 : (Forall (b : Real) (f : RealFun) (g : Good f) -> S (fn (r : Real) => b *_R f r) = complex b \Scaling (S f)))
+  (h4 : (Forall (h f : RealFun) (k : IsBoundedContinuous E h) (g : Good f) (g' : Good (fn (r : Real) => h r *_R f r)) -> S (fn (r : Real) => h r *_R f r) =
+  (Phi h) (S f))) (h5 : (Forall (s : Real) (f : RealFun) (g : Good f) -> S (fn (r : Real) => f (r +_R s)) = (U s) (S f)))
+  (h6 : (Forall (R' : Real) (r0 : 0_R <=_R R') -> (Exists (C' : Real) * Both (0_R <=_R C') (IsSizedOn E S R' C')))) : IsModelMap E U Phi S :=
+  (both (both h1 (both h2 h3)) (both h4 (both h5 h6))) ;
+End ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema bound_squared_out (b m y : Scalar) : b * (m * y) * (b * (m * y)) = b * b * (y * y) * (m * m) :=
+  (calc b * (m * y) * (b * (m * y)) = b * b * (y * y) * (m * m) by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+Schema square_from_norm_bound (v : Vec) (b m y : Real) (h : n v <=_R b *_R (m *_R y)) : sqnorm v <=_R b *_R b *_R (y *_R y) *_R (m *_R m) :=
+  (fle_eq (fst (nq v)) bound_squared_out (fsquare_le (snd (nq v)) h)) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n)
+  (U : (Pi (t : (el (Rx E))) -> Operator E)) (gU : IsUnitaryFlow E n nq U)
+  (Phi : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (a : IsAssignment E Phi) (mv : MovesWith E U Phi)
+  (us : UniqueChoice (el (Rx E)) (el (vectors E))) (cp : CountableChoice (Path (cf_reals (field_of E)) (normedFrom E n nq)))
+    (ug : UniqueChoice (Sigma (g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) * (el (vectors E))) (el (vectors E)))
+  (g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (M : (el (Rx E))) (hg : IsLineGood (cf_reals (field_of E)) M g) (z : (el (vectors E))) ;
+open inner_signs E ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let Good f := (Exists (N : Real) * IsLineGood Reals N f) ;
+let sl := (fst hs) ;
+let x := ((Phi g) z) ;
+let Av f v := (IsWindowAverage E U Phi n nq f x v) ;
+let Fits f y := (Both (Forall (h : Good f) -> Av f y) (Forall (h : Not (Good f)) -> y = 0)) ;
+Schema average_value_exists (f : RealFun) : (Exists (y : Vec) * Both (Fits f y) (Forall (w : Vec) (k : Fits f w) -> w = y)) :=
+  (value_or_nothing em E (Good f) (fn (y : Vec) => Av f y) (fn (h : Good f) => exists_elim
+    (N. k. window_average_exists em E hs n nq U gU Phi a mv us cp g M hg z f N k) h)
+    (fn (y w : Vec) (k : Av f y) (l : Av f w) => window_average_unique em E hs n nq U gU Phi a mv us cp g M hg z f w y l k)) ;
+Schema average_map_exists : (Exists (S : (Pi (f : RealFun) -> Vec)) * (Forall (f : RealFun) (h : Good f) -> Av f (S f))) :=
+  proof
+    obtain (A : (Pi (q : (Sigma (f : RealFun) * Vec)) -> Vec)) where hA by (ug (fn (q : (Sigma (f : RealFun) * Vec)) => (fn (y : Vec) => Fits (fst q) y)))
+      (fn (q : (Sigma (f : RealFun) * Vec)) => average_value_exists em hs gU a mv us cp ug hg z (fst q))
+    show (Exists (S : (Pi (f : RealFun) -> Vec)) * (Forall (f : RealFun) (h : Good f) -> Av f (S f))) by exists_intro (fn (f : RealFun) => A (pair f 0))
+      (fn (f : RealFun) (h : Good f) => (fst (hA (pair f 0))) h)
+  qed ;
+Section (S : (Pi (f : RealFun) -> Vec)) (k : (Forall (f : RealFun) (h : Good f) -> Av f (S f))) ;
+Schema average_only (f : RealFun) (h : Good f) (v : Vec) (j : Av f v) : S f = v :=
+  (window_average_unique em E hs n nq U gU Phi a mv us cp g M hg z f (S f) v (k f h) j) ;
+Schema average_map_same : (Forall (f h : RealFun) (g : Good f) (e : (Forall (r : Real) -> f r =_R h r)) -> S f = S h) :=
+  (fn (f h : RealFun) (g' : Good f) (e : (Forall (r : Real) -> f r =_R h r)) => exists_elim (N. j. average_only em hs gU a mv us cp ug hg k g'
+    (full_same em sl
+      (fn (t : Real) => eq_sym (assignment_same a (good_is_borel em sl j) e ((U t) x))) (k h (good_line_same Reals f h e g')))) g') ;
+Schema average_map_sum : (Forall (f h : RealFun) (g : Good f) (g' : Good h) -> S (fn (r : Real) => f r +_R h r) = S f + S h) :=
+  (fn (f h : RealFun) (g' : Good f) (g'' : Good h) => exists_elim (N. i. exists_elim
+    (N'. j. average_only em hs gU a mv us cp ug hg k (good_line_sum Reals f h g' g'')
+    (window_average_sum em E hs n nq U gU Phi a mv us cp g M hg z f h N N' (good_is_borel em sl i) (good_is_borel em sl j) (S f) (S h) (k f g')
+      (k h g''))) g'') g') ;
+Schema average_map_multiple : (Forall (b : Real) (f : RealFun) (g : Good f) -> S (fn (r : Real) => b *_R f r) = complex b \Scaling (S f)) :=
+  (fn (b : Real) (f : RealFun) (g' : Good f) => exists_elim (N. i. average_only em hs gU a mv us cp ug hg k (good_line_multiple Reals b f g')
+    (window_average_multiple em E hs n nq U gU Phi a mv us cp g M hg z f N b (good_is_borel em sl i) (S f) (k f g'))) g') ;
+Schema average_map_times (h f : RealFun) (c : IsBoundedContinuous E h) (g' : Good f) (g'' : Good (fn (r : Real) => h r *_R f r)) : S
+  (fn (r : Real) => h r *_R f r) = (Phi h) (S f) :=
+  (exists_elim (N. i. exists_elim (m. j. average_only em hs gU a mv us cp ug hg k g''
+    (window_average_times em E hs n nq U gU Phi a mv us cp g M hg z f h N m (good_is_borel em sl i) j (S f) (k f g'))) (continuous_borel_bound c)) g') ;
+Schema average_map_moved : (Forall (s : Real) (f : RealFun) (g : Good f) -> S (fn (r : Real) => f (r +_R s)) = (U s) (S f)) :=
+  (fn (s : Real) (f : RealFun) (g' : Good f) => exists_elim (N. i. average_only em hs gU a mv us cp ug hg k (exists_intro (N +_R fabs Reals s) (good_moved s i))
+    (window_average_moved em E hs n nq U gU Phi a mv us cp g M hg z s f (good_is_continuous em sl i) (S f) (k f g'))) g') ;
+Schema average_map_size (R' : Real) (r0 : 0_R <=_R R') : (Exists (C' : Real) * Both (0_R <=_R C') (IsSizedOn E S R' C')) :=
+  proof
+    let b := (R' +_R M +_R (R' +_R M))
+    let C' := (b *_R b *_R (n x *_R n x))
+    have c0 : 0_R <=_R C' by fmul_nonneg (fsquare_nonneg Reals b) (fsquare_nonneg Reals (n x))
+    have h : IsSizedOn E S R' C' by (fn (f : RealFun) (m : Real) (g' : Good f) (z' : (Forall (r : Real) (l : R' <=_R fabs Reals r) -> f r =_R 0_R))
+      (b' : (Forall (r : Real) -> fabs Reals (f r) <=_R m)) =>
+      exists_elim (N. i. square_from_norm_bound nq (window_average_size em hs gU a mv us cp hg i r0 z' b' (k f g'))) g')
+    show (Exists (C' : Real) * Both (0_R <=_R C') (IsSizedOn E S R' C')) by exists_intro C' (both c0 h)
+  qed ;
+Schema average_is_model_map : IsModelMap E U Phi S :=
+  (model_map_intro (average_map_same em hs gU a mv us cp ug hg k) (average_map_sum em hs gU a mv us cp ug hg k)
+    (average_map_multiple em hs gU a mv us cp ug hg k)
+    (fn (h f : RealFun) (c : IsBoundedContinuous E h) (g' : Good f) (g'' : Good
+      (fn (r : Real) => h r *_R f r)) => average_map_times em hs gU a mv us cp ug hg k c g' g'') (average_map_moved em hs gU a mv us cp ug hg k)
+    (fn (R' : Real) (r0 : 0_R <=_R R') => average_map_size em hs gU a mv us cp ug hg k r0)) ;
+End ;
+# See the head of the file.
+Schema model_map_exists : (Exists (S : (Pi (f : RealFun) -> Vec)) * Both (IsModelMap E U Phi S) (Forall (f : RealFun) (h : Good f) -> Av f (S f))) :=
+  (exists_elim (S. k. exists_intro S
+    (both (average_is_model_map em hs gU a mv us cp ug hg k) k)) (average_map_exists em hs gU a mv us cp ug hg z)) ;
+End ;

@@ -1,0 +1,214 @@
+# texts/functional_analysis/measure_dual_pair.obt
+# The bounded continuous functions and the finite signed measures are a dual pair for B(f, mu) = the integral of f for mu. Example 3.24 (b) of the lecture notes,
+# for real functions and measures, on each normed space E; the notes have E = R.
+#
+# How to read the names (the element x of V is the function ev x, the element y of V' is the map mu y on the bumps of E):
+#   IsSignedMeasure J            J is a difference M - N of two finite measures, as a map on the bumps
+#   IsMeasureValue f J p         p is the integral of f for J: the limit of the J(g(n)) for each test sequence g of f (test_sequences.obt)
+#   IsBoundedFunctionSpace       V is the space of the bounded continuous functions
+#   IsSignedMeasureSpace         V' is the space of the signed measures; two of them are equal if they agree on the bumps
+#   IsMeasurePairing B           B x y is the integral of ev x for mu y
+# Proved:
+# - value_from_measures: for J = M - N the value is the integral for M minus the integral for N;
+# - measure_value_exists, measure_value_unique: each bounded continuous f has exactly one value;
+# - pairing_exists: there is a map B with IsMeasurePairing;
+# - measure_dual_pair: it makes V and V' a dual pair.
+#
+# [WHY] A finite measure is given by its integrals of the bumps; on R these are exactly the finite Borel measures, and all of them are regular.
+# The points of V are separated by the measures of one point, and the points of V' by the bumps, which are bounded continuous functions.
+# Example: E = R, f = cos and mu = the measure of the point 0 minus that of the point pi: B(f, mu) = 1 - (-1) = 2.
+use "dual_pair_examples.obt" ;
+use "../integration/test_sequences.obt" ;
+use "../integration/averaged_translates.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+let OnBumps := (Pi (f : NumFun K (Vec E)) -> Scalar) ;
+# See the head of the file.
+# Example: J f = f(0) - f(1) on R.
+# Counterexample: J f = the usual integral of f on R: J = M - N with N = 0, but M is not finite.
+abbrevFm IsSignedMeasure (J : OnBumps) := (Exists (M N : OnBumps) * Both (Both (IsFiniteMeasure K E M) (IsFiniteMeasure K E N))
+  (Forall (f : NumFun K (Vec E)) (b : IsBump K E f) -> J f = M f - N f)) ;
+# See the head of the file.
+# Example: f = 1, J f = f(0) - 3 f(1) and p = -2.
+# Counterexample: the same with p = 0.
+abbrevFm IsMeasureValue (f : NumFun K (Vec E)) (J : OnBumps) (p : Scalar) :=
+  (Forall (g : (Pi (n : Nat) -> NumFun K (Vec E))) (s : IsTestSequence K E g f) -> TendsTo K (fn (n : Nat) => J (g n)) p) ;
+Schema value_of_bump (f : NumFun K (Vec E)) (b : IsBump K E f) (J : OnBumps) (p : Scalar) (h : IsMeasureValue K E f J p) : p = J f :=
+  (tends_unique (h (fn (n : Nat) => f) (test_constant b)) (tends_constant (J f))) ;
+Schema rests_added (a b c d : Scalar) : (a + b) - (c + d) = (a - c) + (b - d) := (calc (a + b) - (c + d) = (a - c) + (b - d) by algebra) ;
+Schema rest_multiplied (r a c : Scalar) : r * a - r * c = r * (a - c) := (calc r * a - r * c = r * (a - c) by algebra) ;
+Schema equal_rests (a b c d : Scalar) (h : a = c) (k : b = d) : a - b = c - d := (calc a - b = c - b by h = c - d by k) ;
+Schema signed_sum (J : OnBumps) (j : IsSignedMeasure K E J) (f g : NumFun K (Vec E)) (b : IsBump K E f) (d : IsBump K E g) : J
+  (fn (x : Vec E) => f x + g x) = J f + J g :=
+  (exists_elim (M. j1. exists_elim (N. h.
+      (calc J (fn (x : Vec E) => f x + g x) = M (fn (x : Vec E) => f x + g x) - N (fn (x : Vec E) => f x + g x) by (snd h) (fn (x : Vec E) => f x + g x)
+        (bump_sum b d)
+        = (M f + M g) - (N f + N g) by equal_rests E
+            (snd (simple_sum K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) M (fst (fst (fst h))) f b g d))
+              (snd (simple_sum K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) N (fst (snd (fst h))) f b g d))
+        = (M f - N f) + (M g - N g) by rests_added E
+        = J f + (M g - N g) by eq_sym ((snd h) f b)
+        = J f + J g by eq_sym ((snd h) g d))) j1) j) ;
+Schema signed_multiple (J : OnBumps) (j : IsSignedMeasure K E J) (c : Scalar) (f : NumFun K (Vec E)) (b : IsBump K E f) : J
+  (fn (x : Vec E) => c * f x) = c * J f :=
+  (exists_elim (M. j1. exists_elim (N. h.
+      (calc J (fn (x : Vec E) => c * f x) = M (fn (x : Vec E) => c * f x) - N (fn (x : Vec E) => c * f x) by (snd h) (fn (x : Vec E) => c * f x)
+        (bump_multiple b)
+        = c * M f - c * N f by equal_rests E
+            (snd (simple_multiple K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) M (fst (fst (fst h))) c f b))
+              (snd (simple_multiple K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) N (fst (snd (fst h))) c f b))
+        = c * (M f - N f) by rest_multiplied E
+        = c * J f by eq_sym ((snd h) f b))) j1) j) ;
+Schema tends_changed (u v : (Pi (n : Nat) -> Scalar)) (p : Scalar) (e : (Forall (n : Nat) -> u n = v n)) (h : TendsTo K v p) : TendsTo K u p :=
+  (fn (e' : Scalar) (e0 : 0 < e') => eventually_map (n. l. transport (z. |z - p| <= e') (eq_sym (e n)) l) (h e' e0)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E))))
+  (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) ;
+open normed_signs K ;
+let OnBumps := (Pi (f : NumFun K (Vec E)) -> Scalar) ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+Schema measure_value_unique (f : NumFun K (Vec E)) (c : IsBoundedContinuousMap K E f) (J : OnBumps) (p q : Scalar) (h : IsMeasureValue K E f J p)
+  (k : IsMeasureValue K E f J q) : p = q :=
+  (exists_elim (g. s. tends_unique (h g s) (k g s)) (test_sequence_exists em complete cc uc c)) ;
+Schema finite_measure_value (M : OnBumps) (m : IsFiniteMeasure K E M) (f : NumFun K (Vec E)) (a : Scalar) (i : IntegralIs K (Vec E) Bump M f a)
+  : IsMeasureValue K E f M a :=
+  (fn (g : (Pi (n : Nat) -> NumFun K (Vec E))) (s : IsTestSequence K E g f) => exists_elim (A. h. transport (z. TendsTo K (fn (n : Nat) => M (g n)) z)
+    (integral_determined em complete (fst m) (fst h) i) (snd h)) (test_integrals_tend em complete cc un uc m s)) ;
+Schema value_from_measures (J M N : OnBumps) (m : IsFiniteMeasure K E M) (n : IsFiniteMeasure K E N)
+  (d : (Forall (f : NumFun K (Vec E)) (b : IsBump K E f) -> J f = M f - N f))
+  (f : NumFun K (Vec E)) (a b : Scalar) (i : IntegralIs K (Vec E) Bump M f a) (j : IntegralIs K (Vec E) Bump N f b) : IsMeasureValue K E f J (a - b) :=
+  (fn (g : (Pi (n : Nat) -> NumFun K (Vec E))) (s : IsTestSequence K E g f) => tends_changed E (fn (n : Nat) => d (g n) ((fst s) n))
+    (tends_difference ((finite_measure_value em complete cc un uc m i) g s) ((finite_measure_value em complete cc un uc n j) g s))) ;
+Schema finite_integral_exists (M : OnBumps) (m : IsFiniteMeasure K E M) (f : NumFun K (Vec E)) (c : IsBoundedContinuousMap K E f) :
+  (Exists (a : Scalar) * IntegralIs K (Vec E) Bump M f a) :=
+  (exists_elim (g. s. exists_elim (A. h. exists_intro A (fst h)) (test_integrals_tend em complete cc un uc m s)) (test_sequence_exists em complete cc uc c)) ;
+Schema measure_value_exists (J : OnBumps) (j : IsSignedMeasure K E J) (f : NumFun K (Vec E)) (c : IsBoundedContinuousMap K E f) :
+  (Exists (p : Scalar) * IsMeasureValue K E f J p) :=
+  (exists_elim (M. j1. exists_elim (N. j2. exists_elim (a. i. exists_elim (b. k. exists_intro (a - b)
+      (value_from_measures em complete cc un uc (fst (fst j2)) (snd (fst j2)) (snd j2) i k))
+    (finite_integral_exists em complete cc un uc (snd (fst j2)) c)) (finite_integral_exists em complete cc un uc (fst (fst j2)) c)) j1) j) ;
+Schema point_is_signed (a : Vec E) : IsSignedMeasure K E (pointMeasure K E a) :=
+  (exists_intro (pointMeasure K E a)
+    (exists_intro (zeroMeasure K E)
+      (both (both (point_measure_finite em complete cc) (zero_measure_finite em complete cc))
+        (fn (f : NumFun K (Vec E)) (b : IsBump K E f) => (calc f a = f a - 0 by algebra))))) ;
+Schema bump_is_test_function (f : NumFun K (Vec E)) (b : IsBump K E f) : IsBoundedContinuousMap K E f :=
+  (both (bump_continuous_map b) (exists_elim (B. s. exists_intro B (snd s)) (bump_bounded b))) ;
+End ;
+
+# ---- the two spaces and the pairing ----
+Section (K : OrderedField) (E : NormedSpace K) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (ev : (Pi (x : el V) -> NumFun K (el (vecs E)))) ;
+open normed_signs K ;
+open groups_signs ;
+# The elements of V are the bounded continuous functions t -> ev x t on E, with the sums and multiples taken at each point.
+# Example: E = 0, V = R and ev x t = x.
+# Counterexample: all continuous functions on R: some are not bounded.
+abbrevFm IsBoundedFunctionSpace := (Both (Both (Both (Forall (x y : el V) (t : Vec E) -> (ev (x +_V y)) t = (ev x) t + (ev y) t)
+  (Forall (c : Scalar) (x : el V) (t : Vec E) -> (ev (m c x)) t = c * (ev x) t))
+  (Both (Forall (x : el V) -> IsBoundedContinuousMap K E (ev x)) (Forall (f : NumFun K (Vec E)) (c : IsBoundedContinuousMap K E f) ->
+    (Exists (x : el V) * (Forall (t : Vec E) -> (ev x) t = f t)))))
+  (Forall (x : el V) (z : (Forall (t : Vec E) -> (ev x) t = 0)) -> x =_V 0_V)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (y : el V') -> el V'))
+  (mu : (Pi (y : el V') (f : NumFun K (el (vecs E))) -> rel (ring K))) ;
+open normed_signs K ;
+open groups_signs ;
+let OnBumps := (Pi (f : NumFun K (Vec E)) -> Scalar) ;
+# The elements of V' are the signed measures f -> mu y f, with the sums and multiples taken at each bump.
+# Example: E = 0, V' = R and mu y f = y f(0).
+# Counterexample: the finite measures without a sign: no y has mu y f = -f(0).
+abbrevFm IsSignedMeasureSpace := (Both (Both (Both (Forall (y z : el V') (f : NumFun K (Vec E)) (b : IsBump K E f) -> (mu (y +_V' z)) f = (mu y) f + (mu z) f)
+  (Forall (c : Scalar) (y : el V') (f : NumFun K (Vec E)) (b : IsBump K E f) -> (mu (m' c y)) f = c * (mu y) f))
+  (Both (Forall (y : el V') -> IsSignedMeasure K E (mu y)) (Forall (J : OnBumps) (j : IsSignedMeasure K E J) ->
+    (Exists (y : el V') * (Forall (f : NumFun K (Vec E)) (b : IsBump K E f) -> (mu y) f = J f)))))
+  (Forall (y : el V') (z : (Forall (f : NumFun K (Vec E)) (b : IsBump K E f) -> (mu y) f = 0)) -> y =_V' 0_V')) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (V : AbelianGroup) (ev : (Pi (x : el V) -> NumFun K (el (vecs E))))
+  (V' : AbelianGroup) (mu : (Pi (y : el V') (f : NumFun K (el (vecs E))) -> rel (ring K)))
+  (B : (Pi (x : el V) (y : el V') -> rel (ring K))) ;
+open normed_signs K ;
+open groups_signs ;
+# See the head of the file.
+# Example: E = 0, ev x t = x, mu y f = y f(0) and B x y = x y.
+# Counterexample: the same with B x y = 2 x y.
+abbrevFm IsMeasurePairing := (Forall (x : el V) (y : el V') -> IsMeasureValue K E (ev x) (mu y) ((B x) y)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E))))
+  (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K)))
+  (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> NumFun K (el (vecs E))))
+  (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (y : el V') -> el V')) (mu : (Pi (y : el V') (f : NumFun K (el (vecs E))) -> rel (ring K)))
+  (sv : IsBoundedFunctionSpace K E V m ev) (sm : IsSignedMeasureSpace K E V' m' mu) ;
+open normed_signs K ;
+open groups_signs ;
+let Two := (Sigma (x : el V) * el V') ;
+let Val x y p := (IsMeasureValue K E (ev x) (mu y) p) ;
+Schema pairing_exists (up : UniqueChoice (Sigma (x : el V) * el V') (rel (ring K))) :
+  (Exists (B : (Pi (x : el V) (y : el V') -> Scalar)) * IsMeasurePairing K E V ev V' mu B) :=
+  (exists_elim (f. l. exists_intro (fn (x : el V) (y : el V') => f (pair x y)) (fn (x : el V) (y : el V') => l (pair x y)))
+    ((up (fn (q : Two) (p : Scalar) => Val (fst q) (snd q) p))
+      (fn (q : Two) => exists_elim (p. i. exists_intro p
+        (both i (fn (z : Scalar) (j : Val (fst q) (snd q) z) => measure_value_unique em complete cc un uc ((fst (snd (fst sv))) (fst q)) j i)))
+        (measure_value_exists em complete cc un uc ((fst (snd (fst sm))) (snd q)) ((fst (snd (fst sv))) (fst q)))))) ;
+Section (B : (Pi (x : el V) (y : el V') -> rel (ring K))) (h : IsMeasurePairing K E V ev V' mu B) ;
+Schema value_of_pairing (x : el V) (y : el V') (p : Scalar) (v : IsMeasureValue K E (ev x) (mu y) p) : (B x) y = p :=
+  (measure_value_unique em complete cc un uc ((fst (snd (fst sv))) x) (h x y) v) ;
+Schema test_of_element (x : el V) : (Exists (g : (Pi (n : Nat) -> NumFun K (Vec E))) * IsTestSequence K E g (ev x)) :=
+  (test_sequence_exists em complete cc uc ((fst (snd (fst sv))) x)) ;
+Schema value_on_tests (x : el V) (y : el V') (g : (Pi (n : Nat) -> NumFun K (Vec E))) (s : IsTestSequence K E g (ev x)) (p : Scalar)
+  (t : TendsTo K (fn (n : Nat) => (mu y) (g n)) p) : (B x) y = p :=
+  (tends_unique (h x y g s) t) ;
+Schema pairing_sum_first (x y : el V) (z : el V') : (B (x +_V y)) z = (B x) z + (B y) z :=
+  (exists_elim (g. s. exists_elim (h'. t. value_on_tests em complete cc un uc sv sm h
+      (test_sequence_same K E (fn (n : Nat) (t : Vec E) => (g n) t + (h' n) t) (fn (t : Vec E) => (ev x) t + (ev y) t) (ev (x +_V y)) (test_sum s t)
+        (fn (t : Vec E) => eq_sym ((fst (fst (fst sv))) x y t)))
+      (tends_changed E
+        (fn (n : Nat) => signed_sum ((fst (snd (fst sm))) z) ((fst s) n) ((fst t) n))
+        (tends_sum (h x z g s) (h y z h' t))))
+    (test_of_element em complete cc un uc sv sm h y)) (test_of_element em complete cc un uc sv sm h x)) ;
+Schema pairing_multiple_first (c : Scalar) (x : el V) (z : el V') : (B (m c x)) z = c * (B x) z :=
+  (exists_elim (g. s. value_on_tests em complete cc un uc sv sm h
+      (test_sequence_same K E (fn (n : Nat) (t : Vec E) => c * (g n) t) (fn (t : Vec E) => c * (ev x) t) (ev (m c x)) (test_multiple s)
+        (fn (t : Vec E) => eq_sym ((snd (fst (fst sv))) c x t)))
+      (tends_changed E
+        (fn (n : Nat) => signed_multiple ((fst (snd (fst sm))) z) ((fst s) n))
+        (tends_multiple c (h x z g s))))
+    (test_of_element em complete cc un uc sv sm h x)) ;
+Schema pairing_sum_second (x : el V) (y z : el V') : (B x) (y +_V' z) = (B x) y + (B x) z :=
+  (value_of_pairing em complete cc un uc sv sm h (fn (g : (Pi (n : Nat) -> NumFun K (Vec E))) (s : IsTestSequence K E g (ev x)) =>
+    tends_changed E (fn (n : Nat) => (fst (fst (fst sm))) y z (g n) ((fst s) n))
+      (tends_sum (h x y g s) (h x z g s)))) ;
+Schema pairing_multiple_second (x : el V) (c : Scalar) (y : el V') : (B x) (m' c y) = c * (B x) y :=
+  (value_of_pairing em complete cc un uc sv sm h (fn (g : (Pi (n : Nat) -> NumFun K (Vec E))) (s : IsTestSequence K E g (ev x)) =>
+    tends_changed E (fn (n : Nat) => (snd (fst (fst sm))) c y (g n) ((fst s) n))
+      (tends_multiple c (h x y g s)))) ;
+Schema pairing_linear : IsLinearInBoth K V m V' m' B :=
+  (both (fn (y : el V') => both (fn (x x' : el V) => pairing_sum_first em complete cc un uc sv sm h)
+    (fn (c : Scalar) (x : el V) => pairing_multiple_first em complete cc un uc sv sm h))
+    (fn (x : el V) => both (fn (y z : el V') => pairing_sum_second em complete cc un uc sv sm h)
+      (fn (c : Scalar) (y : el V') => pairing_multiple_second em complete cc un uc sv sm h))) ;
+# a function is separated from 0 by the measures of one point
+Schema zero_at_point (x : el V) (z : (Forall (y : el V') -> (B x) y = 0)) (a : Vec E) : (ev x) a = 0 :=
+  (exists_elim (y. e. eq_trans (eq_sym
+      (value_of_pairing em complete cc un uc sv sm h (fn (g : (Pi (n : Nat) -> NumFun K (Vec E))) (s : IsTestSequence K E g (ev x)) =>
+        tends_changed E (fn (n : Nat) => e (g n) ((fst s) n)) ((snd (snd s)) a)))) (z y))
+    ((snd (snd (fst sm))) (pointMeasure K E a) (point_is_signed em complete cc un uc))) ;
+# a measure is separated from 0 by the bumps
+Schema zero_on_bump (y : el V') (z : (Forall (x : el V) -> (B x) y = 0)) (f : NumFun K (Vec E)) (b : IsBump K E f) : (mu y) f = 0 :=
+  (exists_elim (x. e. eq_trans (eq_sym
+      (value_on_tests em complete cc un uc sv sm h (test_sequence_same (test_constant b)
+        (fn (t : Vec E) => eq_sym (e t))) (tends_constant ((mu y) f)))) (z x))
+    ((snd (snd (fst sv))) f (bump_is_test_function em complete cc un uc b))) ;
+# Example 3.24 (b)
+Schema measure_dual_pair : IsDualPair K V m V' m' B :=
+  (pair_from_zero_tests em (pairing_linear em complete cc un uc sv sm h)
+    (fn (x : el V) (z : (Forall (y : el V') -> (B x) y = 0)) => (snd sv) x (fn (t : Vec E) => zero_at_point em complete cc un uc sv sm h z))
+    (fn (y : el V') (z : (Forall (x : el V) -> (B x) y = 0)) => (snd sm) y
+      (fn (f : NumFun K (Vec E)) (b : IsBump K E f) => zero_on_bump em complete cc un uc sv sm h z b))) ;
+End ;
+End ;

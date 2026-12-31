@@ -1,0 +1,93 @@
+# texts/schroedinger/density_of_states.obt
+# The heat trace per unit volume, for an action of a normed space F on a set Om and a mean E on Om that the action keeps (a T-invariant probability measure). From the Theorem of
+# Pastur and Shubin, section 6.4 of the author's thesis on Schroedinger operators (#19). k(z) stands for the kernel of e^(-t H_z) at (0, 0) at one time t, and Q(x, g) for that of
+# e^(-t H_x) at (g, g). By covariance Q(x, g) = k(T(g, x)).
+#
+#   box_trace_mean        if A(x) is the integral of w(g) Q(x, g) over g, then A has the mean (the integral of w) L, where L is the mean of k. For w = 1 on a cube and 0 elsewhere A(x)
+#                         is the trace of e^(-t H_x) cut to the cube, so the mean of the trace, divided by the volume, is L for every cube
+#   mean_near_functions   |k - k'| <= C gives |L - L'| <= C: with near_kernel_bound (near_potentials.obt) L is Lipschitz in the potential
+#   mean_near_measures    if k has the Lipschitz constant C, then the means L and L' of k by two measures differ by at most C W, where W bounds the distance of the measures
+#                         (Kantorovich, Rubinstein, Wasserstein): with reduced_kernel_lipschitz (dynamical_kernel.obt) L is Lipschitz in the measure
+#   slope_is_steady       k is steady along the action if it has a Lipschitz constant and small u move all points little: dist(T(u, z), z) <= e for |u| <= r
+#   steady_measurable     then g -> k(T(g, x)) is continuous and so measurable, which is a premise of box_trace_mean
+#
+# Not proved here: the limit for one x and large cubes (Birkhoff's theorem), and the measure whose Laplace transform is L, the density of states itself.
+use "mean_of_averages.obt";
+use "../integration/continuous_measurable.obt";
+
+Section (K : OrderedField) (Om : (LargeType 0)) ;
+open normed_signs K ;
+# A function f with an integral keeps it when it is moved by the action: the integral of f(T(u, z)) over z is that of f.
+# Example: the circle with the rotations T(u, z) = z + u, and the usual measure. Counterexample: the same action, and E(f) = f(0).
+abbrevFm KeepsMean (F : NormedSpace K) (act : (Pi (u : Vec F) (z : Om) -> Om)) (LO : (Pi (f : NumFun K Om) -> prop)) (E : (Pi (f : NumFun K Om) -> Scalar)) :=
+  (Forall (f : NumFun K Om) (t : Scalar) (i : IntegralIs K Om LO E f t) (u : Vec F) -> IntegralIs K Om LO E (fn (z : Om) => f ((act u) z)) t) ;
+# The values of k move little under small u, for all z at once: for each e > 0 there is r > 0 with |k(T(u, z)) - k(z)| <= e for |u| <= r.
+# Example: each continuous k on a compact space with a continuous action. Counterexample: k(z) = sin(z^2) on the line with T(u, z) = z + u.
+abbrevFm IsSteadyAlong (F : NormedSpace K) (act : (Pi (u : Vec F) (z : Om) -> Om)) (k : NumFun K Om) :=
+  (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (u : Vec F) (z : Om) (h : |u|_F <= r) -> |k ((act u) z) - k z| <= e))) ;
+# |f(z) - f(w)| <= C dist(z, w)
+# Example: f(z) = 2 z on the line with C = 2. Counterexample: the same with C = 1.
+abbrevFm HasDistanceSlope (dist(z : Om)(w : Om) : Scalar) (C : Scalar) (f : NumFun K Om) := (Forall (z w : Om) -> |f z - f w| <= C * dist z w) ;
+# The integrals of each function with the Lipschitz constant C by the two measures E and E' differ by at most C W. The least such W is the distance W_1 of the measures.
+# Example: E(f) = f(a), E'(f) = f(b) and W = dist(a, b). Counterexample: the same with W = 0 and a, b different.
+abbrevFm MeasuresWithin (LO : (Pi (f : NumFun K Om) -> prop)) (E E' : (Pi (f : NumFun K Om) -> Scalar)) (dist(z : Om)(w : Om) : Scalar) (W : Scalar) :=
+  (Forall (C : Scalar) (C0 : 0 <= C) (f : NumFun K Om) (s : HasDistanceSlope K Om (z. w. dist z w) C f) (t t' : Scalar) (i : IntegralIs K Om LO E f t) (i' : IntegralIs K Om LO E' f t') -> |t - t'| <= C * W) ;
+Schema mean_near_measures (LO : (Pi (f : NumFun K Om) -> prop)) (E E' : (Pi (f : NumFun K Om) -> Scalar)) (dist(z : Om)(w : Om) : Scalar) (W : Scalar) (m : MeasuresWithin K Om LO E E' (z. w. dist z w) W)
+    (C : Scalar) (C0 : 0 <= C) (k : NumFun K Om) (s : HasDistanceSlope K Om (z. w. dist z w) C k) (L L' : Scalar) (i : IntegralIs K Om LO E k L) (i' : IntegralIs K Om LO E' k L') : |L - L'| <= C * W := (m C C0 k s L L' i i') ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (Om : (LargeType 0)) (LO : (Pi (f : NumFun K Om) -> prop)) (E : (Pi (f : NumFun K Om) -> (rel (ring K)))) (SO : IsSimpleIntegral K Om LO E)
+  (unit : IntegralIs K Om LO E (fn (x : Om) => (rone (ring K))) (rone (ring K))) ;
+open normed_signs K ;
+Schema mean_near_functions (k k' : NumFun K Om) (C : Scalar) (n : (Forall (z : Om) -> |k z - k' z| <= C)) (L L' : Scalar) (i : IntegralIs K Om LO E k L) (i' : IntegralIs K Om LO E k' L') : |L - L'| <= C :=
+  (transport (z. |L - L'| <= z) (calc C * 1 = C by algebra) (integral_size_below em complete SO (integral_is_difference em complete SO i i')
+    (integral_is_multiple em complete SO C unit) (fn (x : Om) => (transport (z. |k x - k' x| <= z) (calc C = C * 1 by algebra) (n x))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
+  (Om : (LargeType 0)) (LO : (Pi (f : NumFun K Om) -> prop)) (E : (Pi (f : NumFun K Om) -> (rel (ring K)))) (SO : IsSimpleIntegral K Om LO E) (unit : IntegralIs K Om LO E (fn (x : Om) => (rone (ring K))) (rone (ring K)))
+  (act : (Pi (u : (el (vecs F))) (z : Om) -> Om)) (law : (Forall (u u' : (el (vecs F))) (z : Om) -> (Id Om ((act (gadd (vecs F) u u')) z) ((act u) ((act u') z))))) (keeps : KeepsMean K Om F act LO E)
+  (cj : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (un : UniqueChoice Nat (rel (ring K))) (uj : UniqueChoice (el (vecs F)) (rel (ring K))) (ce : CountableChoice (Pi (n : Nat) -> NumFun K Om)) (ch : CountableChoice (NumFun K Om)) (uo : UniqueChoice Om (rel (ring K)))
+  (cov : (Forall (e : (rel (ring K))) (e0 : (flt K (rzero (ring K)) e)) (R : (rel (ring K))) (R0 : (fle K (rzero (ring K)) R)) -> CoveredBy K F e (ballSet K F R)))
+  (k : NumFun K Om) (L : (rel (ring K))) (ik : IntegralIs K Om LO E k L) (D : (rel (ring K))) (D0 : (fle K (rzero (ring K)) D)) (kb : (Forall (z : Om) -> (fle K (fabs K (k z)) D))) (ks : IsSteadyAlong K Om F act k)
+  (mk : (Forall (x : Om) -> IsMeasurable K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J (fn (g : (el (vecs F))) => k ((act g) x)))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+Schema steady_everywhere (e : Scalar) (e0 : 0 < e) : (Exists (r : Scalar) * Both (0 < r) (Forall (g g' : Vec F) (x : Om) (h : |g -_F g'|_F <= r) -> |k ((act g) x) - k ((act g') x)| <= e)) :=
+  (exists_elim (r. o. (exists_intro r (both (fst o)
+    (fn (g g' : Vec F) (x : Om) (h : |g -_F g'|_F <= r) => (transport (y. |k y - k ((act g') x)| <= e)
+      (eq_trans (eq_sym (law (g -_F g') g' x)) (eq_map (u. (act u) x) (group_sub_add g g')))
+      ((snd o) (g -_F g') ((act g') x) h)))))) (ks e e0)) ;
+Schema box_trace_mean (Q : (Pi (x : Om) (g : Vec F) -> Scalar)) (reduced : (Forall (x : Om) (g : Vec F) -> Q x g = k ((act g) x))) (w : NumFun K (Vec F)) (T : Scalar) (j : IntegralIs K (Vec F) Bump J w T)
+    (A : NumFun K Om) (av : (Forall (x : Om) -> IntegralIs K (Vec F) Bump J (fn (g : Vec F) => w g * Q x g) (A x))) : IntegralIs K Om LO E A (T * L) :=
+  (mean_of_average em K complete F J S Om LO E SO (fn (g : Vec F) (x : Om) => k ((act g) x)) L (fn (g : Vec F) => keeps k L ik g) cj un uj D (fn (g : Vec F) (x : Om) => kb ((act g) x)) mk cov
+    (fn (e : Scalar) (e0 : 0 < e) => steady_everywhere em complete S SO unit law keeps cj un uj ce ch uo cov ik D0 kb ks mk e0) ce ch uo 1 unit D0 w T j A
+    (fn (x : Om) => (integral_is_same em complete S (av x) (fn (g : Vec F) => (eq_map (z. w g * z) (reduced x g)))))) ;
+End ;
+
+Section (K : OrderedField) (Om : (LargeType 0)) (F : NormedSpace K) (act : (Pi (u : (el (vecs F))) (z : Om) -> Om)) (dist(z : Om)(w : Om) : (rel (ring K))) ;
+open normed_signs K ;
+# For each e > 0 there is r > 0 with dist(T(u, z), z) <= e for all z and |u| <= r.
+# Example: a continuous action on a compact metric space. Counterexample: T(u, z) = e^u z on the line.
+abbrevFm MovesAllLittle := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (u : Vec F) (z : Om) (h : |u|_F <= r) -> Both (0 <= dist ((act u) z) z) (dist ((act u) z) z <= e)))) ;
+Schema slope_is_steady (k : NumFun K Om) (C : Scalar) (l : HasDistanceSlope K Om (z. w. dist z w) C k) (m : MovesAllLittle K Om F act (z. w. dist z w)) : IsSteadyAlong K Om F act k :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (q. a. (exists_elim (r. b. (exists_intro r (both (fst b)
+    (fn (u : Vec F) (z : Om) (h : |u|_F <= r) => (fle_trans (l ((act u) z) z) (fle_trans
+      (fmul_le_right (fst ((snd b) u z h)) fle_abs) (fle_trans (fmul_le (fabs_nonneg C) (snd ((snd b) u z h))) (snd a)))))))) 
+    (m q (fst a)))) (short_enough (fabs_nonneg C) e0))) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
+  (cj : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (un : UniqueChoice Nat (rel (ring K))) (uj : UniqueChoice (el (vecs F)) (rel (ring K)))
+  (Om : (LargeType 0)) (act : (Pi (u : (el (vecs F))) (z : Om) -> Om)) (law : (Forall (u u' : (el (vecs F))) (z : Om) -> (Id Om ((act (gadd (vecs F) u u')) z) ((act u) ((act u') z)))))
+  (k : NumFun K Om) (D : (rel (ring K))) (kb : (Forall (z : Om) -> (fle K (fabs K (k z)) D))) (ks : IsSteadyAlong K Om F act k) ;
+open normed_signs K ;
+Schema steady_step_along (x : Om) (g g' : Vec F) (e r : Scalar) (o : (Forall (u : Vec F) (z : Om) (h : |u|_F <= r) -> |k ((act u) z) - k z| <= e)) (h : |g -_F g'|_F <= r) : |k ((act g) x) - k ((act g') x)| <= e :=
+  (transport (y. |k y - k ((act g') x)| <= e)
+    (eq_trans (eq_sym (law (g -_F g') g' x)) (eq_map (u. (act u) x) (group_sub_add g g')))
+    (o (g -_F g') ((act g') x) h)) ;
+Schema steady_continuous (x : Om) : IsContinuousMap K F (fieldNormed K) (fn (g : Vec F) => k ((act g) x)) :=
+  (fn (a : Vec F) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. o. (norm_within_intro (fst o)
+    (fn (g : Vec F) (h : |g -_F a|_F < r) => (fle_lt_trans (steady_step_along em complete S cj un uj law kb ks x (snd o) (fst h)) (fhalf_less e0))))) (ks (half * e) (fhalf_of_pos e0)))) ;
+Schema steady_measurable (x : Om) : IsMeasurable K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J (fn (g : Vec F) => k ((act g) x)) :=
+  (continuous_measurable em K complete F (fn (g : Vec F) => k ((act g) x)) D (fn (g : Vec F) => kb ((act g) x)) J S cj un uj (steady_continuous em complete S cj un uj law kb ks)) ;
+End ;

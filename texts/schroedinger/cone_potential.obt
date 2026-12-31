@@ -1,0 +1,30 @@
+# texts/schroedinger/cone_potential.obt
+# A symmetric operator V with -h y <= V y <= h y for y in a cone D, and a symmetric semigroup S that keeps D, with the order that the vectors of D test: x >= 0 means g(x, y) >= 0 for
+# all y in D (DualCone, heat_positive.obt). These are the premises of ordered_dyson.obt for the multiplication by a real function V with |V| <= h and D = the functions >= 0 of L^2.
+# From section 6.5 of the author's thesis on Schroedinger operators (#19).
+#
+#   potential_within    |V x| <= h x for x >= 0
+#   family_keeps_dual   d(t) S(t) x >= 0 for x >= 0, if d(t) >= 0
+#   start_within        |d(t) T(t) x| <= d(t) S(t) (c x) for x in D, if 0 <= T(t) x <= c S(t) x
+use "damped_gap.obt";
+use "dyson_expansion.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (D : (Pi (x : (el (vecs E))) -> prop)) (pos : (Forall (x y : (el (vecs E))) (a : D x) (b : D y) -> (fle K (rzero (ring K)) (g x y)))) ;
+open normed_signs K ;
+let Dual := (fn (x : Vec E) => DualCone K E (x. y. g x y) ig D x) ;
+Schema cone_in_dual (x : Vec E) (a : D x) : Dual x := (fn (y : Vec E) (b : D y) => (pos x y a b)) ;
+Schema potential_within (V : Fun K E E) (h : Scalar) (sV : (Forall (x y : Vec E) -> g (V x) y = g x (V y))) (lo : (Forall (y : Vec E) (a : D y) -> D (h \Scaling_E y +_E V y))) (up : (Forall (y : Vec E) (a : D y) -> D (h \Scaling_E y -_E V y))) (x : Vec E) (o : Dual x) : IsWithin K E (x. y. g x y) ig D h x (V x) :=
+  (fn (y : Vec E) (a : D y) => (fabs_le
+    (fle_of_sub (transport (z. 0 <= z) (eq_trans (form_right_gap ig x (h \Scaling_E y) (V y)) (eq_trans (eq_map (z. z - g x (V y)) (eq_trans ((fst ig) x (h \Scaling_E y)) (eq_trans (form_left_multiple ig h y x) (eq_map (z. h * z) ((fst ig) y x)))))
+      (eq_map (z. h * g x y - z) (eq_sym (sV x y))))) (o (h \Scaling_E y -_E V y) (up y a))))
+    (fle_of_sub (transport (z. 0 <= z) (eq_trans (form_right_sum ig x (h \Scaling_E y) (V y)) (eq_trans (eq_map (z. z + g x (V y)) (eq_trans ((fst ig) x (h \Scaling_E y)) (eq_trans (form_left_multiple ig h y x) (eq_map (z. h * z) ((fst ig) y x)))))
+      (eq_trans (eq_map (z. h * g x y + z) (eq_sym (sV x y))) (calc h * g x y + g (V x) y = h * g x y - (-(g (V x) y)) by algebra)))) (o (h \Scaling_E y +_E V y) (lo y a)))))) ;
+Schema number_in_form (q : Scalar) (x y : Vec E) : g (q \Scaling_E x) y = q * g x y := (form_left_multiple ig x y) ;
+Schema family_keeps_dual (d : Scalar) (d0 : 0 <= d) (S : Fun K E E) (sy : (Forall (x y : Vec E) -> g (S x) y = g x (S y))) (kS : (Forall (y : Vec E) (a : D y) -> D (S y))) (x : Vec E) (o : Dual x) : Dual (d \Scaling_E S x) :=
+  (fn (y : Vec E) (a : D y) => (transport (z. 0 <= z) (eq_sym (eq_trans (number_in_form ig pos d (S x) y) (eq_map (z. d * z) (sy x y)))) (fmul_nonneg d0 (o (S y) (kS y a))))) ;
+Schema start_within (d q : Scalar) (d0 : 0 <= d) (S T : Fun K E E) (lS : IsLinear K E E S) (x : Vec E) (a : D (T x)) (l : D (q \Scaling_E S x -_E T x)) : IsWithin K E (x. y. g x y) ig D 1 (d \Scaling_E S (q \Scaling_E x)) (d \Scaling_E T x) :=
+  (fn (y : Vec E) (b : D y) => (fle_eq
+    (eq_sym (eq_trans (eq_map (z. |z|) (number_in_form ig pos d (T x) y)) (fabs_of_nonneg (fmul_nonneg d0 (pos (T x) y a b)))))
+    (eq_trans (calc d * g (q \Scaling_E S x) y = 1 * (d * g (q \Scaling_E S x) y) by algebra) (eq_map (z. 1 * z) (eq_trans (eq_map (z. d * g z y) (eq_sym ((snd lS) q x))) (eq_sym (number_in_form ig pos d (S (q \Scaling_E x)) y)))))
+    (fmul_le d0 (fle_of_sub (transport (z. 0 <= z) (form_left_gap ig (q \Scaling_E S x) (T x) y) (pos (q \Scaling_E S x -_E T x) y l b)))))) ;
+End ;

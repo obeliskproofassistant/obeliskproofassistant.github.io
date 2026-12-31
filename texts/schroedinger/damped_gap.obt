@@ -1,0 +1,48 @@
+# texts/schroedinger/damped_gap.obt
+# Two semigroups S and T with |S(t)|, |T(t)| <= e^(Mt) and S(h) x - T(h) x = h W x + o(h): the families d(t) S(t) and d(t) T(t) with d(t) = e^(-Mt) are contraction semigroups with
+# the same W. So Duhamel's formula (gap_duhamel.obt) applies to them, see kernel_expansion.obt. For S = e^(-t(-L + V)) with |V| <= M this replaces V by V + M >= 0.
+use "gap_duhamel.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema damped_error (d h a n R : Scalar) (y w : Vec E) (d0 : 0 <= d) (d1 : d <= 1) (h0 : 0 <= h) (a0 : 0 <= a) (l : |d - 1| <= a) (i : |y -_E h \Scaling_E w|_E <= h * n) (j : a * |w|_E <= R) : |d \Scaling_E y -_E h \Scaling_E w|_E <= h * (n + R) :=
+  (fle_eq (norm_eq
+      (eq_trans (eq_map (z. z +_E (d - 1) \Scaling_E (h \Scaling_E w)) (scaled_sub d y (h \Scaling_E w))) (eq_trans (eq_map (z. d \Scaling_E y -_E d \Scaling_E (h \Scaling_E w) +_E z) (eq_trans (add_scaled d (-1) (h \Scaling_E w)) (eq_map (z. d \Scaling_E (h \Scaling_E w) +_E z) (scaled_minus_one (h \Scaling_E w)))))
+        (calc d \Scaling_E y -_E d \Scaling_E (h \Scaling_E w) +_E (d \Scaling_E (h \Scaling_E w) +_E (-_E (h \Scaling_E w))) =_E d \Scaling_E y -_E h \Scaling_E w by algebra))))
+    (calc 1 * (h * n) + h * R = h * (n + R) by algebra)
+    (fle_trans (norm_triangle (d \Scaling_E (y -_E h \Scaling_E w)) ((d - 1) \Scaling_E (h \Scaling_E w))) (fle_add_both
+      (fle_trans (fle_eq (eq_trans (eq_map (z. z * |y -_E h \Scaling_E w|_E) (eq_sym (fabs_of_nonneg d0))) (eq_sym norm_scaled)) refl (fmul_le_right (norm_nonneg (y -_E h \Scaling_E w)) d1))
+        (fmul_le (fst (fzero_lt_one K)) i))
+      (fle_eq (eq_sym (eq_trans norm_scaled (eq_trans (eq_map (z. |d - 1| * z) (eq_trans (norm_scaled h w) (eq_map (z. z * |w|_E) (fabs_of_nonneg h0)))) (calc |d - 1| * (h * |w|_E) = h * (|d - 1| * |w|_E) by algebra)))) refl
+        (fmul_le h0 (fle_trans (fmul_le_right (norm_nonneg w) l) j)))))) ;
+Schema damped_size (d C : Scalar) (y : Vec E) (d0 : 0 < d) (l : |y|_E <= inv d * C) : |d \Scaling_E y|_E <= 1 * C :=
+  (fle_eq (eq_trans (eq_map (z. z * |y|_E) (eq_sym (fabs_of_nonneg (fst d0)))) (eq_sym norm_scaled)) (eq_trans (eq_sym rmul_assoc) (eq_map (z. z * C) (finv_right (fpos_ne_zero d0)))) (fmul_le (fst d0) l)) ;
+Schema damped_smaller (d R : Scalar) (y : Vec E) (d0 : 0 <= d) (d1 : d <= 1) (l : |y|_E <= R) : |d \Scaling_E y|_E <= R :=
+  (fle_trans (fle_eq (eq_trans (eq_map (z. z * |y|_E) (eq_sym (fabs_of_nonneg d0))) (eq_sym norm_scaled)) (calc 1 * |y|_E = |y|_E by algebra) (fmul_le_right (norm_nonneg y) d1)) l) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K M d) ;
+open normed_signs K ;
+Schema damped_contraction (S : TimeFamily K E) (bS : (Forall (r : Scalar) (r0 : 0 <= r) -> BoundedBy K E E (S r) (inv (d r)))) : IsContraction K E (timesNumbers K E d S) :=
+  (fn (h : Scalar) (h0 : 0 <= h) (x : Vec E) => (damped_size (fst ((fst (snd i)) h h0)) (bS h h0 x))) ;
+Section (S T : TimeFamily K E) (W : Fun K E E) (k b : (rel (ring K))) ;
+Schema damped_difference (h : Scalar) (x : Vec E) : (timesNumbers K E d S) h x -_E (timesNumbers K E d T) h x =_E d h \Scaling_E ((S h) x -_E (T h) x) := (eq_sym scaled_sub) ;
+Schema damped_gap_below (near : IsGapBelow K E S T k b) : IsGapBelow K E (timesNumbers K E d S) (timesNumbers K E d T) k b :=
+  (fn (h : Scalar) (h0 : 0 <= h) (l : h <= b) (x : Vec E) => (fle_eq (norm_eq (eq_sym (damped_difference M0 i W k b))) refl
+    (damped_smaller (fst (fst ((fst (snd i)) h h0))) (snd ((fst (snd i)) h h0)) (near h h0 l x)))) ;
+Schema damped_gap_slope (slope : IsGapSlope K E S T W) : IsGapSlope K E (timesNumbers K E d S) (timesNumbers K E d T) W :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) =>
+    proof
+      have e2 : 0 < half * e by fhalf_of_pos e0
+      obtain (d1 : Scalar) where p1 : 0 < d1 and s1 : (Forall (h : Scalar) (h0 : 0 <= h) (l : h <= d1) -> |(S h) x -_E (T h) x -_E h \Scaling_E W x|_E <= h * (half * e)) by slope x (half * e) e2
+      obtain (d2 : Scalar) where p2 : 0 < d2 and s2 : M * |W x|_E * d2 <= half * e by short_enough (fmul_nonneg M0 (norm_nonneg (W x))) e2
+      obtain (r : Scalar) where r0 : 0 < r and r1 : Both (r <= d1) (r <= d2) by smaller_above p1 p2
+      show (Exists (r : Scalar) * Both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (l : h <= r) -> |(timesNumbers K E d S) h x -_E (timesNumbers K E d T) h x -_E h \Scaling_E W x|_E <= h * e)) with r
+        by r0 and (fn (h : Scalar) (h0 : 0 <= h) (l : h <= r) =>
+          (fle_eq (norm_eq (eq_map (z. z -_E h \Scaling_E W x) (eq_sym (damped_difference M0 i S T W k b h x))))
+            (eq_map (z. h * z) (fhalf_sum e))
+            (damped_error K E (d h) h (h * M) (half * e) (half * e) ((S h) x -_E (T h) x) (W x) (fst (fst ((fst (snd i)) h h0))) (snd ((fst (snd i)) h h0)) h0 (fmul_nonneg h0 M0) ((fst (snd (snd i))) h h0) (s1 h h0 (fle_trans l (fst r1)))
+              (fle_trans (fle_eq (calc M * |W x|_E * h = h * M * |W x|_E by algebra) refl (fmul_le (fmul_nonneg M0 (norm_nonneg (W x))) (fle_trans l (snd r1)))) s2))))
+    qed) ;
+End ;
+End ;

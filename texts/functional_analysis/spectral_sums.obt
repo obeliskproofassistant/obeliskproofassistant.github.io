@@ -6,10 +6,10 @@
 #   |T x - (a(0) (P(t(1)) - P(t(0))) x + ... + a(N - 1) (P(t(N)) - P(t(N - 1))) x)| <= e |x|  for all x.
 #
 # How to read the names:
-#   StepsBelow t e         0 <= t(n + 1) - t(n) <= e for all n
+#   DivisionBelow t e         0 <= t(n + 1) - t(n) <= e for all n
 #   TagsBetween t a        t(n) <= a(n) <= t(n + 1) for all n
 #   spectralSum P t a N    the sum above
-#   stepOf P r s           P(s) - P(r), the projection that belongs to the numbers between r and s
+#   familyStep P r s           P(s) - P(r), the projection that belongs to the numbers between r and s
 # Proved:
 # - step_small: |T y - a y| <= e |y| for y in the range of P(s) - P(r), if r <= a <= s and s - r <= e;
 # - spectral_sum_near: the estimate for each spectral family, on the range of P(t(N)) - P(t(0));
@@ -52,17 +52,17 @@ Schema errors_add (m n f p q : Scalar) (h : m <= f * p) (k : n <= f * q) : m + n
 # 0 <= t(n + 1) - t(n) <= e for all n.
 # Example: t(n) = n/10 and e = 1/10. A partition with finitely many numbers is continued with its last number.
 # Counterexample: t(n) = 2 n with e = 1.
-abbrevFm StepsBelow (t : (Pi (n : Nat) -> Scalar)) (e : Scalar) := (Forall (n : Nat) -> Both (t n <= t (succ n)) (t (succ n) - t n <= e)) ;
+abbrevFm DivisionBelow (t : (Pi (n : Nat) -> Scalar)) (e : Scalar) := (Forall (n : Nat) -> Both (t n <= t (succ n)) (t (succ n) - t n <= e)) ;
 
 # t(n) <= a(n) <= t(n + 1) for all n.
 # Example: a(n) = t(n + 1).
 # Counterexample: t(n) = n and a(n) = n + 2.
 abbrevFm TagsBetween (t a : (Pi (n : Nat) -> Scalar)) := (Forall (n : Nat) -> Both (t n <= a n) (a n <= t (succ n))) ;
 
-Schema first_is_least (t : (Pi (n : Nat) -> Scalar)) (e : Scalar) (h : StepsBelow K t e) (n : Nat) : t zero <= t n :=
+Schema first_is_least (t : (Pi (n : Nat) -> Scalar)) (e : Scalar) (h : DivisionBelow K t e) (n : Nat) : t zero <= t n :=
   nat_rec (n. t zero <= t n) (fle_refl K (t zero)) (n. i. fle_trans K (t zero) (t n) (t (succ n)) i (fst (h n))) n ;
 
-Schema width_nonneg (t : (Pi (n : Nat) -> Scalar)) (e : Scalar) (h : StepsBelow K t e) : 0 <= e :=
+Schema width_nonneg (t : (Pi (n : Nat) -> Scalar)) (e : Scalar) (h : DivisionBelow K t e) : 0 <= e :=
   fle_trans K 0 (t (succ zero) - t zero) e (fsub_nonneg K (t zero) (t (succ zero)) (fst (h zero))) (snd (h zero)) ;
 
 End ;
@@ -75,7 +75,7 @@ let x - y := (rsub Ring x y) ;
 # Example: s = -1 and e = 1/2: -1, -1/2, 0, 1/2, and so on.
 abbrevTerm evenSteps (s e : Scalar) : (Pi (n : Nat) -> Scalar) := (fn (n : Nat) => s + fnat K n * e) ;
 
-Schema even_steps_below (s e : Scalar) (e0 : 0 <= e) : StepsBelow K (evenSteps K s e) e :=
+Schema even_steps_below (s e : Scalar) (e0 : 0 <= e) : DivisionBelow K (evenSteps K s e) e :=
   (fn (n : Nat) =>
     (both ((evenSteps K s e) n <= (evenSteps K s e) (succ n)) ((evenSteps K s e) (succ n) - (evenSteps K s e) n <= e)
       (fle_eq K (0 + (s + fnat K n * e)) (s + fnat K n * e) (e + (s + fnat K n * e)) (s + (fnat K n + 1) * e)
@@ -111,12 +111,12 @@ open scalar_signs K ;
 
 # For each c and each e > 0 there are steps of at most e from a number below -c to one above c. So the sums of the spectral theorem exist for each e > 0.
 Schema steps_exist (complete : SupremumLaw K) (c e : Scalar) (e0 : 0 < e)
-    : (Exists (t : (Pi (n : Nat) -> Scalar)) * Both (Both (StepsBelow K t e) (t zero < - c)) (Exists (N : Nat) * c < t N)) :=
+    : (Exists (t : (Pi (n : Nat) -> Scalar)) * Both (Both (DivisionBelow K t e) (t zero < - c)) (Exists (N : Nat) * c < t N)) :=
   (exists_elim
-    (n. i. (exists_intro (t. Both (Both (StepsBelow K t e) (t zero < - c)) (Exists (N : Nat) * c < t N)) (evenSteps K (- (c + 1)) e)
-        (both (Both (StepsBelow K (evenSteps K (- (c + 1)) e) e) ((evenSteps K (- (c + 1)) e) zero < - c))
+    (n. i. (exists_intro (t. Both (Both (DivisionBelow K t e) (t zero < - c)) (Exists (N : Nat) * c < t N)) (evenSteps K (- (c + 1)) e)
+        (both (Both (DivisionBelow K (evenSteps K (- (c + 1)) e) e) ((evenSteps K (- (c + 1)) e) zero < - c))
            (Exists (N : Nat) * c < (evenSteps K (- (c + 1)) e) N)
-          (both (StepsBelow K (evenSteps K (- (c + 1)) e) e) ((evenSteps K (- (c + 1)) e) zero < - c)
+          (both (DivisionBelow K (evenSteps K (- (c + 1)) e) e) ((evenSteps K (- (c + 1)) e) zero < - c)
              (even_steps_below K (- (c + 1)) e (fst e0)) (even_steps_start K c e))
           (exists_intro (N. c < (evenSteps K (- (c + 1)) e) N) n (even_steps_end K c e e0 n i)))))
     (archimedean em (mkCompleteOrderedField K complete) ((c + 1 + (c + 1)) * inv e))) ;
@@ -139,21 +139,21 @@ Schema zero_below_product (e : Real) (y : Vec) : sqnorm 0 <=_R e *_R e *_R sqnor
 
 # P(s) - P(r)
 # Example: for T(x1, x2) = (2 x1, 3 x2) and its family, r = 1 and s = 2: (x1, x2) -> (x1, 0).
-abbrevTerm stepOf (P : Family) (r s : Real) : Op := (fn (x : Vec) => vsub E ((P s) x) ((P r) x)) ;
+abbrevTerm familyStep (P : Family) (r s : Real) : Op := (fn (x : Vec) => vsub E ((P s) x) ((P r) x)) ;
 
-Schema step_symmetric (P : Family) (f : IsProjectionFamily E P) (r s : Real) : SymmetricOperator E (stepOf E P r s) :=
+Schema step_symmetric (P : Family) (f : IsProjectionFamily E P) (r s : Real) : SymmetricOperator E (familyStep E P r s) :=
   symmetric_minus E (P s) (P r) ((fst f) s) ((fst f) r) ;
 
 # P(u) (P(s) x - P(r) x) = P(s) x - P(r) x for r <= s <= u
 Schema step_kept (P : Family) (f : IsProjectionFamily E P) (r s u : Real) (l : r <=_R s) (m : s <=_R u) (x : Vec)
-    : (P u) ((stepOf E P r s) x) = (stepOf E P r s) x :=
+    : (P u) ((familyStep E P r s) x) = (familyStep E P r s) x :=
   calc (P u) (vsub E ((P s) x) ((P r) x))
     = vsub E ((P u) ((P s) x)) ((P u) ((P r) x))  by symmetric_sub E (P u) ((fst f) u) ((P s) x) ((P r) x)
     = vsub E ((P s) x) ((P u) ((P r) x))          by (snd f) s u m x at (P u) ((P s) x)
     = vsub E ((P s) x) ((P r) x)                  by (snd f) r u (fle_trans Reals r s u l m) x at (P u) ((P r) x) ;
 
 # P(r) (P(s) x - P(r) x) = 0 for r <= s
-Schema step_killed (P : Family) (f : IsProjectionFamily E P) (r s : Real) (l : r <=_R s) (x : Vec) : (P r) ((stepOf E P r s) x) = 0 :=
+Schema step_killed (P : Family) (f : IsProjectionFamily E P) (r s : Real) (l : r <=_R s) (x : Vec) : (P r) ((familyStep E P r s) x) = 0 :=
   calc (P r) (vsub E ((P s) x) ((P r) x))
     = vsub E ((P r) ((P s) x)) ((P r) ((P r) x))  by symmetric_sub E (P r) ((fst f) r) ((P s) x) ((P r) x)
     = vsub E ((P r) x) ((P r) ((P r) x))          by family_absorbs E P f r s l x at (P r) ((P s) x)
@@ -161,14 +161,14 @@ Schema step_killed (P : Family) (f : IsProjectionFamily E P) (r s : Real) (l : r
     = 0                                           by group_neg_right (vectors E) ((P r) x) ;
 
 Schema step_twice (P : Family) (f : IsProjectionFamily E P) (r s : Real) (l : r <=_R s) (x : Vec)
-    : (stepOf E P r s) ((stepOf E P r s) x) = (stepOf E P r s) x :=
-  calc vsub E ((P s) ((stepOf E P r s) x)) ((P r) ((stepOf E P r s) x))
-    = vsub E ((stepOf E P r s) x) ((P r) ((stepOf E P r s) x))  by step_kept E P f r s s l (fle_refl Reals s) x at (P s) ((stepOf E P r s) x)
-    = vsub E ((stepOf E P r s) x) 0                             by step_killed E P f r s l x at (P r) ((stepOf E P r s) x)
-    = (stepOf E P r s) x                                        by less_nothing E ((stepOf E P r s) x) ;
+    : (familyStep E P r s) ((familyStep E P r s) x) = (familyStep E P r s) x :=
+  calc vsub E ((P s) ((familyStep E P r s) x)) ((P r) ((familyStep E P r s) x))
+    = vsub E ((familyStep E P r s) x) ((P r) ((familyStep E P r s) x))  by step_kept E P f r s s l (fle_refl Reals s) x at (P s) ((familyStep E P r s) x)
+    = vsub E ((familyStep E P r s) x) 0                             by step_killed E P f r s l x at (P r) ((familyStep E P r s) x)
+    = (familyStep E P r s) x                                        by less_nothing E ((familyStep E P r s) x) ;
 
 Schema step_commutes (T : Op) (t : SymmetricOperator E T) (P : Family) (c : (Forall (r : Real) -> Commute (vectors E) T (P r))) (r s : Real)
-    : Commute (vectors E) T (stepOf E P r s) :=
+    : Commute (vectors E) T (familyStep E P r s) :=
   (fn (x : Vec) =>
     (calc T (vsub E ((P s) x) ((P r) x))
       = vsub E (T ((P s) x)) (T ((P r) x))    by symmetric_sub E T t ((P s) x) ((P r) x)
@@ -229,22 +229,22 @@ Schema small_on_range (X D : Op) (s : SymmetricOperator E X) (d : SymmetricOpera
 
 Schema step_values (T : Op) (t : SymmetricOperator E T) (P : Family) (p : IsSpectralFamily E T P) (r s a e : Real) (i : r <=_R a) (j : a <=_R s)
     (m : s -_R r <=_R e) (x : Vec)
-    : fabs Reals (formValue E (lessMultiple E T a) ((stepOf E P r s) x)) <=_R e *_R sqnorm ((stepOf E P r s) x) :=
-  (transport Real (v. fabs Reals v <=_R e *_R sqnorm ((stepOf E P r s) x))
-    (formValue E T ((stepOf E P r s) x) -_R a *_R sqnorm ((stepOf E P r s) x)) (formValue E (lessMultiple E T a) ((stepOf E P r s) x))
-    (eq_sym Real (formValue E (lessMultiple E T a) ((stepOf E P r s) x)) (formValue E T ((stepOf E P r s) x) -_R a *_R sqnorm ((stepOf E P r s) x))
-      (less_value E T t a ((stepOf E P r s) x)))
-    (value_near_tag Reals r s a e (sqnorm ((stepOf E P r s) x)) (formValue E T ((stepOf E P r s) x)) (square_nonneg E ((stepOf E P r s) x))
-      ((snd (snd (snd p))) r ((stepOf E P r s) x) (step_killed E P (fst (fst p)) r s (fle_trans Reals r a s i j) x))
-      ((fst (snd (snd p))) s ((stepOf E P r s) x) (step_kept E P (fst (fst p)) r s s (fle_trans Reals r a s i j) (fle_refl Reals s) x)) i j m)) ;
+    : fabs Reals (formValue E (lessMultiple E T a) ((familyStep E P r s) x)) <=_R e *_R sqnorm ((familyStep E P r s) x) :=
+  (transport Real (v. fabs Reals v <=_R e *_R sqnorm ((familyStep E P r s) x))
+    (formValue E T ((familyStep E P r s) x) -_R a *_R sqnorm ((familyStep E P r s) x)) (formValue E (lessMultiple E T a) ((familyStep E P r s) x))
+    (eq_sym Real (formValue E (lessMultiple E T a) ((familyStep E P r s) x)) (formValue E T ((familyStep E P r s) x) -_R a *_R sqnorm ((familyStep E P r s) x))
+      (less_value E T t a ((familyStep E P r s) x)))
+    (value_near_tag Reals r s a e (sqnorm ((familyStep E P r s) x)) (formValue E T ((familyStep E P r s) x)) (square_nonneg E ((familyStep E P r s) x))
+      ((snd (snd (snd p))) r ((familyStep E P r s) x) (step_killed E P (fst (fst p)) r s (fle_trans Reals r a s i j) x))
+      ((fst (snd (snd p))) s ((familyStep E P r s) x) (step_kept E P (fst (fst p)) r s s (fle_trans Reals r a s i j) (fle_refl Reals s) x)) i j m)) ;
 
 # |T y - a y| <= e |y| for y = P(s) x - P(r) x, r <= a <= s and s - r <= e
 Schema step_small (T : Op) (t : SymmetricOperator E T) (P : Family) (p : IsSpectralFamily E T P) (r s a e : Real) (i : r <=_R a) (j : a <=_R s)
     (m : s -_R r <=_R e) (e0 : 0_R <=_R e) (x : Vec)
-    : sqnorm ((lessMultiple E T a) ((stepOf E P r s) x)) <=_R e *_R e *_R sqnorm ((stepOf E P r s) x) :=
-  (small_on_range E (lessMultiple E T a) (stepOf E P r s) (less_symmetric E T t a) (step_symmetric E P (fst (fst p)) r s)
+    : sqnorm ((lessMultiple E T a) ((familyStep E P r s) x)) <=_R e *_R e *_R sqnorm ((familyStep E P r s) x) :=
+  (small_on_range E (lessMultiple E T a) (familyStep E P r s) (less_symmetric E T t a) (step_symmetric E P (fst (fst p)) r s)
     (fn (x : Vec) => step_twice E P (fst (fst p)) r s (fle_trans Reals r a s i j) x)
-    (less_commutes_with E T (stepOf E P r s) (step_symmetric E P (fst (fst p)) r s) (step_commutes E T t P (fst (snd p)) r s) a) e e0
+    (less_commutes_with E T (familyStep E P r s) (step_symmetric E P (fst (fst p)) r s) (step_commutes E T t P (fst (snd p)) r s) a) e e0
     (fn (x : Vec) => step_values E T t P p r s a e i j m x) x) ;
 
 # ---- the sums ----
@@ -252,15 +252,15 @@ Schema step_small (T : Op) (t : SymmetricOperator E T) (P : Family) (p : IsSpect
 # The sum of a(n) (P(t(n + 1)) - P(t(n))) x over n < N.
 # Example: T(x1, x2) = (2 x1, 3 x2) with its family, t = 1, 2, 3 and a = 2, 3: the sum is (2 x1, 3 x2).
 abbrevTerm spectralSum (P : Family) (t a : (Pi (n : Nat) -> Real)) (N : Nat) : Op :=
-  (nat_rec (n. Op) (fn (x : Vec) => 0) (n. S. (fn (x : Vec) => S x + complex (a n) \Scaling (stepOf E P (t n) (t (succ n))) x)) N) ;
+  (nat_rec (n. Op) (fn (x : Vec) => 0) (n. S. (fn (x : Vec) => S x + complex (a n) \Scaling (familyStep E P (t n) (t (succ n))) x)) N) ;
 
 # P(s) z - P(r) z - a (P(s) x - P(r) x): the error of one step, for z = T x
 # Example: T(x1, x2) = (2 x1, 3 x2) with its family, r = 1, s = 2 and a = 3/2: (x1/2, 0).
-abbrevTerm stepError (P : Family) (r s a : Real) (x z : Vec) : Vec := vsub E ((stepOf E P r s) z) (complex a \Scaling (stepOf E P r s) x) ;
+abbrevTerm stepError (P : Family) (r s a : Real) (x z : Vec) : Vec := vsub E ((familyStep E P r s) z) (complex a \Scaling (familyStep E P r s) x) ;
 
 # the error P(t(N)) z - P(t(0)) z - sum, for z = T x
 abbrevTerm sumError (P : Family) (t a : (Pi (n : Nat) -> Real)) (x z : Vec) (N : Nat) : Vec :=
-  vsub E ((stepOf E P (t zero) (t N)) z) ((spectralSum E P t a N) x) ;
+  vsub E ((familyStep E P (t zero) (t N)) z) ((spectralSum E P t a N) x) ;
 
 # <v, w> = 0, if Q v = v and Q w = 0 for a symmetric Q
 Schema kept_perp_killed (Q : Op) (q : SymmetricOperator E Q) (v w : Vec) (h : Q v = v) (k : Q w = 0) : inner v w =_C 0_C :=
@@ -270,43 +270,43 @@ Schema kept_perp_killed (Q : Op) (q : SymmetricOperator E Q) (v w : Vec) (h : Q 
     =_C inner v 0      by k in Vec
     =_C 0_C            by group_hom_zero (vectors E) C (z. inner v z) (z. y. ip_add_right E v z y) ;
 
-Schema step_splits (P : Family) (r s u : Real) (x : Vec) : (stepOf E P r u) x = (stepOf E P r s) x + (stepOf E P s u) x :=
+Schema step_splits (P : Family) (r s u : Real) (x : Vec) : (familyStep E P r u) x = (familyStep E P r s) x + (familyStep E P s u) x :=
   split_at_middle E ((P r) x) ((P s) x) ((P u) x) ;
 
 Schema error_next (P : Family) (t a : (Pi (n : Nat) -> Real)) (x z : Vec) (N : Nat)
     : sumError E P t a x z (succ N) = sumError E P t a x z N + stepError E P (t N) (t (succ N)) (a N) x z :=
-  calc vsub E ((stepOf E P (t zero) (t (succ N))) z) ((spectralSum E P t a N) x + complex (a N) \Scaling (stepOf E P (t N) (t (succ N))) x)
-    = vsub E ((stepOf E P (t zero) (t N)) z + (stepOf E P (t N) (t (succ N))) z)
-      ((spectralSum E P t a N) x + complex (a N) \Scaling (stepOf E P (t N) (t (succ N))) x)
+  calc vsub E ((familyStep E P (t zero) (t (succ N))) z) ((spectralSum E P t a N) x + complex (a N) \Scaling (familyStep E P (t N) (t (succ N))) x)
+    = vsub E ((familyStep E P (t zero) (t N)) z + (familyStep E P (t N) (t (succ N))) z)
+      ((spectralSum E P t a N) x + complex (a N) \Scaling (familyStep E P (t N) (t (succ N))) x)
         by step_splits E P (t zero) (t N) (t (succ N)) z
-    = vsub E ((stepOf E P (t zero) (t N)) z) ((spectralSum E P t a N) x) + vsub E ((stepOf E P (t N) (t (succ N))) z)
-      (complex (a N) \Scaling (stepOf E P (t N) (t (succ N))) x)
-        by differences_split E ((stepOf E P (t zero) (t N)) z) ((stepOf E P (t N) (t (succ N))) z)
-          ((spectralSum E P t a N) x) (complex (a N) \Scaling (stepOf E P (t N) (t (succ N))) x) ;
+    = vsub E ((familyStep E P (t zero) (t N)) z) ((spectralSum E P t a N) x) + vsub E ((familyStep E P (t N) (t (succ N))) z)
+      (complex (a N) \Scaling (familyStep E P (t N) (t (succ N))) x)
+        by differences_split E ((familyStep E P (t zero) (t N)) z) ((familyStep E P (t N) (t (succ N))) z)
+          ((spectralSum E P t a N) x) (complex (a N) \Scaling (familyStep E P (t N) (t (succ N))) x) ;
 
 # P(u) of the error of a step is the error with P(u) applied to both parts
 Schema projected_error (P : Family) (f : IsProjectionFamily E P) (r s a u : Real) (x z : Vec)
-    : (P u) (stepError E P r s a x z) = vsub E ((P u) ((stepOf E P r s) z)) (complex a \Scaling (P u) ((stepOf E P r s) x)) :=
-  calc (P u) (vsub E ((stepOf E P r s) z) (complex a \Scaling (stepOf E P r s) x))
-    = vsub E ((P u) ((stepOf E P r s) z)) ((P u) (complex a \Scaling (stepOf E P r s) x))
-        by symmetric_sub E (P u) ((fst f) u) ((stepOf E P r s) z) (complex a \Scaling (stepOf E P r s) x)
-    = vsub E ((P u) ((stepOf E P r s) z)) (complex a \Scaling (P u) ((stepOf E P r s) x))
-        by symmetric_multiples E (P u) ((fst f) u) (complex a) ((stepOf E P r s) x) ;
+    : (P u) (stepError E P r s a x z) = vsub E ((P u) ((familyStep E P r s) z)) (complex a \Scaling (P u) ((familyStep E P r s) x)) :=
+  calc (P u) (vsub E ((familyStep E P r s) z) (complex a \Scaling (familyStep E P r s) x))
+    = vsub E ((P u) ((familyStep E P r s) z)) ((P u) (complex a \Scaling (familyStep E P r s) x))
+        by symmetric_sub E (P u) ((fst f) u) ((familyStep E P r s) z) (complex a \Scaling (familyStep E P r s) x)
+    = vsub E ((P u) ((familyStep E P r s) z)) (complex a \Scaling (P u) ((familyStep E P r s) x))
+        by symmetric_multiples E (P u) ((fst f) u) (complex a) ((familyStep E P r s) x) ;
 
 Schema step_error_kept (P : Family) (f : IsProjectionFamily E P) (r s a : Real) (l : r <=_R s) (x z : Vec) : (P s)
   (stepError E P r s a x z) = stepError E P r s a x z :=
   calc (P s) (stepError E P r s a x z)
-    = vsub E ((P s) ((stepOf E P r s) z)) (complex a \Scaling (P s) ((stepOf E P r s) x))  by projected_error E P f r s a s x z
-    = vsub E ((stepOf E P r s) z) (complex a \Scaling (P s) ((stepOf E P r s) x))
-        by step_kept E P f r s s l (fle_refl Reals s) z at (P s) ((stepOf E P r s) z)
-    = vsub E ((stepOf E P r s) z) (complex a \Scaling (stepOf E P r s) x)
-        by step_kept E P f r s s l (fle_refl Reals s) x at (P s) ((stepOf E P r s) x) ;
+    = vsub E ((P s) ((familyStep E P r s) z)) (complex a \Scaling (P s) ((familyStep E P r s) x))  by projected_error E P f r s a s x z
+    = vsub E ((familyStep E P r s) z) (complex a \Scaling (P s) ((familyStep E P r s) x))
+        by step_kept E P f r s s l (fle_refl Reals s) z at (P s) ((familyStep E P r s) z)
+    = vsub E ((familyStep E P r s) z) (complex a \Scaling (familyStep E P r s) x)
+        by step_kept E P f r s s l (fle_refl Reals s) x at (P s) ((familyStep E P r s) x) ;
 
 Schema step_error_killed (P : Family) (f : IsProjectionFamily E P) (r s a : Real) (l : r <=_R s) (x z : Vec) : (P r) (stepError E P r s a x z) = 0 :=
   calc (P r) (stepError E P r s a x z)
-    = vsub E ((P r) ((stepOf E P r s) z)) (complex a \Scaling (P r) ((stepOf E P r s) x))  by projected_error E P f r s a r x z
-    = vsub E 0 (complex a \Scaling (P r) ((stepOf E P r s) x))                            by step_killed E P f r s l z at (P r) ((stepOf E P r s) z)
-    = vsub E 0 (complex a \Scaling 0)                                                    by step_killed E P f r s l x at (P r) ((stepOf E P r s) x)
+    = vsub E ((P r) ((familyStep E P r s) z)) (complex a \Scaling (P r) ((familyStep E P r s) x))  by projected_error E P f r s a r x z
+    = vsub E 0 (complex a \Scaling (P r) ((familyStep E P r s) x))                            by step_killed E P f r s l z at (P r) ((familyStep E P r s) z)
+    = vsub E 0 (complex a \Scaling 0)                                                    by step_killed E P f r s l x at (P r) ((familyStep E P r s) x)
     = vsub E 0 0
         by group_hom_zero (vectors E) (vectors E) (r. complex a \Scaling r) (r. t. scale_sum_of_vectors E (complex a) r t)
     = 0                                                                                  by group_neg_right (vectors E) 0 ;
@@ -315,13 +315,13 @@ Schema step_error_killed (P : Family) (f : IsProjectionFamily E P) (r s a : Real
 # Example: z = T x for a spectral family of T, if the steps are at most e (step_small).
 # Counterexample: T(x1, x2) = (2 x1, 3 x2), its family, z = 0, t(n) = n, a(n) = n + 1, e = 1 and x = (1, 0).
 abbrevFm StepErrorsSmall (P : Family) (t a : (Pi (n : Nat) -> Real)) (e : Real) (x z : Vec) :=
-  (Forall (n : Nat) -> sqnorm (stepError E P (t n) (t (succ n)) (a n) x z) <=_R e *_R e *_R sqnorm ((stepOf E P (t n) (t (succ n))) x)) ;
+  (Forall (n : Nat) -> sqnorm (stepError E P (t n) (t (succ n)) (a n) x z) <=_R e *_R e *_R sqnorm ((familyStep E P (t n) (t (succ n))) x)) ;
 
 # The induction: P(t(N)) keeps the error, and |error| <= e |P(t(N)) x - P(t(0)) x|.
 # Example: N = 0, where both sides are 0.
 abbrevFm ErrorSmall (P : Family) (t a : (Pi (n : Nat) -> Real)) (e : Real) (x z : Vec) (N : Nat) :=
   Both ((P (t N)) (sumError E P t a x z N) = sumError E P t a x z N)
-    (sqnorm (sumError E P t a x z N) <=_R e *_R e *_R sqnorm ((stepOf E P (t zero) (t N)) x)) ;
+    (sqnorm (sumError E P t a x z N) <=_R e *_R e *_R sqnorm ((familyStep E P (t zero) (t N)) x)) ;
 
 Schema error_start (P : Family) (f : IsProjectionFamily E P) (t a : (Pi (n : Nat) -> Real)) (e : Real) (x z : Vec) : ErrorSmall E P t a e x z zero :=
   proof
@@ -332,13 +332,13 @@ Schema error_start (P : Family) (f : IsProjectionFamily E P) (t a : (Pi (n : Nat
     have kept : (P (t zero)) (sumError E P t a x z zero) = sumError E P t a x z zero by
       (transport Vec (v. (P (t zero)) v = v) 0 (sumError E P t a x z zero) (eq_sym Vec (sumError E P t a x z zero) 0 o)
         (symmetric_at_zero E (P (t zero)) ((fst f) (t zero))))
-    have small : sqnorm (sumError E P t a x z zero) <=_R e *_R e *_R sqnorm ((stepOf E P (t zero) (t zero)) x) by
-      (transport Vec (v. sqnorm v <=_R e *_R e *_R sqnorm ((stepOf E P (t zero) (t zero)) x)) 0 (sumError E P t a x z zero)
+    have small : sqnorm (sumError E P t a x z zero) <=_R e *_R e *_R sqnorm ((familyStep E P (t zero) (t zero)) x) by
+      (transport Vec (v. sqnorm v <=_R e *_R e *_R sqnorm ((familyStep E P (t zero) (t zero)) x)) 0 (sumError E P t a x z zero)
         (eq_sym Vec (sumError E P t a x z zero) 0 o)
-        (zero_below_product E e ((stepOf E P (t zero) (t zero)) x)))
+        (zero_below_product E e ((familyStep E P (t zero) (t zero)) x)))
     show ErrorSmall E P t a e x z zero by
       (both ((P (t zero)) (sumError E P t a x z zero) = sumError E P t a x z zero)
-        (sqnorm (sumError E P t a x z zero) <=_R e *_R e *_R sqnorm ((stepOf E P (t zero) (t zero)) x)) kept small)
+        (sqnorm (sumError E P t a x z zero) <=_R e *_R e *_R sqnorm ((familyStep E P (t zero) (t zero)) x)) kept small)
   qed ;
 
 # |v + w|^2 <= f (|p|^2 + |q|^2) = f |p + q|^2 for orthogonal v, w and orthogonal p, q
@@ -354,23 +354,23 @@ Schema error_moved (P : Family) (t a : (Pi (n : Nat) -> Real)) (e : Real) (x z :
     (k : (P (t (succ N))) (sumError E P t a x z N + stepError E P (t N) (t (succ N)) (a N) x z) = sumError E P t a x z
        N + stepError E P (t N) (t (succ N)) (a N) x z)
     (s : sqnorm (sumError E P t a x z N + stepError E P (t N) (t (succ N)) (a N) x z)
-        <=_R e *_R e *_R sqnorm ((stepOf E P (t zero) (t N)) x + (stepOf E P (t N) (t (succ N))) x)) : ErrorSmall E P t a e x z (succ N) :=
+        <=_R e *_R e *_R sqnorm ((familyStep E P (t zero) (t N)) x + (familyStep E P (t N) (t (succ N))) x)) : ErrorSmall E P t a e x z (succ N) :=
   proof
     let v := (sumError E P t a x z N + stepError E P (t N) (t (succ N)) (a N) x z)
     have m : v = sumError E P t a x z (succ N) by eq_sym Vec (sumError E P t a x z (succ N))
       (sumError E P t a x z N + stepError E P (t N) (t (succ N)) (a N) x z) (error_next E P t a x z N)
-    have d : (stepOf E P (t zero) (t N)) x + (stepOf E P (t N) (t (succ N))) x = (stepOf E P (t zero) (t (succ N))) x by
-      eq_sym Vec ((stepOf E P (t zero) (t (succ N))) x)
-        ((stepOf E P (t zero) (t N)) x + (stepOf E P (t N) (t (succ N))) x)
+    have d : (familyStep E P (t zero) (t N)) x + (familyStep E P (t N) (t (succ N))) x = (familyStep E P (t zero) (t (succ N))) x by
+      eq_sym Vec ((familyStep E P (t zero) (t (succ N))) x)
+        ((familyStep E P (t zero) (t N)) x + (familyStep E P (t N) (t (succ N))) x)
         (step_splits E P (t zero) (t N) (t (succ N)) x)
     show ErrorSmall E P t a e x z (succ N) by
       (both ((P (t (succ N))) (sumError E P t a x z (succ N)) = sumError E P t a x z (succ N))
-        (sqnorm (sumError E P t a x z (succ N)) <=_R e *_R e *_R sqnorm ((stepOf E P (t zero) (t (succ N))) x))
+        (sqnorm (sumError E P t a x z (succ N)) <=_R e *_R e *_R sqnorm ((familyStep E P (t zero) (t (succ N))) x))
         (transport Vec (v. (P (t (succ N))) v = v) v (sumError E P t a x z (succ N)) m k)
-        (transport Vec (v. sqnorm v <=_R e *_R e *_R sqnorm ((stepOf E P (t zero) (t (succ N))) x)) v (sumError E P t a x z (succ N)) m
+        (transport Vec (v. sqnorm v <=_R e *_R e *_R sqnorm ((familyStep E P (t zero) (t (succ N))) x)) v (sumError E P t a x z (succ N)) m
           (transport Vec (q. sqnorm v <=_R e *_R e *_R sqnorm q)
-             ((stepOf E P (t zero) (t N)) x + (stepOf E P (t N) (t (succ N))) x)
-             ((stepOf E P (t zero) (t (succ N))) x) d s)))
+             ((familyStep E P (t zero) (t N)) x + (familyStep E P (t N) (t (succ N))) x)
+             ((familyStep E P (t zero) (t (succ N))) x) d s)))
   qed ;
 
 # v is kept by P(r) and w by P(s), so P(s) keeps v + w
@@ -387,44 +387,44 @@ Schema sum_kept (P : Family) (f : IsProjectionFamily E P) (r s : Real) (l : r <=
 
 # the steps from t(0) to t(N) and from t(N) to t(N + 1) are orthogonal
 Schema steps_orthogonal (P : Family) (f : IsProjectionFamily E P) (q r s : Real) (l : q <=_R r) (m : r <=_R s) (x : Vec)
-    : inner ((stepOf E P q r) x) ((stepOf E P r s) x) =_C 0_C :=
-  (kept_perp_killed E (P r) ((fst f) r) ((stepOf E P q r) x) ((stepOf E P r s) x)
+    : inner ((familyStep E P q r) x) ((familyStep E P r s) x) =_C 0_C :=
+  (kept_perp_killed E (P r) ((fst f) r) ((familyStep E P q r) x) ((familyStep E P r s) x)
      (step_kept E P f q r r l (fle_refl Reals r) x) (step_killed E P f r s m x)) ;
 
-Schema error_step (P : Family) (f : IsProjectionFamily E P) (t a : (Pi (n : Nat) -> Real)) (d e : Real) (b : StepsBelow Reals t d) (x z : Vec)
+Schema error_step (P : Family) (f : IsProjectionFamily E P) (t a : (Pi (n : Nat) -> Real)) (d e : Real) (b : DivisionBelow Reals t d) (x z : Vec)
     (j : StepErrorsSmall E P t a e x z) (N : Nat) (i : ErrorSmall E P t a e x z N) : ErrorSmall E P t a e x z (succ N) :=
   (error_moved E P t a e x z N
     (sum_kept E P f (t N) (t (succ N)) (fst (b N)) (sumError E P t a x z N) (stepError E P (t N) (t (succ N)) (a N) x z) (fst i)
       (step_error_kept E P f (t N) (t (succ N)) (a N) (fst (b N)) x z))
     (orthogonal_errors E (sumError E P t a x z N) (stepError E P (t N) (t (succ N)) (a N) x z)
-       ((stepOf E P (t zero) (t N)) x) ((stepOf E P (t N) (t (succ N))) x) (e *_R e)
+       ((familyStep E P (t zero) (t N)) x) ((familyStep E P (t N) (t (succ N))) x) (e *_R e)
       (kept_perp_killed E (P (t N)) ((fst f) (t N)) (sumError E P t a x z N) (stepError E P (t N) (t (succ N)) (a N) x z) (fst i)
         (step_error_killed E P f (t N) (t (succ N)) (a N) (fst (b N)) x z))
       (steps_orthogonal E P f (t zero) (t N) (t (succ N)) (first_is_least Reals t d b N) (fst (b N)) x) (snd i) (j N))) ;
 
 # |P(t(N)) z - P(t(0)) z - sum| <= e |P(t(N)) x - P(t(0)) x|, if the errors of the steps are small
-Schema errors_small (P : Family) (f : IsProjectionFamily E P) (t a : (Pi (n : Nat) -> Real)) (d e : Real) (b : StepsBelow Reals t d) (x z : Vec)
+Schema errors_small (P : Family) (f : IsProjectionFamily E P) (t a : (Pi (n : Nat) -> Real)) (d e : Real) (b : DivisionBelow Reals t d) (x z : Vec)
     (j : StepErrorsSmall E P t a e x z) (N : Nat) : ErrorSmall E P t a e x z N :=
   nat_rec (n. ErrorSmall E P t a e x z n) (error_start E P f t a e x z) (n. i. error_step E P f t a d e b x z j n i) N ;
 
 # T(P(s) x - P(r) x) = P(s)(T x) - P(r)(T x), so step_small bounds the errors of the steps for z = T x
 Schema operator_step_errors (T : Op) (h : SymmetricOperator E T) (P : Family) (p : IsSpectralFamily E T P) (t a : (Pi (n : Nat) -> Real)) (e : Real)
-    (b : StepsBelow Reals t e) (g : TagsBetween Reals t a) (x : Vec) : StepErrorsSmall E P t a e x (T x) :=
+    (b : DivisionBelow Reals t e) (g : TagsBetween Reals t a) (x : Vec) : StepErrorsSmall E P t a e x (T x) :=
   (fn (n : Nat) =>
     (transport Vec
        (v.
-          sqnorm (vsub E v (complex (a n) \Scaling (stepOf E P (t n) (t (succ n))) x)) <=_R e *_R e *_R sqnorm
-            ((stepOf E P (t n) (t (succ n))) x))
-      (T ((stepOf E P (t n) (t (succ n))) x)) ((stepOf E P (t n) (t (succ n))) (T x)) ((step_commutes E T h P (fst (snd p)) (t n) (t (succ n))) x)
+          sqnorm (vsub E v (complex (a n) \Scaling (familyStep E P (t n) (t (succ n))) x)) <=_R e *_R e *_R sqnorm
+            ((familyStep E P (t n) (t (succ n))) x))
+      (T ((familyStep E P (t n) (t (succ n))) x)) ((familyStep E P (t n) (t (succ n))) (T x)) ((step_commutes E T h P (fst (snd p)) (t n) (t (succ n))) x)
       (step_small E T h P p (t n) (t (succ n)) (a n) e (fst (g n)) (snd (g n)) (snd (b n)) (width_nonneg Reals t e b) x))) ;
 
 # |T (P(t(N)) x - P(t(0)) x) - sum| <= e |P(t(N)) x - P(t(0)) x|
 Schema spectral_sum_near (T : Op) (h : SymmetricOperator E T) (P : Family) (p : IsSpectralFamily E T P) (t a : (Pi (n : Nat) -> Real)) (e : Real)
-    (b : StepsBelow Reals t e) (g : TagsBetween Reals t a) (N : Nat) (x : Vec)
-    : dsq E (T ((stepOf E P (t zero) (t N)) x)) ((spectralSum E P t a N) x) <=_R e *_R e *_R sqnorm ((stepOf E P (t zero) (t N)) x) :=
-  (transport Vec (v. dsq E v ((spectralSum E P t a N) x) <=_R e *_R e *_R sqnorm ((stepOf E P (t zero) (t N)) x)) ((stepOf E P (t zero) (t N)) (T x))
-    (T ((stepOf E P (t zero) (t N)) x))
-    (eq_sym Vec (T ((stepOf E P (t zero) (t N)) x)) ((stepOf E P (t zero) (t N)) (T x)) ((step_commutes E T h P (fst (snd p)) (t zero) (t N)) x))
+    (b : DivisionBelow Reals t e) (g : TagsBetween Reals t a) (N : Nat) (x : Vec)
+    : dsq E (T ((familyStep E P (t zero) (t N)) x)) ((spectralSum E P t a N) x) <=_R e *_R e *_R sqnorm ((familyStep E P (t zero) (t N)) x) :=
+  (transport Vec (v. dsq E v ((spectralSum E P t a N) x) <=_R e *_R e *_R sqnorm ((familyStep E P (t zero) (t N)) x)) ((familyStep E P (t zero) (t N)) (T x))
+    (T ((familyStep E P (t zero) (t N)) x))
+    (eq_sym Vec (T ((familyStep E P (t zero) (t N)) x)) ((familyStep E P (t zero) (t N)) (T x)) ((step_commutes E T h P (fst (snd p)) (t zero) (t N)) x))
     (snd (errors_small E P (fst (fst p)) t a e e b x (T x) (operator_step_errors E T h P p t a e b g x) N))) ;
 
 # T is the integral of r with respect to P(r): |T x - sum| <= e |x| for all sums with steps of at most e from a number below -c to one above c,
@@ -432,15 +432,15 @@ Schema spectral_sum_near (T : Op) (h : SymmetricOperator E T) (P : Family) (p : 
 # Example: T(x1, x2) = (2 x1, 3 x2) with its family and c = 3.
 # Counterexample: the same family and T = 0, as the sums are near (2 x1, 3 x2).
 abbrevFm IsSpectralIntegral (T : Op) (P : Family) (c : Real) :=
-  (Forall (t a : (Pi (n : Nat) -> Real)) (e : Real) (b : StepsBelow Reals t e) (g : TagsBetween Reals t a) (N : Nat)
+  (Forall (t a : (Pi (n : Nat) -> Real)) (e : Real) (b : DivisionBelow Reals t e) (g : TagsBetween Reals t a) (N : Nat)
      (l : t zero <_Reals gneg R c) (m : c <_Reals t N)
       (x : Vec) -> dsq E (T x) ((spectralSum E P t a N) x) <=_R e *_R e *_R sqnorm x) ;
 
 Schema bounded_spectral_integral (T : Op) (h : SymmetricOperator E T) (P : Family) (p : IsSpectralFamily E T P) (c : Real) (k : FormWithin E T c)
     : IsSpectralIntegral E T P c :=
-  (fn (t a : (Pi (n : Nat) -> Real)) (e : Real) (b : StepsBelow Reals t e) (g : TagsBetween Reals t a) (N : Nat) (l : t zero <_Reals gneg R c)
+  (fn (t a : (Pi (n : Nat) -> Real)) (e : Real) (b : DivisionBelow Reals t e) (g : TagsBetween Reals t a) (N : Nat) (l : t zero <_Reals gneg R c)
       (m : c <_Reals t N) (x : Vec) =>
-    (transport Vec (v. dsq E (T v) ((spectralSum E P t a N) x) <=_R e *_R e *_R sqnorm v) ((stepOf E P (t zero) (t N)) x) x
+    (transport Vec (v. dsq E (T v) ((spectralSum E P t a N) x) <=_R e *_R e *_R sqnorm v) ((familyStep E P (t zero) (t N)) x) x
       (calc vsub E ((P (t N)) x) ((P (t zero)) x)
         = vsub E x ((P (t zero)) x)  by family_above_one E T P p c k (t N) m x
         = vsub E x 0                 by family_below_zero E T P p c k (t zero) l x

@@ -1,0 +1,139 @@
+# texts/integration/tested_by_bumps.obt
+# A locally integrable function on a normed space is 0 almost everywhere, if the integrals of its products with all bumps are 0.
+#
+#   TestsToZero a        the integral of a r is 0 for each bump r >= 0 (tested_functions.obt)
+#   bounded_test s d R   the bump that is s(x)/d, cut off at 1 and -1, for |x| <= R; it is nearly the sign of s
+#   mean_from_tests      if a function q has the integral 0 with all bumps, then the integral of |q| is at most e, for each e > 0
+#   null_from_tests      then q = 0 almost everywhere, for integrable q
+#   null_from_local_tests  the same if only the products of q with the plateaus are integrable
+#
+# [WHY] zero_from_tests in tested_functions.obt says this for functions with an integrable square, by the mean of the squares. An integrable function need not have
+# an integrable square, so here the sign of a near bump takes the place of the function itself.
+use "tested_functions.obt" ;
+use "simple_mean_dense.obt" ;
+use "integrable_growth.obt" ;
+use "line_integral.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema size_with_clip (y c : Scalar) (e : clip K 1 y = c) (h : |y| <= y * c + 1) : |y| <= y * clip K 1 y + 1 := (transport (c. |y| <= y * c + 1) (eq_sym e) h) ;
+Schema size_below_clipped (y : Scalar) : |y| <= y * clip K 1 y + 1 :=
+  (or_elim
+    (l. size_with_clip (clip_inside l) (calc |y| <= 1 by l <= 1 + y * y by fle_add_nonneg fsquare_nonneg = y * y + 1 by algebra))
+    (l. or_elim
+      (k. size_with_clip (clip_high (fst (fzero_lt_one K)) (transport (z. 1 <= z) (fabs_of_nonneg k) l))
+        (calc |y| = y by fabs_of_nonneg k = y * 1 by algebra <= y * 1 + 1 by fle_add_nonneg (fst (fzero_lt_one K))))
+      (k. size_with_clip (clip_low (fst (fzero_lt_one K)) (calc y = -(-y) by algebra <= -1 by fle_neg (transport (z. 1 <= z) (fabs_of_nonpos k) l)))
+        (calc |y| = -y by fabs_of_nonpos k = y * (-1) by algebra <= y * (-1) + 1 by fle_add_nonneg (fst (fzero_lt_one K))))
+      (fle_total 0 y))
+    (fle_total (|y|) 1)) ;
+Schema chain_of_means (A H S T D e : Scalar) (c : A <= H + S) (m : S <= T + D) (m1 : T <= H) (m2 : D <= e) (l : H <= e) : A <= e + (e + e) :=
+  (fle_trans c (fle_add_both l (fle_trans m (fle_add_both (fle_trans m1 l) m2)))) ;
+Schema size_below_scaled (d s c y : Scalar) (d0 : 0 <= d) (e : s = d * y) (h : |y| <= y * c + 1) : |s| <= s * c + d * 1 :=
+  (calc |s| = |d * y| by e at s = |d| * |y| by fabs_mul = d * |y| by fabs_of_nonneg d0 at |d| <= d *
+    (y * c + 1) by fmul_le d0 h = d * y * c + d * 1 by algebra = s * c + d * 1 by sym e at d * y) ;
+Schema size_when_zero (s c d q : Scalar) (e : s = 0) (h : 0 <= d * q) : |s| <= s * c + d * q :=
+  (calc |s| = |0| by e at s = 0 by fabs_zero <= d * q by h = 0 * c + d * q by algebra = s * c + d * q by sym e at 0) ;
+Schema product_gap_below (q s r : Scalar) (h : |r| <= 1) : s * r - q * r <= |q - s| :=
+  (calc s * r - q * r <= |s * r - q * r| by fle_abs = |(q - s) * (-r)| by algebra = |q - s| * | -r| by fabs_mul = |q - s| * |r| by fabs_neg at | -r|
+    <= |q - s| * 1 by fmul_le fabs_nonneg h = |q - s| by algebra) ;
+Schema three_fourths_below (d : Scalar) (d0 : 0 <= half * (half * d)) : half * (half * d) + (half * (half * d) + half * (half * d)) <= 0 + d :=
+  (calc half * (half * d) + (half * (half * d) + half * (half * d)) <= half * (half * d) + (half * (half * d) + half * (half * d)) + half * (half * d)
+    by fle_add_nonneg d0 = half * (half * d) + half * (half * d) + (half * (half * d) + half * (half * d)) by algebra
+    = half * d + (half * (half * d) + half * (half * d)) by fhalf_sum = half * d + half * d by fhalf_sum = d by fhalf_sum = 0 + d by algebra) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K))))
+  (w : BumpIntegral K E I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) ;
+open normed_signs K ;
+let Point := (Vec E) ;
+let Bump := (fn (f : NumFun K Point) => (IsBump K E f)) ;
+let Is f J := (IntegralIs K Point Bump I f J) ;
+Section (s : NumFun K (el (vecs E))) (bs : IsBump K E s) (R : (rel (ring K))) (R0 : 0 <= R) (z : VanishesFrom K E s R) (d : (rel (ring K))) (d0 : 0 < d) ;
+let P := (fn (x : Point) => plateau K E R x) ;
+abbrevTerm boundedTest : NumFun K Point := (fn (x : Point) => clip K (plateau K E R x) (inv d * s x)) ;
+let r := (boundedTest em K complete E I w cc un uc s bs R R0 z d d0) ;
+Schema bounded_test_bump : IsBump K E r :=
+  (simple_clip K Point Bump I w P (plateau_is_bump R0) (fn (x : Point) => inv d * s x) (bump_multiple bs)) ;
+Schema bounded_test_size (x : Point) : |r x| <= 1 := (fle_trans (clip_bounded plateau_nonneg) (plateau_le_one R x)) ;
+Schema bounded_test_sign (x : Point) : |s x| <= s x * r x + d * P x :=
+  (or_elim
+    (l. transport (q. |s x| <= s x * clip K q (inv d * s x) + d * q) (eq_sym (plateau_one l))
+      (size_below_scaled (fst d0) (calc s x = 1 * s x by algebra = d * inv d * s x by sym finv_right (fpos_ne_zero d0) at 1 = d *
+        (inv d * s x) by algebra) size_below_clipped))
+    (l. size_when_zero (z x l) (fmul_nonneg (fst d0) plateau_nonneg))
+    (fle_total (|x|_E) R)) ;
+Schema bump_mean_bound : I (fn (x : Point) => |s x|) <= I (fn (x : Point) => s x * r x) + d * I P :=
+  (integral_is_monotone em complete w (integral_is_simple em K complete Point Bump I w (fn (x : Point) => |s x|) (bump_abs bs))
+    (integral_is_sum em complete w (integral_is_simple em complete w ((bump_products E) s bs r bounded_test_bump))
+      (integral_is_multiple em complete w d (integral_is_simple em K complete Point Bump I w P (plateau_is_bump R0))))
+    (fn (x : Point) => bounded_test_sign)) ;
+End ;
+Section (q : NumFun K (el (vecs E))) (t : (Forall (r : NumFun K (el (vecs E))) (b : IsBump K E r) -> IntegralIs K (el (vecs E))
+  (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) I (fn (x : (el (vecs E))) => rmul (ring K) (q x) (r x)) (rzero (ring K)))) ;
+Schema near_bump_total (s r : NumFun K Point) (bs : IsBump K E s) (br : IsBump K E r) (r1 : (Forall (x : Point) -> |r x| <= 1)) (H : Scalar)
+  (h : Is (fn (x : Point) => |q x - s x|) H) : I (fn (x : Point) => s x * r x) <= H :=
+  (calc I (fn (x : Point) => s x * r x) = I (fn (x : Point) => s x * r x) - 0 by algebra <= H by integral_is_monotone em complete w
+    (integral_is_difference em complete w (integral_is_simple em complete w ((bump_products E) s bs r br)) (t r br)) h
+      (fn (x : Point) => product_gap_below (r1 x))) ;
+Schema mean_below_parts (A : Scalar) (a : Is (fn (x : Point) => |q x|) A) (s : NumFun K Point) (bs : IsBump K E s) (H : Scalar)
+  (h : Is (fn (x : Point) => |q x - s x|) H) : A <= H + I (fn (x : Point) => |s x|) :=
+  (integral_is_monotone em complete w a
+    (integral_is_sum em complete w h (integral_is_simple em K complete Point Bump I w (fn (x : Point) => |s x|) (bump_abs bs)))
+    (fn (x : Point) => (calc |q x| = |q x - s x + s x| by algebra <= |q x - s x| + |s x| by fabs_triangle))) ;
+Schema mean_by_width (A : Scalar) (a : Is (fn (x : Point) => |q x|) A) (s : NumFun K Point) (bs : IsBump K E s) (R : Scalar) (R0 : 0 <= R)
+  (z : VanishesFrom K E s R) (e d : Scalar) (d0 : 0 < d) (m : d * I (fn (x : Point) => plateau K E R x) <= e)
+  (H : Scalar) (h : Is (fn (x : Point) => |q x - s x|) H) (l : H <= e) : A <= e + (e + e) :=
+  (chain_of_means
+    (mean_below_parts em complete w cc un uc t a bs h) bump_mean_bound
+    (near_bump_total em complete w cc un uc t bs bounded_test_bump
+      (fn (x : Point) => bounded_test_size em complete w cc un uc bs R0 z d0 x) h) m l) ;
+Schema small_width (T : Scalar) (T0 : 0 <= T) (e : Scalar) (e0 : 0 < e) : Both (0 < inv (T + 1) * e) (inv (T + 1) * e * T <= e) :=
+  (both (share_positive T0 e0) (calc inv (T + 1) * e * T = T * (inv (T + 1) * e) by algebra <= e by share_total T0 e0)) ;
+Schema plateau_total_at_least (R : Scalar) (R0 : 0 <= R) : 0 <= I (fn (x : Point) => plateau K E R x) :=
+  (integral_is_nonneg em complete w (integral_is_simple em K complete Point Bump I w (fn (x : Point) => plateau K E R x) (plateau_is_bump R0))
+    (fn (x : Point) => plateau_nonneg)) ;
+Schema mean_from_bump (A : Scalar) (a : Is (fn (x : Point) => |q x|) A) (s : NumFun K Point) (bs : IsBump K E s) (R : Scalar) (R0 : 0 <= R)
+  (z : VanishesFrom K E s R) (e : Scalar) (e0 : 0 < e) (n : MeanNear K Point Bump I q s e) : A <= e + (e + e) :=
+  proof
+    have k : Both (0 < inv (I (fn (x : Point) => plateau K E R x) + 1) * e)
+      (inv (I (fn (x : Point) => plateau K E R x) + 1) * e * I (fn (x : Point) => plateau K E R x) <= e)
+      by small_width em complete w cc un uc t (plateau_total_at_least em complete w cc un uc t R0) e0
+    show A <= e + (e + e) by exists_elim (H. o. mean_by_width em complete w cc un uc t a bs R0 z (fst k) (snd k) (fst o) (snd o)) n
+  qed ;
+Schema mean_from_tests (J : Scalar) (i : Is q J) (A : Scalar) (a : Is (fn (x : Point) => |q x|) A) (e : Scalar) (e0 : 0 < e) : A <= e + (e + e) :=
+  (exists_elim (s. o. exists_elim (N. b. exists_elim (R. k. mean_from_bump em complete w cc un uc t a (fst o) (snd (fst k)) (snd (snd k)) e0 (snd o)) b)
+    (fst o)) (simple_mean_near em complete w i e0)) ;
+Schema mean_is_zero (J : Scalar) (i : Is q J) (A : Scalar) (a : Is (fn (x : Point) => |q x|) A) : A = 0 :=
+  (fle_antisym (fle_with_room (fn (d : Scalar) (d0 : 0 < d) => ((fn (h : 0 < half * (half * d)) => fle_trans
+      (mean_from_tests em complete w cc un uc t i a h) (three_fourths_below (fst h))) (fhalf_of_pos (fhalf_of_pos d0)))))
+    (integral_is_nonneg em complete w a (fn (x : Point) => fabs_nonneg))) ;
+Schema null_from_mean (J : Scalar) (i : Is q J) (A : Scalar) (a : Is (fn (x : Point) => |q x|) A) : IsNull K Point Bump I (fn (x : Point) => q x ≠ 0) :=
+  (null_subset (nonneg_integral_zero em complete w cc (fn (x : Point) => fabs_nonneg)
+    (transport (A. Is (fn (x : Point) => |q x|) A) (mean_is_zero em complete w cc un uc t i a) a))
+    (fn (x : Point) (n : q x ≠ 0) (e : |q x| = 0) => n (norm_definite K (fieldNormed K) (q x) e))) ;
+# See the head of the file.
+Schema null_from_tests (J : Scalar) (i : Is q J) : IsNull K Point Bump I (fn (x : Point) => q x ≠ 0) :=
+  (exists_elim (A. a. null_from_mean em complete w cc un uc t i (fst a)) (integral_is_abs em complete w i)) ;
+End ;
+let count n := (psum K (fn (i : Nat) => 1) n) ;
+Schema tests_of_part (g : NumFun K Point) (t : (Forall (r : NumFun K Point) (b : IsBump K E r) -> Is (fn (x : Point) => g x * r x) 0)) (R : Scalar)
+  (R0 : 0 <= R) (r : NumFun K Point) (b : IsBump K E r) : Is (fn (x : Point) => g x * plateau K E R x * r x) 0 :=
+  (integral_is_same em complete w (t (fn (x : Point) => plateau K E R x * r x)
+    ((bump_products E) (fn (x : Point) => plateau K E R x) (plateau_is_bump R0) r b))
+    (fn (x : Point) => (calc g x * (plateau K E R x * r x) = g x * plateau K E R x * r x by algebra))) ;
+Schema nonzero_in_part (g : NumFun K Point) (x : Point) (n : g x ≠ 0) : (Exists (k : Nat) * g x * plateau K E (count k) x ≠ 0) :=
+  (exists_elim (k. h. exists_intro k (fn (e : g x * plateau K E (count k) x = 0) => n (eq_trans (eq_sym (cuts_reach g (h zero))) e)))
+    (constant_sums_exceed em complete (fzero_lt_one K) (|x|_E))) ;
+# See the head of the file.
+Schema null_from_local_tests (g : NumFun K Point) (l : (Forall (R : Scalar) (R0 : 0 <= R) ->
+  (Exists (J : Scalar) * Is (fn (x : Point) => g x * plateau K E R x) J)))
+  (t : (Forall (r : NumFun K Point) (b : IsBump K E r) -> Is (fn (x : Point) => g x * r x) 0)) :
+  IsNull K Point Bump I (fn (x : Point) => g x ≠ 0) :=
+  (null_subset
+    (null_union em K complete Point Bump I w cc (fn (k : Nat) (x : Point) => g x * plateau K E (count k) x ≠ 0)
+      (fn (k : Nat) => exists_elim (J. i. null_from_tests em complete w cc un uc
+      (fn (r : NumFun K Point) (b : IsBump K E r) => tests_of_part em complete w cc un uc t (ones_nonneg E) b) i) (l (count k) (ones_nonneg E))))
+        (fn (x : Point) (n : g x ≠ 0) => nonzero_in_part em complete w cc un uc n)) ;
+End ;

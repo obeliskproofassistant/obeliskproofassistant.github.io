@@ -1,0 +1,288 @@
+# texts/functional_analysis/complex_resolvents.obt
+# The resolvent of the generator of a contraction semigroup T for complex numbers l with a positive real part, and its integral formula.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Proposition 2.60.
+# The operator A here is minus the generator of the notes, so A + l stands for their l - A, and T(t) = e^(-tA).
+#
+# How to read the names (J x = i x; Co and Si are the cosine and the sine; K has the real numbers):
+#   rotatedBy c s              x -> c x + s J x, the product with the complex number c + i s
+#   phaseFamily v             P(t) x = e^(-ivt) x, that is rotatedBy (Co(v t)) (-Si(v t))
+#   IsHalfPlaneResolvent w x  A x + (a + i v) x = w, and x is the integral of e^(-at) P(t) T(t) w = e^(-(a + iv)t) T(t) w over all t >= 0
+# Proved:
+# - phased_generated: P(t) T(t) is the contraction semigroup of A + i v;
+# - half_plane_resolvent_exists: for each a > 0, each v and each w there is such an x;
+# - half_plane_bound: a |x| <= |w|, and half_plane_unique: there is only one x.
+#
+# [WHY] No new integral is estimated: the statement for real numbers (semigroup_integrals.obt) is used for the semigroup P(t) T(t).
+# Premises: E is complete, excluded middle, the supremum law, countable choice and unique choice, as for real numbers.
+use "circle_waves.obt" ;
+use "semigroup_integrals.obt" ;
+use "product_with_closure.obt" ;
+use "../schroedinger/commuting_semigroups.obt" ;
+use "../analysis/scaled_signs.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (J : Fun K E E) ;
+open normed_signs K ;
+# Example: E = C and J x = i x: the product with c + i s.
+# Counterexample: x -> c x - s J x, for s ≠ 0.
+abbrevTerm rotatedBy (c s : Scalar) : Fun K E E := (fn (x : Vec E) => c \Scaling_E x +_E s \Scaling_E J x) ;
+# The numbers c + i s of absolute value 1 keep the norm.
+# Example: E = C and J x = i x.
+# Counterexample: E = R^2 with |x| + |y| and J (x, y) = (-y, x): (1, 0) goes to (c, s) with |c| + |s| > 1.
+abbrevFm KeepsNormByTurns := (Forall (c s : Scalar) (e : s * s + c * c = 1) (x : Vec E) -> |(rotatedBy K E J c s) x|_E = |x|_E) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (J : Fun K E E) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# Example: E = C, J x = i x and v = 2: e^(-2it) x.
+# Counterexample: e^(2it) x.
+abbrevTerm phaseFamily (v : Scalar) : TimeFamily K E := (fn (t : Scalar) => rotatedBy K E J (Co (v * t)) (-(Si (v * t)))) ;
+Section (T : TimeFamily K E) (v : rel (ring K)) ;
+# Example: T(t) x = e^(-t) x on C and v = 2: e^(-(1 + 2i)t) x.
+abbrevTerm phasedFamily : TimeFamily K E := (fn (t : Scalar) (x : Vec E) => ((phaseFamily K E J Co Si v) t) ((T t) x)) ;
+End ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (J : Fun K E E) (G : (Pi (x y : el (vecs E)) -> prop)) (v : rel (ring K)) ;
+open normed_signs K ;
+# the graph of A + i v
+# Example: A x = x on C, J x = i x and v = 2: the pairs (x, (1 + 2i) x).
+# Counterexample: the pairs (x, (1 - 2i) x).
+abbrevTerm phasedGraph : (Pi (x y : Vec E) -> prop) := (fn (x y : Vec E) => (G x) (y -_E v \Scaling_E J x)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (J : Fun K E E) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (T : TimeFamily K E)
+  (G : (Pi (x y : el (vecs E)) -> prop)) (v a : rel (ring K)) (d : (Pi (t : rel (ring K)) -> rel (ring K))) ;
+open normed_signs K ;
+# Example: E = C, A = 0, T(t) = 1, a = 1, v = 0 and d(t) = e^(-t): x = w, as the integral of e^(-t) w is w.
+# Counterexample: the same with x = 2 w.
+abbrevFm IsHalfPlaneResolvent (w x : Vec E) := (Both (Exists (y : Vec E) * Both ((G x) y) (y +_E (a \Scaling_E x +_E v \Scaling_E J x) =_E w))
+  (IsLongIntegral K E (fn (t : Scalar) => d t \Scaling_E ((phasedFamily K E J Co Si T v) t) w) x)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (J : Fun K E E) (lJ : IsLinear K E E J)
+  (sq : (Forall (x : el (vecs E)) -> Id (el (vecs E)) (J (J x)) (gneg (vecs E) x))) ;
+open normed_signs K ;
+let turn c s := (rotatedBy K E J c s) ;
+Schema turn_of_sum (c s : Scalar) (x y : Vec E) : (turn c s) (x +_E y) =_E (turn c s) x +_E (turn c s) y :=
+  (calc c \Scaling_E (x +_E y) +_E s \Scaling_E J (x +_E y) =_E (c \Scaling_E x +_E c \Scaling_E y) +_E s \Scaling_E J (x +_E y) by scaled_add
+    =_E (c \Scaling_E x +_E c \Scaling_E y) +_E s \Scaling_E (J x +_E J y) by (fst lJ) x y
+    =_E (c \Scaling_E x +_E c \Scaling_E y) +_E (s \Scaling_E J x +_E s \Scaling_E J y) by scaled_add
+    =_E (c \Scaling_E x +_E s \Scaling_E J x) +_E (c \Scaling_E y +_E s \Scaling_E J y) by algebra) ;
+Schema turn_of_multiple (c s r : Scalar) (x : Vec E) : (turn c s) (r \Scaling_E x) =_E r \Scaling_E (turn c s) x :=
+  (calc c \Scaling_E (r \Scaling_E x) +_E s \Scaling_E J (r \Scaling_E x) =_E c \Scaling_E (r \Scaling_E x) +_E s \Scaling_E (r \Scaling_E J x) by (snd lJ) r x
+    =_E r \Scaling_E (c \Scaling_E x) +_E s \Scaling_E (r \Scaling_E J x) by scaled_exchange
+    =_E r \Scaling_E (c \Scaling_E x) +_E r \Scaling_E (s \Scaling_E J x) by scaled_exchange
+    =_E r \Scaling_E (c \Scaling_E x +_E s \Scaling_E J x) by sym scaled_add) ;
+Schema turn_linear (c s : Scalar) : IsLinear K E E (turn c s) :=
+  (both (fn (x y : Vec E) => turn_of_sum lJ sq) (fn (r : Scalar) (x : Vec E) => turn_of_multiple lJ sq)) ;
+Schema quarter_of_turn (c s : Scalar) (x : Vec E) : J ((turn c s) x) =_E c \Scaling_E J x +_E (-_E (s \Scaling_E x)) :=
+  (calc J (c \Scaling_E x +_E s \Scaling_E J x) =_E J (c \Scaling_E x) +_E J (s \Scaling_E J x) by (fst lJ) (c \Scaling_E x) (s \Scaling_E J x)
+    =_E c \Scaling_E J x +_E J (s \Scaling_E J x) by (snd lJ) c x =_E c \Scaling_E J x +_E s \Scaling_E J (J x) by (snd lJ) s (J x)
+    =_E c \Scaling_E J x +_E s \Scaling_E (-_E x) by sq x =_E c \Scaling_E J x +_E (-_E (s \Scaling_E x)) by scaled_neg) ;
+Schema turn_twice (c s c' s' : Scalar) (x : Vec E) : (turn c s) ((turn c' s') x) =_E (turn (c * c' - s * s') (c * s' + s * c')) x :=
+  (calc c \Scaling_E ((turn c' s') x) +_E s \Scaling_E J ((turn c' s') x)
+    =_E c \Scaling_E ((turn c' s') x) +_E s \Scaling_E (c' \Scaling_E J x +_E (-_E (s' \Scaling_E x))) by quarter_of_turn lJ sq
+    =_E (c \Scaling_E (c' \Scaling_E x) +_E c \Scaling_E (s' \Scaling_E J x)) +_E s \Scaling_E (c' \Scaling_E J x +_E (-_E (s' \Scaling_E x))) by scaled_add
+    =_E (c \Scaling_E (c' \Scaling_E x) +_E c \Scaling_E (s' \Scaling_E J x)) +_E
+      (s \Scaling_E (c' \Scaling_E J x) +_E s \Scaling_E (-_E (s' \Scaling_E x))) by scaled_add
+    =_E (c \Scaling_E (c' \Scaling_E x) +_E c \Scaling_E (s' \Scaling_E J x)) +_E
+      (s \Scaling_E (c' \Scaling_E J x) +_E (-_E (s \Scaling_E (s' \Scaling_E x)))) by scaled_neg
+    =_E ((c * c') \Scaling_E x +_E c \Scaling_E (s' \Scaling_E J x)) +_E
+      (s \Scaling_E (c' \Scaling_E J x) +_E (-_E (s \Scaling_E (s' \Scaling_E x)))) by sym mul_scaled
+    =_E ((c * c') \Scaling_E x +_E (c * s') \Scaling_E J x) +_E (s \Scaling_E (c' \Scaling_E J x) +_E (-_E (s \Scaling_E (s' \Scaling_E x)))) by sym mul_scaled
+    =_E ((c * c') \Scaling_E x +_E (c * s') \Scaling_E J x) +_E ((s * c') \Scaling_E J x +_E (-_E (s \Scaling_E (s' \Scaling_E x)))) by sym mul_scaled
+    =_E ((c * c') \Scaling_E x +_E (c * s') \Scaling_E J x) +_E ((s * c') \Scaling_E J x +_E (-_E ((s * s') \Scaling_E x))) by sym mul_scaled
+    =_E ((c * c') \Scaling_E x -_E (s * s') \Scaling_E x) +_E ((c * s') \Scaling_E J x +_E (s * c') \Scaling_E J x) by algebra
+    =_E (c * c' - s * s') \Scaling_E x +_E ((c * s') \Scaling_E J x +_E (s * c') \Scaling_E J x) by sym sub_scaled
+    =_E (c * c' - s * s') \Scaling_E x +_E (c * s' + s * c') \Scaling_E J x by sym add_scaled) ;
+Schema turn_by_one (x : Vec E) : (turn 1 0) x =_E x :=
+  (calc 1 \Scaling_E x +_E 0 \Scaling_E J x =_E x +_E 0 \Scaling_E J x by one_scaled =_E x +_E 0_E by zero_scaled =_E x by algebra) ;
+Schema turn_commutes (L : Fun K E E) (lL : IsLinear K E E L) (k : (Forall (x : Vec E) -> L (J x) =_E J (L x))) (c s : Scalar) (x : Vec E) : L
+  ((turn c s) x) =_E (turn c s) (L x) :=
+  (calc L (c \Scaling_E x +_E s \Scaling_E J x) =_E L (c \Scaling_E x) +_E L (s \Scaling_E J x) by (fst lL) (c \Scaling_E x) (s \Scaling_E J x)
+    =_E c \Scaling_E L x +_E L (s \Scaling_E J x) by (snd lL) c x =_E c \Scaling_E L x +_E s \Scaling_E L (J x) by (snd lL) s (J x)
+    =_E c \Scaling_E L x +_E s \Scaling_E J (L x) by k x) ;
+Schema turn_eq (c s c' s' : Scalar) (e : c = c') (h : s = s') (x : Vec E) : (turn c s) x =_E (turn c' s') x :=
+  (eq_map2 (a. b. a \Scaling_E x +_E b \Scaling_E J x) e h) ;
+Schema turn_error (c s r : Scalar) (x : Vec E) : (turn c s) x -_E (x -_E r \Scaling_E J x) =_E (c - 1) \Scaling_E x +_E (s + r) \Scaling_E J x :=
+  (calc c \Scaling_E x +_E s \Scaling_E J x -_E (x -_E r \Scaling_E J x) =_E (c \Scaling_E x -_E x) +_E (s \Scaling_E J x +_E r \Scaling_E J x) by algebra
+    =_E (c \Scaling_E x -_E 1 \Scaling_E x) +_E (s \Scaling_E J x +_E r \Scaling_E J x) by sym one_scaled
+    =_E (c - 1) \Scaling_E x +_E (s \Scaling_E J x +_E r \Scaling_E J x) by sym sub_scaled
+    =_E (c - 1) \Scaling_E x +_E (s + r) \Scaling_E J x by sym add_scaled) ;
+Schema sizes_below (a b p q D : Scalar) (p0 : 0 <= p) (q0 : 0 <= q) (h1 : a <= D) (h2 : b <= D) : a * p + b * q <= D * (p + q) :=
+  (calc a * p + b * q <= D * p + D * q by fle_add_both (fmul_le_right p0 h1) (fmul_le_right q0 h2) = D * (p + q) by algebra) ;
+Schema turn_near (c s r : Scalar) (x : Vec E) (D m : Scalar) (h1 : |c - 1| <= D) (h2 : |s + r| <= D) (e : m = |x|_E + |J x|_E) : |(turn c s) x -_E
+  (x -_E r \Scaling_E J x)|_E <= D * m :=
+  (fle_eq 
+    (eq_sym (norm_eq (turn_error lJ sq))) (eq_map (z. D * z) (eq_sym e))
+    (fle_trans (norm_triangle ((c - 1) \Scaling_E x) ((s + r) \Scaling_E J x))
+      (fle_eq K (|c - 1| * |x|_E + |s + r| * |J x|_E) (|(c - 1) \Scaling_E x|_E + |(s + r) \Scaling_E J x|_E) (D * (|x|_E + |J x|_E)) (D * (|x|_E + |J x|_E))
+        (eq_map2 (a. b. a + b) (eq_sym (norm_scaled (c - 1) x)) (eq_sym (norm_scaled (s + r) (J x)))) refl
+        (sizes_below lJ sq norm_nonneg norm_nonneg h1 h2)))) ;
+
+# ---- the numbers e^(-ivt) ----
+Section (nk : KeepsNormByTurns K E J) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) ;
+let P v := (phaseFamily K E J Co Si v) ;
+Schema phase_start (v : Scalar) (x : Vec E) : ((P v) 0) x =_E x :=
+  (eq_trans
+    (turn_eq lJ sq (calc Co (v * 0) = Co 0 by ring_mul_zero = 1 by cosine_of_zero cs)
+      (calc -(Si (v * 0)) = -(Si 0) by ring_mul_zero = -0 by sine_of_zero cs = 0 by algebra)) (turn_by_one lJ sq x)) ;
+Schema phase_sum (v r t : Scalar) (x : Vec E) : ((P v) (r + t)) x =_E ((P v) r) (((P v) t) x) :=
+  (eq_trans
+    (turn_eq lJ sq
+      (calc Co (v * (r + t)) = Co (v * r + v * t) by algebra = Co (v * r) * Co (v * t) - Si (v * r) * Si (v * t) by cosine_sum cs = Co (v * r) * Co (v * t) -
+        (-(Si (v * r))) * (-(Si (v * t))) by algebra)
+      (calc -(Si (v * (r + t))) = -(Si (v * r + v * t)) by algebra = -(Si (v * r) * Co (v * t) + Co (v * r) * Si (v * t)) by sine_sum cs = Co (v * r) *
+        (-(Si (v * t))) + (-(Si (v * r))) * Co (v * t) by algebra))
+    (eq_sym (turn_twice lJ sq (Co (v * r)) (-(Si (v * r))) (Co (v * t)) (-(Si (v * t))) x))) ;
+Schema phase_linear (v : Scalar) : FamilyLinear K E (P v) := (fn (t : Scalar) => turn_linear lJ sq) ;
+Schema phase_semigroup (v : Scalar) : IsSemigroup K E (P v) := (both (fn (x : Vec E) => phase_start lJ sq nk cs)
+  (fn (r t : Scalar) (r0 : 0 <= r) (t0 : 0 <= t) (x : Vec E) => phase_sum lJ sq nk cs)) ;
+Schema phase_keeps_norm (v t : Scalar) (x : Vec E) : |((P v) t) x|_E = |x|_E :=
+  (nk (Co (v * t)) (-(Si (v * t))) (calc (-(Si (v * t))) * (-(Si (v * t))) + Co (v * t) * Co (v * t) = Si (v * t) * Si (v * t) + Co (v * t) * Co
+    (v * t) by algebra = 1 by unit_circle cs) x) ;
+Schema phase_contraction (v : Scalar) : IsContraction K E (P v) :=
+  (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => fle_of_eq (eq_trans (phase_keeps_norm lJ sq nk cs) (calc |x|_E = 1 * |x|_E by algebra))) ;
+Schema phase_commutes (L : Fun K E E) (lL : IsLinear K E E L) (k : (Forall (x : Vec E) -> L (J x) =_E J (L x))) (v t : Scalar) (x : Vec E) : ((P v) t)
+  (L x) =_E L (((P v) t) x) :=
+  (eq_sym (turn_commutes lJ sq lL k)) ;
+Schema phase_back (v t : Scalar) (x : Vec E) : ((P (-v)) t) (((P v) t) x) =_E x :=
+  (eq_trans
+    (turn_eq lJ sq (calc Co ((-v) * t) = Co (v * (-t)) by algebra) (calc -(Si ((-v) * t)) = -(Si (v * (-t))) by algebra))
+    (eq_trans (eq_sym (phase_sum lJ sq nk cs v (-t) t x))
+      (eq_trans (eq_map (z. ((P v) z) x) (calc -t + t = 0 by algebra)) (phase_start lJ sq nk cs v x)))) ;
+# P(h) x = x - h v J x + o(h), with an error below a constant times h^2
+Schema phase_step (v N : Scalar) (er : HasStepErrors K Co Si cs N) (h m : Scalar) (x : Vec E) (e : m = |x|_E + |J x|_E)
+  : |((P v) h) x -_E (x -_E h \Scaling_E (v \Scaling_E J x))|_E <= N * (v * h * (v * h)) * m :=
+  (transport (z. |((P v) h) x -_E (x -_E z)|_E <= N * (v * h * (v * h)) * m)
+    (eq_trans (eq_map (z. z \Scaling_E J x) (rmul_comm v h)) (mul_scaled h v (J x)))
+    (turn_near lJ sq (snd (er (v * h)))
+      (calc | -(Si (v * h)) + v * h| = | -(Si (v * h) - v * h)| by algebra = |Si (v * h) - v * h| by fabs_neg at | -(Si (v * h) - v * h)| <= N *
+        (v * h * (v * h)) by fst (er (v * h))) e)) ;
+Schema phase_constant (v N : Scalar) (N0 : 0 <= N) (x : Vec E) : 0 <= N * (v * v) * (|x|_E + |J x|_E) :=
+  (fmul_nonneg (fmul_nonneg N0 fsquare_nonneg) (fadd_nonneg norm_nonneg norm_nonneg)) ;
+Schema phase_slope (v : Scalar) (x : Vec E) : HasSlope0 K E (P v) x (v \Scaling_E J x) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (N. n. exists_elim (d. k. exists_intro d
+        (both (fst k) (fn (h : Scalar) (h0 : 0 <= h) (i : h <= d) =>
+          (calc |((P v) h) x -_E (x -_E h \Scaling_E (v \Scaling_E J x))|_E <= N * (v * h * (v * h)) * (|x|_E + |J x|_E) by phase_step lJ sq nk (snd n) refl
+            = h * (N * (v * v) * (|x|_E + |J x|_E) * h) by algebra
+            <= h * (N * (v * v) * (|x|_E + |J x|_E) * d) by fmul_le h0 (fmul_le (phase_constant lJ sq nk cs (fst n)) i)
+            <= h * e by fmul_le h0 (snd k)))))
+      (short_enough (phase_constant lJ sq nk cs v (fst n) x) e0)) (step_errors cs)) ;
+Schema phase_continuous (v : Scalar) : StronglyContinuous K E (P v) := (continuous_from_slopes
+  (fn (x : Vec E) => exists_intro (v \Scaling_E J x) (phase_slope lJ sq nk cs))) ;
+
+# ---- the semigroup P(t) T(t) ----
+Section (T : TimeFamily K E) (G : (Pi (x y : el (vecs E)) -> prop)) (g : IsGeneratedBy K E (x. y. (G x) y) T)
+  (kJ : (Forall (t : rel (ring K)) (x : el (vecs E)) -> Id (el (vecs E)) ((T t) (J x)) (J ((T t) x)))) (v : rel (ring K)) ;
+let S := (phasedFamily K E J Co Si T v) ;
+let com := (fn (r t : Scalar) (r0 : 0 <= r) (t0 : 0 <= t) (x : Vec E) => phase_commutes K E J lJ sq nk Co Si cs (T t) ((fst g) t)
+  (fn (x : Vec E) => kJ t x) v r x) ;
+Schema phased_linear : FamilyLinear K E S := (product_linear (phase_linear lJ sq nk cs) (fst g) (phase_semigroup lJ sq nk cs) (fst (snd g))
+  (phase_contraction lJ sq nk cs) (fst (snd (snd g))) com) ;
+Schema phased_semigroup : IsSemigroup K E S := (product_semigroup (phase_linear lJ sq nk cs) (fst g) (phase_semigroup lJ sq nk cs) (fst (snd g))
+  (phase_contraction lJ sq nk cs) (fst (snd (snd g))) com) ;
+Schema phased_contraction : IsContraction K E S := (product_contraction (phase_linear lJ sq nk cs) (fst g) (phase_semigroup lJ sq nk cs) (fst (snd g))
+  (phase_contraction lJ sq nk cs) (fst (snd (snd g))) com) ;
+Schema phased_continuous : StronglyContinuous K E S :=
+  (product_continuous (phase_linear lJ sq nk cs) (fst g) (phase_semigroup lJ sq nk cs) (fst (snd g)) (phase_contraction lJ sq nk cs) (fst (snd (snd g))) com
+    (phase_continuous lJ sq nk cs) (fst (snd (snd (snd g))))) ;
+Schema phased_forward (x y : Vec E) (h : (G x) (y -_E v \Scaling_E J x)) : HasSlope0 K E S x y :=
+  (transport (z. HasSlope0 K E S x z) (calc v \Scaling_E J x +_E (y -_E v \Scaling_E J x) =_E y by algebra)
+    (split_step_slope (phase_linear lJ sq nk cs) (phase_contraction lJ sq nk cs) (phase_continuous lJ sq nk cs) (phase_slope lJ sq nk cs v x)
+      ((fst (snd (snd (snd (snd g))))) x (y -_E v \Scaling_E J x) h))) ;
+Schema slope_of_equal_family (T1 T2 : TimeFamily K E) (e : (Forall (t : Scalar) (x : Vec E) -> (T1 t) x =_E (T2 t) x)) (x y : Vec E) (h : HasSlope0 K E T1 x y)
+  : HasSlope0 K E T2 x y :=
+  (fn (r : Scalar) (r0 : 0 < r) => exists_elim (d. k. exists_intro d
+    (both (fst k) (fn (h : Scalar) (h0 : 0 <= h) (i : h <= d) => transport (z. IsNear K E (h * r) z (x -_E h \Scaling_E y)) (e h x) ((snd k) h h0 i))))
+      (h r r0)) ;
+Schema phased_backward (x y : Vec E) (h : HasSlope0 K E S x y) : (G x) (y -_E v \Scaling_E J x) :=
+  ((snd (snd (snd (snd (snd g))))) x (y -_E v \Scaling_E J x)
+    (transport (z. HasSlope0 K E T x z) (calc (-v) \Scaling_E J x +_E y =_E -_E (v \Scaling_E J x) +_E y by neg_scaled =_E y -_E v \Scaling_E J x by algebra)
+      (slope_of_equal_family lJ sq nk cs g kJ v (fn (t : Scalar) (x : Vec E) => phase_back lJ sq nk cs)
+        (split_step_slope (phase_linear lJ sq nk cs) (phase_contraction lJ sq nk cs) (phase_continuous lJ sq nk cs) (phase_slope lJ sq nk cs (-v) x) h)))) ;
+# See the head of the file.
+Schema phased_generated : IsGeneratedBy K E (x. y. ((phasedGraph K E J G v) x) y) S :=
+  (generated_parts (phased_linear lJ sq nk cs g kJ) (phased_semigroup lJ sq nk cs g kJ) (phased_contraction lJ sq nk cs g kJ)
+    (phased_continuous lJ sq nk cs g kJ)
+    (fn (x y : Vec E) (h : (G x) (y -_E v \Scaling_E J x)) => phased_forward lJ sq nk cs g kJ h)
+      (fn (x y : Vec E) (h : HasSlope0 K E S x y) => phased_backward lJ sq nk cs g kJ h)) ;
+# ---- the resolvent ----
+Section (em : ExcludedMiddle) (complete : SupremumLaw K) (a : rel (ring K)) (a0 : flt K (rzero (ring K)) a) (d : (Pi (t : rel (ring K)) -> rel (ring K)))
+  (dd : IsDecay K a d) ;
+let one := (fn (t : Scalar) => 1) ;
+let H := (phasedGraph K E J G v) ;
+Schema no_decay : IsDecay K 0 one :=
+  (both (both refl (fn (r t : Scalar) (r0 : 0 <= r) (t0 : 0 <= t) => (calc 1 = 1 * 1 by algebra)))
+    (both (fn (t : Scalar) (t0 : 0 <= t) => both fzero_lt_one fle_refl)
+      (both (fn (t : Scalar) (t0 : 0 <= t) => (calc |1 - 1| = |0| by algebra = 0 by fabs_zero <= 0 by fle_refl = t * 0 by algebra))
+        (fn (t : Scalar) (t0 : 0 <= t) => (calc |1 - (1 - t * 0)| = |0| by algebra = 0 by fabs_zero <= 0 by fle_refl = t * (t * (0 * 0)) by algebra))))) ;
+Schema one_over_one : 1 * inv 1 = 1 := (finv_right (fpos_ne_zero fzero_lt_one)) ;
+Schema phased_general : IsGeneralSemigroup K E (x. y. (H x) y) 1 one S :=
+  (both (phased_linear lJ sq nk cs g kJ) (both (phased_semigroup lJ sq nk cs g kJ) (both
+      (fn (t : Scalar) (t0 : 0 <= t) => transport (z. BoundedBy K E E (S t) z) (eq_sym (one_over_one lJ sq nk cs g kJ v em complete a0 dd))
+        ((phased_contraction lJ sq nk cs g kJ v) t t0))
+    (both (phased_continuous lJ sq nk cs g kJ) (both (fn (x y : Vec E) (h : (H x) y) => phased_forward lJ sq nk cs g kJ h)
+      (fn (x y : Vec E) (h : HasSlope0 K E S x y) => phased_backward lJ sq nk cs g kJ h)))))) ;
+Schema equation_moved (x z w : Vec E) (h : z +_E 0 \Scaling_E x +_E a \Scaling_E x =_E w) : z -_E v \Scaling_E J x +_E
+  (a \Scaling_E x +_E v \Scaling_E J x) =_E w :=
+  (calc z -_E v \Scaling_E J x +_E (a \Scaling_E x +_E v \Scaling_E J x) =_E z +_E 0_E +_E a \Scaling_E x by algebra
+    =_E z +_E 0 \Scaling_E x +_E a \Scaling_E x by sym zero_scaled =_E w by h) ;
+Schema phased_integral_same (u u' : Path K E) (e : (Forall (t : Scalar) (t0 : 0 <= t) -> u t =_E u' t)) (x : Vec E) (h : IsLongIntegral K E u x)
+  : IsLongIntegral K E u' x :=
+  (fn (r : Scalar) (r0 : 0 < r) => (exists_elim (b. o. (exists_intro b
+    (both (fst o) (fn (t : Scalar) (k : b <= t) => (exists_elim (y. j. (exists_intro y
+      (both (curve_integral_same em (fn (q : Scalar) (q0 : 0 <= q) (qt : q <= t) => e q q0) (fst j)) (snd j)))) ((snd o) t k)))))) (h r r0))) ;
+# See the head of the file.
+Schema half_plane_resolvent_exists (ba : IsBanach K E) (cc : CountableChoice (Path K E)) (uc : UniqueChoice (Sigma (t : Scalar) * Vec E) (Vec E))
+  (uf : UniqueChoice (Vec E) Scalar) (w : Vec E)
+  : (Exists (x : Vec E) * IsHalfPlaneResolvent K E J Co Si T G v a d w x) :=
+  (exists_elim (x. h. exists_elim (z. k. exists_intro x
+      (both (exists_intro (z -_E v \Scaling_E J x) (both (fst k) (equation_moved lJ sq nk cs g kJ em complete a0 dd (snd k))))
+        (phased_integral_same lJ sq nk cs g kJ v em complete a0 dd
+          (fn (t : Scalar) (t0 : 0 <= t) => eq_map (z. d t \Scaling_E z) (one_scaled ((S t) w))) (snd h)))) (fst h))
+    (resolvent_by_integral em complete fzero_lt_one fle_refl (no_decay lJ sq nk cs g kJ v em complete a0 dd)
+      (phased_general lJ sq nk cs g kJ v em complete a0 dd) a0 dd ba cc uc uf w)) ;
+Schema phased_bound (x z : Vec E) (h : (H x) z) : a * |x|_E <= |z +_E a \Scaling_E x|_E :=
+  (fle_eq refl
+    (eq_trans
+      (eq_sym (positive_multiple_size (fst a0)))
+      (norm_eq
+        (calc a \Scaling_E (x +_E inv a \Scaling_E z) =_E a \Scaling_E x +_E a \Scaling_E (inv a \Scaling_E z) by scaled_add
+          =_E a \Scaling_E x +_E z by numbers_cancel a0 =_E z +_E a \Scaling_E x by algebra)))
+    (fmul_le (fst a0) (slope0_grows (phased_contraction lJ sq nk cs g kJ) (finv_pos a0) (phased_forward lJ sq nk cs g kJ h)))) ;
+Schema equation_back (x y w : Vec E) (h : y +_E (a \Scaling_E x +_E v \Scaling_E J x) =_E w) : y +_E v \Scaling_E J x +_E a \Scaling_E x =_E w :=
+  (calc y +_E v \Scaling_E J x +_E a \Scaling_E x =_E y +_E (a \Scaling_E x +_E v \Scaling_E J x) by algebra =_E w by h) ;
+Schema graph_raised (x y : Vec E) (h : (G x) y) : (H x) (y +_E v \Scaling_E J x) :=
+  (transport (z. (G x) z) (calc y =_E y +_E v \Scaling_E J x -_E v \Scaling_E J x by algebra) h) ;
+# See the head of the file.
+Schema half_plane_bound (w x : Vec E) (h : IsHalfPlaneResolvent K E J Co Si T G v a d w x) : a * |x|_E <= |w|_E :=
+  (exists_elim (y. k. fle_eq refl
+    (norm_eq (equation_back lJ sq nk cs g kJ em complete a0 dd (snd k)))
+    (phased_bound lJ sq nk cs g kJ em complete a0 dd (graph_raised lJ sq nk cs g kJ v em complete a0 dd (fst k)))) (fst h)) ;
+Schema difference_solved (w x x' z z' : Vec E) (h : z +_E a \Scaling_E x =_E w) (h' : z' +_E a \Scaling_E x' =_E w) :
+  (z +_E (-1) \Scaling_E z') +_E a \Scaling_E (x +_E (-1) \Scaling_E x') =_E 0_E :=
+  (calc (z +_E (-1) \Scaling_E z') +_E a \Scaling_E (x +_E (-1) \Scaling_E x') =_E (z +_E (-1) \Scaling_E z') +_E
+    (a \Scaling_E x +_E a \Scaling_E ((-1) \Scaling_E x')) by scaled_add
+    =_E (z +_E (-1) \Scaling_E z') +_E (a \Scaling_E x +_E (-1) \Scaling_E (a \Scaling_E x')) by scaled_exchange
+    =_E (z +_E a \Scaling_E x) +_E ((-1) \Scaling_E z' +_E (-1) \Scaling_E (a \Scaling_E x')) by algebra
+    =_E (z +_E a \Scaling_E x) +_E (-1) \Scaling_E (z' +_E a \Scaling_E x') by sym scaled_add
+    =_E w +_E (-1) \Scaling_E (z' +_E a \Scaling_E x') by h =_E w +_E (-1) \Scaling_E w by h' =_E w +_E (-_E w) by scaled_minus_one =_E 0_E by algebra) ;
+Schema phased_small_is_zero (x z : Vec E) (h : (H x) z) (e : z +_E a \Scaling_E x =_E 0_E) : x =_E 0_E :=
+  (norm_definite (fmul_zero (fpos_ne_zero a0) (fle_antisym (calc a * |x|_E <= |z +_E a \Scaling_E x|_E by phased_bound lJ sq nk cs g kJ em complete a0 dd h = |0_E|_E by (norm_eq e) at |z +_E a \Scaling_E x|_E = 0 by norm_zero) (fmul_nonneg (fst a0) norm_nonneg)))) ;
+Schema phased_solution_unique (w x x' z z' : Vec E) (g1 : (H x) z) (g2 : (H x') z') (h : z +_E a \Scaling_E x =_E w) (h' : z' +_E a \Scaling_E x' =_E w)
+  : x =_E x' :=
+  (group_sub_zero (eq_trans (calc x -_E x' =_E x +_E (-_E x') by algebra =_E x +_E (-1) \Scaling_E x' by sym scaled_minus_one)
+    (phased_small_is_zero K E J lJ sq nk Co Si cs T G g kJ v em complete a a0 d dd (x +_E (-1) \Scaling_E x') (z +_E (-1) \Scaling_E z')
+      (phased_backward lJ sq nk cs g kJ (slope0_sum (phased_linear lJ sq nk cs g kJ) (phased_forward lJ sq nk cs g kJ g1)
+        (slope0_scaled (phased_linear lJ sq nk cs g kJ) (phased_forward lJ sq nk cs g kJ g2))))
+      (difference_solved lJ sq nk cs g kJ v em complete a0 dd h h')))) ;
+# See the head of the file.
+Schema half_plane_unique (w x x' : Vec E) (h : IsHalfPlaneResolvent K E J Co Si T G v a d w x) (h' : IsHalfPlaneResolvent K E J Co Si T G v a d w x')
+  : x =_E x' :=
+  (exists_elim (y. k. exists_elim (y'. k'. phased_solution_unique lJ sq nk cs g kJ em complete a0 dd (graph_raised lJ sq nk cs g kJ em complete a0 dd (fst k))
+    (graph_raised lJ sq nk cs g kJ v em complete a0 dd (fst k'))
+    (equation_back lJ sq nk cs g kJ em complete a0 dd (snd k)) (equation_back lJ sq nk cs g kJ em complete a0 dd (snd k'))) (fst h')) (fst h)) ;
+End ;
+End ;
+End ;
+End ;

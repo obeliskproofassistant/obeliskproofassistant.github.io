@@ -1,0 +1,163 @@
+# texts/functional_analysis/matched_extension.obt
+# Pairs of vectors (v, u) of two Hilbert spaces with equal inner products give an isometry between the spaces, that carries operators over to operators.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): used for Theorem 2.95.
+#
+# How to read the names (E and F are spaces over the same scalars, G v u says that v of E is matched with u of F; Other is F as a space of its own):
+#   HasEqualProducts G   <v, v'> = <u, u'> for all matched pairs
+#   partnersOf G         the pairs (v, u) with <v, v'> = <u, u'> for all pairs (v', u') of G
+#   matchedSpan G        the partners of the partners of G
+#   IsCarried A B A' B'  <A x, y> = <x, A' y> and <B x, y> = <x, B' y>
+# Proved:
+# - matched_isometric: matchedSpan G contains G, and differences and multiples of its pairs, and |v| = |u| for them (IsIsometricRelation: unitary_extension.obt);
+# - matched_carried: if (A' v, B' u) is in G for each pair of G, then (A' v, B' u) is in matchedSpan G for each of its pairs;
+# - matched_map_exists: if the first vectors span a dense part of E, there is a linear R : E -> F with <R x, R y> = <x, y> and R v = u for the pairs;
+# - map_carries: R A' = B' R for bounded A' and B' as in matched_carried.
+#
+# [WHY] The span of G could be built by sums of pairs. The partners of the partners contain it and are closed under all operations at once, so no induction is needed.
+use "unitary_extension.obt" ;
+use "generated_core.obt" ;
+
+Section (E : InnerProductSpace) (F : SpaceOver (field_of E)) (G : (Pi (v : (el (vectors E))) (u : (el (vectorsOver F))) -> prop)) ;
+open inner_signs E ;
+let Other := (asSpace (field_of E) F) ;
+let VecF := (el (vectorsOver F)) ;
+let innerF y z := (((form_of Other) y) z) ;
+let timesF c y := (((scale_of Other) c) y) ;
+let minusF y z := (vsub Other y z) ;
+let Matching := (Pi (v : Vec) (u : VecF) -> prop) ;
+# Example: E = F and G v u if v = u.
+# Counterexample: E = F and G v u if u = 2 v.
+abbrevFm HasEqualProducts := (Forall (v v' : Vec) (u u' : VecF) (a : G v u) (b : G v' u') -> inner v v' =_C innerF u u') ;
+# Example: E = F and G v u if v = u: the pairs (v, v).
+# Counterexample: there a pair (v, u) with v ≠ u.
+abbrevTerm partnersOf : Matching := (fn (v : Vec) (u : VecF) => (Forall (v' : Vec) (u' : VecF) (b : G v' u') -> inner v v' =_C innerF u u')) ;
+End ;
+
+Section (E : InnerProductSpace) (F : SpaceOver (field_of E)) (G : (Pi (v : (el (vectors E))) (u : (el (vectorsOver F))) -> prop)) ;
+open inner_signs E ;
+let Other := (asSpace (field_of E) F) ;
+let VecF := (el (vectorsOver F)) ;
+let innerF y z := (((form_of Other) y) z) ;
+let timesF c y := (((scale_of Other) c) y) ;
+let minusF y z := (vsub Other y z) ;
+let Matching := (Pi (v : Vec) (u : VecF) -> prop) ;
+let P := (partnersOf E F G) ;
+# Example: E = F and G v u if v = u is a unit vector of l^2: the pairs (v, v).
+# Counterexample: there a pair (v, u) with v ≠ u.
+abbrevTerm matchedSpan : Matching := (partnersOf E F (partnersOf E F G)) ;
+Schema partners_difference (v v' : Vec) (u u' : VecF) (a : P v u) (b : P v' u') : P (vsub E v v') (minusF u u') :=
+  (fn (x : Vec) (y : VecF) (k : G x y) => eq_trans inner_sub_left
+    (eq_trans
+      (eq_map2 (p. q. p -_C q) (a x y k) (b x y k))
+      (eq_sym (inner_sub_left Other u u' y)))) ;
+Schema partners_multiple (c : Complex) (v : Vec) (u : VecF) (a : P v u) : P (c \Scaling v) (timesF c u) :=
+  (fn (x : Vec) (y : VecF) (k : G x y) => eq_trans ip_scale_left
+    (eq_trans
+      (eq_map (q. conj c *_C q) (a x y k))
+      (eq_sym (ip_scale_left Other c u y)))) ;
+Schema equal_products_turned (v v' : Vec) (u u' : VecF) (a : inner v v' =_C innerF u u') : inner v' v =_C innerF u' u :=
+  (eq_trans ip_hermitian
+    (eq_trans (eq_map (z. conj z) a)
+      (eq_sym (ip_hermitian Other u' u)))) ;
+Schema partners_sum (v v' : Vec) (u u' : VecF) (a : P v u) (b : P v' u') : P (v + v') (gadd (vectorsOver F) u u') :=
+  (fn (x : Vec) (y : VecF) (k : G x y) => eq_trans ip_add_left
+    (eq_trans
+      (eq_map2 (p. q. p +_C q) (a x y k) (b x y k))
+      (eq_sym (ip_add_left Other u u' y)))) ;
+Schema partners_nothing : P 0 (gzero (vectorsOver F)) :=
+  (fn (x : Vec) (y : VecF) (k : G x y) => eq_trans inner_zero_left
+    (eq_sym (inner_zero_left Other y))) ;
+Schema match_in_span (v : Vec) (u : VecF) (a : G v u) : (matchedSpan E F G) v u :=
+  (fn (x : Vec) (y : VecF) (k : P x y) => equal_products_turned G (k v u a)) ;
+End ;
+
+Section (E : InnerProductSpace) (F : SpaceOver (field_of E)) (G : (Pi (v : (el (vectors E))) (u : (el (vectorsOver F))) -> prop)) ;
+open inner_signs E ;
+let Other := (asSpace (field_of E) F) ;
+let VecF := (el (vectorsOver F)) ;
+let innerF y z := (((form_of Other) y) z) ;
+let P := (partnersOf E F G) ;
+let timesF c y := (((scale_of Other) c) y) ;
+let Ms := (matchedSpan E F G) ;
+Section (A A' : (Pi (x : (el (vectors E))) -> (el (vectors E)))) (B B' : (Pi (y : (el (vectorsOver F))) -> (el (vectorsOver F))))
+  (jA : (Forall (x y : (el (vectors E))) -> inner (A x) y =_C inner x (A' y)))
+    (jB : (Forall (x y : (el (vectorsOver F))) -> innerF (B x) y =_C innerF x (B' y)))
+  (k : (Forall (v : (el (vectors E))) (u : (el (vectorsOver F))) (a : G v u) -> G (A' v) (B' u))) ;
+Schema partners_carried (v : Vec) (u : VecF) (a : P v u) : P (A v) (B u) :=
+  (fn (x : Vec) (y : VecF) (g : G x y) => eq_trans (jA v x)
+    (eq_trans (a (A' x) (B' y) (k x y g)) (eq_sym (jB u y)))) ;
+# See the head of the file.
+Schema matched_carried (v : Vec) (u : VecF) (a : Ms v u) : Ms (A' v) (B' u) :=
+  (fn (x : Vec) (y : VecF) (g : P x y) => equal_products_turned G
+    (eq_trans (eq_sym (jA x v))
+      (eq_trans
+        (equal_products_turned G (a (A x) (B y) (partners_carried jA jB k g))) (jB y u)))) ;
+End ;
+Section (e : HasEqualProducts E F G) ;
+Schema span_in_partners (v : Vec) (u : VecF) (a : Ms v u) : P v u :=
+  (fn (x : Vec) (y : VecF) (g : G x y) => a x y (fn (x' : Vec) (y' : VecF) (g' : G x' y') => e x x' y y' g g')) ;
+Schema span_equal_length (v : Vec) (u : VecF) (a : Ms v u) : sqnorm v =_R (square_of Other) u :=
+  (creal_injective (eq_trans square_real
+    (eq_trans (a v u (span_in_partners e a))
+      (eq_sym (square_real Other u))))) ;
+# See the head of the file.
+Schema matched_isometric : IsIsometricRelation E F Ms :=
+  (both (both (fn (v v' : Vec) (u u' : VecF) (a : Ms v u) (b : Ms v' u') => partners_difference a b)
+      (fn (c : Complex) (v : Vec) (u : VecF) (a : Ms v u) => partners_multiple c a))
+    (fn (v : Vec) (u : VecF) (a : Ms v u) => span_equal_length e a)) ;
+# the vectors v with a pair (v, u) of the span
+let First := (fn (v : Vec) => (Exists (u : VecF) * Ms v u)) ;
+Schema first_vectors_linear : IsLinearDomain E (x. First x) :=
+  (both (fn (x y : Vec) (a : First x) (b : First y) => exists_elim (u. i. exists_elim (u'. j. exists_intro (gadd (vectorsOver F) u u')
+      (partners_sum i j)) b) a)
+    (fn (c : Complex) (x : Vec) (a : First x) => exists_elim (u. i. exists_intro (timesF c u) (partners_multiple i)) a)) ;
+Section (d : (Forall (x : (el (vectors E))) (e : (el (Rx E))) (e0 : pos E e) -> (Exists (v : (el (vectors E))) *
+  Both ((generatedSpace E (fn (v : (el (vectors E))) => (Exists (u : (el (vectorsOver F))) * G v u))) v) (dsq E v x <=_R e)))) ;
+Schema matched_reached : IsReachedFrom E F Ms :=
+  (fn (x : Vec) (r : Real) (r0 : pos E r) => exists_elim (v. i. exists_elim (u. j. exists_intro v
+    (exists_intro u (both j (snd i))))
+    ((fst i) (fn (v : Vec) => First v) (first_vectors_linear e) (exists_intro (gzero (vectorsOver F)) partners_nothing)
+      (fn (v : Vec) (h : (Exists (u : VecF) * G v u)) => exists_elim (u. k. exists_intro u (match_in_span k)) h))) (d x r r0)) ;
+# See the head of the file.
+Schema matched_map_exists (em : ExcludedMiddle) (hF : HilbertSpace Other) (ui : UniqueChoice Vec VecF) :
+  (Exists (Rm : MapInto E F) * Both (Forall (x : Vec) -> ExtendsTo E F Ms x (Rm x)) (Both (LinearInto E F Rm)
+    (Both (Forall (x z : Vec) -> inner x z =_C innerF (Rm x) (Rm z)) (Forall (v : Vec) (u : VecF) (a : G v u) -> Id VecF (Rm v) u)))) :=
+  proof
+    have w : IsIsometricRelation E F Ms by matched_isometric e
+    obtain (Rm : MapInto E F) where hr by extension_function w hF ui (matched_reached e d)
+    show (Exists (Rm : MapInto E F) * Both (Forall (x : Vec) -> ExtendsTo E F Ms x (Rm x)) (Both (LinearInto E F Rm)
+      (Both (Forall (x z : Vec) -> inner x z =_C innerF (Rm x) (Rm z)) (Forall (v : Vec) (u : VecF) (a : G v u) -> Id VecF (Rm v) u)))) by exists_intro Rm
+      (both hr (both (extension_linear w hr) (both (fn (x z : Vec) => extension_products w hr em)
+        (fn (v : Vec) (u : VecF) (a : G v u) => extension_on_pairs w hr (match_in_span a)))))
+  qed ;
+End ;
+Section (Rm : (Pi (x : (el (vectors E))) -> (el (vectorsOver F)))) (hr : (Forall (x : (el (vectors E))) -> ExtendsTo E F (matchedSpan E F G) x (Rm x)))
+  (A A' : (Pi (x : (el (vectors E))) -> (el (vectors E)))) (B B' : (Pi (y : (el (vectorsOver F))) -> (el (vectorsOver F))))
+  (jA : (Forall (x y : (el (vectors E))) -> inner (A x) y =_C inner x (A' y)))
+    (jB : (Forall (x y : (el (vectorsOver F))) -> innerF (B x) y =_C innerF x (B' y)))
+  (k : (Forall (v : (el (vectors E))) (u : (el (vectorsOver F))) (a : G v u) -> G (A' v) (B' u)))
+  (sA : (Forall (x y : (el (vectors E))) -> A' (vsub E x y) = vsub E (A' x) (A' y)))
+  (sB : (Forall (x y : (el (vectorsOver F))) -> Id (el (vectorsOver F)) (B' (vsub (asSpace (field_of E) F) x y)) (vsub (asSpace (field_of E) F) (B' x) (B' y))))
+  (c : (el (Rx E))) (c0 : le E (gzero (Rx E)) c) (bA : (Forall (x : (el (vectors E))) -> le E (sqnorm (A' x))
+    (rmul (ring (cf_reals (field_of E))) c (sqnorm x))))
+  (bB : (Forall (x : (el (vectorsOver F))) -> le E ((square_of (asSpace (field_of E) F)) (B' x))
+    (rmul (ring (cf_reals (field_of E))) c ((square_of (asSpace (field_of E) F)) x)))) ;
+Schema carried_square (x v : Vec) (r q : Real) (l : c *_R r <=_R q) (h : dsq E v x <=_R r) : dsq E (A' v) (A' x) <=_R q :=
+  (transport (z. sqnorm z <=_R q) (sA v x) (fle_trans
+    (bA (vsub E v x)) (fle_trans (fmul_le c0 h) l))) ;
+Schema carried_square_image (y u : VecF) (r q : Real) (l : c *_R r <=_R q) (h : dsq Other u y <=_R r) : dsq Other (B' u) (B' y) <=_R q :=
+  (transport (z. (square_of Other) z <=_R q) (sB u y) (fle_trans
+    (bB (vsub Other u y)) (fle_trans (fmul_le c0 h) l))) ;
+Schema extension_carried (x : Vec) (y : VecF) (g : ExtendsTo E F Ms x y) : ExtendsTo E F Ms (A' x) (B' y) :=
+  (fn (q : Real) (q0 : pos E q) => exists_elim (r. i. exists_elim (v. h'. exists_elim (u. h. exists_intro (A' v)
+    (exists_intro (B' u)
+      (both (matched_carried jA jB k (fst h))
+        (both (carried_square e hr jA jB k sA sB c0 bA bB (snd i) (fst (snd h)))
+          (carried_square_image e hr jA jB k sA sB c0 bA bB (snd i) (snd (snd h))))))) h') (g r (fst i))) (short_enough Reals c c0 q q0)) ;
+# See the head of the file.
+Schema map_carries (x : Vec) : Id VecF (Rm (A' x)) (B' (Rm x)) :=
+  (extension_unique (matched_isometric e)
+    (extension_carried e hr jA jB k sA sB c0 bA bB (hr x)) (hr (A' x))) ;
+End ;
+End ;
+End ;

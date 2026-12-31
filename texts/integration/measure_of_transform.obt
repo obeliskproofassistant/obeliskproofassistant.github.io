@@ -1,0 +1,174 @@
+# texts/integration/measure_of_transform.obt
+# Bernstein's theorem: each completely monotone continuous function l on the numbers > 0 is the Laplace transform of exactly one measure on the numbers >= 0: l(t) is the integral of e^(-tu) for each t > 0.
+# From the author's thesis on Schroedinger operators (#19), section 6.6: there l is the heat trace for each unit of volume, and the measure is the density of states.
+#
+#   GivesTransform I     I f is the value of f for l (transform_value.obt), for each bump f on the line
+#   lateDecay t          the function e^(-t|u|) of u
+# Proved:
+# - transform_laws: such an I is an integral on the bumps (IsSimpleIntegral);
+# - transform_integral_exists: there is such an I;
+# - transform_of_integral: the integral of e^(-t|u|) is l(t), for each t > 0;
+# - measure_above_zero: I f = 0, if f(u) = 0 for all u >= 0, so the measure lives on the numbers >= 0.
+use "transform_of_bumps.obt";
+use "bump_product.obt";
+use "integrable_growth.obt";
+use "line_integral.obt";
+use "decay_far.obt";
+
+Section (K : OrderedField) (d l : (Pi (x : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: l(t) = 1/t and I f the usual integral of f over the numbers >= 0.
+# Counterexample: the same l with I f = f(0), whose transform is 1.
+abbrevFm GivesTransform (I : (Pi (f : NumFun K Scalar) -> Scalar)) := (Forall (f : NumFun K Scalar) (b : IsBump K (fieldNormed K) f) -> IsTransformValue K d l 1 f (I f)) ;
+# v is the value of the bump f for l, or f is no bump and v = 0
+# Example: f(u) = 1 for all u, and v = 0.
+# Counterexample: f(u) = 1 for all u, and v = 1.
+abbrevFm IsValueOrZero (f : NumFun K Scalar) (v : Scalar) := (Or (Both (IsBump K (fieldNormed K) f) (IsTransformValue K d l 1 f v)) (Both (Not (IsBump K (fieldNormed K) f)) (v = 0))) ;
+# See the head of the file.
+# Example: t = 2: e^(-2|u|).
+# Counterexample: e^(-2u), which is not bounded for u < 0.
+abbrevTerm lateDecay (t : Scalar) : NumFun K Scalar := (fn (u : Scalar) => d (t * |u|)) ;
+End ;
+
+Section (K : OrderedField) (d l : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (em : ExcludedMiddle) (complete : SupremumLaw K) (m : IsMonotoneFamily K l) ;
+open normed_signs K ;
+let Fn := (NumFun K Scalar) ;
+let Bump := (fn (f : NumFun K Scalar) => IsBump K (fieldNormed K) f) ;
+let Value f v := (IsTransformValue K d l 1 f v) ;
+let one0 := (fzero_lt_one K) ;
+Schema value_or_zero_exists (f : Fn) : (Exists (v : Scalar) * Both (IsValueOrZero K d l f v) (Forall (w : Scalar) (h : IsValueOrZero K d l f w) -> w = v)) :=
+  (or_elim (b. (exists_elim (v. h. (exists_intro v
+      (both (or_left (both b h))
+        (fn (w : Scalar) (k : IsValueOrZero K d l f w) => (or_elim (x. laplace_value_unique i em complete m one0 (snd x) h) (x. false_elim ((fst x) b)) k))))) (bump_has_value i em complete m one0 b)))
+    (n. (exists_intro 0
+      (both (or_right (both n refl))
+        (fn (w : Scalar) (k : IsValueOrZero K d l f w) => (or_elim (x. false_elim (n (fst x))) (x. snd x) k)))))
+    (em (Bump f))) ;
+Schema transform_integral_exists (uf : UniqueChoice (NumFun K Scalar) Scalar) : (Exists (I : (Pi (f : NumFun K Scalar) -> Scalar)) * GivesTransform K d l I) :=
+  (exists_elim (I. h. (exists_intro I (fn (f : Fn) (b : Bump f) => (or_elim (x. snd x) (x. false_elim ((fst x) b)) (h f)))))
+    ((uf (fn (f : Fn) (v : Scalar) => IsValueOrZero K d l f v)) (fn (f : Fn) => value_or_zero_exists i em complete m))) ;
+Section (I : (Pi (f : (NumFun K (rel (ring K)))) -> (rel (ring K)))) (v : GivesTransform K d l I) ;
+Schema transform_ordered (f g : Fn) (b : Bump f) (c : Bump g) (h : (Forall (u : Scalar) (u0 : 0 <= u) -> f u <= g u)) : I f <= I g := (value_monotone i em complete m one0 (v f b) (v g c) h) ;
+Schema transform_same : SimpleSame K Scalar Bump I :=
+  (fn (f g : Fn) (b : Bump f) (e : (Forall (u : Scalar) -> f u = g u)) => ((fn (c : Bump g) => (both c (fle_antisym (transform_ordered i em complete m v b c (fn (u : Scalar) (u0 : 0 <= u) => fle_of_eq (e u)))
+    (transform_ordered i em complete m v c b (fn (u : Scalar) (u0 : 0 <= u) => fle_of_eq (eq_sym (e u))))))) (bump_same b e))) ;
+Schema transform_sum : SimpleSum K Scalar Bump I :=
+  (fn (f g : Fn) (b : Bump f) (c : Bump g) => ((fn (s : Bump (fn (u : Scalar) => f u + g u)) => (both s
+    (laplace_value_unique i em complete m one0 (v (fn (u : Scalar) => f u + g u) s) (laplace_value_of_sum i em complete m one0 (v f b) (v g c))))) (bump_sum b c))) ;
+Schema transform_multiple : SimpleMultiple K Scalar Bump I :=
+  (fn (c : Scalar) (f : Fn) (b : Bump f) => ((fn (s : Bump (fn (u : Scalar) => c * f u)) => (both s
+    (laplace_value_unique i em complete m one0 (v (fn (u : Scalar) => c * f u) s) (laplace_value_of_multiple i em complete m one0 (v f b))))) (bump_multiple c b))) ;
+Schema transform_of_zero : I (fn (u : Scalar) => 0) = 0 :=
+  (eq_trans (snd ((transform_same i em complete m v) (fn (u : Scalar) => 0) (fn (u : Scalar) => 0 * 0) (bump_zero (fieldNormed K)) (fn (u : Scalar) => (calc 0 = 0 * 0 by algebra))))
+    (eq_trans (snd ((transform_multiple i em complete m v) 0 (fn (u : Scalar) => 0) (bump_zero (fieldNormed K)))) (calc 0 * I (fn (u : Scalar) => 0) = 0 by algebra))) ;
+Schema measure_above_zero (f : Fn) (b : Bump f) (h : (Forall (u : Scalar) (u0 : 0 <= u) -> f u = 0)) : I f = 0 :=
+  (eq_trans (fle_antisym (transform_ordered i em complete m v b (bump_zero (fieldNormed K)) (fn (u : Scalar) (u0 : 0 <= u) => fle_of_eq (h u u0)))
+    (transform_ordered i em complete m v (bump_zero (fieldNormed K)) b (fn (u : Scalar) (u0 : 0 <= u) => fle_of_eq (eq_sym (h u u0))))) (transform_of_zero i em complete m v)) ;
+Schema transform_nonneg : SimplePositive K Scalar Bump I :=
+  (fn (f : Fn) (b : Bump f) (h : (Forall (u : Scalar) -> 0 <= f u)) => (fle_eq (transform_of_zero i em complete m v) refl (transform_ordered K d l i em complete m I v (fn (u : Scalar) => 0) f (bump_zero (fieldNormed K)) b (fn (u : Scalar) (u0 : 0 <= u) => h u)))) ;
+let plateau_ r := (fn (u : Scalar) => plateau K (fieldNormed K) r u) ;
+Schema below_multiple_plateau (f : Fn) (r c : Scalar) (c0 : 0 <= c) (z : ZeroBeyond K f r) (low : (Forall (u : Scalar) (a : -r <= u) (b : u <= r) -> f u <= c)) (u : Scalar) (u0 : 0 <= u) : f u <= c * (plateau_ r) u :=
+  (or_elim (h. (fle_trans (low u (fle_trans (fneg_nonpos (fst z)) u0) h) (fle_of_eq (calc c = c * 1 by algebra = c * (plateau_ r) u by eq_sym (plateau_one (fle_trans (fle_of_eq (fabs_of_nonneg u0)) h))))))
+    (h. (fle_trans (fle_of_eq ((snd z) u (or_right h))) (fmul_nonneg c0 plateau_nonneg))) (fle_or_lt u r)) ;
+Schema below_scaled_plateau (f : Fn) (b : Bump f) (r c : Scalar) (c0 : 0 <= c) (z : ZeroBeyond K f r) (low : (Forall (u : Scalar) (a : -r <= u) (b : u <= r) -> f u <= c)) : I f <= c * I (plateau_ r) :=
+  ((fn (g : Bump (plateau_ r)) => (fle_trans (transform_ordered i em complete m v b (bump_multiple c g) (fn (u : Scalar) (u0 : 0 <= u) => below_multiple_plateau i em complete m v c0 z low u0))
+    (fle_of_eq (snd ((transform_multiple i em complete m v) c (plateau_ r) g))))) (plateau_is_bump (fieldNormed K) (fst z))) ;
+Schema laplace_plateau_total_nonneg (r : Scalar) (r0 : 0 <= r) : 0 <= I (plateau_ r) := ((transform_nonneg i em complete m v) (plateau_ r) (plateau_is_bump (fieldNormed K) r0) (fn (u : Scalar) => plateau_nonneg)) ;
+Schema falls_with_share (s : (Pi (n : Nat) -> NumFun K Scalar)) (h : (Forall (n : Nat) -> IsBump K (fieldNormed K) (s n))) (z : FallsToZero K Scalar s) (e r c : Scalar) (c0 : 0 < c) (y : ZeroBeyond K (s zero) r) (k : c * I (plateau_ r) <= e) : (Exists (n : Nat) * I (s n) <= e) :=
+  (exists_elim (n. x. (exists_intro n (fle_trans (below_scaled_plateau i em complete m v (h n) (fst c0) (falling_zero_beyond z y) x) k)))
+    (falling_low em complete h z c0 (fle_trans (fneg_nonpos (fst y)) (fst y)))) ;
+Schema falls_beyond (s : (Pi (n : Nat) -> NumFun K Scalar)) (h : (Forall (n : Nat) -> IsBump K (fieldNormed K) (s n))) (z : FallsToZero K Scalar s) (e : Scalar) (e0 : 0 < e) (r : Scalar) (y : ZeroBeyond K (s zero) r) : (Exists (n : Nat) * I (s n) <= e) :=
+  ((fn (k : Both (0 < inv (I (plateau_ r) + 1) * e) (inv (I (plateau_ r) + 1) * e * I (plateau_ r) <= e)) => (falls_with_share i em complete m v h z (fst k) y (snd k)))
+    (share_above e0 (laplace_plateau_total_nonneg i em complete m v (fst y)))) ;
+Schema transform_falls : SimpleFalls K Scalar Bump I :=
+  (fn (s : (Pi (n : Nat) -> NumFun K Scalar)) (h : (Forall (n : Nat) -> IsBump K (fieldNormed K) (s n))) (z : FallsToZero K Scalar s) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. y. (falls_beyond i em complete m v h z e0 y)) (bump_beyond (h zero)))) ;
+Schema transform_laws : BumpIntegral K (fieldNormed K) I :=
+  (both
+    (both
+      (both bump_zero (transform_same i em complete m v))
+      (both (transform_sum i em complete m v) (transform_multiple i em complete m v)))
+    (both (fn (f : Fn) (b : Bump f) => bump_abs b)
+      (both (transform_nonneg i em complete m v) (transform_falls i em complete m v)))) ;
+# ---- the integral of e^(-t|u|) is l(t) ----
+let late t := (lateDecay K d l t) ;
+let count_ n := (psum K (fn (i : Nat) => 1) n) ;
+let cut_ t n := (cutAt K (fieldNormed K) (late t) n) ;
+Schema late_slope (t : Scalar) (t0 : 0 <= t) (a u : Scalar) : |(late t) a - (late t) u| <= t * |a - u| :=
+  (fle_trans (decay_near i (fmul_nonneg t0 (fabs_nonneg a)) (fmul_nonneg t0 (fabs_nonneg u)))
+    (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc t * |a| - t * |u| = t * (|a| - |u|) by algebra)) (eq_trans fabs_mul (eq_map (z. z * ||a| - |u||) (fabs_of_nonneg t0))))) (fmul_le t0 (abs_moves_less a u)))) ;
+Schema late_nonneg (t : Scalar) (t0 : 0 <= t) (u : Scalar) : 0 <= (late t) u := (fst (fst ((fst (snd i)) (t * |u|) (fmul_nonneg t0 (fabs_nonneg u))))) ;
+Schema late_size (t : Scalar) (t0 : 0 <= t) (u : Scalar) : |(late t) u| <= 1 := (fle_trans (fle_of_eq (fabs_of_nonneg (late_nonneg i em complete m v t0))) (snd ((fst (snd i)) (t * |u|) (fmul_nonneg t0 (fabs_nonneg u))))) ;
+Schema late_on_right (t u : Scalar) (u0 : 0 <= u) : (late t) u = d (t * u) := (eq_map (z. d (t * z)) (fabs_of_nonneg u0)) ;
+Schema late_cut_bump (t : Scalar) (t0 : 0 <= t) (n : Nat) : Bump (cut_ t n) := (lipschitz_times_bump K (fieldNormed K) (late t) t t0 1 (fn (a u : Scalar) => late_slope i em complete m v t0 a u) (fn (u : Scalar) => late_size i em complete m v t0) (fn (x : Scalar) => plateau K (fieldNormed K) (count_ n) x) (plateau_is_bump (fieldNormed K) (ones_nonneg (fieldNormed K) n))) ;
+# a cut of e^(-tu) lies below it, and above it up to e^(-hN) e^(-hu), if t = 2h and the cut begins at N
+Schema late_cut_below (t : Scalar) (t0 : 0 <= t) (n : Nat) (u : Scalar) (u0 : 0 <= u) : (cut_ t n) u <= d (t * u) :=
+  (fle_trans (cuts_below (fn (x : Scalar) => late_nonneg i em complete m v t0)) (fle_of_eq (late_on_right i em complete m v t u0))) ;
+Schema double_time (h u : Scalar) (h0 : 0 <= h) (u0 : 0 <= u) : d ((h + h) * u) = d (h * u) * d (h * u) := (eq_trans (eq_map (z. d z) (calc (h + h) * u = h * u + h * u by algebra)) ((snd (fst i)) (h * u) (h * u) (fmul_nonneg h0 u0) (fmul_nonneg h0 u0))) ;
+Schema laplace_weight_nonneg (t u : Scalar) (t0 : 0 <= t) (u0 : 0 <= u) : 0 <= d (t * u) := (fst (fst ((fst (snd i)) (t * u) (fmul_nonneg t0 u0)))) ;
+Schema late_cut_inside (h : Scalar) (n : Nat) (u : Scalar) (u0 : 0 <= u) (k : u <= count_ n) : d ((h + h) * u) = (cut_ (h + h) n) u :=
+  (eq_sym (eq_trans (cuts_reach (fle_trans (fle_of_eq (fabs_of_nonneg u0)) k)) (late_on_right i em complete m v (h + h) u0))) ;
+Schema late_far (h N u : Scalar) (h0 : 0 <= h) (N0 : 0 <= N) (u0 : 0 <= u) (k : N <= u) : d ((h + h) * u) <= d (h * N) * d (h * u) :=
+  (fle_trans (fle_of_eq (double_time i em complete m v h0 u0)) (fle_eq refl rmul_comm (fmul_le (laplace_weight_nonneg i em complete m v h0 u0) (decay_falls i (fmul_nonneg h0 N0) (fmul_le h0 k))))) ;
+Schema late_cut_nonneg (t : Scalar) (t0 : 0 <= t) (n : Nat) (u : Scalar) : 0 <= (cut_ t n) u := (fmul_nonneg (late_nonneg i em complete m v t0) plateau_nonneg) ;
+Schema laplace_one_of_two (x c w : Scalar) (c0 : 0 <= c) (w0 : 0 <= w) (h : Or (x = c) (x <= w)) : x <= c + w :=
+  (or_elim (e. (fle_trans (fle_of_eq e) (fle_add_nonneg c w0))) (k. (fle_trans k (fle_eq (calc w + 0 = w by algebra) (calc w + c = c + w by algebra) (fle_add_both (fle_refl w) c0)))) h) ;
+Schema late_cut_above (h : Scalar) (h0 : 0 <= h) (n : Nat) (u : Scalar) (u0 : 0 <= u) : d ((h + h) * u) <= (cut_ (h + h) n) u + d (h * count_ n) * d (h * u) :=
+  (laplace_one_of_two i em complete m v (late_cut_nonneg i em complete m v (fadd_nonneg h0 h0))
+    (fmul_nonneg (laplace_weight_nonneg i em complete m v h0 (ones_nonneg (fieldNormed K))) (laplace_weight_nonneg i em complete m v h0 u0))
+    (or_elim (k. (or_left (late_cut_inside i em complete m v u0 k)))
+      (k. (or_right (late_far i em complete m v h0 (ones_nonneg (fieldNormed K)) u0 k))) (fle_total u (count_ n)))) ;
+# the same with the integrals, compared for the start y
+Section (h y r q : Scalar) (h0 : 0 < h) (y0 : 0 < y) (r0 : 0 <= r) (q0 : 0 <= q) (hr : r + y = 1) (hq : q + y = h) ;
+let At f w := (IsTransformValue K d l y f w) ;
+Schema late_value (t s : Scalar) (s0 : 0 <= s) (e : s + y = t) : At (fn (u : Scalar) => d (t * u)) (l t) :=
+  (transport (z. At (fn (u : Scalar) => d (z * u)) (l z)) e (value_of_exponential i em complete m y0 s0)) ;
+Schema bump_value_early (f : Fn) (b : Bump f) : At f (I f) := (value_earlier i em complete m y0 r0 (transport (z. IsTransformValue K d l z f (I f)) (eq_sym hr) (v f b))) ;
+Schema late_double : (q + h) + y = h + h := (calc (q + h) + y = (q + y) + h by algebra = h + h by hq) ;
+Schema late_value_double : At (fn (u : Scalar) => d ((h + h) * u)) (l (h + h)) := (late_value i em complete m v h0 y0 r0 q0 hr hq (fadd_nonneg q0 (fst h0)) (late_double i em complete m v h0 y0 r0 q0 hr hq)) ;
+Schema late_cut_total_below (n : Nat) : I (cut_ (h + h) n) <= l (h + h) :=
+  (value_monotone i em complete m y0
+    (bump_value_early i em complete m v h0 y0 r0 q0 hr hq (late_cut_bump i em complete m v (fadd_nonneg (fst h0) (fst h0)) n)) (late_value_double i em complete m v h0 y0 r0 q0 hr hq)
+    (fn (u : Scalar) (u0 : 0 <= u) => late_cut_below i em complete m v (fadd_nonneg (fst h0) (fst h0)) u0)) ;
+Schema late_cut_total_above (n : Nat) : l (h + h) <= I (cut_ (h + h) n) + d (h * count_ n) * l h :=
+  (value_monotone i em complete m y0
+    (late_value_double i em complete m v h0 y0 r0 q0 hr hq)
+    (laplace_value_of_sum i em complete m y0
+      (bump_value_early i em complete m v h0 y0 r0 q0 hr hq (late_cut_bump i em complete m v (fadd_nonneg (fst h0) (fst h0)) n))
+      (laplace_value_of_multiple i em complete m y0 (d (h * count_ n)) (late_value i em complete m v h0 y0 r0 q0 hr hq q0 hq)))
+    (fn (u : Scalar) (u0 : 0 <= u) => late_cut_above i em complete m v (fst h0) u0)) ;
+Schema between_both (x L w e : Scalar) (e0 : 0 <= e) (k : w <= e) (a : x <= L) (b : L <= x + w) : |x - L| <= e :=
+  (fabs_le (fle_trans (fle_eq refl (calc L - L = 0 by algebra) (fle_add (-L) a)) e0) (fle_trans (fle_eq (calc L + (-x) = -(x - L) by algebra) (calc (x + w) + (-x) = w by algebra) (fle_add b)) k)) ;
+Schema laplace_start_far (e : Scalar) (e0 : 0 < e) : Eventually (n. d (h * count_ n) * l h <= e) :=
+  (exists_elim (z. k. (eventually_map
+      (n. o. (fle_trans (fle_trans (fle_of_eq rmul_comm) (fmul_le_right (laplace_weight_nonneg i em complete m v (fst h0) (ones_nonneg (fieldNormed K) n)) (fle_abs (l h))))
+        ((snd k) (h * count_ n) (fle_eq (calc h * (inv h * z) = (inv h * h) * z by algebra = 1 * z by finv_left (fpos_ne_zero h0) = z by algebra) refl (fmul_le (fst h0) o)))))
+      (constant_sums_exceed em complete one0 (inv h * z)))) (decay_far i em complete (l h) e0)) ;
+Schema late_totals_tend : TendsTo K (fn (n : Nat) => I (cut_ (h + h) n)) (l (h + h)) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (eventually_map
+    (n. k. (between_both i em complete m v h0 y0 r0 q0 hr hq (fst e0) k (late_cut_total_below i em complete m v h0 y0 r0 q0 hr hq) (late_cut_total_above i em complete m v h0 y0 r0 q0 hr hq)))
+    (laplace_start_far i em complete m v h0 y0 r0 q0 hr hq e0))) ;
+End ;
+Section (h : Scalar) (h0 : 0 < h) ;
+Schema late_totals_limit : TendsTo K (fn (n : Nat) => I (cut_ (h + h) n)) (l (h + h)) :=
+  (or_elim (k. (late_totals_tend i em complete m v h0 one0 (fle_refl 0) (fsub_nonneg k) (calc 0 + 1 = 1 by algebra) (calc (h - 1) + 1 = h by algebra)))
+    (k. (late_totals_tend i em complete m v h0 h0 (fsub_nonneg k) (fle_refl 0) (calc (1 - h) + h = 1 by algebra) (calc 0 + h = h by algebra))) (fle_total 1 h)) ;
+Schema late_total_below (n : Nat) : I (cut_ (h + h) n) <= l (h + h) :=
+  (or_elim (k. (late_cut_total_below i em complete m v h0 one0 (fle_refl 0) (fsub_nonneg k) (calc 0 + 1 = 1 by algebra) (calc (h - 1) + 1 = h by algebra)))
+    (k. (late_cut_total_below i em complete m v h0 h0 (fsub_nonneg k) (fle_refl 0) (calc (1 - h) + h = 1 by algebra) (calc 0 + h = h by algebra))) (fle_total 1 h)) ;
+Section (cc : CountableChoice (Pi (n : Nat) -> NumFun K Scalar)) ;
+let Total f J := (IntegralIs K Scalar Bump I f J) ;
+Schema late_limit_exists : (Exists (G : Scalar) * Both (TendsTo K (fn (n : Nat) => I (cut_ (h + h) n)) G) (Total (late (h + h)) G)) :=
+  (monotone_convergence em K complete Scalar Bump I (transform_laws i em complete m v) cc (fn (n : Nat) => cut_ (h + h) n) (fn (n : Nat) => I (cut_ (h + h) n))
+    (fn (n : Nat) => (integral_is_simple em complete (transform_laws i em complete m v) (late_cut_bump i em complete m v (fadd_nonneg (fst h0) (fst h0))))) (l (h + h)) (fn (n : Nat) => late_total_below i em complete m v h0) (fn (x : Scalar) => False) (null_empty (transform_laws i em complete m v))
+    (fn (x : Scalar) (t : (Not False)) (n : Nat) => (cuts_grow (fn (u : Scalar) => late_nonneg i em complete m v (fadd_nonneg (fst h0) (fst h0))))) (late (h + h))
+    (fn (x : Scalar) (t : (Not False)) => (tends_eventually
+      (eventually_map (n. o. (cuts_reach o)) (constant_sums_exceed em complete one0 (|x|)))))) ;
+Schema late_total : Total (late (h + h)) (l (h + h)) :=
+  (exists_elim (G. k. (transport (z. Total (late (h + h)) z) (tends_unique (fst k) (late_totals_limit i em complete m v h0)) (snd k))) (late_limit_exists i em complete m v h0 cc)) ;
+End ;
+End ;
+Schema transform_of_integral (cc : CountableChoice (Pi (n : Nat) -> NumFun K Scalar)) (t : Scalar) (t0 : 0 < t) : IntegralIs K Scalar Bump I (lateDecay K d l t) (l t) :=
+  (transport (z. IntegralIs K Scalar Bump I (late z) (l z)) (fhalf_sum t) (late_total i em complete m v (fhalf_of_pos t0) cc)) ;
+End ;
+End ;

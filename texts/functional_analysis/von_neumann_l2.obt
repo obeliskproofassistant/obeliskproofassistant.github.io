@@ -1,0 +1,291 @@
+# texts/functional_analysis/von_neumann_l2.obt
+# The theorem of von Neumann for L^2 of the line: unitary groups with the Weyl relation are sums of copies of translations and multiplications by e^(isx).
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020), Theorem 2.95; the notes give no proof.
+#
+# How to read the names (IsRealClassMap T, T f = the class of f: real_classes.obt; HasLineProducts, HasDenseClasses, IsLineShift, IsLineFactor: line_part.obt):
+#   GivesLineValues I    I f is the integral of f over each interval [a, b] outside of which f is 0 (../integration/line_integral.obt)
+#   IsLineSpace          the space with T, M, C, D has all laws that von_neumann.obt needs
+# Proved:
+# - bump_is_good, line_class_products, line_classes_dense, line_shift, line_cosine_factor, line_sine_factor: L^2 of the line has these laws.
+# - von_neumann_in_l2: if U and V are strongly continuous unitary groups with the Weyl relation, on any Hilbert space E, then there are the translations M
+#   and the multiplications C, D by cos(tr), sin(tr) on L^2 of the line, and E is a sum of orthogonal copies of L^2 on which U is M and V is C + i D.
+#
+# [WHY] The laws are proved once for scalars Z, and the theorem is stated at the end for the scalars of E. L^2 is given by its laws (../integration/l2_classes.obt).
+use "von_neumann.obt" ;
+use "coordinate_slopes_l2.obt" ;
+use "line_tails.obt" ;
+use "line_grid_dense.obt" ;
+use "position_momentum_l2.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let RealMap := (Pi (r : Scalar) -> Scalar) ;
+let Line := (fieldNormed K) ;
+let Good f := (Exists (N : Scalar) * IsLineGood K N f) ;
+Schema bound_of_three (N r b : Scalar) (N0 : 0 <= N) (r0 : 0 <= r) (b0 : 0 <= b) : Both (0 <= N + r + b)
+  (Both (N <= N + r + b) (Both (r <= N + r + b) (b <= N + r + b))) :=
+  (both (fadd_nonneg (fadd_nonneg N0 r0) b0)
+    (both (fle_trans (fle_add_nonneg r0) (fle_add_nonneg (N + r) b0))
+      (both (fle_trans (second_bound_below_sum N0) (fle_add_nonneg (N + r) b0))
+        (second_bound_below_sum (fadd_nonneg N0 r0))))) ;
+Schema bump_is_good (f : RealMap) (p : IsBump K Line f) : Good f :=
+  (exists_elim (N. h'. exists_elim (r. h. exists_elim (b. k. (fn (o : Both (0 <= N + r + b) (Both (N <= N + r + b) (Both (r <= N + r + b) (b <= N + r + b)))) =>
+    exists_intro (N + r + b) (line_good_intro (fst o)
+      (fn (x y : Scalar) => fle_trans ((fst (snd h)) x y) (fmul_le_right fabs_nonneg (fst (snd o))))
+      (fn (x : Scalar) => fle_trans ((snd k) x) (snd (snd (snd o))))
+      (fn (x : Scalar) (l : N + r + b <= |x|) => (snd (snd h)) x (fle_trans (fst (snd (snd o))) l))))
+    (bound_of_three (fst (fst h)) (snd (fst h)) (fst k))) (bump_bounded p)) h') p) ;
+Schema good_line_bump (f : RealMap) (g : Good f) : IsBump K Line f :=
+  (exists_elim (N. k. make_bump (fst k) (fst k) (fn (x y : Scalar) => (fst (snd k)) x y) (fn (x : Scalar) (l : N <= |x|) => (snd (snd (snd k))) x l)) g) ;
+End ;
+
+Section (E : InnerProductSpace) (Fs : SpaceOver (field_of E)) (nA : Map (vectors (asSpace (field_of E) Fs)) (Rx E)) (nqA : NormOf (asSpace (field_of E) Fs) nA)
+  (T : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (vectorsOver Fs)))) (Co Si : (Pi (r : (el (Rx E))) -> (el (Rx E))))
+  (M C' D : (Pi (t : (el (Rx E))) -> Map (vectorsOver Fs) (vectorsOver Fs))) ;
+let KC := (Forall (s : (el (Rx E))) -> IsLineFactor E Fs T (fn (r : (el (Rx E))) => Co (rmul (ring (cf_reals (field_of E))) s r)) (C' s)) ;
+let KD := (Forall (s : (el (Rx E))) -> IsLineFactor E Fs T (fn (r : (el (Rx E))) => Si (rmul (ring (cf_reals (field_of E))) s r)) (D s)) ;
+# Example: L^2 of the line, T f = the class of f, M(t) x = x(r + t), C(t) and D(t) the multiplications by cos(tr) and sin(tr).
+# Counterexample: the same with M(t) x = x(r - t).
+abbrevFm IsLineSpace := (Both (Both (HasLineProducts E Fs T) (HasDenseClasses E Fs T)) (Both (IsLineShift E Fs nA nqA T M) (Both KC KD))) ;
+Schema line_space_intro (lp : HasLineProducts E Fs T) (dc : HasDenseClasses E Fs T) (kM : IsLineShift E Fs nA nqA T M) (kC : KC) (kD : KD)
+  : IsLineSpace E Fs nA nqA T Co Si M C' D :=
+  (both (both lp dc) (both kM (both kC kD))) ;
+End ;
+
+Section (E : InnerProductSpace) (Cq Sq : (Pi (t : el (Rx E)) -> Operator E)) (j : HasCircleLaws E Cq Sq) (i : rel (cf_ring (field_of E)))
+  (u : IsImaginaryNumber E i) ;
+open inner_signs E ;
+let j2 := (snd j) ;
+let j3 := (snd (snd j)) ;
+let j4 := (snd (snd (snd j))) ;
+let j5 := (snd (snd (snd (snd j)))) ;
+let j6 := (snd (snd (snd (snd (snd j))))) ;
+Schema circle_square_sum (t : Real) (x : Vec) : sqnorm ((Cq t) x) +_R sqnorm ((Sq t) x) =_R sqnorm x :=
+  (waves_squares u (fst j) (fst j2) (fst j3) (fst j4) (fst j5) (fst j6)) ;
+Schema circle_cosine_bounded (t : Real) : OperatorBoundedBy E (Cq t) 1_R :=
+  (both (fst (fzero_lt_one Reals)) (fn (x : Vec) => fle_eq refl
+    (eq_trans (circle_square_sum j u t x) (eq_sym rone_left))
+    (fle_add_nonneg Reals (sqnorm ((Cq t) x)) (sqnorm ((Sq t) x)) (square_nonneg E ((Sq t) x))))) ;
+Schema circle_sine_bounded (t : Real) : OperatorBoundedBy E (Sq t) 1_R :=
+  (both (fst (fzero_lt_one Reals)) (fn (x : Vec) => fle_eq refl
+    (eq_trans (circle_square_sum j u t x) (eq_sym rone_left))
+    (second_bound_below_sum Reals (sqnorm ((Cq t) x)) (sqnorm ((Sq t) x)) (square_nonneg E ((Cq t) x))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sl : SupremumLaw (cf_reals (field_of E))) (Co Si : (Pi (r : (el (Rx E))) -> (el (Rx E))))
+  (cs : IsCosineSine (cf_reals (field_of E)) Co Si) ;
+open inner_signs E ;
+Schema cosine_wave_kept (t : Real) : IsBoundedContinuous E (fn (r : Real) => Co (t *_R r)) :=
+  (bounded_continuous_intro E (fn (r : Real) => Co (t *_R r)) (fn (c : Real) => continuous_is_even em E sl c (fn (r : Real) => Co (t *_R r))
+    (scaled_time_continuous (cosine_moves_little cs) t (gneg (Rx E) (c +_R 1_R)) (c +_R 1_R)))
+    1_R (fst (fzero_lt_one Reals)) (fn (r : Real) => cosine_at_most_one Reals Co Si cs (t *_R r))) ;
+Schema sine_wave_kept (t : Real) : IsBoundedContinuous E (fn (r : Real) => Si (t *_R r)) :=
+  (bounded_continuous_intro E (fn (r : Real) => Si (t *_R r)) (fn (c : Real) => continuous_is_even em E sl c (fn (r : Real) => Si (t *_R r))
+    (scaled_time_continuous (sine_moves_little cs) t (gneg (Rx E) (c +_R 1_R)) (c +_R 1_R)))
+    1_R (fst (fzero_lt_one Reals)) (fn (r : Real) => sine_at_most_one Reals Co Si cs (t *_R r))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+    (p : (HasRealParts Z rpart ipart join))
+  (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) -> (rel (ring (cf_reals Z)))))
+    (w : BumpIntegral (cf_reals Z) (fieldNormed (cf_reals Z)) I)
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
+    (uc : (UniqueChoice (el (vecs (fieldNormed (cf_reals Z)))) (rel (ring (cf_reals Z)))))
+  (l : (L2Laws Z (el (vecs (fieldNormed (cf_reals Z)))) (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) =>
+    (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+    (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z (el (vecs (fieldNormed (cf_reals Z)))))) (v : (el G)) -> prop))
+    (s : (IsL2Space Z (el (vecs (fieldNormed (cf_reals Z)))) (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) =>
+    (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (T : (Pi (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) -> el G))
+    (t : IsRealClassMap em Z complete (el (vecs (fieldNormed (cf_reals Z))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) I w rpart ipart join p
+    (bump_products (cf_reals Z) (fieldNormed (cf_reals Z))) l G m B Q R s T)
+  (lv : GivesLineValues (cf_reals Z) I) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Line := (fieldNormed (cf_reals Z)) ;
+let Points := (el (vecs (fieldNormed (cf_reals Z)))) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let Fs := (mkSpaceOver Z G m B Q q) ;
+open l2_signs Z Points Bump I rpart ipart ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Good f := (Exists (N : Scalar) * IsLineGood K N f) ;
+let Of f := (numbersOf Z Points f) ;
+Schema real_product_real (a b : Scalar) : rpart (conj (complex a) *_Z complex b) = a * b :=
+  (eq_trans
+    (product_real_part p)
+    (calc rpart (complex a) * rpart (complex b) + ipart (complex a) * ipart (complex b) = a * rpart (complex b) + ipart (complex a) * ipart
+      (complex b) by real_real_part p at rpart (complex a)
+      = a * b + ipart (complex a) * ipart (complex b) by real_real_part p at rpart (complex b)
+      = a * b + 0 * ipart (complex b) by real_imag_part p at ipart (complex a) = a * b by algebra)) ;
+Schema real_product_imag (a b : Scalar) : ipart (conj (complex a) *_Z complex b) = 0 :=
+  (eq_trans
+    (product_imag_part p)
+    (calc rpart (complex a) * ipart (complex b) - ipart (complex a) * rpart (complex b) = rpart (complex a) * 0 - ipart (complex a) * rpart
+      (complex b) by real_imag_part p at ipart (complex b)
+      = rpart (complex a) * 0 - 0 * rpart (complex b) by real_imag_part p at ipart (complex a) = 0 by algebra)) ;
+Schema class_product_value (f g : RealMap) (Lf : Bump f) (Lg : Bump g) : Id Complex ((B (T f)) (T g)) (complex (I (fn (x : Points) => f x * g x))) :=
+  (l2_inner l s (real_function_in em complete w p bump_products l s Lf) (t f Lf) (real_function_in em complete w p bump_products l s Lg) (t g Lg)
+    (both
+      (simple_known em complete w p ((bump_products Line) f Lf g Lg)
+        (fn (x : Points) => eq_sym (real_product_real cc un uc q t lv)) refl
+        (eq_sym (real_real_part p (I (fn (x : Points) => f x * g x)))))
+      (simple_known em complete w p (simple_zero w)
+        (fn (x : Points) => eq_sym (real_product_imag cc un uc q t lv)) (simple_zero_value w)
+        (eq_sym (real_imag_part p))))) ;
+Schema full_integral_value (f : RealMap) (b : Bump f) (J : Scalar) (v : IsFullIntegral K Line f J) : J = I f :=
+  (exists_elim (N. h'. exists_elim (r. h. full_unique em complete v (full_intro (snd (fst h)) (fn (a c : Scalar) (l1 : a <= -r) (l2 : r <= c) =>
+    long_integral em complete lv b (snd (fst h)) (snd (snd h)) l1 l2))) h') b) ;
+Schema line_class_products : HasLineProducts Space Fs T :=
+  (fn (f h : RealMap) (J : Scalar) (gf : Good f) (gh : Good h) (v : IsFullIntegral K Line (fn (r : Scalar) => f r * h r) J) =>
+    eq_trans
+      (class_product_value em Z complete rpart ipart join p I w cc un uc l G m B Q R s q T t lv f h (good_line_bump gf) (good_line_bump gh))
+      (eq_map (z. complex z) (eq_sym
+        (full_integral_value cc un uc q t lv (good_line_bump (good_times gf gh)) v)))) ;
+let InClasses v := (Exists (f : RealMap) * Both (Good f) (Id (el G) v (T f))) ;
+Schema class_in_span (f : RealMap) (b : Bump f) : (generatedSpace Space (fn (v : el G) => InClasses v)) (T f) :=
+  (generator_in_span (exists_intro f (both (bump_is_good b) refl))) ;
+Schema line_classes_dense (i : Complex) (u : IsImaginaryNumber Space i) : HasDenseClasses Space Fs T :=
+  (fn (x : el G) (e : Scalar) (e0 : 0 < e) => exists_elim (f. h. exists_elim (g. k.
+    exists_intro (gadd G (T f) ((m i) (T g)))
+      (both (span_has_sum (class_in_span cc un uc q t lv (fst (fst k)))
+          (span_has_multiple i (class_in_span cc un uc q t lv (snd (fst k)))))
+        (dsq_near_flip (snd k)))) h)
+    (classes_dense t cc un uc (imaginary_is_unit_part Z rpart ipart join p i (fst u) (snd u)) x e0)) ;
+Section (mv : TranslationInvariant (cf_reals Z) (fieldNormed (cf_reals Z)) I) (U : (Pi (c : (rel (ring (cf_reals Z)))) -> Map G G))
+  (jU : IsTranslationFamily Z (fieldNormed (cf_reals Z)) I rpart ipart G R (rone (ring (cf_reals Z))) U)
+  (n : (Map (vectors (mkInnerProductSpace Z G m B Q q)) (Rx (mkInnerProductSpace Z G m B Q q)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+Schema line_shift : IsLineShift Space Fs n nq T U :=
+  (both (bump_translation_flow cc un uc t mv jU)
+    (fn (c : Scalar) (f : RealMap) (g : Good f) => class_after_step mv cc un uc t jU
+      (good_line_bump g) (fst (mv c f (good_line_bump g))) (fn (x : Points) => eq_map (z. f z) (unit_step_value x c)))) ;
+End ;
+Section (Co Si : (Pi (x : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (cs : IsCosineSine (cf_reals Z) Co Si)
+  (Cq Sq : (Pi (d : (rel (ring (cf_reals Z)))) -> Map G G))
+  (jC : (Forall (d : (rel (ring (cf_reals Z)))) -> MapsVectors (ComplexFun Z (el (vecs (fieldNormed (cf_reals Z)))))
+    (IsL2 Z (el (vecs (fieldNormed (cf_reals Z)))) (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) =>
+      (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) I rpart ipart) G R
+    (mulReal Z (el (vecs (fieldNormed (cf_reals Z)))) ((coordinateWave (cf_reals Z) (fieldNormed (cf_reals Z))
+      (fn (x : (el (vecs (fieldNormed (cf_reals Z))))) => x) Co) d)) (Cq d)))
+  (jS : (Forall (d : (rel (ring (cf_reals Z)))) -> MapsVectors (ComplexFun Z (el (vecs (fieldNormed (cf_reals Z)))))
+    (IsL2 Z (el (vecs (fieldNormed (cf_reals Z)))) (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) =>
+      (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) I rpart ipart) G R
+    (mulReal Z (el (vecs (fieldNormed (cf_reals Z)))) ((coordinateWave (cf_reals Z) (fieldNormed (cf_reals Z))
+      (fn (x : (el (vecs (fieldNormed (cf_reals Z))))) => x) Si) d)) (Sq d)))
+  (i : rel (cf_ring Z)) (u : IsImaginaryNumber (mkInnerProductSpace Z G m B Q q) i) ;
+Schema line_circle_laws : HasCircleLaws Space Cq Sq :=
+  (coordinate_circle_laws em complete p w cc un uc l s cs (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) jC jS) ;
+Schema line_cosine_factor (d : Scalar) : IsLineFactor Space Fs T (fn (r : Scalar) => Co (d * r)) (Cq d) :=
+  (both (both (cosine_wave_kept em Space complete Co Si cs d)
+      (fn (f : RealMap) (g : Good f) => bump_is_good (cosine_times_bump em Z complete rpart ipart join p Line I w cc un uc l G m B Q R s q T t Co Si cs
+        (fn (x : Points) => x) 1 (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) Cq Sq jC jS d f (good_line_bump g))))
+    (both (both (coordinate_cosine_symmetric em complete p w cc un uc l s q cs (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) jC jS)
+        (exists_intro 1 (circle_cosine_bounded (line_circle_laws cc un uc t lv cs jC jS u) u d)))
+      (fn (f : RealMap) (g : Good f) => cosine_of_class em Z complete rpart ipart join p Line I w cc un uc l G m B Q R s q T t Co Si cs
+        (fn (x : Points) => x) 1 (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) Cq Sq jC jS d f (good_line_bump g)))) ;
+Schema line_sine_factor (d : Scalar) : IsLineFactor Space Fs T (fn (r : Scalar) => Si (d * r)) (Sq d) :=
+  (both (both (sine_wave_kept em Space complete Co Si cs d)
+      (fn (f : RealMap) (g : Good f) => bump_is_good (sine_times_bump em Z complete rpart ipart join p Line I w cc un uc l G m B Q R s q T t Co Si cs
+        (fn (x : Points) => x) 1 (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) Cq Sq jC jS d f (good_line_bump g))))
+    (both (both (coordinate_sine_symmetric em complete p w cc un uc l s q cs (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) jC jS)
+        (exists_intro 1 (circle_sine_bounded (line_circle_laws cc un uc t lv cs jC jS u) u d)))
+      (fn (f : RealMap) (g : Good f) => sine_of_class em Z complete rpart ipart join p Line I w cc un uc l G m B Q R s q T t Co Si cs (fn (x : Points) => x) 1
+        (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) Cq Sq jC jS d f (good_line_bump g)))) ;
+Schema classes_are_line_space (mv : TranslationInvariant K Line I) (U : (Pi (c : Scalar) -> Map G G)) (jU : IsTranslationFamily Z Line I rpart ipart G R 1 U)
+  (n : Map (vectors Space) (Rx Space)) (nq : NormOf Space n) : IsLineSpace Space Fs n nq T Co Si U Cq Sq :=
+  (line_space_intro (line_class_products cc un uc t lv) (line_classes_dense cc un uc t lv u) (line_shift cc un uc t lv mv jU)
+    (fn (d : Scalar) => line_cosine_factor cc un uc t lv cs jC jS u d) (fn (d : Scalar) => line_sine_factor cc un uc t lv cs jC jS u d)) ;
+End ;
+End ;
+
+# ---- the theorem ----
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E)
+  (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E))))))
+    (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E)))))
+    (p : (HasRealParts (field_of E) rpart ipart join))
+  (I : (Pi (f : (NumFun (cf_reals (field_of E)) (el (vecs (fieldNormed (cf_reals (field_of E))))))) -> (rel (ring (cf_reals (field_of E))))))
+    (w : BumpIntegral (cf_reals (field_of E)) (fieldNormed (cf_reals (field_of E))) I)
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals (field_of E)) (el (vecs (fieldNormed (cf_reals (field_of E)))))))))
+    (un : (UniqueChoice Nat (rel (ring (cf_reals (field_of E))))))
+    (uc : (UniqueChoice (el (vecs (fieldNormed (cf_reals (field_of E))))) (rel (ring (cf_reals (field_of E))))))
+  (l : (L2Laws (field_of E) (el (vecs (fieldNormed (cf_reals (field_of E)))))
+    (fn (f : (NumFun (cf_reals (field_of E)) (el (vecs (fieldNormed (cf_reals (field_of E))))))) =>
+    (IsBump (cf_reals (field_of E)) (fieldNormed (cf_reals (field_of E))) f)) I rpart ipart)) (G : AbelianGroup)
+      (m : (Scaling (additive (cf_ring (field_of E))) G))
+    (B : (Form G (additive (cf_ring (field_of E))))) (Q : (Map G (additive (ring (cf_reals (field_of E))))))
+  (Rl : (Pi (f : (ComplexFun (field_of E) (el (vecs (fieldNormed (cf_reals (field_of E))))))) (v : (el G)) -> prop))
+    (s : (IsL2Space (field_of E) (el (vecs (fieldNormed (cf_reals (field_of E)))))
+      (fn (f : (NumFun (cf_reals (field_of E)) (el (vecs (fieldNormed (cf_reals (field_of E))))))) =>
+    (IsBump (cf_reals (field_of E)) (fieldNormed (cf_reals (field_of E))) f)) I rpart ipart G m B Q Rl)) (q : (SpaceLaws (field_of E) G m B Q))
+  (T : (Pi (f : (NumFun (cf_reals (field_of E)) (el (vecs (fieldNormed (cf_reals (field_of E))))))) -> el G))
+    (t : IsRealClassMap em (field_of E) (fst hs) (el (vecs (fieldNormed (cf_reals (field_of E)))))
+    (fn (f : (NumFun (cf_reals (field_of E)) (el (vecs (fieldNormed (cf_reals (field_of E))))))) =>
+      (IsBump (cf_reals (field_of E)) (fieldNormed (cf_reals (field_of E))) f)) I w rpart ipart join p
+    (bump_products (cf_reals (field_of E)) (fieldNormed (cf_reals (field_of E)))) l G m B Q Rl s T)
+  (lv : GivesLineValues (cf_reals (field_of E)) I)
+  (mv : TranslationInvariant (cf_reals (field_of E)) (fieldNormed (cf_reals (field_of E))) I)
+  (nA : Map (vectors (asSpace (field_of E) (mkSpaceOver (field_of E) G m B Q q))) (Rx E))
+    (nqA : NormOf (asSpace (field_of E) (mkSpaceOver (field_of E) G m B Q q)) nA)
+  (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i)
+  (ue : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E)))
+  (uf : UniqueChoice (Sigma (x : (el (vectors E))) * (Pi (r : (el (Rx E))) -> (el (Rx E)))) (el (Rx E)))
+    (ug : UniqueChoice (Sigma (g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) * (el (vectors E))) (el (vectors E)))
+  (Co Si : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (cs : IsCosineSine (cf_reals (field_of E)) Co Si)
+  (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (U V : (Pi (t : (el (Rx E))) -> Operator E)) (gU : IsUnitaryFlow E n nq U)
+  (wr : HasWeylRelation (cf_reals (field_of E)) (normedFrom E n nq) (fn (x : (el (vectors E))) => ((scale_of E) i) x) Co Si U V)
+  (us : UniqueChoice (el (Rx E)) (el (vectors E))) (uv : UniqueChoice (el (vectors E)) (el (vectors E)))
+    (cp : CountableChoice (Path (cf_reals (field_of E)) (normedFrom E n nq)))
+  (cl : CountableChoice (Path (cf_reals (field_of E)) (fieldNormed (cf_reals (field_of E)))))
+  (zorn : ZornLaw (Subset (vectors E))) (ua : UniqueChoice (el G) (el (vectors E))) ;
+open inner_signs E ;
+let Z := (field_of E) ;
+let Line := (fieldNormed (cf_reals (field_of E))) ;
+let Points := (el (vecs (fieldNormed (cf_reals (field_of E))))) ;
+let Fs := (mkSpaceOver (field_of E) G m B Q q) ;
+let Fam := (Pi (t : Real) -> Map G G) ;
+let Decomposed M C' D := (Exists (J : (Pi (b : Vec) -> (Pi (Rm : (Pi (x : el G) -> Vec)) -> prop))) * IsLineDecomposition E Fs M C' D U V i J) ;
+Schema decomposed_by_line_space (M C' D : Fam) (k : IsLineSpace E Fs nA nqA T Co Si M C' D) (one : complex 1_R =_C rone (cf_ring Z))
+  (gV : IsUnitaryFlow E n nq V) : Decomposed M C' D :=
+  (von_neumann em hs u ue un uc cc uf ug cs gU wr us uv cp cl zorn (fst (fst k)) (snd (fst k))
+    (fst (snd k)) (fst (snd (snd k))) (snd (snd (snd k))) ua one gV) ;
+let IsMoved M := (IsTranslationFamily Z Line I rpart ipart G Rl 1_R M) ;
+let Acts V H := (MapsVectors (ComplexFun Z Points) (IsL2 Z Points (fn (f : (NumFun Reals Points)) => (IsBump Reals Line f)) I rpart ipart) G Rl
+  (mulReal Z Points V) H) ;
+let Wave F := (coordinateWave Reals Line (fn (x : Points) => x) F) ;
+let Waves F H := (Forall (t : Real) -> Acts ((Wave F) t) (H t)) ;
+let Known M C' D := (Both (Both (IsMoved M) (Both (Waves Co C') (Waves Si D))) (Decomposed M C' D)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+# [WHY] Only the scalars of the space count in these laws. The checker compares both sides in time only if each law is taken alone.
+Schema products_for_scalars (h : HasLineProducts Space Fs T) : HasLineProducts E Fs T := h ;
+Schema density_for_scalars (h : HasDenseClasses Space Fs T) : HasDenseClasses E Fs T := h ;
+Schema shift_for_scalars (M : Fam) (h : IsLineShift Space Fs nA nqA T M) : IsLineShift E Fs nA nqA T M := h ;
+Schema factor_for_scalars (a : (Pi (r : Real) -> Real)) (H : Map G G) (h : IsLineFactor Space Fs T a H) : IsLineFactor E Fs T a H := h ;
+Schema l2_is_line_space (M C' D : Fam) (jM : IsMoved M) (jC : Waves Co C') (jS : Waves Si D) : IsLineSpace Space Fs nA nqA T Co Si M C' D :=
+  (classes_are_line_space em Z (fst hs) rpart ipart join p I w cc un uc l G m B Q Rl s q T t lv Co Si cs C' D jC jS i u mv M jM nA nqA) ;
+Schema line_space_for_scalars (M C' D : Fam) (h : IsLineSpace Space Fs nA nqA T Co Si M C' D) : IsLineSpace E Fs nA nqA T Co Si M C' D :=
+  (line_space_intro (products_for_scalars cc un uc t lv mv nqA u ue uf ug cs gU wr us uv cp cl zorn ua (fst (fst h)))
+    (density_for_scalars cc un uc t lv mv nqA u ue uf ug cs gU wr us uv cp cl zorn ua (snd (fst h)))
+    (shift_for_scalars cc un uc t lv mv u ue uf ug cs gU wr us uv cp cl zorn ua (fst (snd h)))
+    (fn (d : Real) => factor_for_scalars cc un uc t lv mv nqA u ue uf ug cs gU wr us uv cp cl zorn ua ((fst (snd (snd h))) d))
+    (fn (d : Real) => factor_for_scalars cc un uc t lv mv nqA u ue uf ug cs gU wr us uv cp cl zorn ua ((snd (snd (snd h))) d))) ;
+Schema decomposed_in_l2 (M C' D : Fam) (jM : IsMoved M) (jC : Waves Co C') (jS : Waves Si D) (gV : IsUnitaryFlow E n nq V) : Decomposed M C' D :=
+  (decomposed_by_line_space cc un uc t lv mv u ue uf ug cs gU wr us uv cp cl zorn ua
+    (line_space_for_scalars cc un uc t lv mv u ue uf ug cs gU wr us uv cp cl zorn ua
+    (l2_is_line_space cc un uc t lv mv nqA u ue uf ug cs gU wr us uv cp cl zorn ua jM jC jS)) (real_one_is_one em (fst hs) p) gV) ;
+# See the head of the file.
+Schema von_neumann_in_l2 (gV : IsUnitaryFlow E n nq V) (ux : UniqueChoice (el G) (el G)) (ut : UniqueChoice (Sigma (y : Real) * (el G)) (el G)) :
+  (Exists (M C' D : Fam) * Known M C' D) :=
+  (exists_elim (M. jM. exists_elim (C'. jC. exists_elim (D. jS.
+      exists_intro M (exists_intro C' (exists_intro D
+        (both (both jM (both jC jS)) (decomposed_in_l2 cc un uc t lv mv nqA u ue uf ug cs gU wr us uv cp cl zorn ua jM jC jS gV)))))
+    (coordinate_sine_operators_exist em Z (fst hs) rpart ipart join p Line I w cc un uc l G m B Q Rl s q Co Si cs (fn (x : Points) => x) 1_R
+      (fst (fzero_lt_one Reals)) (fn (x y : Points) => place_is_steady Reals x y) ux ut))
+    (coordinate_cosine_operators_exist em Z (fst hs) rpart ipart join p Line I w cc un uc l G m B Q Rl s q Co Si cs (fn (x : Points) => x) 1_R
+      (fst (fzero_lt_one Reals)) (fn (x y : Points) => place_is_steady Reals x y) ux ut))
+    (translation_family_exists em (fst hs) p w mv cc un uc s q l 1_R ux ut)) ;
+End ;

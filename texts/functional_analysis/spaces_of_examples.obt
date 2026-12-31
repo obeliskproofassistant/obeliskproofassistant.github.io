@@ -1,0 +1,120 @@
+# texts/functional_analysis/spaces_of_examples.obt
+# The spaces of two examples exist, so the examples hold without the space as a premise.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Examples 2.66 and 2.70, for real functions.
+#
+# How to read the names (function_space_complete.obt has IsVanishingSpace, supremum_space.obt has minusLaplace, endpoint_space.obt has IsEndpointSpace):
+#   nowhere                   the empty set of points
+#   outsideUnit               the numbers t with t <= 0 or t >= 1
+# Proved:
+# - laplace_dissipative_on_space: on the space of the continuous functions on K^n that are small far from 0, |x| <= |x - h (D_1 D_1 x + ... + D_n D_n x)| for h > 0;
+# - endpoint_space_exists: the space of the continuous functions on [0, 1] that are 0 at both ends exists and is complete;
+# - interval_heat_on_space: x -> x'' generates a contraction semigroup on it.
+#
+# [WHY] A function u on [0, 1] with u(0) = u(1) = 0 is continued by t -> u(the point of [0, 1] nearest to t), so no definition by cases is needed.
+# Premises: excluded middle, the supremum law, EqualityPremises, unique choice, and countable choice for the semigroup.
+use "function_space_complete.obt" ;
+use "boundary_value_problem.obt" ;
+use "../analysis/linear_transport.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# Example: no x is in it.
+abbrevTerm nowhere (F : NormedSpace K) : (Pi (x : Vec F) -> prop) := (fn (x : Vec F) => False) ;
+# Example: -3, 0, 1 and 2.
+# Counterexample: 1/2.
+abbrevTerm outsideUnit : (Pi (t : Scalar) -> prop) := (fn (t : Scalar) => Or (t <= 0) (1 <= t)) ;
+Schema unit_above_zero : 0 <= 1 := (fst (fzero_lt_one K)) ;
+Schema clamp_before (t : Scalar) (l : t <= 0) : clampTime K 0 1 t = 0 :=
+  (fle_antisym (calc clampTime K 0 1 t <= clampTime K 0 1 0 + 0 by clamp_near (calc t <= 0 by l = 0 + 0 by algebra) fle_refl
+    = 0 + 0 by clamp_inside fle_refl unit_above_zero at clampTime K 0 1 0 = 0 by algebra) clamp_above) ;
+Schema clamp_after (t : Scalar) (l : 1 <= t) : clampTime K 0 1 t = 1 :=
+  (fle_antisym (clamp_below unit_above_zero)
+    (calc 1 = clampTime K 0 1 1 by sym clamp_inside unit_above_zero fle_refl <= clampTime K 0 1 t + 0 by clamp_near
+      (calc 1 <= t by l = t + 0 by algebra) fle_refl = clampTime K 0 1 t by algebra)) ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+Section (u : (Pi (t : rel (ring K)) -> rel (ring K))) (c : CurveContinuous K (fieldNormed K) u (rzero (ring K)) (rone (ring K))) ;
+let w := (fn (t : Scalar) => u (clampTime K 0 1 t)) ;
+Schema clamped_is_continuous : IsContinuousMap K Line Line w :=
+  (continuous_from_near (fn (a : Scalar) (e : Scalar) (e0 : 0 < e) => exists_elim (d. k. exists_intro d
+    (both (fst k) (fn (y : Scalar) (l : |y - a| < d) => (snd k) (clampTime K 0 1 y) clamp_above (clamp_below unit_above_zero)
+      (fle_lt_trans clamp_shortens l))))
+    (c (clampTime K 0 1 a) clamp_above (clamp_below unit_above_zero) e e0))) ;
+Section (l : u 0 = 0) (r : u 1 = 0) ;
+Schema clamped_outside (t : Scalar) (o : (outsideUnit K) t) : w t = 0 :=
+  (or_elim (i. eq_trans (eq_map (z. u z) (clamp_before i)) l)
+    (i. eq_trans (eq_map (z. u z) (clamp_after i)) r) o) ;
+Schema far_is_outside (t : Scalar) (i : 1 <= |t|) : (outsideUnit K) t :=
+  (or_elim (j. or_right (calc 1 <= |t| by i = t by fabs_of_nonneg j)) (j. or_left j) (fle_total 0 t)) ;
+Schema clamped_vanishes : IsVanishingFunction K Line (outsideUnit K) w :=
+  (both (clamped_is_continuous c) (both (fn (e : Scalar) (e0 : 0 < e) => exists_intro 1
+      (fn (x : Scalar) (i : 1 <= |x|) => (calc |w x| = |0| by clamped_outside c l r (far_is_outside c l r i) at w x = 0 by fabs_zero <= e by fst e0)))
+    (fn (x : Scalar) (o : (outsideUnit K) x) => clamped_outside c l r o))) ;
+End ;
+End ;
+Schema continuous_map_is_curve (f : RealMap) (c : IsContinuousMap K Line Line f) (a b : Scalar) : CurveContinuous K Line f a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_elim (d. k. exists_intro d
+    (both (fst k) (fn (s : Scalar) (as : a <= s) (sb : s <= b) (l : |s - r| < d) => (snd k) s l))) (near_from_continuous c r e0)) ;
+Schema curve_same_values (f g : RealMap) (e : (Forall (t : Scalar) -> f t = g t)) (a b : Scalar) (c : CurveContinuous K Line f a b)
+  : CurveContinuous K Line g a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (q : Scalar) (q0 : 0 < q) => exists_elim (d. k. exists_intro d
+    (both (fst k) (fn (s : Scalar) (as : a <= s) (sb : s <= b) (l : |s - r| < d) => fle_eq (eq_map2 (x. y. |x - y|) (e s) (e r)) refl ((snd k) s as sb l))))
+      (c r ar rb q q0)) ;
+Section (E : NormedSpace K) (v : (Pi (x : el (vecs E)) (t : rel (ring K)) -> rel (ring K))) (s : IsVanishingSpace K (fieldNormed K) (outsideUnit K) E v) ;
+Schema element_values (x : Vec E) (f : RealMap) (i : IsVanishingFunction K Line (outsideUnit K) f) (j : (Forall (t : Scalar) -> v x t = f t)) : Both
+  (CurveContinuous K Line (v x) 0 1) (Forall (t : Scalar) (o : Or (t <= 0) (1 <= t)) -> v x t = 0) :=
+  (both (curve_same_values (fn (t : Scalar) => eq_sym (j t)) (continuous_map_is_curve (fst i)))
+    (fn (t : Scalar) (o : Or (t <= 0) (1 <= t)) => eq_trans (j t) ((snd (snd i)) t o))) ;
+Schema element_is_curve (x : Vec E) : Both (CurveContinuous K Line (v x) 0 1) (Forall (t : Scalar) (o : Or (t <= 0) (1 <= t)) -> v x t = 0) :=
+  (exists_elim (f. i. element_values s (fst i) (snd i)) ((fst (snd (snd (fst s)))) x)) ;
+Schema curve_is_element (u : RealMap) (c : CurveContinuous K Line u 0 1) (l : u 0 = 0) (r : u 1 = 0) :
+  (Exists (x : Vec E) * (Forall (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) -> v x t = u t)) :=
+  (exists_elim (x. i. exists_intro x
+      (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => eq_trans (i t) (eq_map (z. u z) (clamp_inside t0 t1))))
+    ((snd (snd (snd (fst s)))) (fn (t : Scalar) => u (clampTime K 0 1 t)) (clamped_vanishes c l r))) ;
+Schema endpoint_from_vanishing : IsEndpointSpace K E v :=
+  (both (fst (snd s)) (both (fn (x : Vec E) => element_is_curve s) (fn (u : RealMap) (c : CurveContinuous K Line u 0 1) (l : u 0 = 0)
+    (r : u 1 = 0) => curve_is_element s c l r))) ;
+End ;
+End ;
+
+Section (T : prop) (h : EqualityPremises T) (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K)
+  (uc : (Forall (X Y : (LargeType 0)) -> UniqueChoice X Y)) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+Schema space_with_all_choices (F : NormedSpace K) (cl : AlwaysClusters K F) (Z : (Pi (x : Vec F) -> prop)) :
+  (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Vec F) -> Scalar)) * IsVanishingSpace K F Z E v)) :=
+  (vanishing_space_exists complete
+    (uc (Sigma (p : FunctionClasses T h K (Vec F) (fn (f : (Pi (x : Vec F) -> Scalar)) => IsVanishingFunction K F Z f)
+      (vanishing_functions_are_set em cl)) * Vec F) Scalar)
+    (uc (FunctionClasses T h K (Vec F) (fn (f : (Pi (x : Vec F) -> Scalar)) => IsVanishingFunction K F Z f) (vanishing_functions_are_set em cl)) Scalar)
+      (uc (Vec F) Scalar)) ;
+# See the head of the file. Example 2.66: e(j) are the directions of the second derivatives, for example the unit vectors of K^n.
+Schema laplace_dissipative_on_space (n : Nat) (e : (Pi (j : Nat) -> Vec (normedPower K n))) :
+  (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Vec (normedPower K n)) -> Scalar)) *
+    Both (IsVanishingSpace K (normedPower K n) (nowhere K (normedPower K n)) E v)
+      (Forall (q : Scalar) (q0 : 0 < q) (x y : Vec E) (g : ((minusLaplace K E (normedPower K n) v e n) x) y) -> |x|_E <= |x +_E q \Scaling_E y|_E))) :=
+  proof
+    let F := (normedPower K n)
+    obtain (E : NormedSpace K) where hE by space_with_all_choices h em complete uc (clusters_power em complete) (nowhere K F)
+    obtain (v : (Pi (x : Vec E) (t : Vec F) -> Scalar)) where s by hE
+    show (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Vec F) -> Scalar)) * Both (IsVanishingSpace K F (nowhere K F) E v)
+      (Forall (q : Scalar) (q0 : 0 < q) (x y : Vec E) (g : ((minusLaplace K E F v e n) x) y) -> |x|_E <= |x +_E q \Scaling_E y|_E))) by
+      exists_intro E
+        (exists_intro v (both s (laplace_accretive em complete (fst (snd s)) e n)))
+  qed ;
+# See the head of the file.
+Schema endpoint_space_exists : (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Scalar) -> Scalar)) * Both (IsEndpointSpace K E v)
+  (IsBanach K E))) :=
+  (exists_elim (E. hE. exists_elim (v. s. exists_intro E
+      (exists_intro v (both (endpoint_from_vanishing s) (snd (snd s))))) hE)
+    (space_with_all_choices h em complete uc (clusters_field em complete) (outsideUnit K))) ;
+# See the head of the file. Example 2.70.
+Schema interval_heat_on_space (cc : (Forall (X : Large) -> CountableChoice X)) :
+  (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Scalar) -> Scalar)) *
+    Both (IsEndpointSpace K E v) (Exists (S : TimeFamily K E) * IsGeneratedBy K E (x. y. IsMinusSecond K E v x y) S))) :=
+  (exists_elim (E. hE. exists_elim (v. s. exists_intro E
+      (exists_intro v (both (fst s)
+        (interval_heat_semigroup em complete (cc (Path K Line)) (uc Scalar Scalar) (fst s) (snd s) (cc (Path K E))
+          (uc (Sigma (t : Scalar) * Vec E) (Vec E)))))) hE) (endpoint_space_exists h em complete uc)) ;
+End ;

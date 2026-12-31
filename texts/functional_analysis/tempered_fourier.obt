@@ -1,0 +1,298 @@
+# texts/functional_analysis/tempered_fourier.obt
+# The Fourier transform of the tempered distributions on R is one to one and onto; the derivative becomes a multiplication, and the transform of the
+# distribution delta is the constant 1. Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 3.47
+# with Theorem 3.46, for one real variable.
+#
+# A complex tempered distribution L + i M is a pair of real ones. Its transform is x -> (L + i M)(x^), where x^ = C x - i S x is the transform of the test
+# function x (fourier_inversion.obt). Its two parts are
+#   transformedRe L M x = L (C x) + M (S x)   and   transformedIm L M x = M (C x) - L (S x).
+# With i instead of -i they are L (C x) - M (S x) and M (C x) + L (S x): restoredRe and restoredIm.
+#
+# Proved:
+# - tempered_sum, tempered_minus, tempered_multiple: sums and multiples of tempered distributions are tempered;
+# - transformed_tempered, restored_tempered: the parts above are tempered;
+# - restored_after, transformed_after: one after the other multiplies by j^2, in both orders;
+# - tempered_fourier_one_to_one, tempered_fourier_onto: each pair of tempered distributions is the transform of exactly one pair;
+# - transformed_derivative: the transform of the derivative of L + i M is the transform of L + i M, multiplied by i s;
+# - transformed_product: the transform of t (L + i M) is i times the derivative of the transform;
+# - transformed_delta: the transform of x -> x(0) is x -> the integral of x; transformed_one: the transform of the latter is j^2 times the former;
+# - cosine_steady, sine_steady: C and S are continuous; so tempered_transform_onto and tempered_transform_one_to_one hold for the cosine and the sine transform.
+#
+# [WHY] No factor (2 pi)^(-1/2) is used, so the inversion has the number j^2; it is 2 pi by two_pi_factor.obt.
+use "bell_in_space.obt" ;
+use "tempered_distributions.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
+  (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m)) (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K))
+  (sz : IsWeightedSize K V m ev (growingWeight K) p) ;
+open normed_signs K ;
+open groups_signs ;
+let Tempered L := (IsTempered K V m vl ev p sp sz L) ;
+let Grow := (fn (n i : Nat) (x : el V) => schwartz_size_grows K V m vl ev p sp sz n i x) ;
+Schema tempered_sum (L M : SizeOn K V m) (h : Tempered L) (k : Tempered M) : Tempered (fn (x : el V) => L x + M x) :=
+  (tempered_from_bound
+    (both (fn (x y : el V) => calc L (x +_V y) + M (x +_V y) = (L x + L y) + M (x +_V y) by (fst (fst h)) x y = (L x + L y) + (M x + M y) by
+      (fst (fst k)) x y = (L x + M x) + (L y + M y) by algebra)
+      (fn (c : Scalar) (x : el V) => calc L (m c x) + M (m c x) = c * L x + M (m c x) by (snd (fst h)) c x = c * L x + c * M x by (snd (fst k)) c x = c *
+        (L x + M x) by algebra))
+    (exists_elim (n. a. exists_elim (C. b. below_one_by K V m p Grow (fn (x : el V) => |L x + M x|) n C (fst b)
+        (fn (x : el V) => fle_trans fabs_triangle ((snd b) x))) a)
+      (add_below_one Grow (tempered_bound h) (tempered_bound k)))) ;
+Schema tempered_multiple (r : Scalar) (L : SizeOn K V m) (h : Tempered L) : Tempered (fn (x : el V) => r * L x) :=
+  (tempered_from_bound
+    (both (fn (x y : el V) => calc r * L (x +_V y) = r * (L x + L y) by (fst (fst h)) x y = r * L x + r * L y by algebra)
+      (fn (c : Scalar) (x : el V) => calc r * L (m c x) = r * (c * L x) by (snd (fst h)) c x = c * (r * L x) by algebra))
+    (exists_elim (n. a. exists_elim (C. b. below_one_by K V m p Grow (fn (x : el V) => |r * L x|) n (|r| * C) (fmul_nonneg fabs_nonneg (fst b))
+        (fn (x : el V) => calc |r * L x| = |r| * |L x| by fabs_mul <= |r| * (C * (p n) x) by fmul_le fabs_nonneg ((snd b) x) = |r| * C * (p n) x by algebra)) a)
+      (tempered_bound h))) ;
+Schema tempered_minus (L : SizeOn K V m) (h : Tempered L) : Tempered (fn (x : el V) => -(L x)) :=
+  (tempered_from_bound
+    (both (fn (x y : el V) => calc -(L (x +_V y)) = -(L x + L y) by (fst (fst h)) x y = -(L x) + (-(L y)) by algebra)
+      (fn (c : Scalar) (x : el V) => calc -(L (m c x)) = -(c * L x) by (snd (fst h)) c x = c * (-(L x)) by algebra))
+    (exists_elim (n. a. exists_elim (C. b. below_one_by K V m p Grow (fn (x : el V) => | -(L x)|) n C (fst b)
+        (fn (x : el V) => fle_trans (fle_of_eq fabs_neg) ((snd b) x))) a)
+      (tempered_bound h))) ;
+End ;
+
+# ---- the two parts of the transform ----
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (C S : (Pi (x : el V) -> el V)) (L M : SizeOn K V m) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: L x = x(0) and M = 0: the integral of x.
+abbrevTerm transformedRe : SizeOn K V m := (fn (x : el V) => L (C x) + M (S x)) ;
+# Example: L = 0 and M x = x(0): the integral of x.
+abbrevTerm transformedIm : SizeOn K V m := (fn (x : el V) => M (C x) - L (S x)) ;
+# Example: L x = x(0) and M = 0: the integral of x.
+abbrevTerm restoredRe : SizeOn K V m := (fn (x : el V) => L (C x) - M (S x)) ;
+# Example: L = 0 and M x = x(0): the integral of x.
+abbrevTerm restoredIm : SizeOn K V m := (fn (x : el V) => M (C x) + L (S x)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
+  (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m)) (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K))
+  (sz : IsWeightedSize K V m ev (growingWeight K) p) (C S : (Pi (x : el V) -> el V)) (lc : IsLinearMapOf K V m ev C) (ls : IsLinearMapOf K V m ev S)
+  (tc : IsSteady K V m ev p C) (ts : IsSteady K V m ev p S) ;
+open normed_signs K ;
+open groups_signs ;
+let Tempered L := (IsTempered K V m vl ev p sp sz L) ;
+Schema tempered_after (F : (Pi (x : el V) -> el V)) (l : IsLinearMapOf K V m ev F) (t : IsSteady K V m ev p F) (L : SizeOn K V m) (h : Tempered L) : Tempered
+  (fn (x : el V) => L (F x)) :=
+  (tempered_transform (steady_continuous em vl sp sz l t) h) ;
+Section (L M : SizeOn K V m) (h : IsTempered K V m vl ev p sp sz L) (k : IsTempered K V m vl ev p sp sz M) ;
+Schema transformed_tempered : Both (Tempered (transformedRe K V m C S L M)) (Tempered (transformedIm K V m C S L M)) :=
+  (both (tempered_sum (tempered_after em lc ls tc ts lc tc h) (tempered_after em lc ls tc ts ls ts k))
+    (tempered_sum (tempered_after em lc ls tc ts lc tc k)
+      (tempered_minus (tempered_after em lc ls tc ts ls ts h)))) ;
+Schema restored_tempered : Both (Tempered (restoredRe K V m C S L M)) (Tempered (restoredIm K V m C S L M)) :=
+  (both (tempered_sum (tempered_after em lc ls tc ts lc tc h)
+      (tempered_minus (tempered_after em lc ls tc ts ls ts k)))
+    (tempered_sum (tempered_after em lc ls tc ts lc tc k) (tempered_after em lc ls tc ts ls ts h))) ;
+End ;
+
+# ---- the inversion ----
+Schema equal_parts_subtracted (a b a' b' : Scalar) (e : a = a') (d : b = b') : a - b = a' - b' := (calc a - b = a' - b by e = a' - b' by d) ;
+Schema equal_parts_added (a b a' b' : Scalar) (e : a = a') (d : b = b') : a + b = a' + b' := (calc a + b = a' + b by e = a' + b' by d) ;
+Section (j : rel (ring K)) (j0 : flt K (rzero (ring K)) j) (sq : (Forall (x : el V) -> Id (el V) (gadd V (C (C x)) (S (S x))) (m (rmul (ring K) j j) x)))
+  (co : (Forall (x : el V) -> Id (el V) (C (S x)) (S (C x)))) ;
+Schema square_of_functional (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (x : el V) : L (C (C x)) + L (S (S x)) = (j * j) * L x :=
+  (eq_trans (eq_sym ((fst l) (C (C x)) (S (S x)))) (eq_trans (eq_map (z. L z) (sq x)) ((snd l) (j * j) x))) ;
+Schema mixed_parts_agree (L : SizeOn K V m) (x : el V) : L (C (S x)) = L (S (C x)) := (eq_map (z. L z) (co x)) ;
+Schema crossed_away (a b c d : Scalar) (h : b = c) : (a + b) - (c - d) = a + d := (calc (a + b) - (c - d) = (a + c) - (c - d) by h = a + d by algebra) ;
+Schema crossed_away_other (a b c d : Scalar) (h : b = c) : (a - b) + (c + d) = a + d := (calc (a - b) + (c + d) = (a - c) + (c + d) by h = a + d by algebra) ;
+Section (L M : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (k : IsLinearFunctional K V (c. x. m c x) M) ;
+let sqL x := (square_of_functional em K V m vl ev p sp sz C S lc ls tc ts j j0 sq co L l x) ;
+let sqM x := (square_of_functional em K V m vl ev p sp sz C S lc ls tc ts j j0 sq co M k x) ;
+let mix N x := (mixed_parts_agree em K V m vl ev p sp sz C S lc ls tc ts j j0 sq co N x) ;
+Schema restored_after (x : el V) : Both ((restoredRe K V m C S (transformedRe K V m C S L M) (transformedIm K V m C S L M)) x = (j * j) * L x)
+  ((restoredIm K V m C S (transformedRe K V m C S L M) (transformedIm K V m C S L M)) x = (j * j) * M x) :=
+  (both (eq_trans (crossed_away em vl sp sz lc ls tc ts j0 sq co (eq_sym (mix M x))) (sqL x))
+    (eq_trans (crossed_away_other em vl sp sz lc ls tc ts j0 sq co (eq_sym (mix L x))) (sqM x))) ;
+Schema transformed_after (x : el V) : Both ((transformedRe K V m C S (restoredRe K V m C S L M) (restoredIm K V m C S L M)) x = (j * j) * L x)
+  ((transformedIm K V m C S (restoredRe K V m C S L M) (restoredIm K V m C S L M)) x = (j * j) * M x) :=
+  (both (eq_trans (crossed_away_other em vl sp sz lc ls tc ts j0 sq co (eq_sym (mix M x))) (sqL x))
+    (eq_trans (crossed_away em vl sp sz lc ls tc ts j0 sq co (eq_sym (mix L x))) (sqM x))) ;
+End ;
+let r := (inv (j * j)) ;
+Schema square_cancels (y : Scalar) : r * ((j * j) * y) = y :=
+  (calc r * ((j * j) * y) = (r * (j * j)) * y by algebra = 1 * y by finv_left (fpos_ne_zero (fmul_pos j0 j0)) = y by algebra) ;
+Schema square_cancelled (y z : Scalar) (e : (j * j) * y = (j * j) * z) : y = z := (fmul_cancel (fpos_ne_zero (fmul_pos j0 j0)) e) ;
+Schema tempered_fourier_one_to_one (L M L' M' : SizeOn K V m) (h : Tempered L) (k : Tempered M) (h' : Tempered L') (k' : Tempered M')
+  (e : (Forall (x : el V) -> (transformedRe K V m C S L M) x = (transformedRe K V m C S L' M') x))
+  (d : (Forall (x : el V) -> (transformedIm K V m C S L M) x = (transformedIm K V m C S L' M') x)) (x : el V) : Both (L x = L' x) (M x = M' x) :=
+  proof
+    let A := (transformedRe K V m C S L M)
+    let D := (transformedIm K V m C S L M)
+    let A' := (transformedRe K V m C S L' M')
+    let D' := (transformedIm K V m C S L' M')
+    have u : Both (A (C x) - D (S x) = (j * j) * L x) (D (C x) + A (S x) = (j * j) * M x) by restored_after em vl sp sz lc ls tc ts j0 sq co (fst h) (fst k) x
+    have v : Both (A' (C x) - D' (S x) = (j * j) * L' x) (D' (C x) + A' (S x) = (j * j) * M' x) by restored_after em vl sp sz lc ls tc ts j0 sq co (fst h')
+      (fst k') x
+    have first : (j * j) * L x = (j * j) * L' x by (eq_trans (eq_sym (fst u))
+      (eq_trans (equal_parts_subtracted em vl sp sz lc ls tc ts (e (C x)) (d (S x))) (fst v)))
+    have second : (j * j) * M x = (j * j) * M' x by (eq_trans (eq_sym (snd u))
+      (eq_trans (equal_parts_added em vl sp sz lc ls tc ts (d (C x)) (e (S x))) (snd v)))
+    show Both (L x = L' x) (M x = M' x) by both (square_cancelled em vl sp sz lc ls tc ts j0 sq co first)
+      (square_cancelled em vl sp sz lc ls tc ts j0 sq co second)
+  qed ;
+Schema factor_from_sum (a b c : Scalar) (e : a + b = (j * j) * c) : r * a + r * b = c :=
+  (calc r * a + r * b = r * (a + b) by algebra = r * ((j * j) * c) by e = c by square_cancels em vl sp sz lc ls tc ts j0 sq co) ;
+Schema factor_from_difference (a b c : Scalar) (e : a - b = (j * j) * c) : r * a - r * b = c :=
+  (calc r * a - r * b = r * (a - b) by algebra = r * ((j * j) * c) by e = c by square_cancels em vl sp sz lc ls tc ts j0 sq co) ;
+Schema tempered_fourier_onto (P Q : SizeOn K V m) (h : Tempered P) (k : Tempered Q) : (Exists (L M : SizeOn K V m) * Both (Both (Tempered L) (Tempered M))
+  (Forall (x : el V) -> Both ((transformedRe K V m C S L M) x = P x) ((transformedIm K V m C S L M) x = Q x))) :=
+  proof
+    let L := (fn (x : el V) => r * (restoredRe K V m C S P Q) x)
+    let M := (fn (x : el V) => r * (restoredIm K V m C S P Q) x)
+    have t : Both (Tempered (restoredRe K V m C S P Q)) (Tempered (restoredIm K V m C S P Q)) by restored_tempered em lc ls tc ts h k
+    have a : Both (Tempered L) (Tempered M) by both (tempered_multiple (fst t)) (tempered_multiple (snd t))
+    have b : (Forall (x : el V) -> Both ((transformedRe K V m C S L M) x = P x) ((transformedIm K V m C S L M) x = Q x)) by (fn (x : el V) => both
+      (factor_from_sum em vl sp sz lc ls tc ts j0 sq co
+        (fst (transformed_after em vl sp sz lc ls tc ts j0 sq co (fst h) (fst k) x)))
+      (factor_from_difference em vl sp sz lc ls tc ts j0 sq co
+        (snd (transformed_after em vl sp sz lc ls tc ts j0 sq co (fst h) (fst k) x))))
+    show (Exists (L M : SizeOn K V m) * Both (Both (Tempered L) (Tempered M))
+      (Forall (x : el V) -> Both ((transformedRe K V m C S L M) x = P x) ((transformedIm K V m C S L M) x = Q x)))
+      by exists_intro L
+        (exists_intro M (both a b))
+  qed ;
+End ;
+
+# ---- derivative and multiplication ----
+Section (T d : (Pi (x : el V) -> el V)) (pa : IsTransformPair K V m ev T d C S) (L M : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L)
+  (k : IsLinearFunctional K V (c. x. m c x) M) ;
+let Dd L := (distributionDerivative K V m ev d L) ;
+Schema value_of_opposite (N : SizeOn K V m) (n : IsLinearFunctional K V (c. x. m c x) N) (x y : el V) (e : y =_V -_V x) : N y = -(N x) :=
+  (eq_trans (eq_map (z. N z) e) (group_hom_neg (r. s. (fst n) r s) x)) ;
+Schema opposite_of_rest (a b c' : Scalar) (e : a = -b) : -a + (-c') = -(c' - b) := (calc -a + (-c') = -(-b) + (-c') by e = -(c' - b) by algebra) ;
+Schema signs_gone (a b c' : Scalar) (e : a = -b) : -a - (-c') = c' + b := (calc -a - (-c') = -(-b) - (-c') by e = c' + b by algebra) ;
+# the transform of the derivative: the factor is i s
+Schema transformed_derivative (x : el V) : Both ((transformedRe K V m C S (Dd L) (Dd M)) x = -((transformedIm K V m C S L M) (T x)))
+  ((transformedIm K V m C S (Dd L) (Dd M)) x = (transformedRe K V m C S L M) (T x)) :=
+  proof
+    have a : d (C x) =_V -_V S (T x) by (fst (fst (snd pa))) x
+    have b : d (S x) =_V C (T x) by (fst (snd (snd pa))) x
+    have a1 : L (d (C x)) = -(L (S (T x))) by value_of_opposite em vl sp sz lc ls tc ts pa l k l a
+    have a2 : M (d (C x)) = -(M (S (T x))) by value_of_opposite em vl sp sz lc ls tc ts pa l k k a
+    have b1 : M (d (S x)) = M (C (T x)) by eq_map (z. M z) b
+    have b2 : L (d (S x)) = L (C (T x)) by eq_map (z. L z) b
+    have c1 : -(L (d (C x))) + (-(M (d (S x)))) = -(M (C (T x)) - L (S (T x))) by
+      (eq_trans (eq_map (z. -(L (d (C x))) + (-z)) b1) (opposite_of_rest em vl sp sz lc ls tc ts pa l k a1))
+    have c2 : -(M (d (C x))) - (-(L (d (S x)))) = L (C (T x)) + M (S (T x)) by
+      (eq_trans (eq_map (z. -(M (d (C x))) - (-z)) b2) (signs_gone em vl sp sz lc ls tc ts pa l k a2))
+    show Both ((transformedRe K V m C S (Dd L) (Dd M)) x = -((transformedIm K V m C S L M) (T x)))
+      ((transformedIm K V m C S (Dd L) (Dd M)) x = (transformedRe K V m C S L M) (T x)) by both c1 c2
+  qed ;
+Schema one_sign (a b c' : Scalar) (e : a = -b) : a + c' = c' - b := (calc a + c' = -b + c' by e = c' - b by algebra) ;
+Schema sign_outside (a b c' : Scalar) (e : a = -b) : a - c' = -(c' + b) := (calc a - c' = -b - c' by e = -(c' + b) by algebra) ;
+# the transform of x -> (L + i M)(t x(t)): i times the derivative of the transform
+Schema transformed_product (x : el V) : Both ((transformedRe K V m C S (fn (y : el V) => L (T y)) (fn (y : el V) => M (T y))) x = (transformedIm K V m C S L M)
+  (d x))
+  ((transformedIm K V m C S (fn (y : el V) => L (T y)) (fn (y : el V) => M (T y))) x = -((transformedRe K V m C S L M) (d x))) :=
+  proof
+    have a : T (C x) =_V -_V S (d x) by (snd (fst (snd pa))) x
+    have b : T (S x) =_V C (d x) by (snd (snd (snd pa))) x
+    have a1 : L (T (C x)) = -(L (S (d x))) by value_of_opposite em vl sp sz lc ls tc ts pa l k l a
+    have a2 : M (T (C x)) = -(M (S (d x))) by value_of_opposite em vl sp sz lc ls tc ts pa l k k a
+    have b1 : M (T (S x)) = M (C (d x)) by eq_map (z. M z) b
+    have b2 : L (T (S x)) = L (C (d x)) by eq_map (z. L z) b
+    have c1 : L (T (C x)) + M (T (S x)) = M (C (d x)) - L (S (d x)) by
+      (eq_trans (eq_map (z. L (T (C x)) + z) b1) (one_sign em vl sp sz lc ls tc ts pa l k a1))
+    have c2 : M (T (C x)) - L (T (S x)) = -(L (C (d x)) + M (S (d x))) by
+      (eq_trans (eq_map (z. M (T (C x)) - z) b2) (sign_outside em vl sp sz lc ls tc ts pa l k a2))
+    show Both ((transformedRe K V m C S (fn (y : el V) => L (T y)) (fn (y : el V) => M (T y))) x = (transformedIm K V m C S L M) (d x))
+      ((transformedIm K V m C S (fn (y : el V) => L (T y)) (fn (y : el V) => M (T y))) x = -((transformedRe K V m C S L M) (d x))) by both c1 c2
+  qed ;
+End ;
+End ;
+
+# ---- the cosine and the sine transform ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (uo : UniqueChoice (OrderAndTime K) (rel (ring K))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m))
+  (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K)) (sz : IsWeightedSize K V m ev (growingWeight K) p)
+  (T d : (Pi (x : el V) -> el V)) (mt : IsMultiplication K V m ev p (timeChain K (rzero (ring K))) T) (dd : IsDifferentiation K V m ev d)
+  (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) (D : rel (ring K)) (wv : IsWave K (pairChain K Co Si) D)
+  (C S : (Pi (x : el V) -> el V)) (wC : IsTransformWith K V m ev Co C) (wS : IsTransformWith K V m ev Si S) ;
+open normed_signs K ;
+open groups_signs ;
+let wb := (waves_later K (laterChain K (laterChain K (pairChain K Co Si))) D
+  (waves_later K (laterChain K (pairChain K Co Si)) D (waves_later K (pairChain K Co Si) D wv))) ;
+Schema cosine_steady : IsSteady K V m ev p C :=
+  (wave_transform_steady em complete cc us vl sp sz mt dd wv uo wC) ;
+Schema sine_steady : IsSteady K V m ev p S :=
+  (wave_transform_steady em complete cc us vl sp sz mt dd wb uo
+    (sine_as_wave em complete cc us uo vl sp sz mt dd cs wS)) ;
+Schema angle_zero (t : Scalar) : 0 * t = 0 := (calc 0 * t = 0 by algebra) ;
+Schema sine_at_angle_zero (t : Scalar) : Si (0 * t) = 0 := (eq_trans (eq_map (z. Si z) (angle_zero em complete cc us uo vl sp sz mt dd cs wv wC wS t))
+  (sine_of_zero cs)) ;
+Schema cosine_at_angle_zero (t : Scalar) : Co (0 * t) = 1 := (eq_trans (eq_map (z. Co z) (angle_zero em complete cc us uo vl sp sz mt dd cs wv wC wS t))
+  (cosine_of_zero cs)) ;
+Schema sine_part_bounded (t : Scalar) : |Si (0 * t)| <= 0 * ((growingWeight K) zero) t :=
+  (fle_of_eq (calc |Si (0 * t)| = |0| by sine_at_angle_zero em complete cc us uo vl sp sz mt dd cs wv wC wS = 0 by fabs_zero = 0 *
+    ((growingWeight K) zero) t by algebra)) ;
+Schema sine_transform_at_zero (x : el V) : ((ev (S x)) zero) 0 = 0 :=
+  (fabs_definite (fle_antisym
+    (calc |((ev (S x)) zero) 0| <= 0 * (p (succ (succ zero))) x + 0 * (p (succ (succ zero))) x by
+        factor_bound em complete cc us vl sp sz (fn (u v : Scalar) => sine_continuous_at em complete cc us uo vl sp sz mt dd cs wv) fle_refl
+          (fn (t : Scalar) => sine_part_bounded em complete cc us uo vl sp sz mt dd cs wv wC wS) (wS x 0) = 0 by algebra)
+    fabs_nonneg)) ;
+Schema cosine_transform_at_zero (x : el V) : IsLineIntegral K ((ev x) zero) (((ev (C x)) zero) 0) :=
+  (line_integral_same em complete
+    (fn (t : Scalar) => calc Co (0 * t) * ((ev x) zero) t = 1 * ((ev x) zero) t by cosine_at_angle_zero em complete cc us uo vl sp sz mt dd cs wv wC wS =
+      ((ev x) zero) t by algebra) (wC x 0)) ;
+let delta := (fn (x : el V) => ((ev x) zero) 0) ;
+let whole := (fn (x : el V) => ((ev (C x)) zero) 0) ;
+let none := (fn (x : el V) => 0) ;
+# the transform of the distribution delta is the constant 1
+Schema transformed_delta (x : el V) : Both (IsLineIntegral K ((ev x) zero) ((transformedRe K V m C S delta none) x))
+  ((transformedIm K V m C S delta none) x = 0) :=
+  (both (transport (z. IsLineIntegral K ((ev x) zero) z) (calc ((ev (C x)) zero) 0 = ((ev (C x)) zero) 0 + 0 by algebra)
+    (cosine_transform_at_zero em complete cc us uo vl sp sz mt dd cs wv wC wS))
+    (calc 0 - ((ev (S x)) zero) 0 = 0 - 0 by sine_transform_at_zero em complete cc us uo vl sp sz mt dd cs wv wC wS = 0 by algebra)) ;
+# the transform of the constant 1, that is of x -> the integral of x, is a multiple of delta
+Schema transformed_one (j : Scalar) (sq : (Forall (x : el V) -> C (C x) +_V S (S x) =_V m (j * j) x)) (co : (Forall (x : el V) -> C (S x) =_V S (C x)))
+  (x : el V)
+  : Both ((transformedRe K V m C S whole none) x = (j * j) * ((ev x) zero) 0) ((transformedIm K V m C S whole none) x = 0) :=
+  proof
+    have a : ((ev (S (S x))) zero) 0 = 0 by sine_transform_at_zero em complete cc us uo vl sp sz mt dd cs wv wC wS
+    have a' : ((ev (S (C x))) zero) 0 = 0 by sine_transform_at_zero em complete cc us uo vl sp sz mt dd cs wv wC wS
+    have b : ((ev (C (S x))) zero) 0 = 0 by eq_trans (eq_map (z. ((ev z) zero) 0) (co x)) a'
+    have c : ((ev (C (C x))) zero) 0 + ((ev (S (S x))) zero) 0 = (j * j) * ((ev x) zero) 0 by
+      (eq_trans (eq_sym (evaluated_sum vl (fst sp) sz)) (eq_trans (eq_map (z. ((ev z) zero) 0) (sq x))
+        (evaluated_multiple vl (fst sp) sz (j * j) x zero 0)))
+    have e : ((ev (C (C x))) zero) 0 + 0 = (j * j) * ((ev x) zero) 0 by eq_trans (eq_map (z. ((ev (C (C x))) zero) 0 + z) (eq_sym a)) c
+    have f : 0 - ((ev (C (S x))) zero) 0 = 0 by (calc 0 - ((ev (C (S x))) zero) 0 = 0 - 0 by b = 0 by algebra)
+    show Both ((transformedRe K V m C S whole none) x = (j * j) * ((ev x) zero) 0) ((transformedIm K V m C S whole none) x = 0) by both e f
+  qed ;
+End ;
+
+# Each pair P, Q of tempered distributions is the Fourier transform of exactly one pair L, M.
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (uo : UniqueChoice (OrderAndTime K) (rel (ring K))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m))
+  (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K)) (sz : IsWeightedSize K V m ev (growingWeight K) p)
+  (T d : (Pi (x : el V) -> el V)) (mt : IsMultiplication K V m ev p (timeChain K (rzero (ring K))) T) (dd : IsDifferentiation K V m ev d)
+  (ud : UniqueChoice (Sigma (t : (rel (ring K))) * (rel (ring K))) (rel (ring K)))
+  (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si)
+  (C S : (Pi (x : el V) -> el V)) (wC : IsTransformWith K V m ev Co C) (wS : IsTransformWith K V m ev Si S) ;
+open normed_signs K ;
+open groups_signs ;
+let Tempered L := (IsTempered K V m vl ev p sp sz L) ;
+Schema tempered_transform_onto (P Q : SizeOn K V m) (h : Tempered P) (k : Tempered Q) : (Exists (L M : SizeOn K V m) * Both (Both (Tempered L) (Tempered M))
+  (Forall (x : el V) -> Both ((transformedRe K V m C S L M) x = P x) ((transformedIm K V m C S L M) x = Q x))) :=
+  (exists_elim (D. wv. exists_elim (j. q. tempered_fourier_onto em (fst (fst (circle_pair em complete cc us uo vl sp sz mt dd cs wv wC wS)))
+    (snd (fst (circle_pair em complete cc us uo vl sp sz mt dd cs wv wC wS)))
+      (cosine_steady em complete cc us uo vl sp sz mt dd cs wv wC wS) (sine_steady em complete cc us uo vl sp sz mt dd cs wv wC wS) (fst q) (fst (snd q))
+        (snd (snd q)) h k)
+    (inversion_factor_exists em complete cc us uo vl sp sz mt dd ud cs wC wS)) (circle_wave cs)) ;
+Schema tempered_transform_one_to_one (L M L' M' : SizeOn K V m) (h : Tempered L) (k : Tempered M) (h' : Tempered L') (k' : Tempered M')
+  (e : (Forall (x : el V) -> (transformedRe K V m C S L M) x = (transformedRe K V m C S L' M') x))
+  (e' : (Forall (x : el V) -> (transformedIm K V m C S L M) x = (transformedIm K V m C S L' M') x)) (x : el V) : Both (L x = L' x) (M x = M' x) :=
+  (exists_elim (D. wv. exists_elim (j. q. tempered_fourier_one_to_one em (fst (fst (circle_pair em complete cc us uo vl sp sz mt dd cs wv wC wS)))
+    (snd (fst (circle_pair em complete cc us uo vl sp sz mt dd cs wv wC wS)))
+      (cosine_steady em complete cc us uo vl sp sz mt dd cs wv wC wS) (sine_steady em complete cc us uo vl sp sz mt dd cs wv wC wS) (fst q) (fst (snd q))
+        (snd (snd q)) h k h' k' e e')
+    (inversion_factor_exists em complete cc us uo vl sp sz mt dd ud cs wC wS)) (circle_wave cs)) ;
+End ;

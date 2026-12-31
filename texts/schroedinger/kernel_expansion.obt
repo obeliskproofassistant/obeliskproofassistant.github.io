@@ -1,0 +1,86 @@
+# texts/schroedinger/kernel_expansion.obt
+# The numbers g(T(e)(t) x, y) for semigroups T(e) of -(H + e V) as a power series in e, |e| <= 1, with a bound of the m-th coefficient by (h t)^m/m! g(S(t) x, y), S = T(0), for
+# x, y >= 0. From the Theorem on the analytic dependence of the kernel on the potential, section 6.5 of the author's thesis on Schroedinger operators (#19).
+#
+#   coefficient_at        the coefficient e^(Mt) g(A(m)(t) x, y), A(m) the terms of the Dyson series of d(t) S(t), d(t) = e^(-Mt)
+#   pair_expansion_at     the power series, with the rest <= |e|^n (h t)^n/n! e^(ht) g(S(t) x, y)
+#   coefficient_bounded   the bound of the coefficients
+# Letters as in ordered_dyson.obt, damped_gap.obt and cone_potential.obt.
+use "cone_potential.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema multiplied_sum (q : Scalar) (c : (Pi (m : Nat) -> Scalar)) (n : Nat) (e : Scalar) : powerSum K (fn (m : Nat) => q * c m) n e = q * powerSum K c n e :=
+  (nat_rec (n. powerSum K (fn (m : Nat) => q * c m) n e = q * powerSum K c n e) (calc 0 = q * 0 by algebra)
+    (n. i. (eq_trans (eq_map (z. z + powered K e (q * c n) n) i) (eq_trans (eq_map (z. q * powerSum K c n e + z) (eq_trans (powered_times e (q * c n) n) (eq_trans (calc powered K e 1 n * (q * c n) = q * (powered K e 1 n * c n) by algebra) (eq_map (z. q * z) (eq_sym (powered_times e (c n) n))))))
+      (calc q * powerSum K c n e + q * powered K e (c n) n = q * (powerSum K c n e + powered K e (c n) n) by algebra)))) n) ;
+Schema undone_error (q X P : Scalar) (q0 : 0 < q) : |q * X - P| = q * |X - inv q * P| :=
+  (eq_trans (eq_map (z. |z|) (eq_trans (eq_map (z. q * X - z) (eq_sym (eq_trans (eq_sym (rmul_assoc q (inv q) P)) (eq_trans (eq_map (z. z * P) (finv_right (fpos_ne_zero q0))) (rone_left P))))) (calc q * X - q * (inv q * P) = q * (X - inv q * P) by algebra)))
+    (eq_trans fabs_mul (eq_map (z. z * |X - inv q * P|) (fabs_of_nonneg (fst q0))))) ;
+Schema undamped_error (q X P w r Z : Scalar) (n : Nat) (q0 : 0 < q) (l : |q * X - P| <= powered K w (r * (q * Z)) n) : |X - inv q * P| <= powered K w (r * Z) n :=
+  (positive_cancel q0 (fle_eq (undone_error q0)
+    (eq_trans powered_times (eq_trans (calc powered K w 1 n * (r * (q * Z)) = q * (powered K w 1 n * (r * Z)) by algebra) (eq_map (z. q * z) (eq_sym (powered_times w (r * Z) n))))) l)) ;
+Schema undamped_size (q X r Z : Scalar) (q0 : 0 < q) (l : |X| <= r * (q * Z)) : |inv q * X| <= r * Z :=
+  (positive_cancel q0 (fle_eq (eq_trans (eq_map (z. |z|) (eq_sym (eq_trans (eq_sym (rmul_assoc q (inv q) X)) (eq_trans (eq_map (z. z * X) (finv_right (fpos_ne_zero q0))) (rone_left X))))) (eq_trans fabs_mul (eq_map (z. z * |inv q * X|) (fabs_of_nonneg (fst q0)))))
+    (calc r * (q * Z) = q * (r * Z) by algebra) l)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (D : (Pi (x : (el (vecs E))) -> prop)) (pos : (Forall (x y : (el (vecs E))) (a : D x) (b : D y) -> (fle K (rzero (ring K)) (g x y))))
+  (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K M d)
+  (S : TimeFamily K E) (lS : FamilyLinear K E S) (sS : IsSemigroup K E S) (cS : StronglyContinuous K E S) (bS : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (S r) (finv K (d r))))
+  (syS : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) (x y : (el (vecs E))) -> (Id (rel (ring K)) (g ((S r) x) y) (g x ((S r) y))))) (kS : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> KeepsCone K E D (S r)))
+  (V : Fun K E E) (lV : IsLinear K E E V) (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (vh : BoundedBy K E E V h) (sV : (Forall (x y : (el (vecs E))) -> (Id (rel (ring K)) (g (V x) y) (g x (V y)))))
+  (lo : (Forall (y : (el (vecs E))) (a : D y) -> D (gadd (vecs E) (scaled E h y) (V y)))) (up : (Forall (y : (el (vecs E))) (a : D y) -> D (gadd (vecs E) (scaled E h y) (gneg (vecs E) (V y)))))
+  (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) ;
+open normed_signs K ;
+let Sd := (timesNumbers K E d S) ;
+let lSd := (times_numbers_linear K E d S lS) ;
+let sSd := (times_numbers_semigroup K E d (fst (fst i)) (snd (fst i)) S lS sS) ;
+let cSd := (continuous_multiplied K E M M0 d i S cS) ;
+let bSd := (damped_contraction K E M M0 d i S bS) ;
+Schema damped_keeps_dual (r : Scalar) (r0 : 0 <= r) : KeepsCone K E (fn (x : Vec E) => DualCone K E (x. y. g x y) ig D x) (Sd r) :=
+  (fn (x : Vec E) (o : DualCone K E (x. y. g x y) ig D x) => (family_keeps_dual pos (fst (fst ((fst (snd i)) r r0))) (syS r r0) (kS r r0) o)) ;
+Schema potential_within_all (x : Vec E) (o : DualCone K E (x. y. g x y) ig D x) : IsWithin K E (x. y. g x y) ig D h x (V x) := (potential_within pos sV lo up o) ;
+# the terms of the Dyson series of d(t) S(t) and V on [0, b]
+# Example: dysonTerm (dyson.obt) for d(t) S(t).
+abbrevFm AreDampedTerms (A : (Pi (n : Nat) -> TimeFamily K E)) := (IsDysonFamily em K E complete Sd lSd sSd cSd bSd V lV h h0 vh b b0 A) ;
+Section (A : (Pi (n : Nat) -> TimeFamily K E)) (a : (AreDampedTerms em K complete E (x. y. g x y) ig D pos M M0 d i S lS sS cS bS syS kS V lV h h0 vh sV lo up b b0 A)) ;
+let coefficient_at t x y := (fn (m : Nat) => inv (d t) * g (((A m) t) x) y) ;
+Schema coefficient_bounded (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x y : Vec E) (kx : D x) (ky : D y) (m : Nat) : |(coefficient_at t x y) m| <= expTerm K (h * t) m * g ((S t) x) y :=
+  (undamped_size (fst ((fst (snd i)) t t0))
+    (fle_eq refl (eq_map (z. expTerm K (h * t) m * z) (number_in_form ig pos (d t) ((S t) x) y))
+      ((dyson_term_within (fn (r : Scalar) (r0 : 0 <= r) => (damped_keeps_dual em complete pos M0 i lS sS cS bS syS kS lV h0 vh sV lo up b0 r0))
+        (fn (x : Vec E) (o : DualCone K E (x. y. g x y) ig D x) => (potential_within_all em complete pos M0 i lS sS cS bS syS kS lV h0 vh sV lo up b0 o)) a (cone_in_dual ig pos kx) m) t t0 tb y ky))) ;
+# T(e) is the semigroup of -(H + e V), known by its difference from S
+Section (e : (rel (ring K))) (T : TimeFamily K E) (lT : FamilyLinear K E T) (sT : IsSemigroup K E T) (cT : StronglyContinuous K E T) (bT : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (T r) (finv K (d r)))) (kT : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> KeepsCone K E D (T r)))
+  (k : (rel (ring K))) (k0 : (fle K (rzero (ring K)) k)) (near : IsGapBelow K E S T k b) (slope : IsGapSlope K E S T (fn (z : (el (vecs E))) => (scaled E e (V z))))
+  (q : (rel (ring K))) (above : (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (tb : (fle K t b)) (x : (el (vecs E))) (kx : D x) -> D (gadd (vecs E) (scaled E q ((S t) x)) (gneg (vecs E) ((T t) x))))) ;
+let Td := (timesNumbers K E d T) ;
+let lTd := (times_numbers_linear K E d T lT) ;
+let sTd := (times_numbers_semigroup K E d (fst (fst i)) (snd (fst i)) T lT sT) ;
+let cTd := (continuous_multiplied K E M M0 d i T cT) ;
+let bTd := (fn (r : Scalar) (r0 : 0 <= r) (rb : r <= b) => ((damped_contraction K E M M0 d i T bT) r r0)) ;
+Schema damped_formula (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) : IsCurveIntegral K E (duhamelCurve K E Sd (fn (z : Vec E) => e \Scaling_E (V z)) Td t x) 0 t ((Sd t) x -_E (Td t) x) :=
+  (gap_duhamel em complete lSd sSd cSd bSd lTd sTd cTd (fst (fzero_lt_one K)) bTd ig k0
+    (damped_gap_below M0 i (fn (z : Vec E) => e \Scaling_E (V z)) near) (damped_gap_slope M0 i k b slope) t0 tb) ;
+Schema damped_starts_within (x : Vec E) (kx : D x) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) : IsWithin K E (x. y. g x y) ig D 1 ((Sd t) (q \Scaling_E x)) ((Td t) x) :=
+  (start_within pos (fst (fst ((fst (snd i)) t t0))) (lS t) (kT t t0 x kx) (above t t0 tb x kx)) ;
+Schema damped_pair_expansion (x y : Vec E) (kx : D x) (ky : D y) (q0 : 0 <= q) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (n : Nat) :
+    |g ((Td t) x) y - powerSum K (fn (m : Nat) => g (((A m) t) x) y) n e| <= powered K (|e|) (expTerm K (h * t) n * g ((Sd t) (q \Scaling_E x)) y) n :=
+  (paired_expansion a (fn (r : Scalar) (r0 : 0 <= r) => (damped_keeps_dual em complete pos M0 i lS sS cS bS syS kS lV h0 vh sV lo up b0 r0))
+    (fn (x : Vec E) (o : DualCone K E (x. y. g x y) ig D x) => (potential_within_all em complete pos M0 i lS sS cS bS syS kS lV h0 vh sV lo up b0 o)) (fst (fzero_lt_one K)) bTd
+    (fn (x : Vec E) => (values_curve lTd sTd cTd (fst (fzero_lt_one K)) bTd (fle_refl b)))
+    (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) => (damped_formula a lT sT cT bT kT k0 near slope above t0 tb x)) (fn (z : Vec E) (kz : D z) => (transport (r. 0 <= r) (eq_sym (number_in_form ig pos q x z)) (fmul_nonneg q0 (pos x z kx kz)))) ky
+    (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) => (damped_starts_within a lT sT cT bT kT k0 near slope above kx t0 tb)) t0 tb) ;
+Schema damped_majorant (t : Scalar) (x y : Vec E) : g ((Sd t) (q \Scaling_E x)) y = d t * (q * g ((S t) x) y) :=
+  (eq_trans (number_in_form ig pos ((S t) (q \Scaling_E x)) y) (eq_map (z. d t * z) (eq_trans (eq_map (z. g z y) ((snd (lS t)) q x)) (number_in_form ig pos q ((S t) x) y)))) ;
+Schema pair_expansion_at (x y : Vec E) (kx : D x) (ky : D y) (q0 : 0 <= q) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (n : Nat) :
+    |g ((T t) x) y - powerSum K (coefficient_at t x y) n e| <= powered K (|e|) (expTerm K (h * t) n * (q * g ((S t) x) y)) n :=
+  (fle_eq (eq_map (z. |g ((T t) x) y - z|) (eq_sym (multiplied_sum (inv (d t)) (fn (m : Nat) => g (((A m) t) x) y) n e))) refl
+    (undamped_error (fst ((fst (snd i)) t t0))
+      (fle_eq (eq_map (z. |z - powerSum K (fn (m : Nat) => g (((A m) t) x) y) n e|) (number_in_form ig pos (d t) ((T t) x) y))
+        (eq_map (z. powered K (|e|) (expTerm K (h * t) n * z) n) (damped_majorant a lT sT cT bT kT k0 near slope above t x y))
+        (damped_pair_expansion a lT sT cT bT kT k0 near slope above kx ky q0 t0 tb)))) ;
+End ;
+End ;
+End ;

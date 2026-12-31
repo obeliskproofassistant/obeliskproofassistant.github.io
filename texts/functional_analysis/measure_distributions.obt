@@ -1,0 +1,263 @@
+# texts/functional_analysis/measure_distributions.obt
+# Measures and locally integrable functions on R as distributions, and those that grow slowly as tempered distributions.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Example 3.41 (i), (ii), (iii), (v), for real functions of one variable.
+#
+# How to read the names (V, m, ev, p, J, S as in distributions.obt):
+#   I                      a measure on R that is finite on bounded sets, given by its integral on the bumps (IsBump, texts/integration/bump.obt)
+#   HasIntegral f z        z is the integral of f for this measure, in the sense of Lebesgue
+#   IsLocallyIntegrable g  g times a plateau of any width is integrable. For the measure alone take g = 1
+#   IsIntegratedBy g L     L x is the integral of g x for each x in V
+# Proved:
+# - integrated_exists: there is such an L; integrated_linear: it is linear;
+# - local_is_distribution: L is a distribution, if g is locally integrable (3.41 iii); measure_is_distribution: the same for the measure (3.41 v);
+# - slow_is_tempered: L is a tempered distribution, if g (1 + |t|)^(-n) is integrable for some n. So this holds for g = 1 and a finite measure (3.41 v), and for integrable g (3.41 ii, q = 1);
+# - square_is_tempered: also if g and (1 + |t|)^(-1) are square integrable (3.41 ii, q = 2).
+#
+# [WHY] A measure stands for a positive functional on the bumps, as in the rest of texts/integration, so no sets are measured.
+use "tempered_distributions.obt" ;
+use "regular_distributions.obt" ;
+use "wave_transform.obt" ;
+use "line_primitive.obt" ;
+use "../integration/continuous_measurable.obt" ;
+use "../integration/integral_unique.obt" ;
+use "../analysis/cosine_laws.obt" ;
+
+Section (K : OrderedField) (I : (Pi (f : NumFun K (el (vecs (fieldNormed K)))) -> rel (ring K))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# Example: I the usual integral, f = tent and z = 1.
+# Counterexample: the same with z = 2.
+abbrevFm HasIntegral (f : RealMap) (z : Scalar) := (IntegralIs K (Vec Line) (fn (f : NumFun K (Vec Line)) => IsBump K Line f) I f z) ;
+# Example: for the usual integral each continuous function, and |t|^(-1/2).
+# Counterexample: 1/|t| for the usual integral.
+abbrevFm IsLocallyIntegrable (g : RealMap) := (Forall (r : Scalar) (r0 : 0 <= r) ->
+  (Exists (z : Scalar) * HasIntegral K I (fn (t : Scalar) => g t * plateau K Line r t) z)) ;
+End ;
+
+# ---- continuity on R from continuity on each interval ----
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Everywhere := (fn (f : RealMap) => (Forall (a b : Scalar) -> CurveContinuous K Line f a b)) ;
+Schema size_below_ends (a b t : Scalar) (l : a <= t) (l' : t <= b) : |t| <= |a| + |b| :=
+  (fabs_le (calc t <= b by l' <= |b| by fle_abs <= |b| + |a| by fle_add_nonneg fabs_nonneg = |a| + |b| by algebra)
+    (calc -t <= -a by fle_neg l <= |a| by fneg_le_abs <= |a| + |b| by fle_add_nonneg fabs_nonneg)) ;
+Schema within_one (t a : Scalar) (l : |t - a| <= 1) : Both (a - 1 <= t) (t <= a + 1) :=
+  (both
+    (fle_eq (calc -(t - a) + (t - 1) = a - 1 by algebra) (calc 1 + (t - 1) = t by algebra)
+      (fle_add_both (fle_trans fneg_le_abs l) fle_refl))
+    (fle_eq (calc t - a + a = t by algebra) (calc 1 + a = a + 1 by algebra)
+      (fle_add_both (fle_trans fle_abs l) fle_refl))) ;
+Schema middle_in_interval (a : Scalar) : Both (a - 1 <= a) (a <= a + 1) :=
+  (within_one (fle_eq (eq_sym (eq_trans (eq_map (z. |z|) (calc a - a = 0 by algebra)) (fabs_zero K))) refl (fst (fzero_lt_one K)))) ;
+Schema near_from_curve (f : RealMap) (a e d q : Scalar) (e0 : 0 < e) (n : CurveNear K Line f (a - 1) (a + 1) a (half * e) d) (l1 : q <= d) (l2 : q <= 1)
+  (y : Scalar) (l : |y - a| < q) : |f y - f a| < e :=
+  proof
+    have b : Both (a - 1 <= y) (y <= a + 1) by within_one (fle_trans (fst l) l2)
+    show |f y - f a| < e by fle_lt_trans (n y (fst b) (snd b) (flt_le_trans l l1)) (half_strict e0)
+  qed ;
+Schema within_from_curve (f : RealMap) (a e d : Scalar) (e0 : 0 < e) (d0 : 0 < d) (n : CurveNear K Line f (a - 1) (a + 1) a (half * e) d) :
+  (Exists (d : Scalar) * Both (0 < d) (NormWithin K Line Line f a e d)) :=
+  (exists_elim (q. j. exists_intro q
+      (both (fst j) (fn (y : Scalar) (l : |y - a| < q) => near_from_curve e0 n (fst (snd j)) (snd (snd j)) l)))
+    (smaller_above d0 (fzero_lt_one K))) ;
+Schema map_from_curves (f : RealMap) (h : Everywhere f) : IsContinuousMap K Line Line f :=
+  (fn (a e : Scalar) (e0 : 0 < e) => exists_elim (d. n. within_from_curve e0 (fst n) (snd n))
+    (h (a - 1) (a + 1) a (fst (middle_in_interval a)) (snd (middle_in_interval a)) (half * e) (fhalf_of_pos e0))) ;
+Schema one_and_size_continuous : Everywhere (fn (t : Scalar) => 1 + |t|) :=
+  (fn (a b : Scalar) => continuous_from_distance (fst (fzero_lt_one K))
+    (fn (p q : Scalar) => (calc |1 + |p| - (1 + |q|)| = | |p| - |q| | by algebra <= |p - q| by abs_difference = 1 * |p - q| by algebra))) ;
+Schema growing_weight_continuous (n : Nat) : Everywhere ((growingWeight K) n) :=
+  (nat_rec (n. Everywhere ((growingWeight K) n)) (fn (a b : Scalar) => continuous_from_distance (fle_refl 0)
+      (fn (p q : Scalar) => (calc |1 - 1| = |0| by algebra = 0 by fabs_zero = 0 * |p - q| by algebra <= 0 * |p - q| by fle_refl)))
+    (n. h. (fn (a b : Scalar) => continuous_product_on ((one_and_size_continuous K) a b) (h a b))) n) ;
+End ;
+
+# ---- products with a bounded continuous function ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (el (vecs (fieldNormed K)))) -> rel (ring K)))
+  (w : BumpIntegral K (fieldNormed K) I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs (fieldNormed K))))) (un : UniqueChoice Nat (rel (ring K)))
+    (uc : UniqueChoice (el (vecs (fieldNormed K))) (rel (ring K))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Bumps := (fn (f : NumFun K (Vec Line)) => IsBump K Line f) ;
+let Has f z := (HasIntegral K I f z) ;
+Schema integral_value_unique (f : RealMap) (y z : Scalar) (h : Has f y) (k : Has f z) : y = z :=
+  (fle_antisym (integral_is_monotone em complete w h k (fn (x : Scalar) => fle_refl)) (integral_is_monotone em complete w k h (fn (x : Scalar) => fle_refl))) ;
+Schema bounded_factor_exists (v f : RealMap) (M : Scalar) (c : IsContinuousMap K Line Line v) (b : (Forall (t : Scalar) -> |v t| <= M))
+  (h : (Exists (z : Scalar) * Has f z)) : (Exists (z : Scalar) * Has (fn (t : Scalar) => v t * f t) z) :=
+  (multiplied_integrable em K complete (Vec Line) Bumps I w cc un uc bump_products v (continuous_measurable em K complete Line v M b I w cc un uc c)
+    (fn (x : Scalar) => False) (null_empty w) M
+    (fn (x : Scalar) (t : Not False) => b x) f h) ;
+Schema bounded_factor_size (v f : RealMap) (M : Scalar) (b : (Forall (t : Scalar) -> |v t| <= M)) (N z : Scalar) (n : Has (fn (t : Scalar) => |f t|) N)
+  (h : Has (fn (t : Scalar) => v t * f t) z) : |z| <= M * N :=
+  (exists_elim (H. k. fle_trans (snd k) (integral_is_monotone em complete w (fst k)
+      (integral_is_multiple em complete w M n) (fn (t : Scalar) => multiple_abs_below (b t))))
+    (integral_is_abs em complete w h)) ;
+End ;
+
+# ---- the functional x -> the integral of g x ----
+Section (K : OrderedField) (I : (Pi (f : NumFun K (el (vecs (fieldNormed K)))) -> rel (ring K))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> Derivatives K)) ;
+open normed_signs K ;
+# Example: for the usual integral, g = 1 and L x the integral of x over R.
+# Counterexample: L x = x(0), for each g and the usual integral.
+abbrevFm IsIntegratedBy (g : (Pi (t : Scalar) -> Scalar)) (L : SizeOn K V m) :=
+  (Forall (x : el V) -> HasIntegral K I (fn (t : Scalar) => g t * ((ev x) zero) t) (L x)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (el (vecs (fieldNormed K)))) -> rel (ring K)))
+  (w : BumpIntegral K (fieldNormed K) I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs (fieldNormed K))))) (un : UniqueChoice Nat (rel (ring K)))
+    (uc : UniqueChoice (el (vecs (fieldNormed K))) (rel (ring K)))
+  (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K))
+    (p : (Pi (n : Nat) -> SizeOn K V m)) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Bumps := (fn (f : NumFun K (Vec Line)) => IsBump K Line f) ;
+let Has f z := (HasIntegral K I f z) ;
+Section (g : (Pi (t : rel (ring K)) -> rel (ring K))) ;
+let prod x := (fn (t : Scalar) => g t * ((ev x) zero) t) ;
+# See the head of the file.
+Schema integrated_exists (uv : UniqueChoice (el V) Scalar) (h : (Forall (x : el V) -> (Exists (z : Scalar) * Has (prod x) z))) :
+  (Exists (L : SizeOn K V m) * IsIntegratedBy K I V m ev g L) :=
+  ((uv (fn (x : el V) (z : Scalar) => Has (prod x) z)) (fn (x : el V) => exists_elim (z. i. exists_intro z
+    (both i (fn (y : Scalar) (k : Has (prod x) y) => integral_value_unique em complete w cc un uc k i))) (h x))) ;
+Schema integrated_linear (lin : IsLinearEvaluation K V m ev) (L : SizeOn K V m) (h : IsIntegratedBy K I V m ev g L) : IsLinearFunctional K V (c. x. m c x) L :=
+  (both
+    (fn (x y : el V) => integral_value_unique em complete w cc un uc (h (x +_V y))
+      (integral_is_same em complete w (integral_is_sum em complete w (h x) (h y))
+        (fn (t : Scalar) => (calc g t * ((ev x) zero) t + g t * ((ev y) zero) t = g t * (((ev x) zero) t + ((ev y) zero) t) by algebra = g t *
+          ((ev (x +_V y)) zero) t by sym ((((fst lin) x) y) zero) t))))
+    (fn (c : Scalar) (x : el V) => integral_value_unique em complete w cc un uc (h (m c x))
+      (integral_is_same em complete w (integral_is_multiple em complete w c (h x))
+        (fn (t : Scalar) => (calc c * (g t * ((ev x) zero) t) = g t * (c * ((ev x) zero) t) by algebra = g t * ((ev (m c x)) zero) t by sym
+          ((((snd lin) c) x) zero) t))))) ;
+End ;
+
+End ;
+
+# ---- distributions ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (el (vecs (fieldNormed K)))) -> rel (ring K)))
+  (w : BumpIntegral K (fieldNormed K) I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs (fieldNormed K))))) (un : UniqueChoice Nat (rel (ring K)))
+    (uc : UniqueChoice (el (vecs (fieldNormed K))) (rel (ring K)))
+  (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K))
+    (p : (Pi (n : Nat) -> SizeOn K V m))
+  (lin : IsLinearEvaluation K V m ev) (sz : IsWeightedSize K V m ev (evenWeight K) p) (J : (LargeType 0)) (S : (Pi (j : J) -> Sets (rel (ring K))))
+    (ts : IsTestSpace K V m ev J S) (bd : HasBoundedParts K V m ev J S) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Bumps := (fn (f : NumFun K (Vec Line)) => IsBump K Line f) ;
+let Has f z := (HasIntegral K I f z) ;
+let val x := ((ev x) zero) ;
+let flat r := (fn (t : Scalar) => plateau K Line r t) ;
+Schema test_value_continuous (x : el V) : IsContinuousMap K Line Line (val x) :=
+  (map_from_curves (fn (a b : Scalar) => element_continuous em complete vl lin sz ts bd)) ;
+Schema test_value_bound (x : el V) (t : Scalar) : |(val x) t| <= (p zero) x := (value_below_size vl lin sz (fn (n : Nat) (t : Scalar) => fle_refl)) ;
+Section (g : (Pi (t : rel (ring K)) -> rel (ring K))) (j : J) (a b : rel (ring K))
+  (ab : (Forall (t : rel (ring K)) (o : (S j) t) -> Both (flt K a t) (flt K t b))) ;
+let r := (|a| + |b|) ;
+Schema flat_on_part (x : el V) (z : ((testPart K V m ev J S) j) x) (t : Scalar) : (val x) t * (g t * (flat r) t) = g t * (val x) t :=
+  (or_elim
+    (o. (calc (val x) t * (g t * (flat r) t) = (val x) t * (g t * 1) by plateau_one (size_below_ends (fst (fst (ab t o))) (fst (snd (ab t o)))) = g t *
+      (val x) t by algebra))
+    (o. (calc (val x) t * (g t * (flat r) t) = 0 * (g t * (flat r) t) by ((z zero) t) o = g t * 0 by algebra = g t * (val x) t by sym ((z zero) t) o))
+      (em ((S j) t))) ;
+Schema integral_from_part (x : el V) (z : ((testPart K V m ev J S) j) x) (h : (Exists (y : Scalar) * Has (fn (t : Scalar) => g t * (flat r) t) y)) :
+  (Exists (y : Scalar) * Has (fn (t : Scalar) => g t * (val x) t) y) :=
+  (exists_elim (y. i. exists_intro y (integral_is_same em complete w i (fn (t : Scalar) => flat_on_part em complete w cc un uc vl lin sz ts bd ab z)))
+    (bounded_factor_exists em complete w cc un uc (test_value_continuous em complete w cc un uc vl lin sz ts bd)
+      (fn (t : Scalar) => test_value_bound em complete w cc un uc vl lin sz ts bd x t) h)) ;
+Schema part_bound (L : SizeOn K V m) (gv : IsIntegratedBy K I V m ev g L) (N : Scalar) (n : Has (fn (t : Scalar) => |g t * (flat r) t|) N) (x : el V)
+  (z : ((testPart K V m ev J S) j) x) : |L x| <= N * (p zero) x :=
+  (calc |L x| <= (p zero) x * N by bounded_factor_size em K complete I w cc un uc (val x) (fn (t : Scalar) => g t * (flat r) t) ((p zero) x)
+    (fn (t : Scalar) => test_value_bound em complete w cc un uc vl lin sz ts bd) N (L x) n
+    (integral_is_same em complete w (gv x) (fn (t : Scalar) => eq_sym (flat_on_part em complete w cc un uc vl lin sz ts bd ab z)))
+    = N * (p zero) x by algebra) ;
+Schema part_order (L : SizeOn K V m) (gv : IsIntegratedBy K I V m ev g L) (h : (Exists (y : Scalar) * Has (fn (t : Scalar) => g t * (flat r) t) y)) :
+  (Exists (n : Nat) * (Exists (C : Scalar) * IsBelowOrder K V m vl ev p lin sz J S j L n C)) :=
+  (exists_elim (y. i. exists_elim (N. n. exists_intro zero (exists_intro N
+      (both
+        (integral_is_nonneg em complete w n (fn (t : Scalar) => fabs_nonneg))
+          (fn (x : el V) (z : ((testPart K V m ev J S) j) x) => part_bound em complete w cc un uc vl lin sz ts bd ab gv n z))))
+    (integral_has_abs em complete w i)) h) ;
+End ;
+Section (g : (Pi (t : rel (ring K)) -> rel (ring K))) (lg : IsLocallyIntegrable K I g) ;
+Schema local_integrals (x : el V) : (Exists (y : Scalar) * Has (fn (t : Scalar) => g t * (val x) t) y) :=
+  (exists_elim (j. z. exists_elim (a. i. exists_elim (b. i'. integral_from_part em complete w cc un uc vl lin sz ts bd (snd i') z
+    (lg (|a| + |b|) (fadd_nonneg fabs_nonneg fabs_nonneg))) i) (bd j)) (snd ((snd (fst ts)) x))) ;
+# See the head of the file.
+Schema local_is_distribution (L : SizeOn K V m) (gv : IsIntegratedBy K I V m ev g L) : IsDistribution K V m vl ev p lin sz J S L :=
+  (distribution_from_order (integrated_linear em complete w cc un uc vl p lin gv)
+    (fn (j : J) => exists_elim (a. i. exists_elim (b. i'. part_order em complete w cc un uc ts bd (snd i') gv
+      (lg (|a| + |b|) (fadd_nonneg fabs_nonneg fabs_nonneg))) i) (bd j))) ;
+End ;
+Schema measure_is_local : IsLocallyIntegrable K I (fn (t : Scalar) => 1) :=
+  (fn (r : Scalar) (r0 : 0 <= r) => exists_intro (I (flat r)) (integral_is_same em complete w
+    (integral_is_simple em K complete (Vec Line) Bumps I w (flat r) (plateau_is_bump Line r0))
+    (fn (t : Scalar) => (calc plateau K Line r t = 1 * plateau K Line r t by algebra)))) ;
+# See the head of the file.
+Schema measure_is_distribution (L : SizeOn K V m) (gv : IsIntegratedBy K I V m ev (fn (t : Scalar) => 1) L) : IsDistribution K V m vl ev p lin sz J S L :=
+  (local_is_distribution em complete w cc un uc ts bd (measure_is_local em complete w cc un uc vl lin sz ts bd) gv) ;
+End ;
+
+# ---- tempered distributions ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (el (vecs (fieldNormed K)))) -> rel (ring K)))
+  (w : BumpIntegral K (fieldNormed K) I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs (fieldNormed K))))) (un : UniqueChoice Nat (rel (ring K)))
+    (uc : UniqueChoice (el (vecs (fieldNormed K))) (rel (ring K)))
+  (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K))
+    (p : (Pi (n : Nat) -> SizeOn K V m))
+  (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K)) (sz : IsWeightedSize K V m ev (growingWeight K) p) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Bumps := (fn (f : NumFun K (Vec Line)) => IsBump K Line f) ;
+let Has f z := (HasIntegral K I f z) ;
+let val x := ((ev x) zero) ;
+let Wt n := ((growingWeight K) n) ;
+Schema weighted_value_bound (n : Nat) (x : el V) (t : Scalar) : |(Wt n) t * (val x) t| <= (p n) x :=
+  (calc |(Wt n) t * (val x) t| = |(Wt n) t| * |(val x) t| by fabs_mul
+    <= (p n) x by (((((size_is_bound vl (fst sp) sz n x) zero) n) (eq_sym nadd_zero_left)) t)) ;
+Schema schwartz_continuous (x : el V) (a b : Scalar) : CurveContinuous K Line (val x) a b := (primitive_continuous ((element_chain em vl sp sz x) zero a b)) ;
+Schema weighted_value_continuous (n : Nat) (x : el V) : IsContinuousMap K Line Line (fn (t : Scalar) => (Wt n) t * (val x) t) :=
+  (map_from_curves (fn (a b : Scalar) => continuous_product_on ((growing_weight_continuous K n) a b) (schwartz_continuous em complete w cc un uc vl sp sz))) ;
+Section (g : (Pi (t : rel (ring K)) -> rel (ring K))) (n : Nat) (h : (Exists (z : rel (ring K)) * HasIntegral K I
+  (fn (t : rel (ring K)) => rmul (ring K) (g t) (finv K (((growingWeight K) n) t))) z)) ;
+let q := (fn (t : Scalar) => g t * inv ((Wt n) t)) ;
+Schema weight_cancelled (x : el V) (t : Scalar) : (Wt n) t * (val x) t * q t = g t * (val x) t :=
+  (calc (Wt n) t * (val x) t * (g t * inv ((Wt n) t)) = g t * (val x) t * (inv ((Wt n) t) * (Wt n) t) by algebra = g t * (val x) t * 1 by finv_left
+    (fpos_ne_zero (flt_le_trans fzero_lt_one (growing_weight_large n t)))
+    = g t * (val x) t by algebra) ;
+Schema slow_integrals (x : el V) : (Exists (y : Scalar) * Has (fn (t : Scalar) => g t * (val x) t) y) :=
+  (exists_elim (y. i. exists_intro y (integral_is_same em complete w i (fn (t : Scalar) => weight_cancelled em complete w cc un uc vl sp sz h)))
+    (bounded_factor_exists em K complete I w cc un uc (fn (t : Scalar) => (Wt n) t * (val x) t) q ((p n) x)
+      (weighted_value_continuous em complete w cc un uc vl sp sz) (fn (t : Scalar) => weighted_value_bound em complete w cc un uc vl sp sz) h)) ;
+Schema slow_bound (L : SizeOn K V m) (gv : IsIntegratedBy K I V m ev g L) (N : Scalar) (k : Has (fn (t : Scalar) => |q t|) N) (x : el V) : |L x| <= N * (p n) x
+  :=
+  (calc |L x| <= (p n) x * N by bounded_factor_size em K complete I w cc un uc (fn (t : Scalar) => (Wt n) t * (val x) t) q ((p n) x)
+    (fn (t : Scalar) => weighted_value_bound em complete w cc un uc vl sp sz) N (L x) k
+    (integral_is_same em complete w (gv x) (fn (t : Scalar) => eq_sym (weight_cancelled em complete w cc un uc vl sp sz h)))
+    = N * (p n) x by algebra) ;
+# See the head of the file.
+Schema slow_is_tempered (L : SizeOn K V m) (gv : IsIntegratedBy K I V m ev g L) : IsTempered K V m vl ev p sp sz L :=
+  (tempered_from_bound (integrated_linear em complete w cc un uc vl p (fst sp) gv)
+    (exists_elim (y. i. exists_elim (N. k. below_one_by K V m p (fn (n i : Nat) (x : el V) => schwartz_size_grows vl sp sz) (fn (x : el V) => |L x|) n N
+      (integral_is_nonneg em complete w k (fn (t : Scalar) => fabs_nonneg)) (fn (x : el V) => slow_bound em complete w cc un uc vl sp sz h gv k))
+      (integral_has_abs em complete w i)) h)) ;
+End ;
+# See the head of the file.
+Schema square_is_tempered (g : RealMap) (sg : IsSquareIntegrable K (Vec Line) Bumps I g) (n : Nat)
+  (s1 : IsSquareIntegrable K (Vec Line) Bumps I (fn (t : Scalar) => inv ((Wt n) t))) (L : SizeOn K V m) (gv : IsIntegratedBy K I V m ev g L)
+  : IsTempered K V m vl ev p sp sz L :=
+  (slow_is_tempered em K complete I w cc un uc V m vl ev p sp sz g n (square_product_integrable em complete w cc un uc bump_products sg s1) L gv) ;
+End ;

@@ -79,7 +79,7 @@ Schema projected_near (D : Op) (d : SymmetricOperator E D) (i : (Forall (x : Vec
 
 # D = P(s) - P(r) keeps the error of the step
 Schema step_keeps_error (P : Family) (f : IsProjectionFamily E P) (r s a : Real) (l : r <=_R s) (x z : Vec)
-    : (stepOf E P r s) (stepError E P r s a x z) = stepError E P r s a x z :=
+    : (familyStep E P r s) (stepError E P r s a x z) = stepError E P r s a x z :=
   calc vsub E ((P s) (stepError E P r s a x z)) ((P r) (stepError E P r s a x z))
     = vsub E (stepError E P r s a x z) ((P r) (stepError E P r s a x z))  by step_error_kept E P f r s a l x z at (P s) (stepError E P r s a x z)
     = vsub E (stepError E P r s a x z) 0                                  by step_error_killed E P f r s a l x z at (P r) (stepError E P r s a x z)
@@ -169,17 +169,17 @@ Schema range_near_domain (G : Relation E) (o : DenseDomain E G) (D : Op) (d : Sy
 # ---- one step ----
 
 Schema projection_step_keeps_graph (G : Relation E) (l : IsGraphSubspace E G) (P : Family) (k : (Forall (r : Real) -> KeepsGraph E G (P r))) (r s : Real)
-    : KeepsGraph E G (stepOf E P r s) :=
+    : KeepsGraph E G (familyStep E P r s) :=
   (fn (x z : Vec) (g : G x z) => (fst (snd l)) ((P s) x) ((P r) x) ((P s) z) ((P r) z) (k s x z g) (k r x z g)) ;
 
 Schema step_values_graph (G : Relation E) (P : Family) (p : IsSpectralFamilyOf E G P) (r s a e : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R e)
-    : GraphValuesWithin E (LessOnRange E G (stepOf E P r s) a) e :=
-  (fn (x w : Vec) (g : (LessOnRange E G (stepOf E P r s) a) x w) =>
+    : GraphValuesWithin E (LessOnRange E G (familyStep E P r s) a) e :=
+  (fn (x w : Vec) (g : (LessOnRange E G (familyStep E P r s) a) x w) =>
     proof
       have f : IsProjectionFamily E P by fst (fst p)
       have l : r <=_R s by fle_trans Reals r a s i j
-      have k : (P s) x = x by transport Vec (v. (P s) v = v) ((stepOf E P r s) x) x (fst g) (step_kept E P f r s s l (fle_refl Reals s) x)
-      have o : (P r) x = 0 by transport Vec (v. (P r) v = 0) ((stepOf E P r s) x) x (fst g) (step_killed E P f r s l x)
+      have k : (P s) x = x by transport Vec (v. (P s) v = v) ((familyStep E P r s) x) x (fst g) (step_kept E P f r s s l (fle_refl Reals s) x)
+      have o : (P r) x = 0 by transport Vec (v. (P r) v = 0) ((familyStep E P r s) x) x (fst g) (step_killed E P f r s l x)
       show fabs Reals (graphValue E x w) <=_R e *_R sqnorm x by
         (transport Real (v. fabs Reals v <=_R e *_R sqnorm x) (graphValue E x (w + complex a \Scaling x) -_R a *_R sqnorm x) (graphValue E x w)
           (eq_sym Real (graphValue E x w) (graphValue E x (w + complex a \Scaling x) -_R a *_R sqnorm x) (less_graph_value E a x w))
@@ -190,9 +190,9 @@ Schema step_values_graph (G : Relation E) (P : Family) (p : IsSpectralFamilyOf E
 # |A y - a y| <= e |y| for y = P(s) x - P(r) x, r <= a <= s and s - r <= e
 Schema graph_step_small (G : Relation E) (h : SymmetricGraph E G) (l : IsGraphSubspace E G) (o : DenseDomain E G) (P : Family) (p : IsSpectralFamilyOf E G P)
     (r s a e : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R e) (e0 : 0_R <_Reals e) (x z : Vec) (g : G x z)
-    : sqnorm (stepError E P r s a x z) <=_R e *_R e *_R sqnorm ((stepOf E P r s) x) :=
+    : sqnorm (stepError E P r s a x z) <=_R e *_R e *_R sqnorm ((familyStep E P r s) x) :=
   proof
-    let D := (stepOf E P r s)
+    let D := (familyStep E P r s)
     let w := (stepError E P r s a x z)
     have f : IsProjectionFamily E P by fst (fst p)
     have rs : r <=_R s by fle_trans Reals r a s i j
@@ -215,8 +215,8 @@ Schema graph_step_small (G : Relation E) (h : SymmetricGraph E G) (l : IsGraphSu
 
 # |P(t(N)) A x - P(t(0)) A x - sum| <= e |P(t(N)) x - P(t(0)) x| for x in the domain, z = A x
 Schema graph_sum_near (G : Relation E) (h : SymmetricGraph E G) (l : IsGraphSubspace E G) (o : DenseDomain E G) (P : Family) (p : IsSpectralFamilyOf E G P)
-    (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : 0_R <_Reals e) (b : StepsBelow Reals t e) (g : TagsBetween Reals t a) (N : Nat) (x z : Vec) (k : G x z)
-    : dsq E ((stepOf E P (t zero) (t N)) z) ((spectralSum E P t a N) x) <=_R e *_R e *_R sqnorm ((stepOf E P (t zero) (t N)) x) :=
+    (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : 0_R <_Reals e) (b : DivisionBelow Reals t e) (g : TagsBetween Reals t a) (N : Nat) (x z : Vec) (k : G x z)
+    : dsq E ((familyStep E P (t zero) (t N)) z) ((spectralSum E P t a N) x) <=_R e *_R e *_R sqnorm ((familyStep E P (t zero) (t N)) x) :=
   (snd (errors_small E P (fst (fst p)) t a e e b x z
     (fn (n : Nat) => graph_step_small E G h l o P p (t n) (t (succ n)) (a n) e (fst (g n)) (snd (g n)) (snd (b n)) e0 x z k) N)) ;
 
@@ -338,17 +338,17 @@ let Family := (Pi (r : Real) -> Operator E) ;
 abbrevFm IsGraphIntegral (G : Relation E) (P : Family) :=
   (Forall (x z : Vec) (g : G x z) (c : Real) (c0 : pos E c) ->
     (Exists (r : Real) *
-      (Forall (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : pos E e) (b : StepsBelow Reals t e) (h : TagsBetween Reals t a) (N : Nat) (l : t zero <=_R -_R r)
+      (Forall (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : pos E e) (b : DivisionBelow Reals t e) (h : TagsBetween Reals t a) (N : Nat) (l : t zero <=_R -_R r)
           (m : r <=_R t N) (k : e *_R e *_R sqnorm x <=_R quarterReal E c) -> dsq E z ((spectralSum E P t a N) x) <=_R c))) ;
 
 Schema rest_and_step (z u v : Vec) : vsub E u (vsub E u v) = v := (calc u - (u - v) = v by algebra) ;
 
 # z is near P(s) z - P(q) z if z - P(s) z and P(q) z are small
 Schema near_its_step (P : Family) (q s : Real) (z : Vec) (c : Real) (h : sqnorm (vsub E z ((P s) z)) <=_R quarterReal E c) (k : sqnorm ((P q) z) <=_R quarterReal E c)
-    : dsq E z ((stepOf E P q s) z) <=_R c :=
-  (dsq_near_trans E z ((P s) z) ((stepOf E P q s) z) c h
-    (transport Vec (v. sqnorm v <=_R quarterReal E c) ((P q) z) (vsub E ((P s) z) ((stepOf E P q s) z))
-      (eq_sym Vec (vsub E ((P s) z) ((stepOf E P q s) z)) ((P q) z) (rest_and_step E z ((P s) z) ((P q) z))) k)) ;
+    : dsq E z ((familyStep E P q s) z) <=_R c :=
+  (dsq_near_trans E z ((P s) z) ((familyStep E P q s) z) c h
+    (transport Vec (v. sqnorm v <=_R quarterReal E c) ((P q) z) (vsub E ((P s) z) ((familyStep E P q s) z))
+      (eq_sym Vec (vsub E ((P s) z) ((familyStep E P q s) z)) ((P q) z) (rest_and_step E z ((P s) z) ((P q) z))) k)) ;
 
 # the last of two numbers
 Schema below_first (r r' s : Real) (h : fmax Reals r r' <=_R s) : r <=_R s := fle_trans Reals r (fmax Reals r r') s (fle_max_left Reals r r') h ;
@@ -363,25 +363,25 @@ Schema graph_integral (G : Relation E) (h : SymmetricGraph E G) (l : IsGraphSubs
       let q := (quarterReal E c)
       have q0 : pos E q by fquarter_pos Reals c c0
       show (Exists (r : Real) *
-          (Forall (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : pos E e) (b : StepsBelow Reals t e) (h : TagsBetween Reals t a) (N : Nat) (l : t zero <=_R -_R r)
+          (Forall (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : pos E e) (b : DivisionBelow Reals t e) (h : TagsBetween Reals t a) (N : Nat) (l : t zero <=_R -_R r)
               (m : r <=_R t N) (k : e *_R e *_R sqnorm x <=_R quarterReal E c) -> dsq E z ((spectralSum E P t a N) x) <=_R c)) by
         (exists_elim
           (r. i. (exists_elim
               (r'. j. (exists_intro
-                  (r. (Forall (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : pos E e) (b : StepsBelow Reals t e) (h : TagsBetween Reals t a) (N : Nat)
+                  (r. (Forall (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : pos E e) (b : DivisionBelow Reals t e) (h : TagsBetween Reals t a) (N : Nat)
                       (l : t zero <=_R -_R r) (m : r <=_R t N) (k : e *_R e *_R sqnorm x <=_R quarterReal E c) -> dsq E z ((spectralSum E P t a N) x) <=_R c))
                   (fmax Reals r r')
-                  (fn (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : pos E e) (b : StepsBelow Reals t e) (y : TagsBetween Reals t a) (N : Nat)
+                  (fn (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : pos E e) (b : DivisionBelow Reals t e) (y : TagsBetween Reals t a) (N : Nat)
                       (n : t zero <=_R -_R fmax Reals r r') (m : fmax Reals r r' <=_R t N) (k : e *_R e *_R sqnorm x <=_R quarterReal E c) =>
-                    (dsq_near_trans E z ((stepOf E P (t zero) (t N)) z) ((spectralSum E P t a N) x) c
+                    (dsq_near_trans E z ((familyStep E P (t zero) (t N)) z) ((spectralSum E P t a N) x) c
                       (near_its_step E P (t zero) (t N) z q (i (t N) (below_first E r r' (t N) m))
                         (transport Real (s. sqnorm ((P s) z) <=_R quarterReal E q) (-_R (-_R t zero)) (t zero) (group_neg_neg R (t zero))
                           (j (-_R t zero) (below_second E r r' (-_R t zero) (mirrored_below E (fmax Reals r r') (t zero) n)))))
-                      (fle_trans Reals (dsq E ((stepOf E P (t zero) (t N)) z) ((spectralSum E P t a N) x)) (e *_R e *_R sqnorm ((stepOf E P (t zero) (t N)) x)) q
+                      (fle_trans Reals (dsq E ((familyStep E P (t zero) (t N)) z) ((spectralSum E P t a N) x)) (e *_R e *_R sqnorm ((familyStep E P (t zero) (t N)) x)) q
                         (graph_sum_near E G h l o P p t a e e0 b y N x z g)
-                        (fle_trans Reals (e *_R e *_R sqnorm ((stepOf E P (t zero) (t N)) x)) (e *_R e *_R sqnorm x) q
-                          (fmul_le Reals (sqnorm ((stepOf E P (t zero) (t N)) x)) (sqnorm x) (e *_R e) (fsquare_nonneg Reals e)
-                            (step_contracts E (stepOf E P (t zero) (t N)) (step_symmetric E P (fst (fst p)) (t zero) (t N))
+                        (fle_trans Reals (e *_R e *_R sqnorm ((familyStep E P (t zero) (t N)) x)) (e *_R e *_R sqnorm x) q
+                          (fmul_le Reals (sqnorm ((familyStep E P (t zero) (t N)) x)) (sqnorm x) (e *_R e) (fsquare_nonneg Reals e)
+                            (step_contracts E (familyStep E P (t zero) (t N)) (step_symmetric E P (fst (fst p)) (t zero) (t N))
                               (fn (x : Vec) => step_twice E P (fst (fst p)) (t zero) (t N) (first_is_least Reals t e b N) x) x)) k))))))
               (v z (quarterReal E q) (fquarter_pos Reals q q0))))
           (u z (quarterReal E q) (fquarter_pos Reals q q0)))

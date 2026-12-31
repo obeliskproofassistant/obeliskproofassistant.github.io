@@ -9,7 +9,7 @@
 # - bound_from_operator: if |T x| <= m |x| for all x, then |f(a)| <= m for each a in the spectrum. Together: the norm of f(A) is the supremum of |f| on the spectrum;
 # - function_on_spectrum_unique: if f = g on the spectrum, then f(A) = g(A);
 # - positive_function: if 0 <= f on the spectrum, then T is positive;
-# - function_at_eigenvector: if A x = a x, then T x = f(a) x.
+# - function_at_point: if x belongs to the point a (IsAtPoint), then T x = f(a) x. If A x = a x, x does: eigenvector_at_point (eigenvalue_projections.obt).
 use "continuous_functions.obt";
 use "constant_projections.obt";
 
@@ -28,7 +28,7 @@ Schema value_from_near (m n q c : Scalar) (m0 : 0 < m) (n0 : 0 <= n) (h : n + (-
         (fle_add K (n + (- m) * (- m) * q + (- m) * c) (m * m * q) (m * c - m * m * q) h)))) ;
 Schema equal_values_cancel (a b : Scalar) (e : a = b) : |a + (- 1) * b| = 0 :=
   (eq_trans Scalar (|a + (- 1) * b|) (|0|) 0 (eq_map Scalar Scalar (z. |z|) (a + (- 1) * b) 0 (eq_trans Scalar (a + (- 1) * b) (b + (- 1) * b) 0 (eq_map Scalar Scalar (z. z + (- 1) * b) a b e) (calc b + (- 1) * b = 0 by algebra))) (fabs_zero K)) ;
-Schema middle_distance (b m : Scalar) (b0 : 0 <= b) (h : b <= m + m) : |b + (- m)| <= m :=
+Schema distance_to_middle (b m : Scalar) (b0 : 0 <= b) (h : b <= m + m) : |b + (- m)| <= m :=
   (fabs_le K (b + (- m)) m (fle_eq K (b + (- m)) (b + (- m)) (m + m + (- m)) m (refl (b + (- m))) (calc m + m + (- m) = m by algebra) (fle_add K b (m + m) (- m) h))
     (fle_eq K (0 + (m - b)) (- (b + (- m))) (b + (m - b)) m (calc 0 + (m - b) = - (b + (- m)) by algebra) (calc b + (m - b) = m by algebra) (fle_add K 0 b (m - b) b0))) ;
 End ;
@@ -68,11 +68,11 @@ Section (E : InnerProductSpace) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : 
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealFun := (Pi (r : Real) -> Real) ;
-Schema point_in_step (a : Real) (x : Vec) (i : IsAtPoint E P a x) (g : Real) (g0 : pos E g) : (stepOf E P (a -_R g) (a +_R g)) x = x :=
+Schema point_in_step (a : Real) (x : Vec) (i : IsAtPoint E P a x) (g : Real) (g0 : pos E g) : (familyStep E P (a -_R g) (a +_R g)) x = x :=
   proof
     have u : (P (a +_R g)) x = x by eq_trans Vec ((P (a +_R g)) x) ((P (a +_R g)) ((P a) x)) x (eq_map Vec Vec (v. (P (a +_R g)) v) x ((P a) x) (eq_sym Vec ((P a) x) x (fst i))) (eq_trans Vec ((P (a +_R g)) ((P a) x)) ((P a) x) x ((snd p) a (a +_R g) (fst (fabove Reals a g g0)) x) (fst i))
     have l : (P (a -_R g)) x = 0 by (snd i) (a -_R g) (fbelow Reals a g g0)
-    show (stepOf E P (a -_R g) (a +_R g)) x = x by
+    show (familyStep E P (a -_R g) (a +_R g)) x = x by
       eq_trans Vec (vsub E ((P (a +_R g)) x) ((P (a -_R g)) x)) (vsub E x 0) x (eq_map2 Vec Vec Vec (v. w. vsub E v w) ((P (a +_R g)) x) x ((P (a -_R g)) x) 0 u l) (less_nothing E x)
   qed ;
 Section (f : RealFun) (c : Real) (T : Op) (h : IsFunctionOf E P f c T) ;
@@ -81,7 +81,7 @@ Schema near_at_point (a : Real) (x : Vec) (i : IsAtPoint E P a x) (k : IsWithinO
     obtain d where hd by (snd h) e e0
     let g := (fhalf Reals *_R d)
     have g0 : pos E g by fhalf_of_pos Reals d (fst hd)
-    show dsq E (T x) (complex (f a) \Scaling x) <=_R e *_R e *_R sqnorm x by transport Vec (v. dsq E (T v) (complex (f a) \Scaling v) <=_R e *_R e *_R sqnorm v) ((stepOf E P (a -_R g) (a +_R g)) x) x (point_in_step E P p a x i g g0)
+    show dsq E (T x) (complex (f a) \Scaling x) <=_R e *_R e *_R sqnorm x by transport Vec (v. dsq E (T v) (complex (f a) \Scaling v) <=_R e *_R e *_R sqnorm v) ((familyStep E P (a -_R g) (a +_R g)) x) x (point_in_step E P p a x i g g0)
       ((snd hd) (a -_R g) (a +_R g) a (fst (fbelow Reals a g g0)) (fst (fabove Reals a g g0)) (fle_of_eq Reals ((a +_R g) -_R (a -_R g)) d (half_each_side Reals a d)) k x)
   qed ;
 End ;
@@ -111,11 +111,11 @@ Schema spectral_point_within (a : Real) (s : IsSpectralPoint em E sup P p c w a)
     (within_or_outside E P p c w a)) ;
 
 # without a spectral point between r and s the step from r to s is 0
-Schema no_point_no_step (r s : Real) (l : r <=_R s) (q : Not (Exists (a : Real) * Both (Both (r <=_R a) (a <=_R s)) (IsSpectralPoint em E sup P p c w a))) (y : Vec) : (stepOf E P r s) y = 0 :=
+Schema no_point_no_step (r s : Real) (l : r <=_R s) (q : Not (Exists (a : Real) * Both (Both (r <=_R a) (a <=_R s)) (IsSpectralPoint em E sup P p c w a))) (y : Vec) : (familyStep E P r s) y = 0 :=
   proof
     have g : (Forall (a : Real) (i : r <=_R a) (j : a <=_R s) -> HasGapAt E P a) by (fn (a : Real) (i : r <=_R a) (j : a <=_R s) => by_contradiction em (HasGapAt E P a) (z. q
       (exists_intro (a. Both (Both (r <=_R a) (a <=_R s)) (IsSpectralPoint em E sup P p c w a)) a (both (Both (r <=_R a) (a <=_R s)) (IsSpectralPoint em E sup P p c w a) (both (r <=_R a) (a <=_R s) i j) z))))
-    show (stepOf E P r s) y = 0 by eq_trans Vec (vsub E ((P s) y) ((P r) y)) (vsub E ((P r) y) ((P r) y)) 0 (eq_map Vec Vec (v. vsub E v ((P r) y)) ((P s) y) ((P r) y) (constant_between_gaps em E sup P p r s l g y)) (group_neg_right (vectors E) ((P r) y))
+    show (familyStep E P r s) y = 0 by eq_trans Vec (vsub E ((P s) y) ((P r) y)) (vsub E ((P r) y) ((P r) y)) 0 (eq_map Vec Vec (v. vsub E v ((P r) y)) ((P s) y) ((P r) y) (constant_between_gaps em E sup P p r s l g y)) (group_neg_right (vectors E) ((P r) y))
   qed ;
 
 Section (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (T : Operator E) (h : IsFunctionOf E P f c T) ;
@@ -123,9 +123,9 @@ Section (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (T : Operator E) (h : IsFunc
 # ---- the norm ----
 
 Schema step_by_spectrum (m : Real) (m0 : 0_R <=_R m) (k : (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> fabs Reals (f a) <=_R m)) (d e : Real) (e0 : 0_R <=_R e) (n : NearOnSteps E P f c d e T)
-    (r s : Real) (l : r <=_R s) (j : s -_R r <=_R d) (x : Vec) : sqnorm (stepError E P r s 0_R x (T x)) <=_R (e +_R m) *_R (e +_R m) *_R sqnorm ((stepOf E P r s) x) :=
+    (r s : Real) (l : r <=_R s) (j : s -_R r <=_R d) (x : Vec) : sqnorm (stepError E P r s 0_R x (T x)) <=_R (e +_R m) *_R (e +_R m) *_R sqnorm ((familyStep E P r s) x) :=
   proof
-    let G := (sqnorm (stepError E P r s 0_R x (T x)) <=_R (e +_R m) *_R (e +_R m) *_R sqnorm ((stepOf E P r s) x))
+    let G := (sqnorm (stepError E P r s 0_R x (T x)) <=_R (e +_R m) *_R (e +_R m) *_R sqnorm ((familyStep E P r s) x))
     let Q := (Exists (a : Real) * Both (Both (r <=_R a) (a <=_R s)) (IsSpectralPoint em E sup P p c w a))
     show G by or_elim Q (Not Q) G
       (q. proof
@@ -133,7 +133,7 @@ Schema step_by_spectrum (m : Real) (m0 : 0_R <=_R m) (k : (Forall (a : Real) (s 
         show G by step_within em E sup P p c w f m m0 T (fst (fst h)) (snd (fst h)) d e e0 n r s a (fst (fst ha)) (snd (fst ha)) j (spectral_point_within em E sup P p c w a (snd ha)) (k a (snd ha)) x
       qed)
       (q. proof
-        have o : (Forall (y : Vec) -> (stepOf E P r s) y = 0) by (fn (y : Vec) => no_point_no_step em E sup P p c w r s l q y)
+        have o : (Forall (y : Vec) -> (familyStep E P r s) y = 0) by (fn (y : Vec) => no_point_no_step em E sup P p c w r s l q y)
         show G by zero_error_small E P p c w r s 0_R (e +_R m) x (T x) (o (T x)) (o x)
       qed)
       (em Q)
@@ -144,7 +144,7 @@ Schema bound_on_spectrum (m : Real) (m0 : 0_R <=_R m) (k : (Forall (a : Real) (s
       obtain d where hd by near_together E P c f f T T h h e e0
       obtain t where ht by steps_exist em Reals sup c d (fst (fst hd))
       obtain (N : Nat) where hN by snd ht
-      have q : StepsBelow Reals t d by fst (fst ht)
+      have q : DivisionBelow Reals t d by fst (fst ht)
       have g : TagsBetween Reals t t by (fn (n : Nat) => both (t n <=_R t n) (t n <=_R t (succ n)) (fle_refl Reals (t n)) (fst (q n)))
       let z := (fn (n : Nat) => 0_R)
       have r : dsq E (T x) ((spectralSum E P t z N) x) <=_R (e +_R m) *_R (e +_R m) *_R sqnorm x by
@@ -160,7 +160,7 @@ Schema almost_eigenvector (a : Real) (s : IsSpectralPoint em E sup P p c w a) (e
     obtain d where hd by (snd h) e e0
     let g := (fhalf Reals *_R d)
     have g0 : pos E g by fhalf_of_pos Reals d (fst hd)
-    let D := (stepOf E P (a -_R g) (a +_R g))
+    let D := (familyStep E P (a -_R g) (a +_R g))
     let G := (Exists (y : Vec) * Both (pos E (sqnorm y)) (dsq E (T y) (complex (f a) \Scaling y) <=_R e *_R e *_R sqnorm y))
     show G by by_contradiction em G (n. s (exists_intro (e. Both (pos E e) (Forall (x : Vec) -> (P (a +_R e)) x = (P (a -_R e)) x)) g
       (both (pos E g) (Forall (x : Vec) -> (P (a +_R g)) x = (P (a -_R g)) x) g0
@@ -188,7 +188,7 @@ Schema positive_function (m : Real) (m0 : pos E m) (k : (Forall (a : Real) (s : 
       let v := (T x)
       have i : IsFunctionOf E P (fn (r : Real) => f r +_R t) c (fn (x : Vec) => T x + complex t \Scaling x) by lowered_function em E sup P p c w f T h t
       have b : sqnorm (v + complex t \Scaling x) <=_R m *_R m *_R sqnorm x by bound_on_spectrum em E sup P p c w (fn (r : Real) => f r +_R t) (fn (x : Vec) => T x + complex t \Scaling x) i m (fst m0)
-        (fn (a : Real) (s : IsSpectralPoint em E sup P p c w a) => middle_distance Reals (f a) m (fst (k a s)) (snd (k a s))) x
+        (fn (a : Real) (s : IsSpectralPoint em E sup P p c w a) => distance_to_middle Reals (f a) m (fst (k a s)) (snd (k a s))) x
       show 0_R <=_R fhalf Reals *_R Cross E x v by fmul_nonneg Reals (fhalf Reals) (Cross E x v) (fst (fhalf_pos Reals)) (value_from_vectors E x v m m0 b)
     qed)) ;
 
@@ -198,7 +198,7 @@ Schema nothing_far_outside (a : Real) (x : Vec) (i : IsAtPoint E P a x) (k : Or 
   proof
     let g := (fhalf Reals *_R 1_R)
     have g0 : pos E g by fhalf_of_pos Reals 1_R (fzero_lt_one Reals)
-    show x = 0 by eq_trans Vec x ((stepOf E P (a -_R g) (a +_R g)) x) 0 (eq_sym Vec ((stepOf E P (a -_R g) (a +_R g)) x) x (point_in_step E P p a x i g g0))
+    show x = 0 by eq_trans Vec x ((familyStep E P (a -_R g) (a +_R g)) x) 0 (eq_sym Vec ((familyStep E P (a -_R g) (a +_R g)) x) x (point_in_step E P p a x i g g0))
       (outside_step_zero E P p c w (a -_R g) (a +_R g) a (fst (fbelow Reals a g g0)) (fst (fabove Reals a g g0)) (fle_of_eq Reals ((a +_R g) -_R (a -_R g)) 1_R (half_each_side Reals a 1_R)) k x)
   qed ;
 Schema function_at_point (a : Real) (x : Vec) (i : IsAtPoint E P a x) : T x = complex (f a) \Scaling x :=

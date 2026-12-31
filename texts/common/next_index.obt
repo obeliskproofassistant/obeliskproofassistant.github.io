@@ -1,0 +1,86 @@
+# texts/common/next_index.obt
+# The indices n with a property A(n), listed in their order, if there is one after each number.
+#
+# How to read the names (steps is a function on the natural numbers):
+#   NoneFrom A N m           none of A(N), ..., A(N + m - 1) holds
+#   IsNextIndex A N k        N + k is the first number from N on with the property A
+#   listStart steps n        where the search for the n-th index starts: 0, and then the number after the index found before
+#   listedIndex steps n      the n-th index: listStart steps n + steps(listStart steps n)
+# Proved:
+# - next_exists: if some A(N + k) holds, there is a first one;
+# - next_steps_exist: if there is one after each N, a function steps gives them;
+# - listed_has_property, listed_later, listed_all: the listed indices have the property, each is larger than the ones before, and each number with the property is listed.
+use "nat_addition.obt";
+use "classical.obt";
+use "natural_successor.obt";
+
+Section (A : (Pi (n : Nat) -> prop)) ;
+# See the head of the file.
+# Example: A(n) says that n is even: N = 1 and m = 1. Counterexample: the same A with N = 1 and m = 2.
+abbrevFm NoneFrom (N m : Nat) := (Forall (j l : Nat) (e : Id Nat m (nadd (succ j) l)) -> (Not (A (nadd N j)))) ;
+# See the head of the file.
+# Example: A(n) says that n is even: N = 1 and k = 1. Counterexample: the same A with N = 1 and k = 3.
+abbrevFm IsNextIndex (N k : Nat) := (Both (A (nadd N k)) (NoneFrom A N k)) ;
+End ;
+# See the head of the file.
+# Example: for the even numbers steps(N) is 0 for even N and 1 for odd N, and the values are 0, 1, 3, 5, ...
+abbrevTerm listStart (steps : (Pi (N : Nat) -> Nat)) (n : Nat) : Nat := (nat_rec (n. Nat) 0 (n. s. (succ (nadd s (steps s)))) n) ;
+# See the head of the file.
+# Example: for the even numbers 0, 2, 4, 6, ...
+abbrevTerm listedIndex (steps : (Pi (N : Nat) -> Nat)) (n : Nat) : Nat := (nadd (listStart steps n) (steps (listStart steps n))) ;
+
+Section ;
+Schema no_later_start (j l : Nat) (e : Id Nat 0 (nadd (succ j) l)) : False := ((succ_not_zero (nadd j l)) (eq_sym (eq_trans e nadd_succ_left))) ;
+End ;
+
+Section (steps : (Pi (N : Nat) -> Nat)) ;
+# m lies between the start of the search for the n-th index and that index.
+# Example: for the even numbers, m = 3 and n = 2. Counterexample: m = 3 and n = 1.
+abbrevFm IsInBlock (m n : Nat) := (Exists (a : Nat) * (Exists (b : Nat) * Both (Id Nat m (nadd (listStart steps n) a)) (Id Nat (steps (listStart steps n)) (nadd a b)))) ;
+let start n := (listStart steps n) ;
+Schema block_begins (n : Nat) : IsInBlock steps (start n) n := (exists_intro 0 (exists_intro (steps (start n)) (both refl (eq_sym nadd_zero_left)))) ;
+Schema next_in_block (m n a : Nat) (e : Id Nat m (nadd (start n) a)) (b : Nat) : (Forall (g : Id Nat (steps (start n)) (nadd a b)) -> (Exists (n : Nat) * IsInBlock steps (succ m) n)) :=
+  (nat_rec (b. (Forall (g : Id Nat (steps (start n)) (nadd a b)) -> (Exists (n : Nat) * IsInBlock steps (succ m) n)))
+    (fn (g : Id Nat (steps (start n)) a) => (exists_intro (succ n) (transport (z. IsInBlock steps z (succ n)) (eq_map (z. (succ z)) (eq_trans (eq_map (z. (nadd (start n) z)) g) (eq_sym e))) (block_begins steps (succ n)))))
+    (b. h. (fn (g : Id Nat (steps (start n)) (succ (nadd a b))) => (exists_intro n (exists_intro (succ a) (exists_intro b (both (eq_map (z. (succ z)) e) (eq_trans g (eq_sym nadd_succ_left))))))))
+    b) ;
+Schema blocks_cover (m : Nat) : (Exists (n : Nat) * IsInBlock steps m n) :=
+  (nat_rec (m. (Exists (n : Nat) * IsInBlock steps m n)) (exists_intro 0 (block_begins steps 0))
+    (m. h. (exists_elim (n. i. (exists_elim (a. j. (exists_elim (b. k. ((next_in_block (fst k) b) (snd k))) j)) i)) h)) m) ;
+End ;
+
+Section (em : ExcludedMiddle) (A : (Pi (n : Nat) -> prop)) ;
+Schema none_from_zero (N : Nat) : NoneFrom A N 0 := (fn (j l : Nat) (e : Id Nat 0 (nadd (succ j) l)) => (false_elim (no_later_start e))) ;
+Schema none_from_next (N m : Nat) (h : NoneFrom A N m) (o : (Not (A (nadd N m)))) : NoneFrom A N (succ m) :=
+  (fn (j l : Nat) => (nat_rec (l. (Forall (e : Id Nat (succ m) (nadd (succ j) l)) -> (Not (A (nadd N j)))))
+    (fn (e : Id Nat (succ m) (succ j)) => (transport (z. (Not (A (nadd N z)))) (succ_injective e) o))
+    (l. g. (fn (e : Id Nat (succ m) (succ (nadd (succ j) l))) => (h j l (succ_injective e)))) l)) ;
+Schema searched (N m : Nat) : (Or (NoneFrom A N m) (Exists (k : Nat) * IsNextIndex A N k)) :=
+  (nat_rec (m. (Or (NoneFrom A N m) (Exists (k : Nat) * IsNextIndex A N k))) (or_left (none_from_zero em))
+    (m. h. (or_elim
+      (n. (or_elim (a. (or_right (exists_intro m (both a n)))) (o. (or_left (none_from_next em n o))) (em (A (nadd N m)))))
+      (f. (or_right f)) h)) m) ;
+Schema next_exists (N : Nat) (i : (Exists (k : Nat) * (A (nadd N k)))) : (Exists (k : Nat) * IsNextIndex A N k) :=
+  (exists_elim (k. a. (or_elim (n. (exists_intro k (both a n))) (f. f) (searched em A N k))) i) ;
+Schema next_steps_exist (cc : CountableChoice Nat) (i : (Forall (N : Nat) -> (Exists (k : Nat) * (A (nadd N k))))) : (Exists (steps : (Pi (N : Nat) -> Nat)) * (Forall (N : Nat) -> IsNextIndex A N (steps N))) :=
+  (cc (fn (N k : Nat) => IsNextIndex A N k) (fn (N : Nat) => (next_exists em (i N)))) ;
+Section (steps : (Pi (N : Nat) -> Nat)) (h0 : (Forall (N : Nat) -> IsNextIndex A N (steps N))) ;
+let start n := (listStart steps n) ;
+let index n := (listedIndex steps n) ;
+Schema listed_has_property (n : Nat) : A (index n) := (fst (h0 (start n))) ;
+# the index with the number n + 1 + k is larger than the one with the number n
+Schema listed_later (n k : Nat) : (Exists (c : Nat) * Id Nat (index (nadd (succ n) k)) (nadd (succ (index n)) c)) :=
+  (nat_rec (k. (Exists (c : Nat) * Id Nat (index (nadd (succ n) k)) (nadd (succ (index n)) c)))
+    (exists_intro (steps (start (succ n))) refl)
+    (k. g. (exists_elim (c. e. (exists_intro (nadd (succ c) (steps (start (succ (nadd (succ n) k)))))
+      (eq_trans (eq_map (z. (nadd (succ z) (steps (start (succ (nadd (succ n) k)))))) e) (nadd_assoc (succ (index n)) (succ c) (steps (start (succ (nadd (succ n) k)))))))) g)) k) ;
+# m = start + a is the listed index, because no number of the block before it has the property
+Schema listed_in_block (m n a : Nat) (p : A m) (e : Id Nat m (nadd (start n) a)) (b : Nat) : (Forall (g : Id Nat (steps (start n)) (nadd a b)) -> Id Nat m (index n)) :=
+  (nat_rec (b. (Forall (g : Id Nat (steps (start n)) (nadd a b)) -> Id Nat m (index n)))
+    (fn (g : Id Nat (steps (start n)) a) => (eq_trans e (eq_map (z. (nadd (start n) z)) (eq_sym g))))
+    (b. h. (fn (g : Id Nat (steps (start n)) (succ (nadd a b))) => (false_elim ((snd (h0 (start n))) a b (eq_trans g (eq_sym nadd_succ_left)) (transport (z. (A z)) e p)))))
+    b) ;
+Schema listed_all (m : Nat) (p : A m) : (Exists (n : Nat) * Id Nat m (index n)) :=
+  (exists_elim (n. i. (exists_intro n (exists_elim (a. j. (exists_elim (b. k. ((listed_in_block em h0 p (fst k) b) (snd k))) j)) i))) (blocks_cover steps m)) ;
+End ;
+End ;

@@ -1,0 +1,60 @@
+# texts/integration/double_series.obt
+# A double series of numbers a(i, j) >= 0 may be summed by rows or by columns: both sums are equal.
+#
+# How to read the names:
+#   HasRowSums a r   for each i the sum of the a(i, j) over all j is r(i)
+#   turnedTable a    the numbers a(j, i)
+# Proved:
+# - double_series: if the row sums r(i) have the sum T, and the column sums c(j) exist, then the c(j) have the sum T too.
+#
+# [WHY] This is Tonelli's theorem for the counting measure. The general theorem is not used, as the natural numbers are no measure space of the library.
+use "series.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Row := (Pi (n : Nat) -> Scalar) ;
+let Table := (Pi (i j : Nat) -> Scalar) ;
+# See the head of the file.
+# Example: a(i, j) = 2^(-j), counted from j = 0, and r(i) = 2.
+# Counterexample: a(i, j) = 1, for each r, as no row has a sum.
+abbrevFm HasRowSums (a : Table) (r : Row) := (Forall (i : Nat) -> SumsTo K (a i) (r i)) ;
+# See the head of the file.
+# Example: for a(i, j) = i the numbers a(j, i) = j.
+abbrevTerm turnedTable (a : Table) : Table := (fn (i j : Nat) => (a j) i) ;
+
+Schema finite_sums_swapped (a : Table) (N M : Nat) : psum K (fn (j : Nat) => psum K (fn (i : Nat) => (a i) j) M) N = psum K (fn (i : Nat) => psum K (a i) N) M :=
+  (nat_rec (N. psum K (fn (j : Nat) => psum K (fn (i : Nat) => (a i) j) M) N = psum K (fn (i : Nat) => psum K (a i) N) M)
+    (eq_sym psum_const_zero)
+    (N. h. eq_trans
+      (eq_map (z. z + psum K (fn (i : Nat) => (a i) N) M) h)
+      (eq_sym
+        (psum_sum (fn (i : Nat) => psum K (a i) N) (fn (i : Nat) => (a i) N) M))) N) ;
+
+# each partial sum is at most the limit
+Schema partial_sum_at_most (u : Row) (u0 : (Forall (n : Nat) -> 0 <= u n)) (s : Scalar) (h : SumsTo K u s) (N : Nat) : psum K u N <= s :=
+  (tends_le (tends_constant (psum K u N))
+    (tends_shift K (fn (n : Nat) => psum K u n) s N h) (fn (k : Nat) => psum_grows u0)) ;
+Schema series_sum_nonneg (u : Row) (u0 : (Forall (n : Nat) -> 0 <= u n)) (s : Scalar) (h : SumsTo K u s) : 0 <= s := (partial_sum_at_most u0 h zero) ;
+
+Section (a : Table) (a0 : (Forall (i j : Nat) -> 0 <= (a i) j)) (r c : Row) (hr : HasRowSums K a r) (hc : HasRowSums K (turnedTable K a) c) (T : Scalar) (t : SumsTo K r T) ;
+Schema part_of_column_sums (N : Nat) : psum K c N <= T :=
+  (tends_le
+    (tends_psum K (fn (j M : Nat) => psum K (fn (i : Nat) => (a i) j) M) c hc N) (tends_constant T)
+    (fn (M : Nat) => fle_eq
+      (eq_sym finite_sums_swapped) refl
+      (fle_trans
+        (psum_below K (fn (i : Nat) => psum K (a i) N) r (fn (i : Nat) => partial_sum_at_most (a0 i) (hr i)) M)
+        (partial_sum_at_most (fn (i : Nat) => series_sum_nonneg (a0 i) (hr i)) t M)))) ;
+End ;
+
+# See the head of the file.
+Schema double_series (em : ExcludedMiddle) (complete : SupremumLaw K) (a : Table) (a0 : (Forall (i j : Nat) -> 0 <= (a i) j)) (r c : Row) (hr : HasRowSums K a r)
+  (hc : HasRowSums K (turnedTable K a) c) (T : Scalar) (t : SumsTo K r T) : SumsTo K c T :=
+  proof
+    have c0 : (Forall (j : Nat) -> 0 <= c j) by (fn (j : Nat) => series_sum_nonneg (fn (i : Nat) => (a0 i) j) (hc j))
+    obtain (s : Scalar) where h by positive_sums em K complete c c0 T (fn (N : Nat) => part_of_column_sums a0 hr hc t)
+    have l : T <= s by tends_le K (fn (N : Nat) => psum K r N) (fn (N : Nat) => s) T s t tends_constant
+      (fn (N : Nat) => part_of_column_sums (fn (i j : Nat) => (a0 j) i) hc hr (fst h))
+    show SumsTo K c T by transport (z. SumsTo K c z) (fle_antisym (snd (snd h)) l) (fst h)
+  qed ;
+End ;

@@ -1,0 +1,106 @@
+# texts/integration/exponential_sums.obt
+# Bernstein's theorem for finite sums: if l is completely monotone and continuous, and a sum of functions c e^(-ta) with t >= 0 is >= 0 for all a >= 0, then the same sum of the numbers c l(y + t) is >= 0.
+# From the author's thesis on Schroedinger operators (#19), section 6.6: there l is the heat trace for each unit of volume, and the sum of the c l(y + t) is the integral of the sum of the
+# c e^(-ta) with respect to e^(-ya) times the density of states.
+#
+#   IsMonotoneFamily l     l is alternating for each step h > 0 (crossed_mean.obt) and continuous at each y > 0
+#   IsExpSum y p v         p is a sum of functions c e^(-ta) with t >= 0 on the numbers a >= 0, and v is the same sum of the numbers c l(y + t)
+# Proved:
+# - exp_sum_limit: the crossed means of p and l tend to v;
+# - exp_sum_nonneg: p >= 0 gives v >= 0.
+#
+# [WHY] The crossed mean is >= 0 for each function p >= 0, and for p(a) = e^(-ta) it is a binomial mean of l, which tends to l(y + t). So no theorem on polynomials is needed.
+# d(t) is e^(-t) for t >= 0 (scalar_decay.obt).
+use "crossed_mean.obt";
+use "binomial_limit.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema sequence_replaced (u v : (Pi (n : Nat) -> Scalar)) (p : Scalar) (e : (Forall (n : Nat) -> u n = v n)) (k : TendsTo K v p) : TendsTo K u p :=
+  (fn (r : Scalar) (r0 : 0 < r) => eventually_map (n. l. transport (z. |z - p| <= r) (eq_sym (e n)) l) (k r r0)) ;
+Schema sequences_joined (u v s : (Pi (n : Nat) -> Scalar)) (p q : Scalar) (e : (Forall (n : Nat) -> s n = u n + v n)) (a : TendsTo K u p) (b : TendsTo K v q) : TendsTo K s (p + q) := (sequence_replaced e (tends_sum a b)) ;
+Schema sequence_scaled (c : Scalar) (u s : (Pi (n : Nat) -> Scalar)) (p : Scalar) (e : (Forall (n : Nat) -> s n = c * u n)) (a : TendsTo K u p) : TendsTo K s (c * p) := (sequence_replaced e (tends_multiple c a)) ;
+End ;
+
+Section (K : OrderedField) (l : (Pi (x : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+let Fn := (NumFun K Scalar) ;
+# See the head of the file.
+# Example: l(y) = 1/y, or l(y) = e^(-2y).
+# Counterexample: l(y) = 1 + e^(-y) sin(y)/2, whose third difference changes its sign.
+abbrevFm IsMonotoneFamily := (Both (Forall (h : Scalar) (h0 : 0 < h) -> IsAlternating K h l)
+  (Forall (y : Scalar) (y0 : 0 < y) (e : Scalar) (e0 : 0 < e) -> (Exists (c : Scalar) * Both (0 < c) (Forall (x : Scalar) (x0 : 0 < x) (k : |x - y| <= c) -> |l x - l y| <= e)))) ;
+Schema within_same_bound (x z D : Scalar) (x0 : 0 <= x) (z0 : 0 <= z) (hx : x <= D) (hz : z <= D) : |x - z| <= D :=
+  (fabs_le (fle_trans (fle_eq refl (calc x + 0 = x by algebra) (fle_add_both (fle_refl x) (fneg_nonpos z0))) hx)
+    (fle_trans (fle_eq (calc z + (-x) = -(x - z) by algebra) (calc z + 0 = z by algebra) (fle_add_both (fle_refl z) (fneg_nonpos x0))) hz)) ;
+Section (m : IsMonotoneFamily K l) (y : Scalar) (y0 : 0 < y) ;
+Schema family_nonneg (x : Scalar) (x0 : 0 < x) : 0 <= l x := ((fst m) 1 fzero_lt_one zero x x0) ;
+Schema moved_positive (a : Scalar) (a0 : 0 <= a) : 0 < a + y := (flt_le_trans y0 (fle_eq refl (calc y + a = a + y by algebra) (fle_add_nonneg y a0))) ;
+Schema family_falls (a : Scalar) (a0 : 0 <= a) : l (a + y) <= l y :=
+  (or_elim (e. (fle_of_eq (eq_map (z. l z) (calc a + y = 0 + y by e = y by algebra)))) (p. (fle_eq (eq_map (z. l z) (calc y + a = a + y by algebra)) refl (fle_of_sub ((fst m) a p (succ zero) y y0)))) (fzero_or_pos a0)) ;
+Schema family_parabola (t : Scalar) (t0 : 0 <= t) : HasParabola K (fn (a : Scalar) => l (a + y)) t (l (t + y)) :=
+  (parabola_from_continuity (family_nonneg m y0 y0)
+    (fn (a : Scalar) (a0 : 0 <= a) => (within_same_bound l (family_nonneg K l m y y0 (a + y) (moved_positive m y0 a0)) (family_nonneg m y0 (moved_positive m y0 t0)) (family_falls m y0 a0) (family_falls m y0 t0)))
+    (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (c. k. (exists_intro c
+      (both (fst k)
+        (fn (a : Scalar) (a0 : 0 <= a) (o : |a - t| <= c) => ((snd k) (a + y) (moved_positive m y0 a0) (transport (z. |z| <= c) (calc a - t = (a + y) - (t + y) by algebra) o))))))
+      ((snd m) (t + y) (moved_positive m y0 t0) e e0)))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (h : (rel (ring K))) (d : (rel (ring K))) ;
+open normed_signs K ;
+let Fn := (NumFun K Scalar) ;
+# the crossed mean uses only the values of g on the numbers >= 0
+Schema crossed_same (d0 : 0 <= d) (g k : Fn) (e : (Forall (a : Scalar) (a0 : 0 <= a) -> g a = k a)) (n : Nat) : (Forall (l : Fn) (a y : Scalar) (a0 : 0 <= a) -> (((crossedMean K h d g n) l) a) y = (((crossedMean K h d k n) l) a) y) :=
+  (nat_rec (n. (Forall (l : Fn) (a y : Scalar) (a0 : 0 <= a) -> (((crossedMean K h d g n) l) a) y = (((crossedMean K h d k n) l) a) y)) (fn (l : Fn) (a y : Scalar) (a0 : 0 <= a) => (eq_map (z. z * l y) (e a a0)))
+    (n. r. (fn (l : Fn) (a y : Scalar) (a0 : 0 <= a) =>
+      (eq_map2 (u. v. u + v)
+        (r l a (y + h) a0) (r (firstDifference K h l) (a + d) y (fadd_nonneg a0 d0))))) n) ;
+End ;
+
+Section (K : OrderedField) (d l : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (y : (rel (ring K))) ;
+open normed_signs K ;
+let Fn := (NumFun K Scalar) ;
+let r_ n := (freciprocal K n) ;
+# See the head of the file.
+# Example: p(a) = 1 - e^(-a) and v = l(y) - l(y + 1).
+# Counterexample: p(a) = a, which is no finite sum of this kind.
+abbrevFm IsExpSum (p : NumFun K Scalar) (v : Scalar) :=
+  (Forall (P : (Pi (q : NumFun K Scalar) (w : Scalar) -> prop)) (one : (Forall (t : Scalar) (t0 : 0 <= t) -> (P (fn (a : Scalar) => d (t * a))) (l (t + y))))
+    (add : (Forall (q q' : NumFun K Scalar) (w w' : Scalar) (a : (P q) w) (b : (P q') w') -> (P (fn (x : Scalar) => q x + q' x)) (w + w')))
+    (mult : (Forall (c : Scalar) (q : NumFun K Scalar) (w : Scalar) (a : (P q) w) -> (P (fn (x : Scalar) => c * q x)) (c * w)))
+    (same : (Forall (q q' : NumFun K Scalar) (w : Scalar) (e : (Forall (a : Scalar) (a0 : 0 <= a) -> q a = q' a)) (a : (P q) w) -> (P q') w)) -> (P p) v) ;
+Section (i : IsDecay K 1 d) ;
+Schema power_moves (t h a : Scalar) (t0 : 0 <= t) (h0 : 0 <= h) (a0 : 0 <= a) : d (t * (a + h)) = d (t * h) * d (t * a) :=
+  (eq_trans (eq_map (z. d z) (calc t * (a + h) = t * h + t * a by algebra)) ((snd (fst i)) (t * h) (t * a) (fmul_nonneg t0 h0) (fmul_nonneg t0 a0))) ;
+Schema crossed_of_exponential (h t : Scalar) (h0 : 0 <= h) (t0 : 0 <= t) (n : Nat) : (((crossedMean K h h (fn (a : Scalar) => d (t * a)) n) l) 0) y = (binomialMean K (1 - d (t * h)) h (fn (a : Scalar) => l (a + y)) n) 0 :=
+  (eq_trans ((crossed_of_power K h h h0 h0 (fn (a : Scalar) => d (t * a)) (d (t * h)) (fn (a : Scalar) (a0 : 0 <= a) => (power_moves l y i t0 h0 a0)) n) l 0 y (fle_refl 0))
+    (calc d (t * 0) * (binomialMean K (1 - d (t * h)) h l n) y = d 0 * (binomialMean K (1 - d (t * h)) h l n) y by (calc t * 0 = 0 by algebra) = 1 * (binomialMean K (1 - d (t * h)) h l n) y by fst (fst i)
+      = (binomialMean K (1 - d (t * h)) h l n) y by algebra = (binomialMean K (1 - d (t * h)) h l n) (0 + y) by (calc y = 0 + y by algebra) = (binomialMean K (1 - d (t * h)) h (fn (a : Scalar) => l (a + y)) n) 0 by eq_sym ((mean_of_moved (1 - d (t * h)) h y l n) 0))) ;
+let grid_mean p n := ((((crossedMean K (r_ n) (r_ n) p (gridSteps K n)) l) 0) y) ;
+let tends p v := (TendsTo K (fn (n : Nat) => grid_mean p n) v) ;
+Section (em : ExcludedMiddle) (complete : SupremumLaw K) (m : IsMonotoneFamily K l) (y0 : 0 < y) ;
+Schema one_exponential_tends (t : Scalar) (t0 : 0 <= t) : tends (fn (a : Scalar) => d (t * a)) (l (t + y)) :=
+  (sequence_replaced
+    (fn (n : Nat) => (crossed_of_exponential i grid_step_nonneg t0))
+    (means_tend i em complete t0 (family_parabola m y0 t0))) ;
+Schema added_sum_tends (q q' : Fn) (w w' : Scalar) (a : tends q w) (b : tends q' w') : tends (fn (x : Scalar) => q x + q' x) (w + w') :=
+  (sequences_joined
+    (fn (n : Nat) => ((crossed_of_sum K (r_ n) (r_ n) q q' (fn (x : Scalar) => q x + q' x) (fn (x : Scalar) => refl) (gridSteps K n)) l 0 y)) a b) ;
+Schema scaled_sum_tends (c : Scalar) (q : Fn) (w : Scalar) (a : tends q w) : tends (fn (x : Scalar) => c * q x) (c * w) :=
+  (sequence_scaled (fn (n : Nat) => ((crossed_of_multiple (r_ n) (r_ n) c q (gridSteps K n)) l 0 y)) a) ;
+Schema same_sum_tends (q q' : Fn) (w : Scalar) (e : (Forall (a : Scalar) (a0 : 0 <= a) -> q a = q' a)) (a : tends q w) : tends q' w :=
+  (sequence_replaced
+    (fn (n : Nat) => ((crossed_same (r_ n) (grid_step_nonneg K n) (fn (a : Scalar) (a0 : 0 <= a) => (eq_sym (e a a0))) (gridSteps K n)) l 0 y fle_refl)) a) ;
+Schema exp_sum_limit (p : Fn) (v : Scalar) (s : IsExpSum K d l y p v) : tends p v :=
+  (s (fn (q : Fn) (w : Scalar) => tends q w) (fn (t : Scalar) (t0 : 0 <= t) => one_exponential_tends i em complete m y0 t0)
+    (fn (q q' : Fn) (w w' : Scalar) (a : tends q w) (b : tends q' w') => added_sum_tends i em complete m y0 a b)
+    (fn (c : Scalar) (q : Fn) (w : Scalar) (a : tends q w) => scaled_sum_tends i em complete m y0 a)
+    (fn (q q' : Fn) (w : Scalar) (e : (Forall (a : Scalar) (a0 : 0 <= a) -> q a = q' a)) (a : tends q w) => same_sum_tends i em complete m y0 e a)) ;
+Schema exp_sum_nonneg (p : Fn) (v : Scalar) (s : IsExpSum K d l y p v) (p0 : (Forall (a : Scalar) (a0 : 0 <= a) -> 0 <= p a)) : 0 <= v :=
+  (tends_le (tends_constant 0) (exp_sum_limit i em complete m y0 s)
+    (fn (n : Nat) => ((crossed_nonneg (grid_step_nonneg K n) (grid_step_nonneg K n) p0 (gridSteps K n)) l ((fst m) (r_ n) (freciprocal_pos K n)) 0 y fle_refl y0))) ;
+End ;
+End ;
+End ;

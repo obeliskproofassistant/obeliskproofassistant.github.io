@@ -1,0 +1,43 @@
+# texts/integration/uniform_mean_limit.obt
+# A function that is a uniform limit of integrable functions is integrable, if the constant 1 is. Letters as in base.obt; unit is the integral of 1, for a probability measure the number 1.
+#
+#   IsNearFunction A t e      some h with an integral t' has |t' - t| <= e and |A(x) - h(x)| <= e for all x
+#   uniform_mean_limit        if this holds for each e > 0, then A has the integral t
+use "dominated_convergence.obt";
+use "../functional_analysis/hilbert_space.obt";
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) ;
+open normed_signs K ;
+# h has some integral t' with |t' - t| <= e, and |A(x) - h(x)| <= e for all x
+# Example: A = h + e/2 for a function h with the integral t. Counterexample: A(x) = 1 and h = 0 with e = 1/2.
+abbrevFm IsNearFunction (A : NumFun K X) (t e : Scalar) (h : NumFun K X) := Both (Exists (t' : Scalar) * Both (IntegralIs K X L I h t') (|t' - t| <= e)) (Forall (x : X) -> |A x - h x| <= e) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (ch : CountableChoice (NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (unit : (rel (ring K))) (i1 : IntegralIs K X L I (fn (x : X) => (rone (ring K))) unit)
+  (A : NumFun K X) (t : (rel (ring K))) ;
+open normed_signs K ;
+Schema first_reciprocal_below (n : Nat) : freciprocal K n <= 1 := (fle_eq (calc freciprocal K n * 1 = freciprocal K n by algebra) (finv_left (fpos_ne_zero (fnat_succ_pos K n)))
+    (fmul_le (fst (freciprocal_pos K n)) (fle_eq refl (calc 1 + fnat K n = fnat K n + 1 by algebra) (fle_add_nonneg 1 (fnat_nonneg K n))))) ;
+# the numbers 1/(n + 1) can be taken for w n
+Schema limit_by_reciprocals (v : (Pi (n : Nat) -> Scalar)) (a : Scalar) (h : (Forall (n : Nat) -> |v n - a| <= freciprocal K n)) : TendsTo K v a :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (N. s. (exists_intro N (fn (k : Nat) => fle_trans (h (nadd N k)) (s k)))) (freciprocals_vanish em K complete e e0))) ;
+Schema three_step_bound (a b c : Scalar) (l : |c - a| <= 1) (k : |c - b| <= 1) : |a| <= |b| + (1 + 1) :=
+  (transport (z. |z| <= |b| + (1 + 1)) (calc b + ((c - b) + (-(c - a))) = a by algebra)
+    (fle_trans fabs_triangle
+      (fle_add_both (fle_refl (|b|)) (fle_trans (fabs_triangle (c - b) (-(c - a)))
+        (fle_add_both k (fle_eq K (|c - a|) (| -(c - a)|) 1 1 (eq_sym fabs_neg) refl l)))))) ;
+Schema uniform_mean_limit (n : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (h : NumFun K X) * IsNearFunction K X L I A t e h))) : IntegralIs K X L I A t :=
+  proof
+    obtain (F : (Pi (n : Nat) -> NumFun K X)) where o : (Forall (n : Nat) -> IsNearFunction K X L I A t (freciprocal K n) (F n)) by ch (fn (n : Nat) (h : NumFun K X) => IsNearFunction K X L I A t (freciprocal K n) h) (fn (m : Nat) => n (freciprocal K m) (freciprocal_pos K m))
+    obtain (J : (Pi (n : Nat) -> Scalar)) where j : (Forall (n : Nat) -> IntegralIs K X L I (F n) (J n)) by integrals_exist em K complete X L I w un F (fn (n : Nat) => (exists_elim (t'. a. (exists_intro t' (fst a))) (fst (o n))))
+    have near : TendsTo K J t by limit_by_reciprocals em complete w cc ch un uc i1 A t (fn (n : Nat) => (exists_elim (t'. a. (transport (z. |z - t| <= freciprocal K n) (integral_determined em complete w (fst a) (j n)) (snd a))) (fst (o n))))
+    obtain (H : Scalar) where h : IntegralIs K X L I (fn (x : X) => |(F zero) x|) H and hh : |J zero| <= H by integral_is_abs em complete w (j zero)
+    obtain (G : Scalar) where g : IntegralIs K X L I A G and s : TendsTo K J G
+      by dominated_convergence em K complete X L I w cc un uc F J j (fn (x : X) => False) (null_empty w) (fn (x : X) => |(F zero) x| + (1 + 1) * 1) (H + (1 + 1) * unit)
+        (integral_is_sum em complete w h (integral_is_multiple em complete w (1 + 1) i1))
+        (fn (x : X) (u : Not False) (n : Nat) => (transport (z. |(F n) x| <= |(F zero) x| + z) (calc 1 + 1 = (1 + 1) * 1 by algebra) (three_step_bound em complete w cc ch un uc i1 A t (fle_trans ((snd (o n)) x) (first_reciprocal_below em complete w cc ch un uc i1 A t)) (fle_trans ((snd (o zero)) x) (first_reciprocal_below em complete w cc ch un uc i1 A t zero)))))
+        A (fn (x : X) (u : Not False) => (limit_by_reciprocals em complete w cc ch un uc i1 A t (fn (n : Nat) => (transport (z. z <= freciprocal K n) (norm_sub_flip K (fieldNormed K) (A x) ((F n) x)) ((snd (o n)) x)))))
+    show IntegralIs K X L I A t by (transport (z. IntegralIs K X L I A z) (tends_unique s near) g)
+  qed ;
+End ;

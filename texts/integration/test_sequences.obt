@@ -1,0 +1,164 @@
+# texts/integration/test_sequences.obt
+# A bounded continuous function on a normed space E is the limit of a bounded sequence of bumps, and its integral for a finite measure is the limit of their integrals.
+#
+# How to read the names (I is an integral on the bumps of E; BumpIntegral is in bump.obt, IntegralIs in base.obt):
+#   IsTestSequence g f   the g(n) are bumps, |g(n)| <= B for one number B, and g(n)(x) tends to f(x) for each x
+#   IsFiniteMeasure I    I is an integral on the bumps, and the constant function 1 has an integral
+# Proved:
+# - test_sequence_exists: each bounded continuous f has a test sequence;
+# - test_integrals_tend: for a finite measure f has an integral, and the integrals of the g(n) tend to it;
+# - test_sum, test_multiple, test_constant: sums, multiples, and the constant sequence of a bump;
+# - point_measure_finite, zero_measure_finite: f -> f(a) and f -> 0 are finite measures.
+#
+# [WHY] A linear map on the bumps that is a difference of two finite measures need not be given with the two measures. The limit along a test sequence gives its
+# value on f without them, so the value cannot depend on their choice.
+# Example: f = 1 and g(n)(x) = max(0, min(1, n + 1 - |x|)).
+use "continuous_measurable.obt" ;
+use "integrable_growth.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+let Point := (Vec E) ;
+# See the head of the file.
+# Example: g(n)(x) = max(0, min(1, n + 1 - |x|)) and f = 1.
+# Counterexample: g(n)(x) = n max(0, 1 - |n x - 1|) on R and f = 0: the values are bounded by no B.
+abbrevFm IsTestSequence (g : (Pi (n : Nat) -> NumFun K (Vec E))) (f : NumFun K (Vec E)) :=
+  (Both (Forall (n : Nat) -> IsBump K E (g n))
+    (Both (Exists (B : Scalar) * (Forall (n : Nat) (x : Vec E) -> |(g n) x| <= B)) (Forall (x : Vec E) -> TendsTo K (fn (n : Nat) => (g n) x) (f x)))) ;
+# See the head of the file.
+# Example: I f = f(0), with the integral 1 of the function 1.
+# Counterexample: the usual integral on R.
+abbrevFm IsFiniteMeasure (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) := (Both (BumpIntegral K E I)
+  (Exists (T : Scalar) * IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I (fn (x : Vec E) => 1) T)) ;
+# Its value on each f is 0.
+# Example: 0 on tent.
+abbrevTerm zeroMeasure : (Pi (f : NumFun K (Vec E)) -> Scalar) := (fn (f : NumFun K (Vec E)) => 0) ;
+# Its value on f is f(a).
+# Example: on R with a = 0 the value on tent is 1.
+abbrevTerm pointMeasure (a : Vec E) : (Pi (f : NumFun K (Vec E)) -> Scalar) := (fn (f : NumFun K (Vec E)) => f a) ;
+# f is continuous, and |f(x)| <= B for all x, with one number B.
+# Example: f(x) = cos(x) on R.
+# Counterexample: f(x) = x on R.
+abbrevFm IsBoundedContinuousMap (f : NumFun K (Vec E)) := (Both (IsContinuousMap K E (fieldNormed K) f)
+  (Exists (B : Scalar) * (Forall (x : Vec E) -> |f x| <= B))) ;
+
+Schema test_sequence_intro (g : (Pi (n : Nat) -> NumFun K (Vec E))) (f : NumFun K (Vec E)) (b : (Forall (n : Nat) -> IsBump K E (g n))) (B : Scalar)
+  (s : (Forall (n : Nat) (x : Vec E) -> |(g n) x| <= B)) (t : (Forall (x : Vec E) -> TendsTo K (fn (n : Nat) => (g n) x) (f x))) : IsTestSequence K E g f :=
+  (both b (both (exists_intro B s) t)) ;
+
+Schema test_sum (g h : (Pi (n : Nat) -> NumFun K (Vec E))) (f k : NumFun K (Vec E)) (s : IsTestSequence K E g f) (t : IsTestSequence K E h k)
+  : IsTestSequence K E (fn (n : Nat) (x : Vec E) => (g n) x + (h n) x) (fn (x : Vec E) => f x + k x) :=
+  (exists_elim (B. b. exists_elim (D. d. test_sequence_intro K E (fn (n : Nat) (x : Vec E) => (g n) x + (h n) x) (fn (x : Vec E) => f x + k x)
+      (fn (n : Nat) => bump_sum ((fst s) n) ((fst t) n)) (B + D)
+      (fn (n : Nat) (x : Vec E) => fle_trans fabs_triangle
+        (fle_add_both (b n x) (d n x)))
+      (fn (x : Vec E) => tends_sum ((snd (snd s)) x) ((snd (snd t)) x))) (fst (snd t))) (fst (snd s))) ;
+Schema test_multiple (c : Scalar) (g : (Pi (n : Nat) -> NumFun K (Vec E))) (f : NumFun K (Vec E)) (s : IsTestSequence K E g f)
+  : IsTestSequence K E (fn (n : Nat) (x : Vec E) => c * (g n) x) (fn (x : Vec E) => c * f x) :=
+  (exists_elim (B. b. test_sequence_intro K E (fn (n : Nat) (x : Vec E) => c * (g n) x) (fn (x : Vec E) => c * f x)
+      (fn (n : Nat) => bump_multiple ((fst s) n)) (|c| * B)
+      (fn (n : Nat) (x : Vec E) => transport (z. z <= |c| * B) (eq_sym (fabs_mul c ((g n) x)))
+        (fmul_le fabs_nonneg (b n x)))
+      (fn (x : Vec E) => tends_multiple c ((snd (snd s)) x))) (fst (snd s))) ;
+Schema test_constant (f : NumFun K (Vec E)) (b : IsBump K E f) : IsTestSequence K E (fn (n : Nat) => f) f :=
+  (exists_elim (B. s. test_sequence_intro K E (fn (n : Nat) => f) f (fn (n : Nat) => b) B (fn (n : Nat) => snd s) (fn (x : Vec E) => tends_constant (f x)))
+    (bump_bounded b)) ;
+Schema test_sequence_same (g : (Pi (n : Nat) -> NumFun K (Vec E))) (f h : NumFun K (Vec E)) (s : IsTestSequence K E g f) (e : (Forall (x : Vec E) -> f x = h x))
+  : IsTestSequence K E g h :=
+  (both (fst s) (both (fst (snd s)) (fn (x : Vec E) => transport (z. TendsTo K (fn (n : Nat) => (g n) x) z) (e x) ((snd (snd s)) x)))) ;
+End ;
+
+# ---- each bounded continuous function has a test sequence ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) ;
+open normed_signs K ;
+let count n := (psum K (fn (i : Nat) => 1) n) ;
+Schema plateaus_tend (x : Vec E) : TendsTo K (fn (n : Nat) => plateau K E (count n) x) 1 :=
+  (tends_eventually (eventually_map (n. h. plateau_one h)
+    (constant_sums_exceed em complete (fzero_lt_one K) (|x|_E)))) ;
+Section (f : NumFun K (el (vecs E))) (c : IsContinuousMap K E (fieldNormed K) f) (B : (rel (ring K))) (b : (Forall (x : (el (vecs E))) -> |f x| <= B)) ;
+Section (G : (Pi (n : Nat) -> NumFun K (el (vecs E)))) (s : (Forall (n : Nat) (x : (el (vecs E))) -> IsSupremum K
+  (t. (IsRaise K E f (psum K (fn (i : Nat) => (rone (ring K))) n) x t)) ((G n) x))) ;
+let cut n := (fn (x : Vec E) => (G n) x * plateau K E (count n) x) ;
+Schema raised_below (n : Nat) (x : Vec E) : |(G n) x| <= B := (raise_bounded b (ones_nonneg E) (s n)) ;
+Schema raised_cut_bump_at (n : Nat) : IsBump K E (cut n) :=
+  (lipschitz_times_bump (ones_nonneg E) (raise_slope b (ones_nonneg E) (s n)) (fn (x : Vec E) => raised_below em complete c b s n x)
+    (plateau_is_bump E (ones_nonneg E n))) ;
+Schema below_with_factor (a p : Scalar) (h : |a| <= B) (p0 : 0 <= p) (p1 : p <= 1) : |a * p| <= B :=
+  (calc |a * p| = |a| * |p| by fabs_mul = |a| * p by fabs_of_nonneg p0 <= |a| * 1 by fmul_le fabs_nonneg p1 = |a| by algebra <= B by h) ;
+Schema raised_cut_test : IsTestSequence K E (fn (n : Nat) => cut n) f :=
+  (test_sequence_intro K E (fn (n : Nat) => cut n) f (fn (n : Nat) => raised_cut_bump_at em complete c b s) B
+    (fn (n : Nat) (x : Vec E) => below_with_factor em complete c b s (raised_below em complete c b s) plateau_nonneg plateau_le_one)
+    (fn (x : Vec E) => transport (z. TendsTo K (fn (n : Nat) => (cut n) x) z) (calc f x * 1 = f x by algebra)
+      (tends_product (raises_tend em complete b s (continuous_is_upper em complete b c x))
+        (plateaus_tend em complete x)))) ;
+End ;
+Schema test_from_bound (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) (uc : UniqueChoice (Vec E) Scalar)
+  : (Exists (g : (Pi (n : Nat) -> NumFun K (Vec E))) * IsTestSequence K E g f) :=
+  (exists_elim (G. s. exists_intro (fn (n : Nat) => (fn (x : Vec E) => (G n) x * plateau K E (count n) x)) (raised_cut_test em complete c b s))
+    (function_choice K (Vec E) cc (fn (n : Nat) (g : NumFun K (Vec E)) => (Forall (x : Vec E) -> IsSupremum K (t. (IsRaise K E f (count n) x t)) (g x)))
+      (fn (n : Nat) => (raise_function b complete uc (ones_nonneg E))))) ;
+End ;
+Schema test_sequence_exists (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) (uc : UniqueChoice (Vec E) Scalar) (f : NumFun K (Vec E))
+  (h : IsBoundedContinuousMap K E f)
+  : (Exists (g : (Pi (n : Nat) -> NumFun K (Vec E))) * IsTestSequence K E g f) :=
+  (exists_elim (B. b. test_from_bound em complete (fst h) b cc uc) (snd h)) ;
+
+# ---- the integral for a finite measure ----
+Section (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K)))
+  (uc : UniqueChoice (el (vecs E)) (rel (ring K))) ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+Schema test_integrals_tend (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (w : IsFiniteMeasure K E I) (g : (Pi (n : Nat) -> NumFun K (Vec E)))
+  (f : NumFun K (Vec E)) (s : IsTestSequence K E g f)
+  : (Exists (J : Scalar) * Both (IntegralIs K (Vec E) Bump I f J) (TendsTo K (fn (n : Nat) => I (g n)) J)) :=
+  (exists_elim (T. t. exists_elim (B. b. dominated_convergence em K complete (Vec E) Bump I (fst w) cc un uc g (fn (n : Nat) => I (g n))
+      (fn (n : Nat) => integral_is_simple em complete (fst w) ((fst s) n)) (fn (x : Vec E) => False) (null_empty (fst w))
+      (fn (x : Vec E) => B * 1) (B * T) (integral_is_multiple em complete (fst w) B t)
+      (fn (x : Vec E) (n : Not False) (k : Nat) => transport (z. |(g k) x| <= z) (calc B = B * 1 by algebra) (b k x)) f
+        (fn (x : Vec E) (n : Not False) => (snd (snd s)) x))
+    (fst (snd s))) (snd w)) ;
+End ;
+
+# ---- the measure 0 and the measure of one point ----
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+Schema zero_measure : BumpIntegral K E (zeroMeasure K E) :=
+  proof show (Both (Both (Both (Bump (fn (x : Vec E) => 0)) (SimpleSame K (Vec E) Bump (zeroMeasure K E)))
+      (Both (SimpleSum K (Vec E) Bump (zeroMeasure K E)) (SimpleMultiple K (Vec E) Bump (zeroMeasure K E))))
+      (Both (SimpleAbs K (Vec E) Bump) (Both (SimplePositive K (Vec E) Bump (zeroMeasure K E)) (SimpleFalls K (Vec E) Bump (zeroMeasure K E)))))
+    by (proof show (Both (Both (Bump (fn (x : Vec E) => 0)) (SimpleSame K (Vec E) Bump (zeroMeasure K E)))
+      (Both (SimpleSum K (Vec E) Bump (zeroMeasure K E)) (SimpleMultiple K (Vec E) Bump (zeroMeasure K E))))
+      by (both bump_zero (fn (f g : NumFun K (Vec E)) (h : Bump f) (e : (Forall (x : Vec E) -> f x = g x)) => both (bump_same h e) refl))
+      and (fn (f g : NumFun K (Vec E)) (h : Bump f) (k : Bump g) => both (bump_sum h k) (calc 0 = 0 + 0 by algebra))
+      and (fn (c : Scalar) (f : NumFun K (Vec E)) (h : Bump f) => both (bump_multiple h) (calc 0 = c * 0 by algebra)) qed)
+    and (fn (f : NumFun K (Vec E)) (h : Bump f) => bump_abs h)
+    and (fn (f : NumFun K (Vec E)) (h : Bump f) (p : (Forall (x : Vec E) -> 0 <= f x)) => fle_refl)
+    and (fn (s : (Pi (n : Nat) -> NumFun K (Vec E))) (h : (Forall (n : Nat) -> Bump (s n))) (z : FallsToZero K (Vec E) s) (e : Scalar)
+      (e0 : 0 < e) => exists_intro zero (fst e0)) qed ;
+Schema constant_one_slope : BumpSlope K E (fn (x : Vec E) => 1) 0 :=
+  (fn (x y : Vec E) => fle_of_eq (calc |1 - 1| = 0 by zero_distance = 0 * |x -_E y|_E by algebra)) ;
+Schema finite_from_cuts (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (w : BumpIntegral K E I)
+  (C : Scalar)
+  (c : (Forall (n : Nat) -> I (cutAt K E (fn (x : Vec E) => 1) n) <= C)) : IsFiniteMeasure K E I :=
+  (both w (integrable_by_cuts em K complete E I w cc (fn (x : Vec E) => 1) 0 fle_refl (|1|)
+    (constant_one_slope em complete) (fn (x : Vec E) => fle_refl) (fn (x : Vec E) => fst (fzero_lt_one K)) C c)) ;
+Schema zero_measure_finite (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) : IsFiniteMeasure K E (zeroMeasure K E) :=
+  (finite_from_cuts em K complete E cc (zeroMeasure K E) (zero_measure em complete) 0 (fn (n : Nat) => fle_refl)) ;
+Section (a : (el (vecs E))) ;
+Schema point_measure : BumpIntegral K E (pointMeasure K E a) :=
+  proof show (Both (Both (Both (Bump (fn (x : Vec E) => 0)) (SimpleSame K (Vec E) Bump (pointMeasure K E a)))
+      (Both (SimpleSum K (Vec E) Bump (pointMeasure K E a)) (SimpleMultiple K (Vec E) Bump (pointMeasure K E a))))
+      (Both (SimpleAbs K (Vec E) Bump) (Both (SimplePositive K (Vec E) Bump (pointMeasure K E a)) (SimpleFalls K (Vec E) Bump (pointMeasure K E a)))))
+    by (proof show (Both (Both (Bump (fn (x : Vec E) => 0)) (SimpleSame K (Vec E) Bump (pointMeasure K E a)))
+      (Both (SimpleSum K (Vec E) Bump (pointMeasure K E a)) (SimpleMultiple K (Vec E) Bump (pointMeasure K E a))))
+      by (both bump_zero (fn (f g : NumFun K (Vec E)) (h : Bump f) (e : (Forall (x : Vec E) -> f x = g x)) => both (bump_same h e) (e a)))
+      and (fn (f g : NumFun K (Vec E)) (h : Bump f) (k : Bump g) => both (bump_sum h k) refl)
+      and (fn (c : Scalar) (f : NumFun K (Vec E)) (h : Bump f) => both (bump_multiple h) refl) qed)
+    and (fn (f : NumFun K (Vec E)) (h : Bump f) => bump_abs h)
+    and (fn (f : NumFun K (Vec E)) (h : Bump f) (p : (Forall (x : Vec E) -> 0 <= f x)) => p a)
+    and (fn (s : (Pi (n : Nat) -> NumFun K (Vec E))) (h : (Forall (n : Nat) -> Bump (s n))) (z : FallsToZero K (Vec E) s) (e : Scalar) (e0 : 0 < e) =>
+      (((snd z) a) e) e0) qed ;
+Schema plateau_part_small (n : Nat) (x : Vec E) : 1 * plateau K E (count n) x <= 1 :=
+  (calc 1 * plateau K E (count n) x = plateau K E (count n) x by algebra <= 1 by plateau_le_one) ;
+Schema point_measure_finite (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) : IsFiniteMeasure K E (pointMeasure K E a) :=
+  (finite_from_cuts em K complete E cc (pointMeasure K E a) (point_measure em complete) 1 (fn (n : Nat) => plateau_part_small em complete a)) ;
+End ;
+End ;

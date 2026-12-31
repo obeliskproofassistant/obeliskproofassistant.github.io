@@ -1,0 +1,99 @@
+# texts/functional_analysis/function_space_complete.obt
+# A space of bounded functions is complete if its functions are closed under uniform limits; and |x| is a value of |x(t)| if each function has a largest value.
+# This gives the spaces of E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020), Examples 2.66 and 2.70, for real functions.
+#
+# How to read the names (function_space.obt has IsFunctionSpaceOf L E v: E is the space of the functions in L, v x t is the value of x at t):
+#   IsUniformlyClosed L       a function that has functions of L as near as one likes, uniformly, is in L
+#   IsVanishingSpace F Z E v  E is the space of the continuous functions on F that are small far from 0 and are 0 on Z: complete, and with a largest |v x t|
+# Proved:
+# - function_space_complete: E is complete, if L is uniformly closed;
+# - vanishing_space_exists: there is such a space for each F whose bounded sets have cluster points, such as R^n, and each Z.
+#
+# Premises: excluded middle, the supremum law, EqualityPremises and unique choice (as in function_space.obt), and unique choice for the limit function.
+use "vanishing_functions.obt" ;
+use "supremum_space.obt" ;
+use "../analysis/complete_spaces.obt" ;
+
+Section (K : OrderedField) (P : type) (L : (Pi (f : (Pi (t : P) -> rel (ring K))) -> prop)) ;
+open normed_signs K ;
+# Example: L the bounded continuous functions on the line.
+# Counterexample: L the polynomials on [0, 1].
+abbrevFm IsUniformlyClosed := (Forall (f : (Pi (t : P) -> Scalar)) (h :
+  (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (g : (Pi (t : P) -> Scalar)) * Both (L g) (Forall (t : P) -> |f t - g t| <= e)))) -> L f) ;
+Schema least_size_moved (f g : (Pi (t : P) -> Scalar)) (e : (Forall (t : P) -> f t = g t)) (r : Scalar) (h : IsLeastSize K P f r) : IsLeastSize K P g r :=
+  (both (fst h) (both (fn (t : P) => fle_eq (eq_map (z. |z|) (e t)) refl ((fst (snd h)) t))
+    (fn (q : Scalar) (q0 : 0 <= q) (k : (Forall (t : P) -> |g t| <= q)) => (snd (snd h)) q q0
+      (fn (t : P) => fle_eq (eq_map (z. |z|) (eq_sym (e t))) refl (k t))))) ;
+Section (E : NormedSpace K) (v : (Pi (x : el (vecs E)) (t : P) -> rel (ring K))) (s : IsFunctionSpaceOf K P L E v) ;
+let Line := (fieldNormed K) ;
+Schema function_value_of_difference (x y : Vec E) (t : P) : v (x -_E y) t = v x t - v y t :=
+  (group_hom_sub (x. y. (fst (fst s)) x y t) x y) ;
+Schema function_values_near (x y : Vec E) (e : Scalar) (h : IsNear K E e x y) (t : P) : |v x t - v y t| <= e :=
+  (calc |v x t - v y t| = |v (x -_E y) t| by sym function_value_of_difference s <= |x -_E y|_E by (fst (snd ((fst (snd s)) (x -_E y)))) t <= e by h) ;
+Schema near_from_values (x y : Vec E) (e : Scalar) (e0 : 0 <= e) (h : (Forall (t : P) -> |v x t - v y t| <= e)) : IsNear K E e x y :=
+  ((snd (snd ((fst (snd s)) (x -_E y)))) e e0 (fn (t : P) => (calc |v (x -_E y) t| = |v x t - v y t| by function_value_of_difference s <= e by h t))) ;
+Section (complete : SupremumLaw K) (up : UniqueChoice P (rel (ring K))) (closed : IsUniformlyClosed K P L) (u : NormSequence K E) (c : IsNormCauchy K E u) ;
+Schema values_are_cauchy (t : P) : IsNormCauchy K Line (fn (n : Nat) => v (u n) t) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (N. h. exists_intro N
+    (fn (k l : Nat) => function_values_near s (h k l) t)) (c e e0)) ;
+Schema value_limit_exists (t : P) : (Exists (r : Scalar) * Both (HasLimit K Line (fn (n : Nat) => v (u n) t) r)
+  (Forall (q : Scalar) (j : HasLimit K Line (fn (n : Nat) => v (u n) t) q) -> q = r)) :=
+  (exists_elim (r. i. exists_intro r
+    (both i (fn (q : Scalar) (j : HasLimit K Line (fn (n : Nat) => v (u n) t) q) => limit_is_unique j i)))
+    ((field_banach complete) (fn (n : Nat) => v (u n) t) (values_are_cauchy s complete up closed c))) ;
+Section (f : (Pi (t : P) -> rel (ring K))) (hf : (Forall (t : P) -> HasLimit K (fieldNormed K) (fn (n : Nat) => v (u n) t) (f t))) ;
+Schema tail_near_limit (e : Scalar) (e0 : 0 < e) (N : Nat) (h : (Forall (k l : Nat) -> IsNear K E e (u (nadd N k)) (u (nadd N l)))) (k : Nat) (t : P) : |v
+  (u (nadd N k)) t - f t| <= e :=
+  (fle_with_room (fn (d : Scalar) (d0 : 0 < d) => exists_elim (M. i. near_trans K Line e d (v (u (nadd N k)) t) (v (u (nadd N M)) t) (f t)
+    (function_values_near s (h k M) t) (transport (n. IsNear K Line d (v (u n) t) (f t)) (nadd_comm M N) (i N))) ((hf t) d d0))) ;
+Schema limit_in_set : L f :=
+  (closed f (fn (e : Scalar) (e0 : 0 < e) => exists_elim (N. h. exists_elim (g. i. exists_intro g (both (fst i)
+    (fn (t : P) => transport (z. |f t - z| <= e) ((snd i) t) (near_flip K Line e (v (u (nadd N zero)) t) (f t)
+      (tail_near_limit s complete up closed c hf e0 h zero t)))))
+    ((fst (snd (snd s))) (u (nadd N zero)))) (c e e0))) ;
+Schema cauchy_has_limit : (Exists (x : Vec E) * HasLimit K E u x) :=
+  (exists_elim (x. i. exists_intro x (fn (e : Scalar) (e0 : 0 < e) => exists_elim (N. h. exists_intro N
+      (fn (k : Nat) => near_from_values s (fst e0) (fn (t : P) => transport (z. |v (u (nadd N k)) t - z| <= e) (eq_sym (i t))
+        (tail_near_limit s complete up closed c hf e0 h)))) (c e e0)))
+    ((snd (snd (snd s))) f (limit_in_set s complete up closed c hf))) ;
+End ;
+End ;
+# See the head of the file.
+Schema function_space_complete (complete : SupremumLaw K) (up : UniqueChoice P Scalar) (closed : IsUniformlyClosed K P L) : IsBanach K E :=
+  (fn (u : NormSequence K E) (c : IsNormCauchy K E u) => exists_elim (f. hf. cauchy_has_limit s complete up closed c hf)
+    ((up (fn (t : P) (r : Scalar) => HasLimit K Line (fn (n : Nat) => v (u n) t) r)) (fn (t : P) => value_limit_exists s complete up closed c))) ;
+Schema function_space_attains (top : (Forall (f : (Pi (t : P) -> Scalar)) (l : L f) (r : Scalar) (h : IsLeastSize K P f r) -> (Exists (t : P) * |f t| = r)))
+  : IsSupremumSpace K E P v :=
+  (both (fst s) (both (fn (x : Vec E) => fst (snd ((fst (snd s)) x)))
+    (fn (x : Vec E) => exists_elim (f. i. exists_elim (t. j. exists_intro t (eq_trans (eq_map (z. |z|) ((snd i) t)) j))
+      (top f (fst i) (|x|_E) (least_size_moved L (snd i) ((fst (snd s)) x)))) ((fst (snd (snd s))) x)))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) (Z : (Pi (x : el (vecs F)) -> prop)) ;
+open normed_signs K ;
+let Func := (Pi (x : Vec F) -> Scalar) ;
+# See the head of the file.
+# Example: F = R, Z the numbers t <= 0 and t >= 1: the continuous functions on [0, 1] that are 0 at both ends, continued by 0.
+# Counterexample: the same with all bounded continuous functions as E.
+abbrevFm IsVanishingSpace (E : NormedSpace K) (v : (Pi (x : Vec E) (t : Vec F) -> Scalar)) :=
+  (Both (IsFunctionSpaceOf K (Vec F) (fn (f : Func) => IsVanishingFunction K F Z f) E v) (Both (IsSupremumSpace K E (Vec F) v) (IsBanach K E))) ;
+# See the head of the file.
+Schema vanishing_space_exists (T : prop) (h : EqualityPremises T) (em : ExcludedMiddle) (complete : SupremumLaw K) (cl : AlwaysClusters K F)
+  (ua : UniqueChoice (Sigma (p : FunctionClasses T h K (Vec F) (fn (f : Func) => IsVanishingFunction K F Z f)
+    (vanishing_functions_are_set K F Z em cl)) * Vec F) Scalar)
+  (un : UniqueChoice (FunctionClasses T h K (Vec F) (fn (f : Func) => IsVanishingFunction K F Z f) (vanishing_functions_are_set K F Z em cl)) Scalar)
+    (up : UniqueChoice (Vec F) Scalar)
+  : (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Vec F) -> Scalar)) * IsVanishingSpace K F Z E v)) :=
+  proof
+    let L := (fn (f : Func) => IsVanishingFunction K F Z f)
+    obtain (E : NormedSpace K) where hE by function_space_exists em complete ua un
+    obtain (v : (Pi (x : Vec E) (t : Vec F) -> Scalar)) where s by hE
+    show (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Vec F) -> Scalar)) * IsVanishingSpace K F Z E v)) by
+      exists_intro E (exists_intro v
+        (both s (both (function_space_attains s (fn (f : Func) (l : L f) (r : Scalar) (k : IsLeastSize K (Vec F) f r) => largest_size_attained em cl (fst l)
+          (fst (snd l)) k))
+          (function_space_complete s complete up (fn (f : Func) (k : (Forall (e : Scalar) (e0 : 0 < e) ->
+            (Exists (g : Func) * Both (L g) (Forall (t : Vec F) -> |f t - g t| <= e)))) => vanishing_functions_closed k)))))
+  qed ;
+End ;

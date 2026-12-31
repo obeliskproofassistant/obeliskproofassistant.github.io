@@ -1,0 +1,112 @@
+# texts/integration/limit_of_power_series.obt
+# A limit of power series with common bounds is a power series. For numbers a(k, m) let F(k, e) = a(k, 0) + a(k, 1) e + a(k, 2) e^2 + ... for |e| <= 1, with
+#   |F(k, e) - (the sum of a(k, m) e^m over m < n)| <= |e|^n R(n)   for all k and n     (IsExpansion).
+# If F(k, e) tends to f(e) for k -> infinity, for each e with |e| <= 1, then each a(k, m) has a limit c(m), and f has the same expansion with the numbers c(m) (limit_expansion).
+#
+# This serves the kernels of Schroedinger operators, whose expansion in the potential is known at first only away from the times 0 and t (#19, section 6.5 of the author's thesis).
+#
+# Proof: by induction on m. If the sums over j < m converge for all e, then a(k, m) is near to (F(k, e) - (the sum over j < m))/e^m for a small e > 0, up to e R(m + 1) (next_coefficient_near).
+# So the a(k, m) are near to a convergent sequence, as near as wanted, and hence converge (limit_from_near_sequences).
+use "series.obt";
+use "../functional_analysis/geometric_tails.obt";
+use "../functional_analysis/real_form.obt";
+
+Section (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+Schema two_errors (a b x u v : Scalar) (i : |a - b| <= u) (j : |b - x| <= v) : |a - x| <= u + v :=
+  (transport (z. |z| <= u + v) (calc (a - b) + (b - x) = a - x by algebra) (fle_trans (fabs_triangle (a - b) (b - x)) (fle_add_both i j))) ;
+Schema error_turned (a b u : Scalar) (i : |a - b| <= u) : |b - a| <= u := (fle_eq (eq_trans (eq_sym fabs_neg) (eq_map (z. |z|) (calc -(a - b) = b - a by algebra))) refl i) ;
+# if v is as near as wanted to sequences that converge, then v converges
+Schema limit_from_near_sequences (v : (Pi (n : Nat) -> Scalar)) (h : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (X : (Pi (n : Nat) -> Scalar)) * (Exists (x : Scalar) * Both (TendsTo K X x) (Forall (n : Nat) -> |v n - X n| <= e)))))
+    : (Exists (x : Scalar) * TendsTo K v x) :=
+  ((field_banach complete) v (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim (X. H. (exists_elim (x. p. (exists_elim (N. i.
+        (exists_intro N (fn (k l : Nat) =>
+          ((fn (near : (Forall (k : Nat) -> |v (nadd N k) - x| <= half * e)) => (transport (z. |v (nadd N k) - v (nadd N l)| <= z) (fhalf_sum e)
+              (two_errors complete (near k) (error_turned complete (near l)))))
+            (fn (k : Nat) => (transport (z. |v (nadd N k) - x| <= z) (fhalf_sum K (half * e)) (two_errors complete ((snd p) (nadd N k)) (i k))))))))
+      ((fst p) (half * (half * e)) (fhalf_of_pos (fhalf_of_pos e0))))) H))
+    (h (half * (half * e)) (fhalf_of_pos (fhalf_of_pos e0)))))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# the sum of c(m) e^m over m < n
+# Example: c(m) = 1 and n = 3: 1 + e + e^2.
+abbrevTerm powerSum (c : (Pi (m : Nat) -> Scalar)) (n : Nat) (e : Scalar) : Scalar := (psum K (fn (m : Nat) => powered K e (c m) m) n) ;
+# |f(e) - (the sum of c(m) e^m over m < n)| <= |e|^n R(n) for all n and |e| <= 1.
+# Example: f(e) = 1/(2 - e), c(m) = 1/2^(m + 1) and R(n) = 1.
+# Counterexample: f(e) = |e| with any c and R: the expansion gives c(0) = 0, and f(e)/e would have a limit for e -> 0.
+abbrevFm IsExpansion (R : (Pi (n : Nat) -> Scalar)) (c : (Pi (m : Nat) -> Scalar)) (f : (Pi (e : Scalar) -> Scalar)) :=
+  (Forall (n : Nat) (e : Scalar) (e1 : |e| <= 1) -> |f e - powerSum K c n e| <= powered K (|e|) (R n) n) ;
+Schema coefficient_from_rest (q a D e T : Scalar) (q0 : 0 < q) (h : |D - q * a| <= e * (q * T)) : |a - inv q * D| <= e * T :=
+  (positive_cancel q0 (fle_eq
+    (eq_trans (eq_map (z. |z|) (calc D - q * a = (-1) * (q * a - D) by algebra)) (eq_trans fabs_mul (eq_trans (eq_map (z. z * |q * a - D|) (eq_trans (fabs_neg K 1) (fabs_of_nonneg (fst (fzero_lt_one K)))))
+      (eq_trans (calc 1 * |q * a - D| = |q * a - D| by algebra) (eq_trans (eq_map (z. |z|) (eq_trans (eq_map (z. q * a - z) (eq_sym (eq_trans (eq_sym (rmul_assoc q (inv q) D)) (eq_trans (eq_map (z. z * D) (finv_right (fpos_ne_zero q0))) (rone_left D))))) (calc q * a - q * (inv q * D) = q * (a - inv q * D) by algebra)))
+        (eq_trans (fabs_mul q (a - inv q * D)) (eq_map (z. z * |a - inv q * D|) (fabs_of_nonneg (fst q0)))))))))
+    (calc e * (q * T) = q * (e * T) by algebra) h)) ;
+Section (a : (Pi (k m : Nat) -> (rel (ring K)))) (F : (Pi (k : Nat) (e : (rel (ring K))) -> (rel (ring K)))) (R : (Pi (n : Nat) -> (rel (ring K)))) (x : (Forall (k : Nat) -> IsExpansion K R (a k) (F k))) ;
+Schema next_coefficient_near (e : Scalar) (e0 : 0 < e) (e1 : e <= 1) (m k : Nat) : |a k m - inv (powered K e 1 m) * (F k e - powerSum K (a k) m e)| <= e * R (succ m) :=
+  (coefficient_from_rest (power_pos e0)
+    (fle_eq (eq_map (z. |z|) (eq_trans (eq_map (z. F k e - (powerSum K (a k) m e + z)) (powered_times e (a k m) m)) (calc F k e - (powerSum K (a k) m e + powered K e 1 m * a k m) = F k e - powerSum K (a k) m e - powered K e 1 m * a k m by algebra)))
+      (eq_trans (eq_map (z. powered K z (R (succ m)) (succ m)) (fabs_of_nonneg (fst e0))) (eq_map (z. e * z) (powered_times e (R (succ m)) m)))
+      (x k (succ m) e (transport (z. z <= 1) (eq_sym (fabs_of_nonneg (fst e0))) e1)))) ;
+End ;
+Schema product_limit (q : Scalar) (v : (Pi (k : Nat) -> Scalar)) (c : Scalar) (m : Nat) (t : TendsTo K v c) : TendsTo K (fn (k : Nat) => powered K q (v k) m) (powered K q c m) :=
+  (transport (z. TendsTo K (fn (k : Nat) => powered K q (v k) m) z) (eq_sym (powered_times q c m))
+    (tends_near (tends_multiple (powered K q 1 m) t) (fn (k : Nat) => (eq_sym powered_times)))) ;
+End ;
+
+Section (K : OrderedField) (complete : SupremumLaw K) (a : (Pi (k m : Nat) -> (rel (ring K)))) (F : (Pi (k : Nat) (e : (rel (ring K))) -> (rel (ring K)))) (R : (Pi (n : Nat) -> (rel (ring K)))) (R0 : (Forall (n : Nat) -> (fle K (rzero (ring K)) (R n))))
+  (x : (Forall (k : Nat) -> IsExpansion K R (a k) (F k))) (f : (Pi (e : (rel (ring K))) -> (rel (ring K)))) (l : (Forall (e : (rel (ring K))) (e1 : (fle K (fabs K e) (rone (ring K)))) -> TendsTo K (fn (k : Nat) => F k e) (f e))) ;
+open normed_signs K ;
+let SumsConverge n := (Forall (e : Scalar) (e1 : |e| <= 1) -> (Exists (s : Scalar) * TendsTo K (fn (k : Nat) => powerSum K (a k) n e) s)) ;
+Schema coefficient_converges_after (m : Nat) (h : SumsConverge m) : (Exists (c : Scalar) * TendsTo K (fn (k : Nat) => a k m) c) :=
+  (limit_from_near_sequences complete (fn (o : Scalar) (o0 : 0 < o) =>
+    proof
+      obtain (t : Scalar) where t0 : 0 < t and tr : R (succ m) * t <= o by short_enough (R0 (succ m)) o0
+      obtain (e : Scalar) where e0 : 0 < e and e2 : Both (e <= t) (e <= 1) by smaller_above t0 (fzero_lt_one K)
+      have e1 : |e| <= 1 by transport (z. z <= 1) (eq_sym (fabs_of_nonneg (fst e0))) (snd e2)
+      obtain (s : Scalar) where hs : TendsTo K (fn (k : Nat) => powerSum K (a k) m e) s by h e e1
+      show (Exists (X : (Pi (n : Nat) -> Scalar)) * (Exists (x : Scalar) * Both (TendsTo K X x) (Forall (n : Nat) -> |a n m - X n| <= o))) with (fn (k : Nat) => inv (powered K e 1 m) * (F k e - powerSum K (a k) m e))
+        by exists_intro (inv (powered K e 1 m) * (f e - s)) (both
+          (tends_multiple (inv (powered K e 1 m)) (tends_difference (l e e1) hs))
+          (fn (k : Nat) => (fle_trans (next_coefficient_near x e0 (snd e2)) (fle_trans (fmul_le_right (R0 (succ m)) (fst e2)) (fle_eq (calc R (succ m) * t = t * R (succ m) by algebra) (refl o) tr)))))
+    qed)) ;
+Schema sums_converge (n : Nat) : SumsConverge n :=
+  (nat_rec (n. SumsConverge n) (fn (e : Scalar) (e1 : |e| <= 1) => (exists_intro 0 (tends_constant 0)))
+    (n. h. (fn (e : Scalar) (e1 : |e| <= 1) =>
+      (exists_elim (s. p. (exists_elim (c. q. (exists_intro (s + powered K e c n) (tends_sum p (product_limit e n q))))
+        (coefficient_converges_after complete R0 x l h))) (h e e1)))) n) ;
+Schema coefficient_converges (m : Nat) : (Exists (c : Scalar) * TendsTo K (fn (k : Nat) => a k m) c) := (coefficient_converges_after complete R0 x l (sums_converge complete R0 x l)) ;
+Schema limit_expansion_with (c : (Pi (m : Nat) -> Scalar)) (h : (Forall (m : Nat) -> TendsTo K (fn (k : Nat) => a k m) (c m))) : IsExpansion K R c f :=
+  (fn (n : Nat) (e : Scalar) (e1 : |e| <= 1) => (tends_le
+    (tends_abs (tends_difference (l e e1)
+      (tends_psum K (fn (m k : Nat) => powered K e (a k m) m) (fn (m : Nat) => powered K e (c m) m) (fn (m : Nat) => (product_limit e m (h m))) n)))
+    (tends_constant (powered K (|e|) (R n) n)) (fn (k : Nat) => (x k n e e1)))) ;
+Schema limit_expansion (un : UniqueChoice Nat Scalar) : (Exists (c : (Pi (m : Nat) -> Scalar)) * Both (Forall (m : Nat) -> TendsTo K (fn (k : Nat) => a k m) (c m)) (IsExpansion K R c f)) :=
+  (exists_elim (c. h. (exists_intro c (both h (limit_expansion_with complete R0 x l h))))
+    (un (fn (m : Nat) (c : Scalar) => TendsTo K (fn (k : Nat) => a k m) c) (fn (m : Nat) =>
+      (exists_elim (c. q. (exists_intro c (both q (fn (z : Scalar) (k : TendsTo K (fn (k : Nat) => a k m) z) => (tends_unique k q))))) (coefficient_converges complete R0 x l m))))) ;
+End ;
+
+# the numbers c(m) are determined by f
+Section (K : OrderedField) (complete : SupremumLaw K) (R : (Pi (n : Nat) -> (rel (ring K)))) (R0 : (Forall (n : Nat) -> (fle K (rzero (ring K)) (R n)))) (f : (Pi (e : (rel (ring K))) -> (rel (ring K)))) (c c' : (Pi (m : Nat) -> (rel (ring K)))) (x : IsExpansion K R c f) (x' : IsExpansion K R c' f) ;
+open normed_signs K ;
+Schema next_coefficient_same (m : Nat) (h : (Forall (e : Scalar) -> powerSum K c m e = powerSum K c' m e)) : c m = c' m :=
+  (near_equal K (fieldNormed K) (c m) (c' m) (fn (o : Scalar) (o0 : 0 < o) =>
+    proof
+      obtain (t : Scalar) where t0 : 0 < t and tr : (R (succ m) + R (succ m)) * t <= o by short_enough (fadd_nonneg (R0 (succ m)) (R0 (succ m))) o0
+      obtain (e : Scalar) where e0 : 0 < e and e2 : Both (e <= t) (e <= 1) by smaller_above t0 (fzero_lt_one K)
+      have near : |c' m - inv (powered K e 1 m) * (f e - powerSum K c m e)| <= e * R (succ m)
+        by transport (z. |c' m - inv (powered K e 1 m) * (f e - z)| <= e * R (succ m)) (eq_sym (h e)) (next_coefficient_near K (fn (k : Nat) => c') (fn (k : Nat) => f) R (fn (k : Nat) => x') e e0 (snd e2) m zero)
+      show |c m - c' m| <= o
+        by fle_trans (two_errors complete
+            (next_coefficient_near K (fn (k : Nat) => c) (fn (k : Nat) => f) R (fn (k : Nat) => x) e e0 (snd e2) m zero) (error_turned complete near))
+          (fle_trans (fle_eq (calc (R (succ m) + R (succ m)) * e = e * R (succ m) + e * R (succ m) by algebra) refl (fmul_le (fadd_nonneg (R0 (succ m)) (R0 (succ m))) (fst e2))) tr)
+    qed)) ;
+Schema expansion_sums_same (n : Nat) : (Forall (e : Scalar) -> powerSum K c n e = powerSum K c' n e) :=
+  (nat_rec (n. (Forall (e : Scalar) -> powerSum K c n e = powerSum K c' n e)) (fn (e : Scalar) => refl)
+    (n. h. (fn (e : Scalar) => (eq_trans (eq_map (z. z + powered K e (c n) n) (h e)) (eq_map (z. powerSum K c' n e + powered K e z n) (next_coefficient_same complete R0 x x' h))))) n) ;
+Schema expansion_unique (m : Nat) : c m = c' m := (next_coefficient_same complete R0 x x' (expansion_sums_same complete R0 x x')) ;
+End ;

@@ -1,0 +1,62 @@
+# texts/integration/binomial_mean.obt
+# Means over n independent steps, each of which has the length h with the probability q and the length 0 with the probability 1 - q.
+# From the author's thesis on Schroedinger operators (#19), section 6.6: used for the measure whose Laplace transform is the heat trace (completely_monotone.obt).
+#
+#   binomialMean q h f n a   the mean of f(a + k h), where k of the n steps have the length h: the sum over k of (n over k) q^k (1 - q)^(n - k) f(a + k h)
+#   laplace_mean_near                |f(a) - b| <= e + C (a - c)^2 for all a >= 0 gives |mean - b| <= e + C ((a - c + n h q)^2 + n h^2 q (1 - q))
+#   mean_of_difference       the mean of f - g is the difference of the means
+#   mean_of_moved            the mean of f(x + c) at a is that of f at a + c
+#
+# [WHY] The definition by recursion on n needs no binomial coefficients, and each law follows by one step of algebra.
+use "../functional_analysis/scalar_decay.obt";
+use "base.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: q = 1/2, h = 1, n = 2, f(x) = x^2 and a = 0: 0/4 + 2 * 1/4 + 4/4 = 3/2.
+# Counterexample: the value of f at the mean place a + n h q, which is 1 in the example.
+abbrevTerm binomialMean (q h : Scalar) (f : NumFun K Scalar) (n : Nat) : NumFun K Scalar :=
+  nat_rec (n. NumFun K Scalar) f (n. Q. (fn (a : Scalar) => (1 - q) * Q a + q * Q (a + h))) n ;
+Schema weighted_size (r x s : Scalar) (r0 : 0 <= r) (h : |x| <= s) : |r * x| <= r * s :=
+  (fle_eq (calc r * |x| = |r| * |x| by eq_sym (fabs_of_nonneg r0) = |r * x| by eq_sym fabs_mul) refl (fmul_le r0 h)) ;
+Schema mix_near (q x y b s t : Scalar) (q0 : 0 <= q) (q1 : q <= 1) (hx : |x - b| <= s) (hy : |y - b| <= t) : |((1 - q) * x + q * y) - b| <= (1 - q) * s + q * t :=
+  (fle_trans (fle_of_eq (calc |((1 - q) * x + q * y) - b| = |(1 - q) * (x - b) + q * (y - b)| by (calc ((1 - q) * x + q * y) - b = (1 - q) * (x - b) + q * (y - b) by algebra)))
+    (fle_trans fabs_triangle (fle_add_both (weighted_size (fsub_nonneg q1) hx) (weighted_size q0 hy)))) ;
+# e + C ((a - c + N h q)^2 + N h^2 q (1 - q)), the bound of laplace_mean_near
+let sp q h c e C N a := (e + C * (((a - c) + N * (h * q)) * ((a - c) + N * (h * q)) + N * (h * h * (q * (1 - q))))) ;
+Schema spread_first (q h c e C a : Scalar) : e + C * ((a - c) * (a - c)) = sp q h c e C 0 a := (calc e + C * ((a - c) * (a - c)) = sp q h c e C 0 a by algebra) ;
+Schema spread_step (q h e C u v : Scalar) : (1 - q) * (e + C * (u * u + v)) + q * (e + C * ((u + h) * (u + h) + v)) = e + C * ((u + h * q) * (u + h * q) + (v + h * h * (q * (1 - q)))) :=
+  (calc (1 - q) * (e + C * (u * u + v)) + q * (e + C * ((u + h) * (u + h) + v)) = e + C * ((u + h * q) * (u + h * q) + (v + h * h * (q * (1 - q)))) by algebra) ;
+Schema spread_joined (q h e C u v w u' v' : Scalar) (hw : w = u + h) (hu : u + h * q = u') (hv : v + h * h * (q * (1 - q)) = v') : (1 - q) * (e + C * (u * u + v)) + q * (e + C * (w * w + v)) = e + C * (u' * u' + v') :=
+  (calc (1 - q) * (e + C * (u * u + v)) + q * (e + C * (w * w + v)) = (1 - q) * (e + C * (u * u + v)) + q * (e + C * ((u + h) * (u + h) + v)) by eq_map (z. z * z) hw
+    = e + C * ((u + h * q) * (u + h * q) + (v + h * h * (q * (1 - q)))) by spread_step = e + C * (u' * u' + (v + h * h * (q * (1 - q)))) by eq_map (z. z * z) hu = e + C * (u' * u' + v') by hv) ;
+Schema spread_next (q h c e C N a : Scalar) : (1 - q) * sp q h c e C N a + q * sp q h c e C N (a + h) = sp q h c e C (N + 1) a :=
+  (spread_joined
+    (calc ((a + h) - c) + N * (h * q) = ((a - c) + N * (h * q)) + h by algebra) (calc ((a - c) + N * (h * q)) + h * q = (a - c) + (N + 1) * (h * q) by algebra) (calc N * (h * h * (q * (1 - q))) + h * h * (q * (1 - q)) = (N + 1) * (h * h * (q * (1 - q))) by algebra)) ;
+Section (q h : Scalar) (q0 : 0 <= q) (q1 : q <= 1) (h0 : 0 <= h) (f : NumFun K Scalar) (b c e C : Scalar) (near : (Forall (a : Scalar) (a0 : 0 <= a) -> |f a - b| <= e + C * ((a - c) * (a - c)))) ;
+let mean_ n := (binomialMean K q h f n) ;
+let spread N a := (sp q h c e C N a) ;
+Schema laplace_mean_near (n : Nat) : (Forall (a : Scalar) (a0 : 0 <= a) -> |(mean_ n) a - b| <= spread (fnat K n) a) :=
+  (nat_rec (n. (Forall (a : Scalar) (a0 : 0 <= a) -> |(mean_ n) a - b| <= spread (fnat K n) a))
+    (fn (a : Scalar) (a0 : 0 <= a) => (transport (z. |f a - b| <= z) (spread_first q h c e C a) (near a a0)))
+    (n. r. (fn (a : Scalar) (a0 : 0 <= a) => (transport (z. |(mean_ (succ n)) a - b| <= z) (spread_next q h c e C (fnat K n) a)
+      (mix_near q0 q1 (r a a0) (r (a + h) (fadd_nonneg a0 h0)))))) n) ;
+End ;
+# the mean depends linearly on the function
+Schema mean_of_difference (q h : Scalar) (f g : NumFun K Scalar) (n : Nat) : (Forall (a : Scalar) -> (binomialMean K q h (fn (x : Scalar) => f x - g x) n) a = (binomialMean K q h f n) a - (binomialMean K q h g n) a) :=
+  (nat_rec (n. (Forall (a : Scalar) -> (binomialMean K q h (fn (x : Scalar) => f x - g x) n) a = (binomialMean K q h f n) a - (binomialMean K q h g n) a)) (fn (a : Scalar) => refl)
+    (n. r. (fn (a : Scalar) =>
+      (calc (1 - q) * (binomialMean K q h (fn (x : Scalar) => f x - g x) n) a + q * (binomialMean K q h (fn (x : Scalar) => f x - g x) n) (a + h)
+        = (1 - q) * ((binomialMean K q h f n) a - (binomialMean K q h g n) a) + q * (binomialMean K q h (fn (x : Scalar) => f x - g x) n) (a + h) by r a
+        = (1 - q) * ((binomialMean K q h f n) a - (binomialMean K q h g n) a) + q * ((binomialMean K q h f n) (a + h) - (binomialMean K q h g n) (a + h)) by r (a + h)
+        = ((1 - q) * (binomialMean K q h f n) a + q * (binomialMean K q h f n) (a + h)) - ((1 - q) * (binomialMean K q h g n) a + q * (binomialMean K q h g n) (a + h)) by algebra))) n) ;
+# the mean of a moved function
+Schema mean_of_moved (q h c : Scalar) (f : NumFun K Scalar) (n : Nat) : (Forall (a : Scalar) -> (binomialMean K q h (fn (x : Scalar) => f (x + c)) n) a = (binomialMean K q h f n) (a + c)) :=
+  (nat_rec (n. (Forall (a : Scalar) -> (binomialMean K q h (fn (x : Scalar) => f (x + c)) n) a = (binomialMean K q h f n) (a + c))) (fn (a : Scalar) => refl)
+    (n. r. (fn (a : Scalar) =>
+      (calc (1 - q) * (binomialMean K q h (fn (x : Scalar) => f (x + c)) n) a + q * (binomialMean K q h (fn (x : Scalar) => f (x + c)) n) (a + h)
+        = (1 - q) * (binomialMean K q h f n) (a + c) + q * (binomialMean K q h (fn (x : Scalar) => f (x + c)) n) (a + h) by r a
+        = (1 - q) * (binomialMean K q h f n) (a + c) + q * (binomialMean K q h f n) ((a + h) + c) by r (a + h)
+        = (1 - q) * (binomialMean K q h f n) (a + c) + q * (binomialMean K q h f n) ((a + c) + h) by (calc (a + h) + c = (a + c) + h by algebra)))) n) ;
+End ;

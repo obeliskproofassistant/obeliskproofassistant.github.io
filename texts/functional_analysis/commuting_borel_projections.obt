@@ -1,0 +1,132 @@
+# texts/functional_analysis/commuting_borel_projections.obt
+# Two self-adjoint operators commute exactly if the spectral projections of all Borel sets commute.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 2.88, and i) of Theorem 2.89 as it stands there.
+#
+# How to read the names (P and P' are the spectral families of the two operators, W and V sets of real numbers):
+#   BorelProjectionsCommute   Q Q' = Q' Q for the projection Q of W from P and the projection Q' of V from P', for all W and V
+# Proved, for a bounded symmetric operator S that commutes with each P(r):
+# - commutes_with_whole: S commutes with g(A) for each continuous bounded g;
+# - commutes_with_borel: S commutes with f(A) for each bounded Borel function f.
+# For two families:
+# - borel_functions_commute: if P(r) P'(t) = P'(t) P(r) for all r and t, then f(A) h(B) = h(B) f(A) for all bounded Borel functions f and h;
+# - borel_projections_commute_iff: P(r) P'(t) = P'(t) P(r) for all r and t exactly if the projections of all Borel sets commute.
+# With commuting_projections.obt the resolvents commute exactly if the projections of all Borel sets do.
+#
+# [WHY] commutes_with_borel is used twice: first S = P'(t) gives that f(A) commutes with P'(t), then S = f(A) gives that f(A) commutes with h(B).
+use "commuting_projections.obt" ;
+use "half_line_projections.obt" ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E)))
+  (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (nc : NestedComplete E) (P : (Pi (r : (el (Rx E))) -> Operator E))
+  (p : IsProjectionFamily E P) (v : FadesAway E P) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+Section (S : Op) (sS : SymmetricOperator E S) (k : Real) (bS : OperatorBoundedBy E S k) (cS : (Forall (r : Real) -> Commute (vectors E) S (P r))) ;
+Schema clipped_family_kept (c : Real) (c0 : 0_R <=_R c) (Q : (Pi (r : Real) -> Operator E)) (q : IsClipped E P c Q) (r : Real) (x : Vec) : S ((Q r) x) = (Q r)
+  (S x) :=
+  (clipped_cases E P p c c0 Q q r (S ((Q r) x) = (Q r) (S x))
+    (fn (l : r <_Reals gneg R c) => eq_trans (eq_map (z. S z) ((fst q) r l x)) (eq_trans (symmetric_at_zero sS) (eq_sym ((fst q) r l (S x)))))
+    (fn (l : c <_Reals r) => eq_trans (eq_map (z. S z) ((fst (snd q)) r l x)) (eq_sym ((fst (snd q)) r l (S x))))
+    (fn (l : gneg R c <=_R r) (m : r <=_R c) => eq_trans (eq_map (z. S z) ((snd (snd q)) r l m x))
+      (eq_trans (cS r x) (eq_sym ((snd (snd q)) r l m (S x)))))) ;
+Schema symmetric_is_linear : IsLinearOperator E S :=
+  (both (fn (x y : Vec) => symmetric_additive sS x y) (fn (b : Complex) (x : Vec) => symmetric_multiples sS b x)) ;
+Schema window_kept (c : Real) (x : Vec) : (windowOf E P c) (S x) = S ((windowOf E P c) x) :=
+  (eq_sym ((step_commutes sS cS (gneg R c) c) x)) ;
+Section (g : RealFun) (kg : IsBoundedContinuous E g) (T : Op) (h : IsWholeFunctionOf em E sup P p uc v g T) ;
+Schema kept_on_window (c : Real) (c0 : 0_R <=_R c) (x : Vec) (w : (windowOf E P c) x = x) : T (S x) = S (T x) :=
+  proof
+    obtain (Q : (Pi (r : Real) -> Operator E)) where q by clipped_exists em p c0 uc
+    have qf : IsProjectionFamily E Q by clipped_projections p c0 q
+    have ql : LivesWithin E Q c by clipped_lives p c0 q
+    obtain (F : Op) where i by function_exists em sup qf ql ((fst kg) c) (unique_choice_for_vectors em uc) nc
+    have co : S (F x) = F (S x) by (commutes_with_function em sup qf ql i (symmetric_is_linear em sup uc nc p v sS bS cS) bS
+      (fn (r : Real) (x : Vec) => clipped_family_kept em sup uc nc p v sS bS cS c0 q r x)) x
+    have wS : (windowOf E P c) (S x) = S x by eq_trans (window_kept em sup uc nc p v sS bS cS) (eq_map (z. S z) w)
+    have a : T x = F x by clipped_function_agrees em p c0 sup uc q i (h c) w
+    have b : T (S x) = F (S x) by clipped_function_agrees em p c0 sup uc q i (h c) wS
+    show T (S x) = S (T x) by eq_trans b (eq_trans (eq_sym co) (eq_map (z. S z) (eq_sym a)))
+  qed ;
+# See the head of the file.
+Schema commutes_with_whole (x : Vec) : T (S x) = S (T x) :=
+  (windows_separate em sup p uc v (fn (c : Real) (c0 : 0_R <=_R c) =>
+    proof
+      let D := (windowOf E P c)
+      have a : D (T (S x)) = T (S (D x)) by eq_trans (piece_keeps_window em p c0 (h c)) (eq_map (z. T z) (window_kept em sup uc nc p v sS bS cS c x))
+      have b : D (S (T x)) = S (T (D x)) by eq_trans (window_kept em sup uc nc p v sS bS cS) (eq_map (z. S z) (piece_keeps_window em p c0 (h c) x))
+      show D (T (S x)) = D (S (T x)) by eq_trans a
+        (eq_trans (kept_on_window nc sS bS cS kg h c0 (window_twice p c0)) (eq_sym b))
+    qed)) ;
+End ;
+Section (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E)))
+  (ur : UniqueChoice (el (Rx E)) (el (Rx E)))
+  (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E)))))
+    (mi : (Forall (x : (el (vectors E))) -> IsVectorIntegral em E sup P p uc v nc x (M x)))
+  (f : RealFun) (m : Real) (hf : IsBoundedMeasurable E f m) (T : Op) (hT : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f T) ;
+# See the head of the file.
+Schema commutes_with_borel : Commute (vectors E) T S :=
+  (fn (x : Vec) => borel_operator_commutes hf hT (fn (x y : Vec) => symmetric_sub sS) (fst bS) (snd bS)
+    (fn (g : RealFun) (kg : IsBoundedContinuous E g) (G : Op) (hG : IsWholeFunctionOf em E sup P p uc v g G)
+      (x : Vec) => commutes_with_whole nc sS bS cS kg hG) x) ;
+End ;
+End ;
+Schema family_member_bounded (r : Real) : OperatorBoundedBy E (P r) 1_R :=
+  (both (fst (fzero_lt_one Reals))
+    (fn (x : Vec) => fle_eq refl (eq_sym rone_left)
+      (step_contracts ((fst p) r) (fn (x : Vec) => (snd p) r r fle_refl x) x))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E)))
+  (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (nc : NestedComplete E)
+  (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E)))
+  (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (v : FadesAway E P)
+    (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E)))))
+    (mi : (Forall (x : (el (vectors E))) -> IsVectorIntegral em E sup P p uc v nc x (M x)))
+  (P' : (Pi (r : (el (Rx E))) -> Operator E)) (p' : IsProjectionFamily E P') (v' : FadesAway E P')
+    (M' : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E)))))
+    (mi' : (Forall (x : (el (vectors E))) -> IsVectorIntegral em E sup P' p' uc v' nc x (M' x))) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let RealSet := (Pi (r : Real) -> prop) ;
+# See the head of the file.
+Schema borel_functions_commute (co : CommutingOperators E P P') (f h : RealFun) (m n : Real) (hf : IsBoundedMeasurable E f m) (hh : IsBoundedMeasurable E h n)
+  (T T' : Op)
+  (hT : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f T) (hT' : IsBorelFunctionOf em E sup P' p' uc v' nc cc un ur M' mi' h T') : Commute
+    (vectors E) T T' :=
+  (fn (x : Vec) => eq_sym ((commutes_with_borel em E sup uc nc P' p' v' T (borel_operator_symmetric hf hT) (m *_R m)
+    (both (fsquare_nonneg Reals m) (fn (x : Vec) => borel_operator_bounded hf hT))
+    (fn (t : Real) => commutes_with_borel ((fst p') t) (family_member_bounded em sup uc nc p' v' t) (fn (r : Real) (x : Vec) => eq_sym (co r t x)) hf hT)
+    cc un ur M' mi' h n hh T' hT') x)) ;
+# See the head of the file.
+# Example: the families of the operators of multiplication by x1 and by x2 on L^2(R^2).
+# Counterexample: on R^2 the families of (x1, x2) -> (x1, 2 x2) and of (x1, x2) -> (x2, x1), with W = V = ]-oo, 1[.
+abbrevFm BorelProjectionsCommute := (Forall (W V : RealSet) (Q Q' : Op) (h : IsSpectralProjection em E sup P p uc v nc cc un ur M mi W Q)
+  (h' : IsSpectralProjection em E sup P' p' uc v' nc cc un ur M' mi' V Q') -> Commute (vectors E) Q Q') ;
+Schema borel_projections_commute (co : CommutingOperators E P P') : BorelProjectionsCommute em E sup uc nc cc un ur P p v M mi P' p' v' M' mi' :=
+  (fn (W V : RealSet) (Q Q' : Op) (h : IsSpectralProjection em E sup P p uc v nc cc un ur M mi W Q)
+    (h' : IsSpectralProjection em E sup P' p' uc v' nc cc un ur M' mi' V Q') =>
+    exists_elim (f. i. exists_elim (g. j. borel_functions_commute co (indicator_bounded (fst i) (fst (snd i))) (indicator_bounded (fst j) (fst (snd j)))
+      (snd (snd i)) (snd (snd j))) h') h) ;
+Schema families_commute_from_projections (rc : IsRightContinuous E P) (rc' : IsRightContinuous E P')
+  (b : BorelProjectionsCommute em E sup uc nc cc un ur P p v M mi P' p' v' M' mi') : CommutingOperators E P P' :=
+  (fn (r t : Real) (x : Vec) =>
+    proof
+      obtain (Q : Op) where q by spectral_projection_exists mi (half_line_measurable em sup cc un ur r)
+      obtain (Q' : Op) where q' by spectral_projection_exists mi' (half_line_measurable em sup cc un ur t)
+      let e := (fn (y : Vec) => half_line_projection rc q)
+      let e' := (fn (y : Vec) => half_line_projection rc' q')
+      have a : Q (Q' x) = (P r) ((P' t) x) by eq_trans (e (Q' x)) (eq_map Vec Vec (z. (P r) z) (Q' x) ((P' t) x) (e' x))
+      have a' : Q' (Q x) = (P' t) ((P r) x) by eq_trans (e' (Q x)) (eq_map Vec Vec (z. (P' t) z) (Q x) ((P r) x) (e x))
+      show (P r) ((P' t) x) = (P' t) ((P r) x) by eq_trans (eq_sym a)
+        (eq_trans ((b (fn (s : Real) => s <=_R r) (fn (s : Real) => s <=_R t) Q Q' q q') x) a')
+    qed) ;
+# See the head of the file.
+Schema borel_projections_commute_iff (rc : IsRightContinuous E P) (rc' : IsRightContinuous E P')
+  : Both (Forall (h : CommutingOperators E P P') -> BorelProjectionsCommute em E sup uc nc cc un ur P p v M mi P' p' v' M' mi')
+    (Forall (h : BorelProjectionsCommute em E sup uc nc cc un ur P p v M mi P' p' v' M' mi') -> CommutingOperators E P P') :=
+  (both
+    (fn (h : CommutingOperators E P P') => borel_projections_commute h)
+      (fn (h : BorelProjectionsCommute em E sup uc nc cc un ur P p v M mi P' p' v' M' mi') => families_commute_from_projections rc rc' h)) ;
+End ;

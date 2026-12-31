@@ -1,0 +1,147 @@
+# texts/schroedinger/orbit_differences.obt
+# Repeated differences of <w, S(t) w> for a symmetric semigroup S of contractions. From the author's thesis on Schroedinger operators (#19), section 6.4 (density of states).
+# many m l(y) = the m-th difference l(y) - l(y + h), taken m times (manyDifferences, crossed_mean.obt).
+# Proved:
+# - orbit_alternating: all of them are >= 0 for l(t) = <w, S(t) w> and t >= 0;
+# - moved_orbit_alternating: so l is alternating if for each y > 0 there is a w with l(a + y) = <w, S(a) w> for a >= 0;
+# - decayed_orbit_alternating: the same for d(t) <w, T(t) w> with |T(t) x| <= |x|/d(t), d(t) = e^(-Mt);
+# - mean_alternating: a mean over z of alternating functions l(z) is alternating.
+#
+# [WHY] The second difference of <w, S(t) w> is <w', S(t) w'> with w' = w - S(h) w. So steps by two need only the cases m = 0 and m = 1, and no powers of 1 - S(h).
+use "../integration/alternating_continuous.obt";
+use "../functional_analysis/real_form.obt";
+use "../functional_analysis/time_family.obt";
+use "../integration/integral_laws.obt";
+use "bundled_rows.obt";
+
+Section (K : OrderedField) (h : (rel (ring K))) (h0 : (flt K (rzero (ring K)) h)) ;
+open normed_signs K ;
+let Fn := (NumFun K Scalar) ;
+let many m := (manyDifferences K h m) ;
+let first l := (firstDifference K h l) ;
+Schema differences_agree (m : Nat) : (Forall (l l' : Fn) (e : (Forall (y : Scalar) (y0 : 0 <= y) -> l y = l' y)) (y : Scalar) (y0 : 0 <= y) -> ((many m) l) y = ((many m) l') y) :=
+  (nat_rec (m. (Forall (l l' : Fn) (e : (Forall (y : Scalar) (y0 : 0 <= y) -> l y = l' y)) (y : Scalar) (y0 : 0 <= y) -> ((many m) l) y = ((many m) l') y)) (fn (l l' : Fn) (e : (Forall (y : Scalar) (y0 : 0 <= y) -> l y = l' y)) => e)
+    (m. u. (fn (l l' : Fn) (e : (Forall (y : Scalar) (y0 : 0 <= y) -> l y = l' y)) => u (first l) (first l')
+      (fn (y : Scalar) (y0 : 0 <= y) => (calc l y - l (y + h) = l' y - l (y + h) by (e y y0) = l' y - l' (y + h) by (e (y + h) (fadd_nonneg y0 (fst h0))))))) m) ;
+Schema differences_moved (c : Scalar) (m : Nat) : (Forall (l : Fn) (a : Scalar) (a0 : 0 <= a) -> ((many m) (fn (a : Scalar) => l (a + c))) a = ((many m) l) (a + c)) :=
+  (nat_rec (m. (Forall (l : Fn) (a : Scalar) (a0 : 0 <= a) -> ((many m) (fn (a : Scalar) => l (a + c))) a = ((many m) l) (a + c))) (fn (l : Fn) (a : Scalar) (a0 : 0 <= a) => refl)
+    (m. u. (fn (l : Fn) (a : Scalar) (a0 : 0 <= a) => (eq_trans
+      ((differences_agree h0 m) (first (fn (a : Scalar) => l (a + c))) (fn (a : Scalar) => (first l) (a + c)) (fn (a : Scalar) (a0 : 0 <= a) => (eq_map (z. l (a + c) - l z) (calc (a + h) + c = (a + c) + h by algebra))) a a0)
+      (u (first l) a a0)))) m) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (Om : (LargeType 0)) (LO : (Pi (f : NumFun K Om) -> prop)) (E : (Pi (f : NumFun K Om) -> (rel (ring K)))) (SO : IsSimpleIntegral K Om LO E) (h : (rel (ring K))) (h0 : (flt K (rzero (ring K)) h)) ;
+open normed_signs K ;
+let Fn := (NumFun K Scalar) ;
+let many m := (manyDifferences K h m) ;
+let first l := (firstDifference K h l) ;
+Schema mean_of_differences (m : Nat) : (Forall (l : (Pi (z : Om) -> Fn)) (L : Fn) (j : (Forall (y : Scalar) (y0 : 0 < y) -> IntegralIs K Om LO E (fn (z : Om) => (l z) y) (L y))) (y : Scalar) (y0 : 0 < y) -> IntegralIs K Om LO E (fn (z : Om) => ((many m) (l z)) y) (((many m) L) y)) :=
+  (nat_rec (m. (Forall (l : (Pi (z : Om) -> Fn)) (L : Fn) (j : (Forall (y : Scalar) (y0 : 0 < y) -> IntegralIs K Om LO E (fn (z : Om) => (l z) y) (L y))) (y : Scalar) (y0 : 0 < y) -> IntegralIs K Om LO E (fn (z : Om) => ((many m) (l z)) y) (((many m) L) y)))
+    (fn (l : (Pi (z : Om) -> Fn)) (L : Fn) (j : (Forall (y : Scalar) (y0 : 0 < y) -> IntegralIs K Om LO E (fn (z : Om) => (l z) y) (L y))) => j)
+    (m. u. (fn (l : (Pi (z : Om) -> Fn)) (L : Fn) (j : (Forall (y : Scalar) (y0 : 0 < y) -> IntegralIs K Om LO E (fn (z : Om) => (l z) y) (L y))) => u (fn (z : Om) => first (l z)) (first L)
+      (fn (y : Scalar) (y0 : 0 < y) => integral_is_difference em complete SO (j y y0) (j (y + h) (fadd_pos_right (fst y0) h0))))) m) ;
+Schema mean_alternating (l : (Pi (z : Om) -> Fn)) (L : Fn) (j : (Forall (y : Scalar) (y0 : 0 < y) -> IntegralIs K Om LO E (fn (z : Om) => (l z) y) (L y))) (a : (Forall (z : Om) -> IsAlternating K h (l z))) : IsAlternating K h L :=
+  (fn (m : Nat) (y : Scalar) (y0 : 0 < y) => integral_is_nonneg em complete SO ((mean_of_differences em complete SO h0 m) l L j y y0) (fn (z : Om) => a z m y y0)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (S : TimeFamily K E) ;
+open normed_signs K ;
+# S(t) is symmetric with |S(t) x| <= |x|, S(s + t) = S(s) S(t), and S(t)(x - y) = S(t) x - S(t) y, for s, t >= 0
+# Example: S(t) = e^(-t) on R. Counterexample: S(t) = e^t on R.
+abbrevFm IsContractionFamily := (Both (Both (Forall (t : Scalar) (t0 : 0 <= t) (x y : Vec E) -> g ((S t) x) y = g x ((S t) y)) (Forall (t : Scalar) (t0 : 0 <= t) (x : Vec E) -> |(S t) x|_E <= |x|_E))
+  (Both (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (S (s + t)) x =_E (S s) ((S t) x)) (Forall (t : Scalar) (t0 : 0 <= t) (x y : Vec E) -> (S t) (x -_E y) =_E (S t) x -_E (S t) y))) ;
+Section (ig : InnerProductOfNorm K E (x. y. g x y)) (c : IsContractionFamily K E (x. y. g x y) S) ;
+let orbit w := (fn (t : Scalar) => g w ((S t) w)) ;
+Schema orbit_square (w : Vec E) (s t : Scalar) (s0 : 0 <= s) (e : t = s + s) : (orbit w) t = |(S s) w|_E * |(S s) w|_E :=
+  (eq_trans (eq_map (z. g w ((S z) w)) e) (eq_trans (eq_map (z. g w z) ((fst (snd c)) s s s0 s0 w)) (eq_trans (eq_sym ((fst (fst c)) s s0 w ((S s) w))) ((snd (snd (snd ig))) ((S s) w))))) ;
+Schema orbit_nonneg (w : Vec E) (t : Scalar) (t0 : 0 <= t) : 0 <= (orbit w) t :=
+  (transport (z. 0 <= z) (eq_sym (orbit_square ig c w (fmul_nonneg (fst (fhalf_pos K)) t0) (eq_sym (fhalf_sum t)))) (fmul_nonneg norm_nonneg norm_nonneg)) ;
+Schema orbit_shrinks (w : Vec E) (s k : Scalar) (s0 : 0 <= s) (k0 : 0 <= k) : |(S (k + s)) w|_E <= |(S s) w|_E := (transport (z. |z|_E <= |(S s) w|_E) (eq_sym ((fst (snd c)) k s k0 s0 w)) ((snd (fst c)) k k0 ((S s) w))) ;
+Schema orbit_falls (w : Vec E) (h : Scalar) (h0 : 0 <= h) (t : Scalar) (t0 : 0 <= t) : 0 <= (orbit w) t - (orbit w) (t + h) :=
+  (fsub_nonneg (fle_eq (eq_sym (orbit_square ig c (fadd_nonneg (fmul_nonneg (fst (fhalf_pos K)) h0) (fmul_nonneg (fst (fhalf_pos K)) t0)) (eq_trans (eq_trans (eq_map (z. z + h) (eq_sym (fhalf_sum t))) (eq_map (z. (half * t + half * t) + z) (eq_sym (fhalf_sum h)))) (calc (half * t + half * t) + (half * h + half * h) = (half * h + half * t) + (half * h + half * t) by algebra))))
+    (eq_sym (orbit_square ig c (fmul_nonneg (fst (fhalf_pos K)) t0) (eq_sym (fhalf_sum t))))
+    (fmul_le_both norm_nonneg (orbit_shrinks ig c w (fmul_nonneg (fst (fhalf_pos K)) t0) (fmul_nonneg (fst (fhalf_pos K)) h0)) norm_nonneg (orbit_shrinks ig c w (fmul_nonneg (fst (fhalf_pos K)) t0) (fmul_nonneg (fst (fhalf_pos K)) h0))))) ;
+# <w - S(h) w, S(t)(w - S(h) w)>
+Schema gap_of_orbits (a b a' b' x y z : Scalar) (h1 : a = x) (h2 : b = y) (h3 : a' = y) (h4 : b' = z) : (a - b) - (a' - b') = (x - y) - (y - z) :=
+  (eq_trans (eq_trans (eq_trans (eq_map (u. (u - b) - (a' - b')) h1) (eq_map (u. (x - u) - (a' - b')) h2)) (eq_map (u. (x - y) - (u - b')) h3)) (eq_map (u. (x - y) - (y - u)) h4)) ;
+Schema orbit_moved_on (w : Vec E) (h t : Scalar) (h0 : 0 <= h) (t0 : 0 <= t) : (S h) ((S t) w) =_E (S (t + h)) w := (eq_trans (eq_sym ((fst (snd c)) h t h0 t0 w)) (eq_map (z. (S z) w) (calc h + t = t + h by algebra))) ;
+Schema orbit_opened (w : Vec E) (h t : Scalar) (h0 : 0 <= h) (t0 : 0 <= t) : g (w -_E (S h) w) ((S t) w -_E (S t) ((S h) w)) = (g w ((S t) w) - g w ((S t) ((S h) w))) - (g ((S h) w) ((S t) w) - g ((S h) w) ((S t) ((S h) w))) :=
+  (eq_trans (form_left_gap ig w ((S h) w) ((S t) w -_E (S t) ((S h) w)))
+    (eq_trans (eq_map (z. z - g ((S h) w) ((S t) w -_E (S t) ((S h) w))) (form_right_gap ig w ((S t) w) ((S t) ((S h) w)))) (eq_map (z. (g w ((S t) w) - g w ((S t) ((S h) w))) - z) (form_right_gap ig ((S h) w) ((S t) w) ((S t) ((S h) w)))))) ;
+Schema second_difference_of_orbit (w : Vec E) (h : Scalar) (h0 : 0 <= h) (t : Scalar) (t0 : 0 <= t) : ((orbit w) t - (orbit w) (t + h)) - ((orbit w) (t + h) - (orbit w) ((t + h) + h)) = (orbit (w -_E (S h) w)) t :=
+  (eq_sym (eq_trans (eq_map (z. g (w -_E (S h) w) z) ((snd (snd c)) t t0 w ((S h) w))) (eq_trans (orbit_opened ig c w h0 t0)
+    (gap_of_orbits ig c refl
+      (eq_map (z. g w z) (eq_sym ((fst (snd c)) t h t0 h0 w)))
+      (eq_trans ((fst (fst c)) h h0 w ((S t) w)) (eq_map (z. g w z) (orbit_moved_on ig c w h0 t0)))
+      (eq_trans ((fst (fst c)) h h0 w ((S t) ((S h) w))) (eq_map (z. g w z) (eq_trans (eq_map (z. (S h) z) (eq_sym ((fst (snd c)) t h t0 h0 w))) (orbit_moved_on ig c w h0 (fadd_nonneg t0 h0))))))))) ;
+Section (h : Scalar) (h0 : 0 < h) ;
+let many m := (manyDifferences K h m) ;
+let first l := (firstDifference K h l) ;
+let AllNonneg m := (Forall (w : Vec E) (t : Scalar) (t0 : 0 <= t) -> 0 <= ((many m) (orbit w)) t) ;
+Schema two_more_differences (m : Nat) (u : AllNonneg m) : AllNonneg (succ (succ m)) :=
+  (fn (w : Vec E) (t : Scalar) (t0 : 0 <= t) => (transport (z. 0 <= z) (eq_sym ((differences_agree h0 m) (first (first (orbit w))) (orbit (w -_E (S h) w)) (fn (y : Scalar) (y0 : 0 <= y) => second_difference_of_orbit ig c w (fst h0) y0) t t0)) (u (w -_E (S h) w) t t0))) ;
+Schema differences_in_pairs (m : Nat) : Both (AllNonneg m) (AllNonneg (succ m)) :=
+  (nat_rec (m. Both (AllNonneg m) (AllNonneg (succ m))) (both (fn (w : Vec E) (t : Scalar) (t0 : 0 <= t) => orbit_nonneg ig c w t0) (fn (w : Vec E) (t : Scalar) (t0 : 0 <= t) => orbit_falls ig c w (fst h0) t0))
+    (m. u. (both (snd u) (two_more_differences ig c h0 (fst u)))) m) ;
+Schema orbit_alternating (m : Nat) (w : Vec E) (t : Scalar) (t0 : 0 <= t) : 0 <= ((many m) (orbit w)) t := ((fst (differences_in_pairs ig c h0 m)) w t t0) ;
+Schema moved_orbit_alternating (l : (NumFun K Scalar)) (e : (Forall (y : Scalar) (y0 : 0 < y) -> (Exists (w : Vec E) * (Forall (a : Scalar) (a0 : 0 <= a) -> l (a + y) = (orbit w) a)))) : IsAlternating K h l :=
+  (fn (m : Nat) (y : Scalar) (y0 : 0 < y) => (exists_elim (w. k. (transport (z. 0 <= ((many m) l) z) (calc 0 + y = y by algebra)
+    (transport (z. 0 <= z) (eq_trans ((differences_agree h0 m) (orbit w) (fn (a : Scalar) => l (a + y)) (fn (a : Scalar) (a0 : 0 <= a) => eq_sym (k a a0)) 0 (fle_refl 0)) ((differences_moved h0 y m) l 0 (fle_refl 0))) (orbit_alternating ig c h0 w (fle_refl 0))))) (e y y0))) ;
+End ;
+End ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (T : TimeFamily K E) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K M d)
+  (sy : (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (x y : (el (vecs E))) -> (Id (rel (ring K)) (g ((T t) x) y) (g x ((T t) y))))) (bound : (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) -> BoundedBy K E E (T t) (finv K (d t)))) (sem : IsSemigroup K E T) (lin : FamilyLinear K E T) ;
+open normed_signs K ;
+let damped := (fn (t : Scalar) (x : Vec E) => d t \Scaling_E (T t) x) ;
+Schema right_multiple (c : Scalar) (x y : Vec E) : c * g x y = g x (c \Scaling_E y) := (eq_trans (eq_map (z. c * z) ((fst ig) x y)) (eq_trans (eq_sym (form_left_multiple ig y x)) ((fst ig) (c \Scaling_E y) x))) ;
+Schema damped_family_symmetric (t : Scalar) (t0 : 0 <= t) (x y : Vec E) : g ((damped t) x) y = g x ((damped t) y) :=
+  (eq_trans (form_left_multiple ig ((T t) x) y) (eq_trans (eq_map (z. d t * z) (sy t t0 x y)) (right_multiple ig i sy bound sem lin (d t) x ((T t) y)))) ;
+Schema decay_cancels (t : Scalar) (t0 : 0 <= t) (a : Scalar) : d t * (inv (d t) * a) = a := (eq_trans (calc d t * (inv (d t) * a) = (d t * inv (d t)) * a by algebra) (eq_trans (eq_map (z. z * a) (finv_right (fpos_ne_zero (fst ((fst (snd i)) t t0))))) (calc 1 * a = a by algebra))) ;
+Schema damped_shrinks (t : Scalar) (t0 : 0 <= t) (x : Vec E) : |(damped t) x|_E <= |x|_E :=
+  (fle_trans (fle_of_eq (eq_trans (norm_scaled (d t) ((T t) x)) (eq_map (z. z * |(T t) x|_E) (fabs_of_nonneg (fst (fst ((fst (snd i)) t t0)))))))
+    (fle_eq refl (decay_cancels ig i sy bound sem lin t0) (fmul_le (fst (fst ((fst (snd i)) t t0))) ((bound t t0) x)))) ;
+Schema damped_composed (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) : (damped (s + t)) x =_E (damped s) ((damped t) x) :=
+  (eq_trans (eq_map (z. z \Scaling_E (T (s + t)) x) ((snd (fst i)) s t s0 t0)) (eq_trans (eq_map (z. (d s * d t) \Scaling_E z) ((snd sem) s t s0 t0 x))
+    (eq_trans mul_scaled (eq_map (z. d s \Scaling_E z) (eq_sym ((snd (lin s)) (d t) ((T t) x))))))) ;
+Schema damped_gap (t : Scalar) (t0 : 0 <= t) (x y : Vec E) : (damped t) (x -_E y) =_E (damped t) x -_E (damped t) y :=
+  (eq_trans (eq_map (z. d t \Scaling_E z) (linear_sub (lin t) x y)) scaled_sub) ;
+Schema damped_family : IsContractionFamily K E (x. y. g x y) damped :=
+  (both (both (fn (t : Scalar) (t0 : 0 <= t) (x y : Vec E) => damped_family_symmetric ig i sy bound sem lin t0 x y) (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => damped_shrinks ig i sy bound sem lin t0))
+    (both (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) => damped_composed ig i sy bound sem lin s0 t0) (fn (t : Scalar) (t0 : 0 <= t) (x y : Vec E) => damped_gap ig i sy bound sem lin t0))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P T : TimeFamily K E)
+  (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E)))) (hr : HasOrderedRows K E (x. y. g x y) D M d P T F V rho) (sy : IsSymmetricFamily K E (x. y. g x y) D T)
+  (kk : (Pi (t : (rel (ring K))) (x : (el (vecs F))) -> (el (vecs E)))) (fam : IsRowFamily K E F M d T V rho kk) (x : (el (vecs F))) ;
+open normed_signs K ;
+let ig := (fst (fst hr)) ;
+let ks := (fst (snd hr)) ;
+let damped := (fn (t : Scalar) (x : Vec E) => d t \Scaling_E (T t) x) ;
+let value t := (g ((kk t) x) ((kk t) x)) ;
+Schema row_value_later (s b : Scalar) (s0 : 0 < s) (b0 : 0 <= b) : value (b + s) = g ((kk s) x) ((T (b + b)) ((kk s) x)) :=
+  proof
+    let k := ((kk s) x)
+    have r : (T b) k =_E (kk (b + s)) x by cone_rows_moved em complete (fst hr) ks (fst (snd (snd hr))) (fst (snd (snd (snd hr)))) (snd (snd (snd (snd hr)))) s0 (fam s s0) b0 (fam (b + s) (fadd_pos_right b0 s0))
+    show value (b + s) = g k ((T (b + b)) k) by eq_trans (eq_map (z. g z z) (eq_sym r)) (eq_trans (sy b b0 k ((T b) k)) (eq_map (z. g k z) (eq_sym ((snd (fst (snd (snd (snd ks))))) b b b0 b0 k))))
+  qed ;
+Schema half_moved_on (a y : Scalar) : half * (a + y) = half * a + half * y := (calc half * (a + y) = half * a + half * y by algebra) ;
+# d(a + y) <kk((a + y)/2, x), kk((a + y)/2, x)> = <w, d(a) T(a) w> for w = d(y/2) kk(y/2, x)
+Schema factors_collected (a y v c : Scalar) (a0 : 0 <= a) (y0 : 0 < y) (h : c = d (half * y)) : d (a + y) * v = c * (d a * (c * v)) :=
+  (eq_trans (eq_map (z. z * v) ((snd (fst (fst (snd ks)))) a y a0 (fst y0)))
+    (eq_trans (eq_map (z. (d a * z) * v) (eq_trans (eq_map (z. d z) (eq_sym (fhalf_sum y))) (eq_trans ((snd (fst (fst (snd ks)))) (half * y) (half * y) (fst (fhalf_of_pos y0)) (fst (fhalf_of_pos y0))) (eq_map (z. z * z) (eq_sym h)))))
+      (calc (d a * (c * c)) * v = c * (d a * (c * v)) by algebra))) ;
+Schema orbit_of_multiple (a c : Scalar) (k : Vec E) : g (c \Scaling_E k) ((damped a) (c \Scaling_E k)) = c * (d a * (c * g k ((T a) k))) :=
+  (eq_trans (form_left_multiple ig k ((damped a) (c \Scaling_E k)))
+    (eq_map (z. c * z) (eq_trans (eq_map (z. g k (d a \Scaling_E z)) ((snd ((fst (snd (snd ks))) a)) c k))
+      (eq_trans ((fst ig) k (d a \Scaling_E (c \Scaling_E (T a) k))) (eq_trans (form_left_multiple ig (d a) (c \Scaling_E (T a) k) k)
+        (eq_map (z. d a * z) (eq_trans (form_left_multiple ig c ((T a) k) k) (eq_map (z. c * z) ((fst ig) ((T a) k) k))))))))) ;
+Schema row_value_is_orbit (a y : Scalar) (a0 : 0 <= a) (y0 : 0 < y) : d (a + y) * value (half * (a + y)) = g (d (half * y) \Scaling_E (kk (half * y)) x) ((damped a) (d (half * y) \Scaling_E (kk (half * y)) x)) :=
+  (eq_trans (eq_map (z. d (a + y) * z)
+      (eq_trans (eq_map (z. value z) (half_moved_on em complete hr sy fam x a y)) (eq_trans (row_value_later em complete hr sy fam x (fhalf_of_pos y0) (fmul_nonneg (fst (fhalf_pos K)) a0)) (eq_map (z. g ((kk (half * y)) x) ((T z) ((kk (half * y)) x))) (fhalf_sum a)))))
+    (eq_trans (factors_collected em complete hr sy fam x a0 y0 refl) (eq_sym (orbit_of_multiple em complete hr sy fam x a (d (half * y)) ((kk (half * y)) x))))) ;
+Schema row_values_alternating (h : Scalar) (h0 : 0 < h) : IsAlternating K h (fn (t : Scalar) => d t * value (half * t)) :=
+  (moved_orbit_alternating ig (damped_family ig (fst (snd ks)) (fn (t : Scalar) (t0 : 0 <= t) (x y : Vec E) => sy t t0 x y) (fst (snd (snd (snd (snd ks))))) (fst (snd (snd (snd ks)))) (fst (snd (snd ks)))) h0
+    (fn (y : Scalar) (y0 : 0 < y) => (exists_intro (d (half * y) \Scaling_E (kk (half * y)) x) (fn (a : Scalar) (a0 : 0 <= a) => row_value_is_orbit em complete hr sy fam x a0 y0)))) ;
+End ;

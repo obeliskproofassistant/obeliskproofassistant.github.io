@@ -1,0 +1,191 @@
+# texts/functional_analysis/chernoff_steps.obt
+# How far are the powers F^n x of a contraction F from the steps v(0) = x, v(1), v(2), ... with v(m + 1) + d A v(m + 1) = v(m), if F v = v - h A v up to an error for these v? This is the estimate behind the theorem
+# of Chernoff (chernoff_theorem.obt).
+#
+# How to read the names (h is the time of one application of F, d the time of one step, L >= |x - F x|/h, q > 0 any number):
+#   stepsBound L q e h d t s   L (q^2 + (t - s)^2 + t h + s d) + 2 q (e + e) s
+#   FollowsSteps F x ... s v   2 q |F^n x - v| <= stepsBound L q e h d (n h) s for all n
+# Proved:
+# - one_step: (h + d) |w - v'| <= h |w - v| + d |w - F v'| + h d (e + e), if v' + d g is near v and F v' is near v' - h g;
+# - start_step: |x - v'| <= |x - v| + d (L + e + e);
+# - follows_next: FollowsSteps goes over from s to s + d.
+#
+# [WHY] The usual proof puts exp(-t(1 - F)/h) between F^n and the semigroup and needs the exponential series and its convergence. Here both are compared with the same steps v(m): the bound solves the recursion
+# (h + d) b(n + 1, m + 1) = h b(n + 1, m) + d b(n, m + 1) exactly. This is the method of Crandall, Liggett and Kobayashi for nonlinear semigroups.
+use "../schroedinger/product_formula.obt";
+use "hille_yosida_converse.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+# Example: L = 0 and e = 0 give 0.
+abbrevTerm stepsBound (L q e h d t s : Scalar) : Scalar := L * (q * q + (t - s) * (t - s) + t * h + s * d) + (q + q) * ((e + e) * s) ;
+Schema squares_shifted (h d D : Scalar) : h * ((D + d) * (D + d)) + d * ((D - h) * (D - h)) = (h + d) * (D * D) + h * (d * d) + d * (h * h) :=
+  (calc h * ((D + d) * (D + d)) + d * ((D - h) * (D - h)) = (h + d) * (D * D) + h * (d * d) + d * (h * h) by algebra) ;
+Schema sorted_factors (h d A B p q u v : Scalar) : h * (A + p + q) + d * (B + u + v) = h * A + d * B + (h * (p + q) + d * (u + v)) :=
+  (calc h * (A + p + q) + d * (B + u + v) = h * A + d * B + (h * (p + q) + d * (u + v)) by algebra) ;
+Schema collected (h d A T s : Scalar) : (h + d) * A + h * (d * d) + d * (h * h) + (h * (T * h + s * d) + d * ((T - h) * h + (s + d) * d)) = (h + d) *
+  (A + T * h + (s + d) * d) := (calc (h + d) * A + h * (d * d) + d * (h * h) + (h * (T * h + s * d) + d * ((T - h) * h + (s + d) * d)) = (h + d) *
+  (A + T * h + (s + d) * d) by algebra) ;
+Schema bound_common_factor (L H Q U W : Scalar) : L * (H * Q + H * U) + H * W = H * (L * (Q + U) + W) :=
+  (calc L * (H * Q + H * U) + H * W = H * (L * (Q + U) + W) by algebra) ;
+Schema squares_recursion (h d D T s : Scalar) : h * ((D + d) * (D + d) + T * h + s * d) + d * ((D - h) * (D - h) + (T - h) * h + (s + d) * d) = (h + d) *
+  (D * D + T * h + (s + d) * d) :=
+  (eq_trans
+    sorted_factors
+    (eq_trans
+      (eq_map (z. z + (h * (T * h + s * d) + d * ((T - h) * h + (s + d) * d))) (squares_shifted h d D))
+      (collected h d (D * D) T s))) ;
+Schema rest_recursion (L Q p c h d s u v : Scalar) : h * (L * (Q + u) + p * (c * s)) + d * (L * (Q + v) + p * (c * (s + d))) + p * (h * d * c) = L *
+  ((h + d) * Q + (h * u + d * v)) + (h + d) * (p * (c * (s + d))) :=
+  (calc h * (L * (Q + u) + p * (c * s)) + d * (L * (Q + v) + p * (c * (s + d))) + p * (h * d * c) = L * ((h + d) * Q + (h * u + d * v)) + (h + d) *
+    (p * (c * (s + d))) by algebra) ;
+Schema bound_sorted (L q e h d t s D T : Scalar) (i : t - s = D) (j : t = T) : stepsBound K L q e h d t s = L * (q * q + (D * D + T * h + s * d)) + (q + q) *
+  ((e + e) * s) :=
+  (eq_trans
+    (eq_map2 (y. z. L * (q * q + y * y + z * h + s * d) + (q + q) * ((e + e) * s)) i j)
+      (calc L * (q * q + D * D + T * h + s * d) + (q + q) * ((e + e) * s) = L * (q * q + (D * D + T * h + s * d)) + (q + q) * ((e + e) * s) by algebra)) ;
+Schema bound_recursion (L q e h d t s : Scalar) : h * stepsBound K L q e h d (t + h) s + d * stepsBound K L q e h d t (s + d) + (q + q) * (h * d * (e + e)) =
+  (h + d) * stepsBound K L q e h d (t + h) (s + d) :=
+  proof
+    let D := (t + h - (s + d))
+    let T := (t + h)
+    have one : stepsBound K L q e h d (t + h) s = L * (q * q + ((D + d) * (D + d) + T * h + s * d)) + (q + q) * ((e + e) * s) by bound_sorted
+      (calc t + h - s = t + h - (s + d) + d by algebra) refl
+    have two : stepsBound K L q e h d t (s + d) = L * (q * q + ((D - h) * (D - h) + (T - h) * h + (s + d) * d)) + (q + q) * ((e + e) * (s + d)) by bound_sorted
+      (calc t - (s + d) = t + h - (s + d) - h by algebra) (calc t = t + h - h by algebra)
+    have three : stepsBound K L q e h d (t + h) (s + d) = L * (q * q + (D * D + T * h + (s + d) * d)) + (q + q) * ((e + e) * (s + d)) by bound_sorted refl refl
+    have left : h * stepsBound K L q e h d (t + h) s + d * stepsBound K L q e h d t (s + d) + (q + q) * (h * d * (e + e)) = L *
+      ((h + d) * (q * q) + (h * ((D + d) * (D + d) + T * h + s * d) + d * ((D - h) * (D - h) + (T - h) * h + (s + d) * d))) + (h + d) *
+      ((q + q) * ((e + e) * (s + d))) by
+      eq_trans
+        (eq_map2 (y. z. h * y + d * z + (q + q) * (h * d * (e + e))) one two) rest_recursion
+    show h * stepsBound K L q e h d (t + h) s + d * stepsBound K L q e h d t (s + d) + (q + q) * (h * d * (e + e)) = (h + d) * stepsBound K L q e h d (t + h)
+      (s + d) by
+      eq_trans left
+        (eq_trans
+          (eq_map (z. L * ((h + d) * (q * q) + z) + (h + d) * ((q + q) * ((e + e) * (s + d)))) (squares_recursion h d D T s))
+          (eq_trans
+            bound_common_factor
+            (eq_map (z. (h + d) * z) (eq_sym three))))
+  qed ;
+Schema twice_product (q u : Scalar) : (q + q) * u <= q * q + u * u := (fle_of_sub
+  (fle_eq refl (calc (q - u) * (q - u) = q * q + u * u - (q + q) * u by algebra) (fsquare_nonneg (q - u)))) ;
+# the bound holds at the start of the powers and at the start of the steps
+Schema in_steps_bound (L q e h d t s u a : Scalar) (L0 : 0 <= L) (q0 : 0 <= q) (r : 0 <= t * h + s * d) (i : u * u = (t - s) * (t - s))
+  (k : a <= u * L + s * (e + e)) : (q + q) * a <= stepsBound K L q e h d t s :=
+  (calc (q + q) * a <= (q + q) * (u * L + s * (e + e)) by fmul_le (fadd_nonneg q0 q0) k
+    = L * ((q + q) * u) + (q + q) * ((e + e) * s) by algebra
+    <= L * (q * q + u * u) + (q + q) * ((e + e) * s) by fle_add (fmul_le L0 twice_product)
+    <= L * (q * q + u * u + (t * h + s * d)) + (q + q) * ((e + e) * s) by fle_add (fmul_le L0 (fle_add_nonneg r))
+    = L * (q * q + u * u + t * h + s * d) + (q + q) * ((e + e) * s) by algebra
+    = L * (q * q + (t - s) * (t - s) + t * h + s * d) + (q + q) * ((e + e) * s) by eq_map
+      (z. L * (q * q + z + t * h + s * d) + (q + q) * ((e + e) * s)) i at L * (q * q + u * u + t * h + s * d) + (q + q) * ((e + e) * s)) ;
+Schema next_step_numbers (h d e q a a' b B B' : Scalar) (h0 : 0 <= h) (d0 : 0 <= d) (q0 : 0 <= q) (i : (h + d) * a' <= h * a + d * b + h * d * (e + e))
+  (j : (q + q) * a <= B) (k : (q + q) * b <= B') : (h + d) * ((q + q) * a') <= h * B + d * B' + (q + q) * (h * d * (e + e)) :=
+  (calc (h + d) * ((q + q) * a') = (q + q) * ((h + d) * a') by algebra <= (q + q) * (h * a + d * b + h * d * (e + e)) by fmul_le (fadd_nonneg q0 q0) i
+    = h * ((q + q) * a) + d * ((q + q) * b) + (q + q) * (h * d * (e + e)) by algebra
+    <= h * B + d * B' + (q + q) * (h * d * (e + e)) by fle_add (fle_add_both (fmul_le h0 j) (fmul_le d0 k))) ;
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+Schema one_step_vectors (h d : Scalar) (w v v' f g : Vec E) : (h + d) \Scaling_E (w -_E v') =_E h \Scaling_E (w -_E v) +_E d \Scaling_E (w -_E f) +_E
+  (h \Scaling_E (v -_E (v' +_E d g)) +_E d \Scaling_E (f -_E (v' -_E h g))) :=
+  proof
+    have same : h \Scaling_E (d g) =_E d \Scaling_E (h g) by (calc h \Scaling_E (d g) =_E (h * d) \Scaling_E g by sym mul_scaled =_E (d * h) \Scaling_E g by
+      (calc h * d = d * h by algebra) in Scalar =_E d \Scaling_E (h g) by mul_scaled)
+    show (h + d) \Scaling_E (w -_E v') =_E h \Scaling_E (w -_E v) +_E d \Scaling_E (w -_E f) +_E
+      (h \Scaling_E (v -_E (v' +_E d g)) +_E d \Scaling_E (f -_E (v' -_E h g))) by
+      (calc (h + d) \Scaling_E (w -_E v') =_E h \Scaling_E (w -_E v') +_E d \Scaling_E (w -_E v') by add_scaled
+        =_E (h w -_E h v') +_E d \Scaling_E (w -_E v') by scaled_sub
+        =_E (h w -_E h v') +_E (d w -_E d v') by scaled_sub
+        =_E (h w -_E h v) +_E (d w -_E d f) +_E ((h v -_E (h v' +_E d \Scaling_E (h g))) +_E (d f -_E (d v' -_E d \Scaling_E (h g)))) by algebra
+        =_E (h w -_E h v) +_E (d w -_E d f) +_E ((h v -_E (h v' +_E h \Scaling_E (d g))) +_E (d f -_E (d v' -_E d \Scaling_E (h g)))) by eq_map
+          (z. (h w -_E h v) +_E (d w -_E d f) +_E ((h v -_E (h v' +_E z)) +_E (d f -_E (d v' -_E d \Scaling_E (h g))))) (eq_sym same) at (h w -_E h v) +_E
+          (d w -_E d f) +_E ((h v -_E (h v' +_E d \Scaling_E (h g))) +_E (d f -_E (d v' -_E d \Scaling_E (h g))))
+        =_E (h w -_E h v) +_E (d w -_E d f) +_E ((h v -_E h \Scaling_E (v' +_E d g)) +_E (d f -_E (d v' -_E d \Scaling_E (h g)))) by sym scaled_add
+        =_E (h w -_E h v) +_E (d w -_E d f) +_E ((h v -_E h \Scaling_E (v' +_E d g)) +_E (d f -_E d \Scaling_E (v' -_E h g))) by sym scaled_sub
+        =_E h \Scaling_E (w -_E v) +_E (d w -_E d f) +_E ((h v -_E h \Scaling_E (v' +_E d g)) +_E (d f -_E d \Scaling_E (v' -_E h g))) by sym scaled_sub
+        =_E h \Scaling_E (w -_E v) +_E d \Scaling_E (w -_E f) +_E ((h v -_E h \Scaling_E (v' +_E d g)) +_E
+          (d f -_E d \Scaling_E (v' -_E h g))) by sym scaled_sub
+        =_E h \Scaling_E (w -_E v) +_E d \Scaling_E (w -_E f) +_E (h \Scaling_E (v -_E (v' +_E d g)) +_E (d f -_E d \Scaling_E (v' -_E h g))) by sym scaled_sub
+        =_E h \Scaling_E (w -_E v) +_E d \Scaling_E (w -_E f) +_E (h \Scaling_E (v -_E (v' +_E d g)) +_E d \Scaling_E (f -_E (v' -_E h g))) by sym scaled_sub)
+  qed ;
+Schema positive_multiple_size (c : Scalar) (c0 : 0 <= c) (x : Vec E) : |c x|_E = c * |x|_E :=
+  (eq_trans norm_scaled (eq_map (z. z * |x|_E) (fabs_of_nonneg c0))) ;
+Schema four_terms_size (a b c d : Vec E) : |a +_E b +_E (c +_E d)|_E <= |a|_E + |b|_E + (|c|_E + |d|_E) :=
+  (fle_trans norm_triangle (fle_add_both (norm_triangle a b) (norm_triangle c d))) ;
+
+Schema first_step_numbers (h d e L a a' b : Scalar) (h0 : 0 < h) (d0 : 0 <= d) (i : (h + d) * a' <= h * a + d * b + h * d * (e + e)) (k : b <= h * L + a')
+  : a' <= a + d * (L + (e + e)) :=
+  (multiple_cancels E h0 (fle_eq (calc (h + d) * a' + (-(d * a')) = h * a' by algebra)
+    (calc h * a + d * (h * L + a') + h * d * (e + e) + (-(d * a')) = h * (a + d * (L + (e + e))) by algebra)
+    (fle_add
+      (fle_trans i
+        (fle_add (fle_add_both fle_refl (fmul_le d0 k))))))) ;
+
+Section (h d e : Scalar) (h0 : 0 <= h) (d0 : 0 <= d) (v v' g f : Vec E) (n : IsNear K E (d * e) (v' +_E d g) v) (m : IsNear K E (h * e) f (v' -_E h g)) ;
+# See the head of the file; f is F v'.
+Schema one_step (w : Vec E) : (h + d) * |w -_E v'|_E <= h * |w -_E v|_E + d * |w -_E f|_E + h * d * (e + e) :=
+  (calc (h + d) * |w -_E v'|_E = |(h + d) \Scaling_E (w -_E v')|_E by sym positive_multiple_size (fadd_nonneg h0 d0)
+    = |h \Scaling_E (w -_E v) +_E d \Scaling_E (w -_E f) +_E (h \Scaling_E (v -_E (v' +_E d g)) +_E d \Scaling_E
+      (f -_E (v' -_E h g)))|_E by norm_eq one_step_vectors at |(h + d) \Scaling_E (w -_E v')|_E
+    <= |h \Scaling_E (w -_E v)|_E + |d \Scaling_E (w -_E f)|_E + (|h \Scaling_E (v -_E (v' +_E d g))|_E + |d \Scaling_E
+      (f -_E (v' -_E h g))|_E) by four_terms_size
+    = h * |w -_E v|_E + |d \Scaling_E (w -_E f)|_E + (|h \Scaling_E (v -_E (v' +_E d g))|_E + |d \Scaling_E
+      (f -_E (v' -_E h g))|_E) by positive_multiple_size h0
+    = h * |w -_E v|_E + d * |w -_E f|_E + (|h \Scaling_E (v -_E (v' +_E d g))|_E + |d \Scaling_E (f -_E (v' -_E h g))|_E) by positive_multiple_size d0
+    <= h * |w -_E v|_E + d * |w -_E f|_E + (h * (d * e) + d * (h * e)) by fle_add_both fle_refl
+      (fle_add_both
+        (fle_eq (eq_sym (positive_multiple_size h0)) refl (fmul_le h0 (near_flip n)))
+        (fle_eq (eq_sym (positive_multiple_size d0)) refl (fmul_le d0 m)))
+    = h * |w -_E v|_E + d * |w -_E f|_E + h * d * (e + e) by algebra) ;
+End ;
+
+# ---- the powers ----
+# Example: F x = x and v = x: the left side is 0.
+# Counterexample: F x = x, v = x + g with |g| = 1 and L = e = 0, as the bound is 0 then.
+abbrevFm FollowsSteps (F : Fun K E E) (x : Vec E) (L q e h d s : Scalar) (v : Vec E) :=
+  (Forall (n : Nat) -> (q + q) * |(iterates K E F x) n -_E v|_E <= stepsBound K L q e h d (fnat K n * h) s) ;
+Section (F : Fun K E E) (lin : IsLinear K E E F) (con : BoundedBy K E E F 1) (x : Vec E) (L h : Scalar) (start : |x -_E F x|_E <= h * L) ;
+Schema powers_step_contracts (y z : Vec E) : |F y -_E F z|_E <= |y -_E z|_E :=
+  (near_less (fle_of_eq (calc 1 * |y -_E z|_E = |y -_E z|_E by algebra)) (near_through K E F lin 1 (fst (fzero_lt_one K)) con (|y -_E z|_E) y z fle_refl)) ;
+Schema powers_leave_start (n : Nat) : |(iterates K E F x) n -_E x|_E <= fnat K n * h * L :=
+  (nat_rec (n. |(iterates K E F x) n -_E x|_E <= fnat K n * h * L) (near_less (fle_of_eq (calc 0 = 0 * h * L by algebra)) (near_itself (fle_refl 0) (refl x)))
+    (n. i. near_less (fle_of_eq (calc fnat K n * h * L + h * L = (fnat K n + 1) * h * L by algebra))
+      (near_trans K E (fnat K n * h * L) (h * L) (F ((iterates K E F x) n)) (F x) x (fle_trans (powers_step_contracts lin con start) i) (near_flip start))) n) ;
+End ;
+Section (F : Fun K E E) (lin : IsLinear K E E F) (con : BoundedBy K E E F 1) (x : Vec E) (L q e h d : Scalar) (L0 : 0 <= L) (q0 : 0 <= q) (e0 : 0 <= e)
+  (h0 : 0 < h) (d0 : 0 <= d) (start : |x -_E F x|_E <= h * L) ;
+Schema follows_at_start : FollowsSteps K E F x L q e h d 0 x :=
+  (fn (n : Nat) => in_steps_bound L0 q0 (fadd_nonneg (fmul_nonneg (count_nonneg (fst h0)) (fst h0)) (fle_of_eq (calc 0 = 0 * d by algebra)))
+    (calc fnat K n * h * (fnat K n * h) = (fnat K n * h - 0) * (fnat K n * h - 0) by algebra)
+    (fle_trans (powers_leave_start lin con start n) (fle_of_eq (calc fnat K n * h * L = fnat K n * h * L + 0 * (e + e) by algebra)))) ;
+
+Section (v v' g : Vec E) (n : IsNear K E (d * e) (v' +_E d g) v) (m : IsNear K E (h * e) (F v') (v' -_E h g)) (s : Scalar) (s0 : 0 <= s)
+  (z : |x -_E v|_E <= s * (L + (e + e))) ;
+# See the head of the file.
+Schema start_step : |x -_E v'|_E <= (s + d) * (L + (e + e)) :=
+  (fle_trans
+    (first_step_numbers E h0 d0 (one_step (fst h0) d0 n m)
+      (near_trans K E (h * L) (|x -_E v'|_E) x (F x) (F v') start (powers_step_contracts lin con start)))
+    (fle_eq (refl (|x -_E v|_E + d * (L + (e + e)))) (calc s * (L + (e + e)) + d * (L + (e + e)) = (s + d) * (L + (e + e)) by algebra) (fle_add z))) ;
+Schema follows_next (f : FollowsSteps K E F x L q e h d s v) : FollowsSteps K E F x L q e h d (s + d) v' :=
+  (fn (n' : Nat) => nat_rec (n'. (q + q) * |(iterates K E F x) n' -_E v'|_E <= stepsBound K L q e h d (fnat K n' * h) (s + d))
+    (in_steps_bound L0 q0 (fadd_nonneg (fle_of_eq (calc 0 = 0 * h * h by algebra)) (fmul_nonneg (fadd_nonneg s0 d0) d0))
+      (calc (s + d) * (s + d) = (0 * h - (s + d)) * (0 * h - (s + d)) by algebra)
+      (fle_trans (start_step lin con L0 q0 e0 h0 d0 start n m s0 z) (fle_of_eq (calc (s + d) * (L + (e + e)) = (s + d) * L + (s + d) * (e + e) by algebra))))
+    (n'. i. transport (t. (q + q) * |F ((iterates K E F x) n') -_E v'|_E <= stepsBound K L q e h d t (s + d))
+      (calc fnat K n' * h + h = (fnat K n' + 1) * h by algebra)
+      (multiple_cancels E (transport (z. 0 < z) (calc d + h = h + d by algebra) (fadd_pos_right d0 h0))
+        (fle_trans
+          (next_step_numbers (fst h0) d0 q0
+            (one_step (fst h0) d0 n m)
+            (transport (t. (q + q) * |F ((iterates K E F x) n') -_E v|_E <= stepsBound K L q e h d t s)
+              (calc (fnat K n' + 1) * h = fnat K n' * h + h by algebra) (f (succ n')))
+            (fle_trans (fmul_le (fadd_nonneg q0 q0) (powers_step_contracts lin con start ((iterates K E F x) n') v')) i))
+          (fle_of_eq (bound_recursion L q e h d (fnat K n' * h) s))))) n') ;
+End ;
+End ;
+End ;

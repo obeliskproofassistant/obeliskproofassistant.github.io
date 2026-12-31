@@ -1,0 +1,98 @@
+# texts/integration/slopes_added.obt
+# The slope at 0 along the diagonal of a function P(s, t) of two numbers is the sum of its slopes in s and in t. For the linearity of the derivative of the heat kernel in the potential,
+# section 6.5 of the author's thesis on Schroedinger operators (#19). HasSlopeAtZero, IsExpansion: slope_of_power_series.obt.
+#
+# How to read the names:
+#   IsSquareNear f c B    |f(t) - f(0) - t c| <= t^2 B for all |t| <= 1
+#   IsSteadyFirst P C     |P(s, t) - P(0, t)| <= |s| C for all |s|, |t| <= 1
+# Proved:
+# - diagonal_slope: if each P(s, .) is near a line with the same B, and P is steady in s, then the slopes a of P(., 0) and c of P(0, .) add up to the slope of e -> P(e, e);
+# - slope_of_scaled: if f has the slope a at 0, then e -> f(e r) has the slope r a;
+# - series_near_line: a power series with the rests R(n) is near its line, with B = R(2).
+#
+# [WHY] No derivative of the slope c(s) of P(s, .) is needed: c(s) - c(0) is compared with the two quotients of a step d, and then s is taken below d^2.
+use "uniform_slopes.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Fn := (NumFun K Scalar) ;
+# See the head of the file.
+# Example: f(t) = t + 2 t^2 with c = 1 and B = 2. Counterexample: f(t) = |t|, for each c and B.
+abbrevFm IsSquareNear (f : NumFun K Scalar) (c B : Scalar) := (Forall (t : Scalar) (t1 : |t| <= 1) -> |(f t - f 0) - t * c| <= |t| * (|t| * B)) ;
+# See the head of the file.
+# Example: P(s, t) = s t with C = 1. Counterexample: P(s, t) = 1 for s > 0 and 0 otherwise, for each C.
+abbrevFm IsSteadyFirst (P : (Pi (s : Scalar) -> NumFun K Scalar)) (C : Scalar) := (Forall (s : Scalar) (s1 : |s| <= 1) (t : Scalar) (t1 : |t| <= 1) -> |(P s) t - (P 0) t| <= |s| * C) ;
+
+Schema step_of_four (x u u0 w w0 p q A e : Scalar) (h : |(u - u0) - x * p| <= A) (h' : |(w - w0) - x * q| <= A) (k : |u - w| <= e) (k0 : |u0 - w0| <= e) : |x * (p - q)| <= (A + A) + (e + e) :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc x * (p - q) = ((-((u - u0) - x * p)) + ((w - w0) - x * q)) + ((u - w) + (-(u0 - w0))) by algebra)))
+    (fle_trans fabs_triangle (fle_add_both (fle_trans (fabs_triangle (-((u - u0) - x * p)) ((w - w0) - x * q)) (fle_add_both (fle_trans (fle_of_eq (fabs_neg ((u - u0) - x * p))) h) h')) (fle_trans (fabs_triangle (u - w) (-(u0 - w0))) (fle_add_both k (fle_trans (fle_of_eq (fabs_neg (u0 - w0))) k0)))))) ;
+Schema shares_gathered (d q B C y : Scalar) (d0 : 0 <= d) (C0 : 0 <= C) (l : d * (B + C) <= q) (ly : y <= d * d) : ((d * (d * B)) + (d * (d * B))) + (y * C + y * C) <= d * (q + q) :=
+  (fle_trans (fle_add_both (fle_refl ((d * (d * B)) + (d * (d * B)))) (fle_add_both (fmul_le_right C0 ly) (fmul_le_right C0 ly)))
+    (fle_eq (calc d * (d * (B + C) + d * (B + C)) = ((d * (d * B)) + (d * (d * B))) + ((d * d) * C + (d * d) * C) by algebra) refl (fmul_le d0 (fle_add_both l l)))) ;
+Schema four_quarter_sum (e : Scalar) : (half * (half * e) + half * (half * e)) + (half * (half * e) + half * (half * e)) = e := (eq_trans (eq_map (z. z + z) (fhalf_sum K (half * e))) (fhalf_sum e)) ;
+Schema diagonal_gap (x u v w a a1 a0 q : Scalar) (h : |(u - v) - x * a1| <= |x| * q) (i : |a1 - a0| <= q + q) (j : |(v - w) - x * a| <= |x| * q) : |(u - w) - x * (a + a0)| <= |x| * ((q + q) + (q + q)) :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc (u - w) - x * (a + a0) = ((u - v) - x * a1) + (x * (a1 - a0) + ((v - w) - x * a)) by algebra)))
+    (fle_trans (fabs_triangle ((u - v) - x * a1) (x * (a1 - a0) + ((v - w) - x * a))) (fle_trans (fle_add_both h (fle_trans (fabs_triangle (x * (a1 - a0)) ((v - w) - x * a)) (fle_add_both (fle_trans (fle_of_eq (fabs_mul x (a1 - a0))) (fmul_le fabs_nonneg i)) j)))
+      (fle_of_eq (calc |x| * q + (|x| * (q + q) + |x| * q) = |x| * ((q + q) + (q + q)) by algebra))))) ;
+Schema square_near_slope (f : Fn) (c B : Scalar) (B0 : 0 <= B) (h : IsSquareNear K f c B) : HasSlopeAtZero K f c :=
+  (fn (e : Scalar) (e0 : 0 < e) => ((fn (s : Both (0 < inv (B + 1) * e) (inv (B + 1) * e * B <= e)) => (exists_intro (inv (B + 1) * e)
+    (both (fst s) (fn (x : Scalar) (x1 : |x| <= 1) (l : |x| <= inv (B + 1) * e) => (fle_trans (h x x1) (fmul_le fabs_nonneg (fle_trans (fmul_le_right B0 l) (snd s)))))))) (share_above e0 B0))) ;
+Schema square_near_at (f : Fn) (c B : Scalar) (B0 : 0 <= B) (s : HasSlopeAtZero K f c) (h : (Exists (c' : Scalar) * IsSquareNear K f c' B)) : IsSquareNear K f c B :=
+  (exists_elim (c'. k. (transport (z. IsSquareNear K f z B) (zero_slope_unique (square_near_slope B0 k) s) k)) h) ;
+Schema same_is_tangent (f : Fn) : IsTangentTo K f f :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_intro 1 (both fzero_lt_one (fn (x : Scalar) (x1 : |x| <= 1) (l : |x| <= 1) =>
+    (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc f x - f x = 0 by algebra)) (fabs_zero K))) (fmul_nonneg (fabs_nonneg x) (fst e0))))))) ;
+Schema series_near_line (R c : (Pi (n : Nat) -> Scalar)) (f : Fn) (x : IsExpansion K R c f) (R0 : 0 <= R (succ (succ zero))) : IsSquareNear K f (c (succ zero)) (R (succ (succ zero))) :=
+  (fn (t : Scalar) (t1 : |t| <= 1) => (expansion_slope x (same_is_tangent f) R0 t1)) ;
+Schema square_near_larger (f : Fn) (c B B' : Scalar) (h : IsSquareNear K f c B) (l : B <= B') : IsSquareNear K f c B' :=
+  (fn (t : Scalar) (t1 : |t| <= 1) => (fle_trans (h t t1) (fmul_le fabs_nonneg (fmul_le fabs_nonneg l)))) ;
+Schema share_smaller (B C d q : Scalar) (C0 : 0 <= C) (d0 : 0 <= d) (l : d * (B + C) <= q) : d * B <= q := (fle_trans (fmul_le d0 (fle_eq (calc B + 0 = B by algebra) refl (fle_add_both (fle_refl B) C0))) l) ;
+Schema square_not_larger (d : Scalar) (d0 : 0 < d) (d1 : d <= 1) : d * d <= d := (fle_eq refl (calc d * 1 = d by algebra) (fmul_le (fst d0) d1)) ;
+Schema sum_above (B C : Scalar) (B0 : 0 <= B) (C0 : 0 <= C) : 0 <= B + C := (fle_eq (calc 0 + 0 = 0 by algebra) refl (fle_add_both B0 C0)) ;
+
+Section (P : (Pi (s : Scalar) -> NumFun K Scalar)) (B C : Scalar) (B0 : 0 <= B) (C0 : 0 <= C) (steady : IsSteadyFirst K P C) ;
+Schema slope_steady (c c0 d q x : Scalar) (i : IsSquareNear K (P x) c B) (i0 : IsSquareNear K (P 0) c0 B) (d0 : 0 < d) (d1 : |d| <= 1) (l : d * (B + C) <= q) (x1 : |x| <= 1) (lx : |x| <= d * d) : |c - c0| <= q + q :=
+  (size_divided d0 (fle_trans (step_of_four (i d d1) (i0 d d1) (steady x x1 d d1) (steady x x1 0 (zero_size_small (fst (fzero_lt_one K)))))
+    (transport (z. ((z * (z * B)) + (z * (z * B))) + (|x| * C + |x| * C) <= z * (q + q)) (eq_sym (fabs_of_nonneg (fst d0))) (shares_gathered (fst d0) C0 l lx)))) ;
+Section (a c0 : Scalar) (sq : (Forall (s : Scalar) (s1 : |s| <= 1) -> (Exists (c : Scalar) * IsSquareNear K (P s) c B))) (first : HasSlopeAtZero K (fn (s : Scalar) => (P s) 0) a) (second : HasSlopeAtZero K (P 0) c0) ;
+Schema rest_of_step (c d q x : Scalar) (i : IsSquareNear K (P x) c B) (d0 : 0 < d) (d1 : d <= 1) (l : d * (B + C) <= q) (x1 : |x| <= 1) (lx : |x| <= d * d) : |((P x) x - (P x) 0) - x * c| <= |x| * q :=
+  (fle_trans (i x x1) (fmul_le fabs_nonneg (fle_trans (fmul_le_right B0 (fle_trans lx (square_not_larger d0 d1))) (share_smaller C0 (fst d0) l)))) ;
+Schema slope_near_zero : IsSquareNear K (P 0) c0 B := (square_near_at B0 second (sq 0 (zero_size_small (fst (fzero_lt_one K))))) ;
+Schema slopes_apart (c d q x : Scalar) (i : IsSquareNear K (P x) c B) (d0 : 0 < d) (d1 : d <= 1) (l : d * (B + C) <= q) (x1 : |x| <= 1) (lx : |x| <= d * d) : |c - c0| <= q + q :=
+  (slope_steady B0 C0 steady i (slope_near_zero B0 C0 steady sq first second) d0 (slope_size_of_step d0 d1) l x1 lx) ;
+Schema slope_added_at (d q x : Scalar) (d0 : 0 < d) (d1 : d <= 1) (l : d * (B + C) <= q) (x1 : |x| <= 1) (lx : |x| <= d * d) (j : |((P x) 0 - (P 0) 0) - x * a| <= |x| * q) : |((P x) x - (P 0) 0) - x * (a + c0)| <= |x| * ((q + q) + (q + q)) :=
+  (exists_elim (c. i. (diagonal_gap (rest_of_step B0 C0 steady sq first second i d0 d1 l x1 lx)
+    (slopes_apart B0 C0 steady sq first second i d0 d1 l x1 lx) j)) (sq x x1)) ;
+Schema slope_added_within (e d r : Scalar) (d0 : 0 < d) (d1 : d <= 1) (l : d * (B + C) <= half * (half * e)) (r0 : 0 < r) (h : (Forall (x : Scalar) (x1 : |x| <= 1) (h : |x| <= r) -> |((P x) 0 - (P 0) 0) - x * a| <= |x| * (half * (half * e)))) :
+    (Exists (r : Scalar) * Both (0 < r) (Forall (x : Scalar) (x1 : |x| <= 1) (h : |x| <= r) -> |((P x) x - (P 0) 0) - x * (a + c0)| <= |x| * e)) :=
+  (exists_elim (q. k. (exists_intro q (both (fst k) (fn (x : Scalar) (x1 : |x| <= 1) (lx : |x| <= q) =>
+      (transport (z. |((P x) x - (P 0) 0) - x * (a + c0)| <= |x| * z) (four_quarter_sum e)
+        (slope_added_at B0 C0 steady sq first second d0 d1 l x1 (fle_trans lx (snd (snd k))) (h x x1 (fle_trans lx (fst (snd k)))))))))) (common_radius r0 (fmul_pos d0 d0))) ;
+# See the head of the file.
+Schema diagonal_slope : HasSlopeAtZero K (fn (e : Scalar) => (P e) e) (a + c0) :=
+  (fn (e : Scalar) (e0 : 0 < e) => ((fn (s : Both (0 < inv ((B + C) + 1) * (half * (half * e))) (inv ((B + C) + 1) * (half * (half * e)) * (B + C) <= half * (half * e))) =>
+    (exists_elim (r. h. (exists_elim (d. k. (slope_added_within B0 C0 steady sq first second (fst k) (snd (snd k)) (fle_trans (fmul_le_right (sum_above B0 C0) (fst (snd k))) (snd s)) (fst h) (snd h)))
+      (common_radius (fst s) (fzero_lt_one K)))) (first (half * (half * e)) (fhalf_of_pos (fhalf_of_pos e0)))))
+    (share_above (fhalf_of_pos (fhalf_of_pos e0)) (sum_above B0 C0)))) ;
+End ;
+End ;
+
+Section (f : Fn) (a r : Scalar) (s : HasSlopeAtZero K f a) ;
+Schema multiple_bounded_by (x b e : Scalar) (k : b * |r| <= e) : |x * r| * b <= |x| * e :=
+  (fle_eq (eq_trans (calc |x| * (b * |r|) = (|x| * |r|) * b by algebra) (eq_map (z. z * b) (eq_sym (fabs_mul x r)))) refl (fmul_le (fabs_nonneg x) k)) ;
+Schema scaled_step_below (e x : Scalar) (e0 : 0 < e) (l : |f (x * r) - f 0 - (x * r) * a| <= |x * r| * (inv (|r| + 1) * e)) (k : inv (|r| + 1) * e * |r| <= e) : |(f (x * r) - f (0 * r)) - x * (r * a)| <= |x| * e :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (eq_trans (eq_map (z. (f (x * r) - f z) - x * (r * a)) (calc 0 * r = 0 by algebra)) (calc (f (x * r) - f 0) - x * (r * a) = (f (x * r) - f 0) - (x * r) * a by algebra))))
+    (fle_trans l (multiple_bounded_by s x k))) ;
+Schema size_at_scaled (d x b : Scalar) (k : d * |r| <= b) (l : |x| <= d) : |x * r| <= b := (fle_trans (fle_of_eq fabs_mul) (fle_trans (fmul_le_right (fabs_nonneg r) l) k)) ;
+Schema scaled_slope_within (e q d : Scalar) (e0 : 0 < e) (k : inv (|r| + 1) * e * |r| <= e) (d0 : 0 < d) (d1 : d * |r| <= 1) (dq : d * |r| <= q)
+    (h : (Forall (x : Scalar) (x1 : |x| <= 1) (h : |x| <= q) -> |(f x - f 0) - x * a| <= |x| * (inv (|r| + 1) * e))) :
+    (Exists (d : Scalar) * Both (0 < d) (Forall (x : Scalar) (x1 : |x| <= 1) (h : |x| <= d) -> |(f (x * r) - f (0 * r)) - x * (r * a)| <= |x| * e)) :=
+  (exists_intro d (both d0 (fn (x : Scalar) (x1 : |x| <= 1) (l : |x| <= d) => (scaled_step_below s e0 (h (x * r) (size_at_scaled s d1 l) (size_at_scaled s dq l)) k)))) ;
+# See the head of the file.
+Schema slope_of_scaled : HasSlopeAtZero K (fn (e : Scalar) => f (e * r)) (r * a) :=
+  (fn (e : Scalar) (e0 : 0 < e) => ((fn (u : Both (0 < inv (|r| + 1) * e) (inv (|r| + 1) * e * |r| <= e)) => (exists_elim (q. h. (exists_elim (b. k.
+      ((fn (w : Both (0 < inv (|r| + 1) * b) (inv (|r| + 1) * b * |r| <= b)) => (scaled_slope_within s e0 (snd u) (fst w) (fle_trans (snd w) (snd (snd k))) (fle_trans (snd w) (fst (snd k))) (snd h)))
+        (share_above (fst k) (fabs_nonneg r))))
+      (common_radius (fst h) (fzero_lt_one K)))) (s (inv (|r| + 1) * e) (fst u)))) (share_above e0 (fabs_nonneg r)))) ;
+End ;
+End ;

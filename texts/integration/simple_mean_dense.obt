@@ -1,0 +1,38 @@
+# texts/integration/simple_mean_dense.obt
+# Simple functions are near to each integrable function in the mean. Letters as in base.obt.
+#
+#   later_series        W and P without their first N terms belong to f - (W(0) + ... + W(N - 1))
+#   mean_below_values   the integral of |f| is at most each bound of the sums of the I(P(n))
+#   simple_mean_near    for f with an integral and e > 0 there is a simple function r such that |f - r| has an integral at most e
+#
+# [WHY] simple_functions_dense (l2_dense.obt) says this for the mean of the squares, and only for functions with an integrable square.
+use "l1_complete.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) ;
+open normed_signs K ;
+let sumW W N := (fn (x : X) => psum K (fn (n : Nat) => (W n) x) N) ;
+Schema later_series (f : NumFun K X) (W P : (Pi (n : Nat) -> NumFun K X)) (a : MajorSeries K X L I f W P) (N : Nat) (e : Scalar) (t : TailBelow K (fn (n : Nat) => I (P n)) N e) :
+    MajorSeries K X L I (fn (x : X) => f x - (sumW W N) x) (fn (n : Nat) => W (nadd N n)) (fn (n : Nat) => P (nadd N n)) :=
+  (both (both (fn (n : Nat) => (fst (fst a)) (nadd N n)) (fn (n : Nat) => (snd (fst a)) (nadd N n)))
+    (both (exists_intro e t)
+      (both (fn (n : Nat) (x : X) => (fst (snd (snd a))) (nadd N n) x)
+        (fn (x : X) (b : SumsBounded K (fn (n : Nat) => (P (nadd N n)) x)) => (exists_elim (B. l.
+          (sums_tail ((snd (snd (snd a))) x (bounded_from_tail K (fn (n : Nat) => (P n) x) (fn (n : Nat) => fle_trans fabs_nonneg ((fst (snd (snd a))) n x)) N B l)) N)) b))))) ;
+Schema mean_below_values (f : NumFun K X) (W P : (Pi (n : Nat) -> NumFun K X)) (a : MajorSeries K X L I f W P) (H : Scalar) (h : IntegralIs K X L I (fn (x : X) => |f x|) H) (e : Scalar) (t : PartialSumsBelow K (fn (n : Nat) => I (P n)) e) : H <= e :=
+  (tends_le (abs_values_tend em complete w a h) (tends_constant e)
+    (fn (n : Nat) => (fle_trans
+      (transport (z. I (fn (x : X) => |psum K (fn (n : Nat) => (W n) x) n|) <= z) (snd (simple_psum w (snd (fst a)) n))
+        (simple_below w (simple_abs w (fst (simple_psum w (fst (fst a)) n))) (fst (simple_psum w (snd (fst a)) n))
+          (fn (x : X) => (psum_major (fn (n : Nat) => (fst (snd (snd a))) n x))))) (t n)))) ;
+Schema simple_mean_near (f : NumFun K X) (J : Scalar) (j : IntegralIs K X L I f J) (e : Scalar) (e0 : 0 < e) : (Exists (r : NumFun K X) * Both (L r) (MeanNear K X L I f r e)) :=
+  proof
+    obtain W where o : (Exists (P : (Pi (n : Nat) -> NumFun K X)) * Both (MajorSeries K X L I f W P) (SumsTo K (fn (n : Nat) => I (W n)) J)) by major_of_integral w j
+    obtain P where a : MajorSeries K X L I f W P and s : SumsTo K (fn (n : Nat) => I (W n)) J by o
+    obtain (N : Nat) where t' : (Forall (k : Nat) -> TailBelow K (fn (n : Nat) => I (P n)) (nadd N k) e) by small_tail em complete (fn (n : Nat) => simple_nonneg K X L I w (P n) ((snd (fst a)) n) (fn (x : X) => fle_trans fabs_nonneg ((fst (snd (snd a))) n x))) (fst (snd a)) e0
+    obtain (H : Scalar) where h : IntegralIs K X L I (fn (x : X) => |f x - (sumW W N) x|) H and l : |J - I (sumW W N)| <= H
+      by integral_is_abs em complete w (integral_is_difference em complete w j (integral_is_simple em complete w (fst (simple_psum w (fst (fst a)) N))))
+    show (Exists (r : NumFun K X) * Both (L r) (MeanNear K X L I f r e)) with (sumW W N) by (fst (simple_psum w (fst (fst a)) N)) and
+      (exists_intro H (both h
+        (mean_below_values em complete w (later_series em complete w a (t' zero)) h (t' zero))))
+  qed ;
+End ;

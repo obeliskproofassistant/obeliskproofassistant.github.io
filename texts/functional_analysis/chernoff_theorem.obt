@@ -1,0 +1,292 @@
+# texts/functional_analysis/chernoff_theorem.obt
+# The theorem of Chernoff, for contractions: if two families F(h) and T(h) of linear contractions of a normed space have the same slope -A x at h = 0 for x in a dense domain, and the vectors x + d A x are dense for each d > 0,
+# then F(h)^n x and T(h)^n x are as near as one likes for all n with n h <= b, if h is small. If T is a contraction semigroup, this is F(t/n)^n x -> T(t) x.
+# A need not be the whole generator of T: its closure may be larger. So this gives the product formulas of E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020), Theorems 2.103 and 2.104, which
+# are stated there without a proof (product_with_closure.obt).
+#
+# How to read the names (G is the graph of A; F and T are families of linear contractions):
+#   HasSlopesOf F G      F(h) x = x - h A x + o(h) for each x in the domain
+#   HasDenseSteps G      for each d > 0 the vectors x + d A x are dense
+# Proved:
+# - steps_reach: for each m there is one vector v that is near F(h)^n x and T(h)^n x for all small h and all n with n h near m d;
+# - same_powers: F(h)^n x - T(h)^n x -> 0;
+# - chernoff_theorem: F(t/n)^n x -> T(t) x, uniformly for 0 <= t <= b.
+#
+# [WHY] v is the result of m steps v(j + 1) + d A v(j + 1) = v(j), each solved up to a small error inside the domain of A. Both powers follow the same v by chernoff_steps.obt. So neither the resolvents of F(h) nor the limit of
+# (1 + d A)^(-m) are needed, and the space need not be complete.
+use "chernoff_steps.obt";
+use "../analysis/cluster_sequence.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+# ---- the choice of the numbers ----
+Schema time_sum_below (b d : Scalar) (b0 : 0 <= b) (d0 : 0 <= d) (d1 : d <= 1) : d * d + b * d + (b + d) * d <= d * (1 + b + (b + 1)) :=
+  (calc d * d + b * d + (b + d) * d = d * (d + b + (b + d)) by algebra <= d * (1 + b + (b + 1)) by fmul_le d0
+    (fle_add_both (fle_add d1) (fle_add_both fle_refl d1))) ;
+Schema errors_sorted (L q U e B : Scalar) : L * (q * q + U) + (q + q) * ((e + e) * B) = q * (q * L) + L * U + q * ((e + e + (e + e)) * B) :=
+  (calc L * (q * q + U) + (q + q) * ((e + e) * B) = q * (q * L) + L * U + q * ((e + e + (e + e)) * B) by algebra) ;
+Schema small_errors_sum (L b r q e d : Scalar) (L0 : 0 <= L) (b0 : 0 <= b) (q0 : 0 <= q) (e0 : 0 <= e) (d0 : 0 <= d) (d1 : d <= 1) (i : q * L <= r)
+  (j : d * (L * (1 + b + (b + 1))) <= q * r) (k : e * (b + 1 + (b + 1) + (b + 1 + (b + 1))) <= r + r) :
+    L * (q * q + (d * d + b * d + (b + d) * d)) + (q + q) * ((e + e) * (b + d)) <= q * (r + r + (r + r)) :=
+  (calc L * (q * q + (d * d + b * d + (b + d) * d)) + (q + q) * ((e + e) * (b + d)) = q * (q * L) + L * (d * d + b * d + (b + d) * d) + q *
+    ((e + e + (e + e)) * (b + d)) by errors_sorted
+    <= q * r + q * r + q * (r + r) by fle_add_both
+      (fle_add_both (fmul_le q0 i)
+        (fle_trans (fmul_le L0 (time_sum_below b0 d0 d1)) (fle_eq (calc d * (L * (1 + b + (b + 1))) = L * (d * (1 + b + (b + 1))) by algebra) refl j)))
+      (fmul_le q0 (fle_trans (fmul_le (fadd_nonneg (fadd_nonneg e0 e0) (fadd_nonneg e0 e0)) (fle_add_both fle_refl d1))
+        (fle_eq (calc e * (b + 1 + (b + 1) + (b + 1 + (b + 1))) = (e + e + (e + e)) * (b + 1) by algebra) (refl (r + r)) k)))
+    = q * (r + r + (r + r)) by algebra) ;
+# Example: L = 0, b = 0, q = 1 and a = 1: e = 1/4 and d = 1.
+# Counterexample: L = 1, q = 1 and a = 1 with d > 0, as L q^2 = q a already.
+abbrevFm AreSmallSteps (L b a q e d : Scalar) := Both (0 < q) (Both (0 < e)
+  (Both (0 < d) (L * (q * q + (d * d + b * d + (b + d) * d)) + (q + q) * ((e + e) * (b + d)) <= q * a))) ;
+Schema small_steps_exist (L b a : Scalar) (L0 : 0 <= L) (b0 : 0 <= b) (a0 : 0 < a) : (Exists (q e d : Scalar) * AreSmallSteps K L b a q e d) :=
+  proof
+    let r := (half * (half * a))
+    have r0 : 0 < r by fhalf_of_pos (fhalf_of_pos a0)
+    have b1 : 0 <= b + 1 by fadd_nonneg b0 (fst (fzero_lt_one K))
+    have whole : r + r + (r + r) = a by eq_trans (eq_map (z. z + z) (fhalf_sum K (half * a))) fhalf_sum
+    obtain (q : Scalar) where hq : SmallFactor K L r q by small_factor K L r L0 r0
+    obtain (d : Scalar) where hd : SmallFactor K (L * (1 + b + (b + 1))) (q * r) d by small_factor K (L * (1 + b + (b + 1))) (q * r)
+      (fmul_nonneg L0 (fadd_nonneg (fadd_nonneg (fst (fzero_lt_one K)) b0) b1)) (fmul_pos (fst hq) r0)
+    obtain (e : Scalar) where he : SmallFactor K (b + 1 + (b + 1) + (b + 1 + (b + 1))) (r + r) e by small_factor K (b + 1 + (b + 1) + (b + 1 + (b + 1)))
+      (r + r) (fadd_nonneg (fadd_nonneg b1 b1) (fadd_nonneg b1 b1)) (fadd_pos_right (fst r0) r0)
+    have all : L * (q * q + (d * d + b * d + (b + d) * d)) + (q + q) * ((e + e) * (b + d)) <= q * a by transport
+      (z. L * (q * q + (d * d + b * d + (b + d) * d)) + (q + q) * ((e + e) * (b + d)) <= q * z) whole
+      (small_errors_sum L0 b0 (fst (fst hq)) (fst (fst he)) (fst (fst hd)) (fst (snd hd)) (snd (snd hq)) (snd (snd hd)) (snd (snd he)))
+    show (Exists (q e d : Scalar) * AreSmallSteps K L b a q e d) by exists_intro q (exists_intro e (exists_intro d
+      (both (fst hq) (both (fst he) (both (fst hd) all)))))
+  qed ;
+# the bound of chernoff_steps.obt for times t and s with s - d <= t <= s and t <= b
+Schema bound_at_near_times (L b a q e h d t s : Scalar) (L0 : 0 <= L) (a' : AreSmallSteps K L b a q e d) (h0 : 0 <= h) (i : h <= d) (t0 : 0 <= t) (tb : t <= b)
+  (l : s <= t + d) (l' : t <= s) : stepsBound K L q e h d t s <= q * a :=
+  proof
+    have q0 : 0 <= q by fst (fst a')
+    have e0 : 0 <= e by fst (fst (snd a'))
+    have d0 : 0 <= d by fst (fst (snd (snd a')))
+    have sb : s <= b + d by fle_trans l (fle_add tb)
+    have one : (t - s) * (t - s) <= d * d by fle_eq (calc (s - t) * (s - t) = (t - s) * (t - s) by algebra) refl
+      (fsquare_le (fsub_nonneg l') (fsub_le_of_le_add l))
+    have two : t * h <= b * d by fle_trans (fmul_le t0 i) (fle_eq (calc d * t = t * d by algebra) (calc d * b = b * d by algebra) (fmul_le d0 tb))
+    have three : s * d <= (b + d) * d by fle_eq (calc d * s = s * d by algebra) (calc d * (b + d) = (b + d) * d by algebra) (fmul_le d0 sb)
+    have squares : q * q + (t - s) * (t - s) + t * h + s * d <= q * q + d * d + b * d + (b + d) * d by
+      fle_add_both (fle_add_both (fle_add_both fle_refl one) two) three
+    show stepsBound K L q e h d t s <= q * a by
+      (calc L * (q * q + (t - s) * (t - s) + t * h + s * d) + (q + q) * ((e + e) * s) <= L * (q * q + d * d + b * d + (b + d) * d) + (q + q) *
+        ((e + e) * (b + d)) by
+          fle_add_both (fmul_le L0 squares)
+            (fmul_le (fadd_nonneg q0 q0) (fmul_le (fadd_nonneg e0 e0) sb))
+        = L * (q * q + (d * d + b * d + (b + d) * d)) + (q + q) * ((e + e) * (b + d)) by algebra
+        <= q * a by snd (snd (snd a')))
+  qed ;
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+# Example: F(h) x = (1 - h) x for h <= 1 on R and A x = x.
+# Counterexample: F(h) x = x on R and A x = x.
+abbrevFm HasSlopesOf (F : TimeFamily K E) (G(x : Vec E)(y : Vec E) : prop) := (Forall (x y : Vec E) (g : G x y) -> HasSlope0 K E F x y) ;
+# Example: A x = x on R, as x + d x is any number.
+# Counterexample: A x = -x on R, as x + 1 A x = 0 for all x.
+abbrevFm HasDenseSteps (G(x : Vec E)(y : Vec E) : prop) := (Forall (d : Scalar) (d0 : 0 < d) (w : Vec E) (e : Scalar) (e0 : 0 < e) ->
+  (Exists (x y : Vec E) * Both (G x y) (IsNear K E e (x +_E d y) w))) ;
+
+# |x - F(h) x| <= h (1 + |y|) for small h, if F has the slope -y at x
+Schema start_moves_slowly (F : TimeFamily K E) (x y : Vec E) (s : HasSlope0 K E F x y) :
+  (Exists (k : Scalar) * Both (0 < k) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k) -> |x -_E (F h) x|_E <= h * (1 + |y|_E))) :=
+  (exists_elim (k. j. exists_intro k
+    (both (fst j) (fn (h : Scalar) (h0 : 0 <= h) (i : h <= k) =>
+      near_flip (near_less (fle_of_eq (calc h * 1 + h * |y|_E = h * (1 + |y|_E) by algebra))
+        (near_trans K E (h * 1) (h * |y|_E) ((F h) x) (x -_E h y) x ((snd j) h h0 i) (fle_of_eq
+          (eq_trans (eq_trans (norm_eq (calc x -_E h y -_E x =_E -_E (h y) by algebra)) norm_neg) (positive_multiple_size h0 y)))))))) (s 1 fzero_lt_one)) ;
+
+# one family and one step: nearness for all small h goes over from v to v'
+Section (F : TimeFamily K E) (l : FamilyLinear K E F) (c : IsContraction K E F) (x : Vec E) (L q e d : Scalar) (L0 : 0 <= L) (q0 : 0 <= q) (e0 : 0 < e)
+  (d0 : 0 < d) (v v' g : Vec E) (n : IsNear K E (d * e) (v' +_E d g) v)
+  (s : Scalar) (s0 : 0 <= s) (z : |x -_E v|_E <= s * (L + (e + e))) (h k k0 k1 : Scalar) (h0 : 0 < h) (i : h <= k) (i0 : h <= k0) (i1 : h <= k1)
+  (b : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k0) -> |x -_E (F h) x|_E <= h * L))
+    (m : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k1) -> IsNear K E (h * e) ((F h) v') (v' -_E h g))) ;
+Schema family_start : |x -_E v'|_E <= (s + d) * (L + (e + e)) := (start_step (l h) (c h (fst h0)) L0 q0 (fst e0) h0 (fst d0) (b h (fst h0) i0) n
+  (m h (fst h0) i1) s0 z) ;
+Schema family_follows (f : FollowsSteps K E (F h) x L q e h d s v) : FollowsSteps K E (F h) x L q e h d (s + d) v' :=
+  (follows_next (l h) (c h (fst h0)) L0 q0 (fst e0) h0 (fst d0) (b h (fst h0) i0) n (m h (fst h0) i1) s0 z f) ;
+End ;
+Schema small_below_four (a b c d : Scalar) (a0 : 0 < a) (b0 : 0 < b) (c0 : 0 < c) (d0 : 0 < d) :
+  (Exists (j : Scalar) * Both (0 < j) (Both (Both (j <= a) (j <= b)) (Both (j <= c) (j <= d)))) :=
+  proof
+    obtain (u : Scalar) where up : 0 < u and u1 : u <= a and u2 : u <= b by smaller_above a0 b0
+    obtain (w : Scalar) where wp : 0 < w and w1 : w <= c and w2 : w <= d by smaller_above c0 d0
+    obtain (j : Scalar) where jp : 0 < j and j1 : j <= u and j2 : j <= w by smaller_above up wp
+    show (Exists (j : Scalar) * Both (0 < j) (Both (Both (j <= a) (j <= b)) (Both (j <= c) (j <= d)))) by exists_intro j
+      (both jp (both (both (fle_trans j1 u1) (fle_trans j1 u2)) (both (fle_trans j2 w1) (fle_trans j2 w2))))
+  qed ;
+
+# Example: F(h) x = T(h) x = x, v = x and L = 0.
+# Counterexample: F(h) x = T(h) x = x and L = e = 0, v = x + g with |g| = 1.
+abbrevFm BothFollowUpTo (F T : TimeFamily K E) (x : Vec E) (L q e d s : Scalar) (v : Vec E) (k : Scalar) :=
+  (Forall (h : Scalar) (h0 : 0 < h) (i : h <= k) -> Both (FollowsSteps K E (F h) x L q e h d s v) (FollowsSteps K E (T h) x L q e h d s v)) ;
+# v is near x, and both powers follow v for all small h.
+# Example: the example of BothFollowUpTo.
+# Counterexample: the counterexample of BothFollowUpTo.
+abbrevFm IsReachedAt (F T : TimeFamily K E) (x : Vec E) (L q e d s : Scalar) (v : Vec E) := Both (|x -_E v|_E <= s * (L + (e + e)))
+  (Exists (k : Scalar) * Both (0 < k) (BothFollowUpTo K E F T x L q e d s v k)) ;
+
+Section (F T : TimeFamily K E) (lF : FamilyLinear K E F) (cF : IsContraction K E F) (lT : FamilyLinear K E T) (cT : IsContraction K E T)
+  (G(x : Vec E)(y : Vec E) : prop) (sF : HasSlopesOf K E F (x. y. G x y)) (sT : HasSlopesOf K E T (x. y. G x y)) (steps : HasDenseSteps K E (x. y. G x y)) ;
+Section (x : Vec E) (L q e d k0 : Scalar) (L0 : 0 <= L) (q0 : 0 <= q) (e0 : 0 < e) (d0 : 0 < d) (k00 : 0 < k0)
+  (bF : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k0) -> |x -_E (F h) x|_E <= h * L))
+  (bT : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k0) -> |x -_E (T h) x|_E <= h * L)) ;
+Schema reached_at_start : IsReachedAt K E F T x L q e d 0 x :=
+  proof
+    have near : |x -_E x|_E <= 0 * (L + (e + e)) by near_itself (fle_of_eq (calc 0 = 0 * (L + (e + e)) by algebra)) (refl x)
+    have all : BothFollowUpTo K E F T x L q e d 0 x k0 by (fn (h : Scalar) (h0 : 0 < h) (i : h <= k0) => both
+      (follows_at_start (lF h) (cF h (fst h0)) L0 q0 (fst e0) h0 (fst d0) (bF h (fst h0) i))
+        (follows_at_start (lT h) (cT h (fst h0)) L0 q0 (fst e0) h0 (fst d0) (bT h (fst h0) i)))
+    show IsReachedAt K E F T x L q e d 0 x by both near (exists_intro k0 (both k00 all))
+  qed ;
+Section (s : Scalar) (s0 : 0 <= s) (v v' g : Vec E) (n : IsNear K E (d * e) (v' +_E d g) v) (z : |x -_E v|_E <= s * (L + (e + e))) (k k1 k2 : Scalar)
+  (old : BothFollowUpTo K E F T x L q e d s v k)
+  (m1 : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k1) -> IsNear K E (h * e) ((F h) v') (v' -_E h g)))
+    (m2 : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k2) -> IsNear K E (h * e) ((T h) v') (v' -_E h g)))
+  (j : Scalar) (jp : 0 < j) (i : j <= k) (i0 : j <= k0) (i1 : j <= k1) (i2 : j <= k2) ;
+Schema both_follow_next : BothFollowUpTo K E F T x L q e d (s + d) v' j :=
+  (fn (h : Scalar) (h0 : 0 < h) (r : h <= j) => both
+    (family_follows lF cF L0 q0 e0 d0 n s0 z h0 (fle_trans r i) (fle_trans r i0) (fle_trans r i1) bF m1 (fst (old h h0 (fle_trans r i))))
+    (family_follows lT cT L0 q0 e0 d0 n s0 z h0 (fle_trans r i) (fle_trans r i0) (fle_trans r i2) bT m2 (snd (old h h0 (fle_trans r i))))) ;
+Schema reached_with_vector : (Exists (v' : Vec E) * IsReachedAt K E F T x L q e d (s + d) v') :=
+  (exists_intro v' (both (family_start lF cF L0 q0 e0 d0 n s0 z jp i i0 i1 bF m1)
+    (exists_intro j (both jp (both_follow_next lF cF lT cT sF sT steps L0 q0 e0 d0 k00 bF bT s0 n z old m1 m2 jp i i0 i1 i2))))) ;
+End ;
+Schema slope_within (S : TimeFamily K E) (sS : HasSlopesOf K E S (x. y. G x y)) (v' g : Vec E) (gg : G v' g) :
+  (Exists (k1 : Scalar) * Both (0 < k1) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k1) -> IsNear K E (h * e) ((S h) v') (v' -_E h g))) := (sS v' g gg e e0) ;
+Schema reached_from_vector (s : Scalar) (s0 : 0 <= s) (v v' g : Vec E) (gg : G v' g) (n : IsNear K E (d * e) (v' +_E d g) v)
+  (z : |x -_E v|_E <= s * (L + (e + e))) (k : Scalar) (kp : 0 < k) (old : BothFollowUpTo K E F T x L q e d s v k) :
+  (Exists (v' : Vec E) * IsReachedAt K E F T x L q e d (s + d) v') :=
+  proof
+    obtain (k1 : Scalar) where k1p : 0 < k1 and m1 : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k1) -> IsNear K E (h * e) ((F h) v')
+      (v' -_E h g)) by slope_within lF cF lT cT sF sT steps L0 q0 e0 d0 k00 bF bT sF v' g gg
+    obtain (k2 : Scalar) where k2p : 0 < k2 and m2 : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k2) -> IsNear K E (h * e) ((T h) v')
+      (v' -_E h g)) by slope_within lF cF lT cT sF sT steps L0 q0 e0 d0 k00 bF bT sT v' g gg
+    obtain (j : Scalar) where jp : 0 < j and jj : Both (Both (j <= k) (j <= k0)) (Both (j <= k1) (j <= k2)) by small_below_four E kp k00 k1p k2p
+    show (Exists (v' : Vec E) * IsReachedAt K E F T x L q e d (s + d) v') by reached_with_vector lF cF lT cT sF sT steps L0 q0 e0 d0 k00 bF bT s0 n z old m1 m2 jp (fst (fst jj)) (snd (fst jj)) (fst (snd jj)) (snd (snd jj))
+  qed ;
+Schema reached_step_further (s : Scalar) (s0 : 0 <= s) (v : Vec E) (r : IsReachedAt K E F T x L q e d s v) :
+  (Exists (v' : Vec E) * IsReachedAt K E F T x L q e d (s + d) v') :=
+  proof
+    obtain (k : Scalar) where kk : Both (0 < k) (BothFollowUpTo K E F T x L q e d s v k) by (snd r)
+    obtain (v' : Vec E) where v1 : (Exists (g : Vec E) * Both (G v' g) (IsNear K E (d * e) (v' +_E d g) v)) by steps d d0 v (d * e) (fmul_pos d0 e0)
+    obtain (g : Vec E) where gg : G v' g and n : IsNear K E (d * e) (v' +_E d g) v by v1
+    show (Exists (v' : Vec E) * IsReachedAt K E F T x L q e d (s + d) v') by reached_from_vector lF cF lT cT sF sT steps L0 q0 e0 d0 k00 bF bT s0 gg n (fst r)
+      (fst kk) (snd kk)
+  qed ;
+# See the head of the file.
+Schema steps_reach (m : Nat) : (Exists (v : Vec E) * IsReachedAt K E F T x L q e d (fnat K m * d) v) :=
+  (nat_rec (m. (Exists (v : Vec E) * IsReachedAt K E F T x L q e d (fnat K m * d) v))
+    (transport (s. (Exists (v : Vec E) * IsReachedAt K E F T x L q e d s v)) (calc 0 = 0 * d by algebra)
+      (exists_intro x (reached_at_start lF cF lT cT sF sT steps L0 q0 e0 d0 k00 bF bT)))
+    (m. i. exists_elim (v. r. transport (s. (Exists (v : Vec E) * IsReachedAt K E F T x L q e d s v)) (calc fnat K m * d + d = (fnat K m + 1) * d by algebra)
+      (reached_step_further lF cF lT cT sF sT steps L0 q0 e0 d0 k00 bF bT (count_nonneg (fst d0)) r)) i) m) ;
+End ;
+
+# ---- both powers follow the same steps, so they are near to each other ----
+Schema near_by_middle (q a : Scalar) (q0 : 0 < q) (u v w : Vec E) (i : (q + q) * |u -_E v|_E <= q * a) (j : (q + q) * |w -_E v|_E <= q * a) : IsNear K E a u w
+  :=
+  (multiple_cancels E (fadd_pos_right (fst q0) q0)
+    (calc (q + q) * |u -_E w|_E <= (q + q) * (|u -_E v|_E + |v -_E w|_E) by fmul_le (fst (fadd_pos_right (fst q0) q0))
+      (near_trans K E (|u -_E v|_E) (|v -_E w|_E) u v w fle_refl fle_refl)
+      = (q + q) * |u -_E v|_E + (q + q) * |v -_E w|_E by algebra
+      <= q * a + q * a by fle_add_both i (fle_trans (fmul_le (fst (fadd_pos_right (fst q0) q0)) (near_flip K E (|w -_E v|_E) w v fle_refl)) j)
+      = (q + q) * a by algebra)) ;
+Section (x : Vec E) (L q e d k0 b a : Scalar) (L0 : 0 <= L) (k00 : 0 < k0) (a0 : 0 < a) (small : AreSmallSteps K L b a q e d)
+  (bF : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k0) -> |x -_E (F h) x|_E <= h * L))
+  (bT : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k0) -> |x -_E (T h) x|_E <= h * L)) ;
+# F(h)^n x and T(h)^n x are near for n h <= m d
+let NearUntil := (fn (m : Nat) (k : Scalar) => (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k) (n : Nat) (j : fnat K n * h <= fnat K m * d)
+  (j' : fnat K n * h <= b) -> IsNear K E a ((iterates K E (F h) x) n) ((iterates K E (T h) x) n))) ;
+Schema near_at_start : NearUntil zero k0 :=
+  (fn (h : Scalar) (h0 : 0 <= h) (i : h <= k0) (n : Nat) (j : fnat K n * h <= 0 * d) (j' : fnat K n * h <= b) =>
+    proof
+      have none : fnat K n * h * L = 0 by eq_trans (eq_map (z. z * L) (fle_antisym (fle_eq refl (calc 0 * d = 0 by algebra) j) (count_nonneg n h0)))
+        (calc 0 * L = 0 by algebra)
+      have one : IsNear K E 0 ((iterates K E (F h) x) n) x by near_less (fle_of_eq none) (powers_leave_start (lF h) (cF h h0) (bF h h0 i))
+      have two : IsNear K E 0 ((iterates K E (T h) x) n) x by near_less (fle_of_eq none) (powers_leave_start (lT h) (cT h h0) (bT h h0 i))
+      show IsNear K E a ((iterates K E (F h) x) n) ((iterates K E (T h) x) n) by near_less (fle_eq (calc 0 = 0 + 0 by algebra) refl (fst a0))
+        (near_trans one (near_flip two))
+    qed) ;
+Schema near_after_step (m : Nat) (v : Vec E) (k h : Scalar) (f : BothFollowUpTo K E F T x L q e d (fnat K (succ m) * d) v k) (h0 : 0 <= h) (i : h <= k)
+  (i' : h <= d) (n : Nat) (after : fnat K m * d < fnat K n * h) (j : fnat K n * h <= fnat K (succ m) * d) (j' : fnat K n * h <= b) : IsNear K E a
+  ((iterates K E (F h) x) n) ((iterates K E (T h) x) n) :=
+  proof
+    have d0 : 0 <= d by fst (fst (snd (snd small)))
+    have hp : 0 < h by fpos_of_nonneg h0 (fn (z : h = 0) => flt_not_le after
+      (fle_eq (eq_trans (calc 0 = fnat K n * 0 by algebra) (eq_map (z. fnat K n * z) (eq_sym z))) refl (count_nonneg m d0)))
+    have most : stepsBound K L q e h d (fnat K n * h) (fnat K (succ m) * d) <= q * a by bound_at_near_times L0 small h0 i' (count_nonneg h0) j'
+      (fle_eq (calc fnat K m * d + d = (fnat K m + 1) * d by algebra) refl (fle_add d (fst after))) j
+    show IsNear K E a ((iterates K E (F h) x) n) ((iterates K E (T h) x) n) by near_by_middle lF cF lT cT sF sT steps (fst small)
+      (fle_trans ((fst (f h hp i)) n) most) (fle_trans ((snd (f h hp i)) n) most)
+  qed ;
+Schema near_until (m : Nat) : (Exists (k : Scalar) * Both (0 < k) (NearUntil m k)) :=
+  (nat_rec (m. (Exists (k : Scalar) * Both (0 < k) (NearUntil m k))) (exists_intro k0 (both k00 (near_at_start lF cF lT cT sF sT steps L0 k00 a0 small bF bT)))
+    (m. old.
+      proof
+        have dp : 0 < d by fst (snd (snd small))
+        obtain (k : Scalar) where kp : 0 < k and before : NearUntil m k by old
+        obtain (v : Vec E) where r : IsReachedAt K E F T x L q e d (fnat K (succ m) * d) v by steps_reach lF cF lT cT sF sT steps L0 (fst (fst small))
+          (fst (snd small)) dp k00 bF bT (succ m)
+        obtain (k' : Scalar) where kp' : 0 < k' and f : BothFollowUpTo K E F T x L q e d (fnat K (succ m) * d) v k' by snd r
+        obtain (c : Scalar) where cp : 0 < c and cc : Both (Both (c <= k) (c <= k')) (Both (c <= d) (c <= d)) by small_below_four E kp kp' dp dp
+        have all : NearUntil (succ m) c by (fn (h : Scalar) (h0 : 0 <= h) (i : h <= c) (n : Nat) (j : fnat K n * h <= fnat K (succ m) * d)
+          (j' : fnat K n * h <= b) =>
+          or_elim (l. before h h0 (fle_trans i (fst (fst cc))) n l j')
+            (l. near_after_step lF cF lT cT sF sT steps L0 k00 a0 small bF bT f h0 (fle_trans i (snd (fst cc))) (fle_trans i (fst (snd cc))) l j j')
+              (fle_or_lt K (fnat K n * h) (fnat K m * d)))
+        show (Exists (k : Scalar) * Both (0 < k) (NearUntil (succ m) k)) by exists_intro c (both cp all)
+      qed) m) ;
+End ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) ;
+open normed_signs K ;
+Schema unit_bound_of_powers (F : TimeFamily K E) (c : IsContraction K E F) (b : Scalar) : PowersBounded K E F b 1 :=
+  (fn (n : Nat) (h : Scalar) (h0 : 0 <= h) (i : fnat K n * h <= b) (x : Vec E) => nat_rec (n. |(iterates K E (F h) x) n|_E <= 1 * |x|_E)
+    (fle_of_eq (calc |x|_E = 1 * |x|_E by algebra))
+    (n. j. fle_trans (c h h0 ((iterates K E (F h) x) n)) (fle_eq (calc |(iterates K E (F h) x) n|_E = 1 * |(iterates K E (F h) x) n|_E by algebra) refl j)) n) ;
+Schema steps_reach_time (b d : Scalar) (d0 : 0 < d) : (Exists (m : Nat) * b <= fnat K m * d) :=
+  (exists_elim (m. l. exists_intro m (fle_eq (quotient_back d0) (calc d * fnat K m = fnat K m * d by algebra) (fmul_le (fst d0) (fst l))))
+    (natural_above em complete (b * inv d))) ;
+Section (F T : TimeFamily K E) (lF : FamilyLinear K E F) (cF : IsContraction K E F) (lT : FamilyLinear K E T) (cT : IsContraction K E T)
+  (G(x : Vec E)(y : Vec E) : prop) (sF : HasSlopesOf K E F (x. y. G x y)) (sT : HasSlopesOf K E T (x. y. G x y)) (steps : HasDenseSteps K E (x. y. G x y)) ;
+Schema same_powers_on_domain (b : Scalar) (b0 : 0 <= b) (x y : Vec E) (g : G x y) : PowersConverge K E F T b x :=
+  (fn (a : Scalar) (a0 : 0 < a) =>
+    proof
+      let L := (1 + |y|_E)
+      have L0 : 0 <= L by fadd_nonneg (fst (fzero_lt_one K)) norm_nonneg
+      obtain (k1 : Scalar) where k1p : 0 < k1 and b1 : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k1) -> |x -_E (F h) x|_E <= h * L) by start_moves_slowly
+        (sF x y g)
+      obtain (k2 : Scalar) where k2p : 0 < k2 and b2 : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k2) -> |x -_E (T h) x|_E <= h * L) by start_moves_slowly
+        (sT x y g)
+      obtain (k0 : Scalar) where k00 : 0 < k0 and i1 : k0 <= k1 and i2 : k0 <= k2 by smaller_above k1p k2p
+      obtain (q : Scalar) where q1 : (Exists (e d : Scalar) * AreSmallSteps K L b a q e d) by small_steps_exist L0 b0 a0
+      obtain (e : Scalar) where e1 : (Exists (d : Scalar) * AreSmallSteps K L b a q e d) by q1
+      obtain (d : Scalar) where small : AreSmallSteps K L b a q e d by e1
+      obtain (m : Nat) where l : b <= fnat K m * d by steps_reach_time em complete E b (fst (snd (snd small)))
+      obtain (k : Scalar) where kp : 0 < k and near : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k) (n : Nat) (j : fnat K n * h <= fnat K m * d)
+        (j' : fnat K n * h <= b) -> IsNear K E a ((iterates K E (F h) x) n) ((iterates K E (T h) x) n))
+        by near_until lF cF lT cT sF sT steps L0 k00 a0 small (fn (h : Scalar) (h0 : 0 <= h) (i : h <= k0) => b1 h h0 (fle_trans i i1))
+          (fn (h : Scalar) (h0 : 0 <= h) (i : h <= k0) => b2 h h0 (fle_trans i i2)) m
+      show (Exists (d : Scalar) * Both (0 < d) (PowersNear K E F T b x a d)) by exists_intro k
+        (both kp (fn (n : Nat) (h : Scalar) (h0 : 0 <= h) (i : h <= k) (j : fnat K n * h <= b) => near h h0 i n (fle_trans j l) j))
+    qed) ;
+Section (dense : MeetsEachBall K E (domainOf K E (x. y. G x y))) ;
+# See the head of the file.
+Schema same_powers (b : Scalar) (b0 : 0 <= b) (x : Vec E) : PowersConverge K E F T b x :=
+  (converges_everywhere lF lT (fst (fzero_lt_one K)) (unit_bound_of_powers em complete cF) (unit_bound_of_powers em complete cT) dense
+    (fn (u : Vec E) (i : (domainOf K E (x. y. G x y)) u) => exists_elim (y. g. same_powers_on_domain em complete lF cF lT cT sF sT steps b0 y g) i)) ;
+# See the head of the file.
+Schema chernoff_theorem (s : IsSemigroup K E T) (b : Scalar) (b0 : 0 <= b) (x : Vec E) : ProductFormula K E F T b x :=
+  (formula_from_powers em complete s (same_powers em complete lF cF lT cT sF sT steps dense b0)) ;
+End ;
+End ;
+End ;

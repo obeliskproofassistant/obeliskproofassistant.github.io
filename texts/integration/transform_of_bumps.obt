@@ -1,0 +1,114 @@
+# texts/integration/transform_of_bumps.obt
+# Each bump f on the line has an integral with respect to the measure whose Laplace transform is l (transform_value.obt).
+# From the author's thesis on Schroedinger operators (#19), section 6.6.
+#
+#   cutPlace R u       the smaller one of u and R
+#   dampedBump         f(u) e^(z min(u, R)), which is f(u) e^(zu) for u >= 0, if f vanishes from R on
+# Proved:
+# - damped_slope: |g(a) - g(u)| <= S |a - u| for a, u >= 0 and g the damped bump;
+# - bump_has_value: for each y > 0 there is a v with IsTransformValue y f v.
+#
+# [WHY] The damped bump is a function with bounded slope, so exponential_approximation.obt applies to it. The cut keeps e^(zu) bounded.
+use "transform_value.obt";
+use "bump_laws.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let cut R u := (R - max 0 (R - u)) ;
+Schema laplace_cut_below (R u : Scalar) : cut R u <= R := (fle_eq refl (calc R + 0 = R by algebra) (fle_add_both (fle_refl R) (fneg_nonpos (fle_max_left 0 (R - u))))) ;
+Schema cut_from_zero (R u : Scalar) (R0 : 0 <= R) (u0 : 0 <= u) : 0 <= cut R u :=
+  (fsub_nonneg (fmax_le R0 (fle_eq refl (calc R + 0 = R by algebra) (fle_add_both (fle_refl R) (fneg_nonpos u0))))) ;
+Schema laplace_cut_keeps (R u : Scalar) (h : u <= R) : cut R u = u := (eq_trans (eq_map (z. R - z) (fmax_right (fsub_nonneg h))) (calc R - (R - u) = u by algebra)) ;
+Schema cut_moves_less (R a u : Scalar) : |cut R a - cut R u| <= |a - u| :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc cut R a - cut R u = -(max 0 (R - a) - max 0 (R - u)) by algebra)) fabs_neg))
+    (fle_trans (max_zero_moves_less (R - a) (R - u)) (fle_of_eq (eq_trans (eq_map (z. |z|) (calc (R - a) - (R - u) = -(a - u) by algebra)) (fabs_neg (a - u)))))) ;
+Schema laplace_inverse_difference (p q : Scalar) (p0 : 0 < p) (q0 : 0 < q) : inv p - inv q = (inv p * inv q) * (q - p) :=
+  (calc inv p - inv q = inv p * 1 - inv q * 1 by algebra = inv p * (inv q * q) - inv q * 1 by eq_sym (finv_left (fpos_ne_zero q0)) = inv p * (inv q * q) - inv q * (inv p * p) by eq_sym (finv_left (fpos_ne_zero p0)) = (inv p * inv q) * (q - p) by algebra) ;
+Schema laplace_product_slope (x x' p p' B C N G w : Scalar) (hp : |p| <= B) (hx : |x'| <= C) (h : |x - x'| <= N * w) (k : |p - p'| <= G * w) : |x * p - x' * p'| <= (N * B + C * G) * w :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc x * p - x' * p' = (x - x') * p + x' * (p - p') by algebra)))
+    (fle_trans fabs_triangle (fle_eq (calc |x - x'| * |p| + |x'| * |p - p'| = |(x - x') * p| + |x'| * |p - p'| by eq_sym fabs_mul = |(x - x') * p| + |x' * (p - p')| by eq_sym fabs_mul)
+      (calc (N * w) * B + C * (G * w) = (N * B + C * G) * w by algebra)
+      (fle_add_both (fmul_le_both (fabs_nonneg (x - x')) h (fabs_nonneg p) hp) (fmul_le_both (fabs_nonneg x') hx (fabs_nonneg (p - p')) k))))) ;
+End ;
+
+Section (K : OrderedField) (d : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (z R : (rel (ring K))) (z0 : (fle K (rzero (ring K)) z)) (R0 : (fle K (rzero (ring K)) R)) ;
+open normed_signs K ;
+let cut u := (R - max 0 (R - u)) ;
+let grow u := (inv (d (z * cut u))) ;
+let top := (inv (d (z * R))) ;
+Schema inverse_order (p q : Scalar) (p0 : 0 < p) (h : p <= q) : inv q <= inv p :=
+  proof
+    have q0 : 0 < q by flt_le_trans p0 h
+    show inv q <= inv p by fle_eq (calc (inv p * inv q) * p = (inv p * p) * inv q by algebra = 1 * inv q by finv_left (fpos_ne_zero p0) = inv q by algebra) (calc (inv p * inv q) * q = inv p * (inv q * q) by algebra = inv p * 1 by finv_left (fpos_ne_zero q0) = inv p by algebra)
+      (fmul_le (fmul_nonneg (fst (finv_pos p0)) (fst (finv_pos q0))) h)
+  qed ;
+Schema cut_time (u : Scalar) (u0 : 0 <= u) : 0 <= z * cut u := (fmul_nonneg z0 (cut_from_zero R0 u0)) ;
+Schema cut_weight (u : Scalar) (u0 : 0 <= u) : 0 < d (z * cut u) := (fst ((fst (snd i)) (z * cut u) (cut_time i z0 R0 u0))) ;
+Schema laplace_growth_positive (u : Scalar) (u0 : 0 <= u) : 0 < grow u := (finv_pos (cut_weight i z0 R0 u0)) ;
+Schema growth_size (u : Scalar) (u0 : 0 <= u) : |grow u| <= top :=
+  (fle_trans (fle_of_eq (fabs_of_nonneg (fst (laplace_growth_positive i z0 R0 u0))))
+    (inverse_order i z0 R0 (fst ((fst (snd i)) (z * R) (fmul_nonneg z0 R0))) (decay_falls i (cut_time i z0 R0 u0) (fmul_le z0 laplace_cut_below)))) ;
+Schema growth_slope (a u : Scalar) (a0 : 0 <= a) (u0 : 0 <= u) : |grow a - grow u| <= ((top * top) * z) * |a - u| :=
+  proof
+    let ta := (z * cut a)
+    let tu := (z * cut u)
+    have T0 : 0 <= top by fst (finv_pos (fst ((fst (snd i)) (z * R) (fmul_nonneg z0 R0))))
+    have x : |d tu - d ta| <= z * |a - u| by fle_trans (decay_near i (cut_time i z0 R0 u0) (cut_time i z0 R0 a0))
+      (fle_trans (fle_of_eq (eq_trans (eq_map (y. |y|) (calc tu - ta = z * (cut u - cut a) by algebra)) (eq_trans fabs_mul (eq_map (y. y * |cut u - cut a|) (fabs_of_nonneg z0)))))
+        (fmul_le z0 (fle_trans (cut_moves_less R u a) (fle_of_eq (abs_swap_change a u)))))
+    show |grow a - grow u| <= ((top * top) * z) * |a - u| by fle_trans
+      (fle_of_eq (eq_trans (eq_map (y. |y|) (laplace_inverse_difference (cut_weight i z0 R0 a0) (cut_weight i z0 R0 u0))) (eq_trans (fabs_mul (grow a * grow u) (d tu - d ta)) (eq_map (y. y * |d tu - d ta|) (fabs_mul (grow a) (grow u))))))
+      (fle_eq refl (calc (top * top) * (z * |a - u|) = ((top * top) * z) * |a - u| by algebra)
+        (fmul_le_both (fmul_nonneg (fabs_nonneg (grow a)) (fabs_nonneg (grow u))) (fmul_le_both (fabs_nonneg (grow a)) (growth_size i z0 R0 a0) (fabs_nonneg (grow u)) (growth_size i z0 R0 u0)) (fabs_nonneg (d tu - d ta)) x))
+  qed ;
+Section (f : NumFun K Scalar) (N C : Scalar) (N0 : 0 <= N) (C0 : 0 <= C) (sf : (Forall (a u : Scalar) -> |f a - f u| <= N * |a - u|)) (bf : (Forall (a : Scalar) -> |f a| <= C)) (vf : (Forall (u : Scalar) (h : R <= |u|) -> f u = 0)) ;
+let damped u := (f u * grow u) ;
+Schema damped_slope (a u : Scalar) (a0 : 0 <= a) (u0 : 0 <= u) : |damped a - damped u| <= (N * top + C * ((top * top) * z)) * |a - u| :=
+  (laplace_product_slope (growth_size i z0 R0 a0) (bf u) (sf a u) (growth_slope i z0 R0 a0 u0)) ;
+Schema damped_slope_nonneg : 0 <= N * top + C * ((top * top) * z) :=
+  ((fn (T0 : 0 <= top) => fadd_nonneg (fmul_nonneg N0 T0) (fmul_nonneg C0 (fmul_nonneg (fsquare_nonneg top) z0))) (fst (finv_pos (fst ((fst (snd i)) (z * R) (fmul_nonneg z0 R0)))))) ;
+Schema damped_restores (u : Scalar) (u0 : 0 <= u) : d (z * u) * damped u = f u :=
+  (or_elim
+    (h. (calc d (z * u) * (f u * grow u) = d (z * u) * (f u * inv (d (z * u))) by laplace_cut_keeps h = f u * (inv (d (z * u)) * d (z * u)) by algebra
+      = f u * 1 by finv_left (fpos_ne_zero (fst ((fst (snd i)) (z * u) (fmul_nonneg z0 u0)))) = f u by algebra))
+    (h. ((fn (e : f u = 0) => (calc d (z * u) * (f u * grow u) = d (z * u) * (0 * grow u) by e = 0 by algebra = f u by eq_sym e)) (vf u (fle_trans h fle_abs))))
+    (fle_total u R)) ;
+End ;
+End ;
+
+Section (K : OrderedField) (d l : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (em : ExcludedMiddle) (complete : SupremumLaw K) (m : IsMonotoneFamily K l) (y : (rel (ring K))) (y0 : (flt K (rzero (ring K)) y)) ;
+open normed_signs K ;
+let Fn := (NumFun K Scalar) ;
+let Close f e p w := (IsCloseSum K d l y f e p w) ;
+Section (f g : Fn) (S : Scalar) (S0 : 0 <= S) (slope : (Forall (a u : Scalar) (a0 : 0 <= a) (u0 : 0 <= u) -> |g a - g u| <= S * |a - u|)) (restores : (Forall (u : Scalar) (u0 : 0 <= u) -> d ((y + y) * u) * g u = f u)) ;
+Schema doubled_error (D x v e t : Scalar) (D0 : 0 <= D) (h : |x - v| * D <= e) (k : (D * D) * v = t) : |D * (D * x) - t| <= e * D :=
+  (fle_trans (fle_of_eq (calc |D * (D * x) - t| = |D * (D * x) - (D * D) * v| by eq_sym k = |(D * D) * (x - v)| by (calc D * (D * x) - (D * D) * v = (D * D) * (x - v) by algebra) = |D * D| * |x - v| by fabs_mul
+      = (D * D) * |x - v| by fabs_of_nonneg (fsquare_nonneg D) = D * (|x - v| * D) by algebra))
+    (fle_eq refl (calc D * e = e * D by algebra) (fmul_le D0 h))) ;
+Schema close_sum_exists (e : Scalar) (e0 : 0 < e) : (Exists (p : NumFun K Scalar) * (Exists (w : Scalar) * Close f e p w)) :=
+  proof
+    obtain (p : Fn) where hp by approximation_exists i em complete S0 slope l (y + y) y0 e0
+    obtain (w : Scalar) where hw by hp
+    let q := (fn (u : Scalar) => d (y * u) * p u)
+    have c : Close f e q w by both (sum_earlier i em complete m y0 (fst y0) (fst hw))
+      (fn (u : Scalar) (u0 : 0 <= u) => (doubled_error i em complete m y0 S0 slope restores (fst (laplace_weight_positive i em complete m y0 u0)) ((snd hw) u u0)
+        (eq_trans (eq_map (z. z * g u) (eq_sym (laplace_weight_split i em complete m y0 (fst y0) (fst y0) u0))) (restores u u0))))
+    show (Exists (p : NumFun K Scalar) * (Exists (w : Scalar) * Close f e p w)) by exists_intro q (exists_intro w c)
+  qed ;
+End ;
+Section (f : NumFun K Scalar) (N C R : Scalar) (N0 : 0 <= N) (C0 : 0 <= C) (R0 : 0 <= R) (sf : (Forall (a u : Scalar) -> |f a - f u| <= N * |a - u|)) (bf : (Forall (a : Scalar) -> |f a| <= C)) (vf : (Forall (u : Scalar) (h : R <= |u|) -> f u = 0)) ;
+let z := (y + y) ;
+let damped u := (f u * inv (d (z * (R - max 0 (R - u))))) ;
+let T := (inv (d (z * R))) ;
+let S := (N * T + C * ((T * T) * z)) ;
+Schema laplace_twice_nonneg : 0 <= z := (fadd_nonneg (fst y0) (fst y0)) ;
+Schema bounded_slope_close (e : Scalar) (e0 : 0 < e) : (Exists (p : NumFun K Scalar) * (Exists (w : Scalar) * Close f e p w)) :=
+  (close_sum_exists K d l i em complete m y y0 f (fn (u : Scalar) => damped u) S (damped_slope_nonneg i (laplace_twice_nonneg i em complete m y0 N0 C0 R0 sf bf vf) R0 N0 C0 sf bf vf)
+    (fn (a u : Scalar) (a0 : 0 <= a) (u0 : 0 <= u) => damped_slope i (laplace_twice_nonneg i em complete m y0 N0 C0 R0 sf bf vf) R0 N0 C0 sf bf vf a0 u0)
+    (fn (u : Scalar) (u0 : 0 <= u) => damped_restores i (laplace_twice_nonneg i em complete m y0 N0 C0 R0 sf bf vf) R0 N0 C0 sf bf vf u0) e e0) ;
+Schema bounded_slope_value : (Exists (v : Scalar) * IsTransformValue K d l y f v) :=
+  (value_from_close i em complete m y0 (fn (e : Scalar) (e0 : 0 < e) => bounded_slope_close i em complete m y0 N0 C0 R0 sf bf vf e0)) ;
+End ;
+Schema bump_has_value (f : Fn) (b : IsBump K (fieldNormed K) f) : (Exists (v : Scalar) * IsTransformValue K d l y f v) :=
+  (exists_elim (C. hC. (exists_elim (N. hN. (exists_elim (R. hR. (bounded_slope_value i em complete m y0 (fst (fst hR)) (fst hC) (snd (fst hR)) (fst (snd hR)) (snd hC) (snd (snd hR)))) hN)) b)) (bump_bounded b)) ;
+End ;

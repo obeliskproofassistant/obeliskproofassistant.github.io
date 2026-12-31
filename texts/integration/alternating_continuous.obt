@@ -1,0 +1,63 @@
+# texts/integration/alternating_continuous.obt
+# A function whose repeated differences are all >= 0 is continuous. From the author's thesis on Schroedinger operators (#19), section 6.4 (density of states).
+# Proved:
+# - alternating_family: if l is alternating for each step h > 0 (crossed_mean.obt), then it is an IsMonotoneFamily (exponential_sums.obt). So the theorem of Bernstein
+#   (measure_of_transform.obt) needs no premise on continuity.
+#
+# [WHY] The second differences give l(y - k) - l(y) <= (l(y - 2k) - l(y))/2, so halving the step n times gives a factor 2^(-n).
+use "exponential_approximation.obt";
+use "transform_value.obt";
+use "../functional_analysis/half_powers.obt";
+
+Section (K : OrderedField) (l : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (m : (Forall (h : (rel (ring K))) (h0 : (flt K (rzero (ring K)) h)) -> IsAlternating K h l)) ;
+open normed_signs K ;
+Schema alternating_first (x h : Scalar) (x0 : 0 < x) (h0 : 0 < h) : 0 <= l x - l (x + h) := (m h h0 (succ zero) x x0) ;
+Schema alternating_second (x h : Scalar) (x0 : 0 < x) (h0 : 0 < h) : 0 <= (l x - l (x + h)) - (l (x + h) - l ((x + h) + h)) := (m h h0 (succ (succ zero)) x x0) ;
+Schema alternating_falls (x y : Scalar) (x0 : 0 < x) (h : x <= y) : l y <= l x :=
+  (or_elim (e. (fle_of_eq (eq_map (z. l z) (calc y = x + (y - x) by algebra = x + 0 by e = x by algebra))))
+    (k. (fle_of_sub (transport (z. 0 <= l x - l z) (calc x + (y - x) = y by algebra) (alternating_first m x0 k)))) (fzero_or_pos (fsub_nonneg h))) ;
+# l(y - k) - l(y) <= half (l(y - 2k) - l(y))
+Schema second_difference_halved (a b c : Scalar) (h : 0 <= (a - b) - (b - c)) : b - c <= half * (a - c) :=
+  (fle_of_sub (fle_eq refl (calc half * ((a - b) - (b - c)) = half * (a - c) - (half * (b - c) + half * (b - c)) by algebra = half * (a - c) - (b - c) by fhalf_sum) (fmul_nonneg (fst (fhalf_pos K)) h))) ;
+Schema alternating_gap_halved (y k : Scalar) (y0 : 0 < y - (k + k)) (k0 : 0 < k) : l (y - k) - l y <= half * (l (y - (k + k)) - l y) :=
+  (second_difference_halved m
+    (transport (z. 0 <= (l (y - (k + k)) - l z) - (l z - l y)) (calc (y - (k + k)) + k = y - k by algebra)
+      (transport (z. 0 <= (l (y - (k + k)) - l ((y - (k + k)) + k)) - (l ((y - (k + k)) + k) - l z)) (calc ((y - (k + k)) + k) + k = y by algebra) (alternating_second m y0 k0)))) ;
+Section (y a : Scalar) (a0 : 0 < a) (y0 : 0 < y - a) ;
+let s_ n := (halfPower K n) ;
+Schema step_stays (n : Nat) : 0 < y - s_ n * a :=
+  (flt_le_trans y0 (fle_eq (calc (-a) + y = y - a by algebra) (calc (-(s_ n * a)) + y = y - s_ n * a by algebra) (fle_add K (-a) (-(s_ n * a)) y (fle_neg (fle_eq refl (calc 1 * a = a by algebra) (fmul_le_right (fst a0) (half_power_small K n))))))) ;
+Schema step_doubled (n : Nat) : s_ (succ n) * a + s_ (succ n) * a = s_ n * a := (calc (half * s_ n) * a + (half * s_ n) * a = half * (s_ n * a) + half * (s_ n * a) by algebra = s_ n * a by fhalf_sum) ;
+Schema gap_after_halvings (n : Nat) : l (y - s_ n * a) - l y <= s_ n * (l (y - a) - l y) :=
+  (nat_rec (n. l (y - s_ n * a) - l y <= s_ n * (l (y - a) - l y))
+    (fle_of_eq (calc l (y - 1 * a) - l y = l (y - a) - l y by (calc 1 * a = a by algebra) = 1 * (l (y - a) - l y) by algebra))
+    (n. h. (fle_trans (transport (z. l (y - s_ (succ n) * a) - l y <= half * (l (y - z) - l y)) (step_doubled m a0 y0 n)
+        (alternating_gap_halved m (transport (z. 0 < y - z) (eq_sym (step_doubled m a0 y0 n)) (step_stays m a0 y0)) (fmul_pos half_power_positive a0)))
+      (fle_eq refl (calc half * (s_ n * (l (y - a) - l y)) = (half * s_ n) * (l (y - a) - l y) by algebra) (fmul_le (fst (fhalf_pos K)) h)))) n) ;
+End ;
+Schema gap_on_both_sides (y c e x : Scalar) (c0 : 0 < c) (y0 : 0 < y - c) (h : l (y - c) - l y <= e) (k : |x - y| <= c) (x0 : 0 < x) : |l x - l y| <= e :=
+  proof
+    have low : y - c <= x by fle_eq (calc (-(x - y)) + (x - c) = y - c by algebra) (calc c + (x - c) = x by algebra) (fle_add (fle_trans fneg_le_abs k))
+    have high : x <= y + c by fle_eq (calc (x - y) + y = x by algebra) (calc c + y = y + c by algebra) (fle_add (fle_trans fle_abs k))
+    have y1 : 0 < y by flt_le_trans y0 (fle_eq (calc 0 + (y - c) = y - c by algebra) (calc c + (y - c) = y by algebra) (fle_add (fst c0)))
+    have up : l x - l y <= e by fle_trans (fle_add (alternating_falls m y0 low)) h
+    have second : l y - l (y + c) <= l (y - c) - l y by fle_of_sub (transport (z. 0 <= (l (y - c) - l z) - (l z - l (z + c))) (calc (y - c) + c = y by algebra) (alternating_second m y0 c0))
+    have down : -(l x - l y) <= e by fle_trans (fle_eq (calc (-(l x)) + l y = -(l x - l y) by algebra) (calc (-(l (y + c))) + l y = l y - l (y + c) by algebra) (fle_add (fle_neg (alternating_falls m x0 high)))) (fle_trans second h)
+    show |l x - l y| <= e by fabs_le up down
+  qed ;
+let IsNearAt y e := (Exists (c : Scalar) * Both (0 < c) (Forall (x : Scalar) (x0 : 0 < x) (k : |x - y| <= c) -> |l x - l y| <= e)) ;
+Schema near_after_halvings (y a e : Scalar) (a0 : 0 < a) (y0 : 0 < y - a) (n : Nat) (h : halfPower K n * (l (y - a) - l y) <= e) : IsNearAt y e :=
+  (exists_intro (halfPower K n * a)
+    (both (fmul_pos half_power_positive a0)
+      (fn (x : Scalar) (x0 : 0 < x) (k : |x - y| <= halfPower K n * a) => gap_on_both_sides m (fmul_pos half_power_positive a0) (step_stays m a0 y0) (fle_trans (gap_after_halvings m a0 y0) h) k x0))) ;
+Schema near_with_start (em : ExcludedMiddle) (complete : SupremumLaw K) (y a e : Scalar) (a0 : 0 < a) (y0 : 0 < y - a) (D0 : 0 <= l (y - a) - l y) (r : Scalar) (r0 : 0 < r) (h : r * (l (y - a) - l y) <= e) : IsNearAt y e :=
+  (exists_elim (n. k. near_after_halvings m a0 y0 (fle_trans (fmul_le_right D0 (fst k)) h)) (half_powers_reach em complete r0)) ;
+Schema start_gap_nonneg (y a : Scalar) (a0 : 0 < a) (y0 : 0 < y - a) : 0 <= l (y - a) - l y :=
+  (fsub_nonneg (alternating_falls m y0 (fle_eq (calc 0 + (y - a) = y - a by algebra) (calc a + (y - a) = y by algebra) (fle_add (fst a0))))) ;
+Schema half_is_left (y : Scalar) (y0 : 0 < y) : 0 < y - half * y := (transport (z. 0 < z) (calc half * y = (half * y + half * y) - half * y by algebra = y - half * y by fhalf_sum) (fhalf_of_pos y0)) ;
+Schema near_with_room (em : ExcludedMiddle) (complete : SupremumLaw K) (y a e : Scalar) (a0 : 0 < a) (y0 : 0 < y - a) (e0 : 0 < e) : IsNearAt y e :=
+  (near_with_start m em complete a0 y0 (start_gap_nonneg m a0 y0) (fst (share_above e0 (start_gap_nonneg m a0 y0))) (snd (share_above e0 (start_gap_nonneg m a0 y0)))) ;
+Schema alternating_near (em : ExcludedMiddle) (complete : SupremumLaw K) (y : Scalar) (y0 : 0 < y) (e : Scalar) (e0 : 0 < e) : IsNearAt y e :=
+  (near_with_room m em complete (fhalf_of_pos y0) (half_is_left m y0) e0) ;
+Schema alternating_family (em : ExcludedMiddle) (complete : SupremumLaw K) : IsMonotoneFamily K l := (both m (fn (y : Scalar) (y0 : 0 < y) (e : Scalar) (e0 : 0 < e) => alternating_near m em complete y0 e0)) ;
+End ;

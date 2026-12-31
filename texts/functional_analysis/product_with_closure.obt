@@ -1,0 +1,97 @@
+# texts/functional_analysis/product_with_closure.obt
+# The product formula of Trotter for contraction semigroups: (P(t/n) Q(t/n))^n x -> T(t) x, where P and Q belong to -A and -B and T belongs to the closure of -(A + B) only.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 2.104, stated there without a proof. product_of_semigroups.obt has the case that A + B itself is the generator.
+#
+# How to read the names (G and H are the graphs of A and B):
+#   nearbyPairs S        the closure of the graph S: the pairs that have pairs of S as near as one likes
+#   IsDenseInGraph S H   S is a part of the graph H, and each pair of H has pairs of S as near as one likes; then S is a core of H
+#   sumOfGraphs G H      the graph of A + B on the x that are in both domains
+#   splitStep P Q        F(h) = P(h) Q(h); ProductFormula F T b x: F(t/n)^n x -> T(t) x, uniformly for 0 <= t <= b
+# Proved:
+# - dense_steps_of_core: if the generator of T has the core S, the vectors x + d y with S x y are dense for each d > 0;
+# - split_step_slope: P(h) Q(h) x = x - h (A x + B x) + o(h);
+# - product_with_core: the product formula, if A + B is dense in the graph of the generator of T;
+# - product_with_closure: Theorem 2.104.
+use "chernoff_theorem.obt";
+use "product_of_semigroups.obt";
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+# Example: S = the pairs (x, 2 x) with x a rational number, in R: it has the pair 3 and 6, but also the square root of 2 and its double.
+abbrevTerm nearbyPairs (S(x : Vec E)(y : Vec E) : prop) : (Pi (x y : Vec E) -> prop) :=
+  (fn (x y : Vec E) => (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (x' y' : Vec E) * Both (S x' y') (Both (IsNear K E e x' x) (IsNear K E e y' y))))) ;
+# Example: S = the pairs (x, 2 x) with x rational and H = all pairs (x, 2 x), in R.
+# Counterexample: S = {(0, 0)} and the same H.
+abbrevFm IsDenseInGraph (S(x : Vec E)(y : Vec E) : prop) (H(x : Vec E)(y : Vec E) : prop) := Both (Forall (x y : Vec E) (s : S x y) -> H x y)
+  (Forall (x y : Vec E) (h : H x y) -> (nearbyPairs K E (x. y. S x y)) x y) ;
+Schema pairs_in_closure (S(x : Vec E)(y : Vec E) : prop) (x y : Vec E) (s : S x y) : (nearbyPairs K E (x. y. S x y)) x y :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_intro x (exists_intro y
+    (both s (both (near_itself (fst e0) refl) (near_itself (fst e0) refl))))) ;
+Schema dense_in_closure (S(x : Vec E)(y : Vec E) : prop) : IsDenseInGraph K E (x. y. S x y) (x. y. (nearbyPairs K E (x. y. S x y)) x y) :=
+  (both (fn (x y : Vec E) (s : S x y) => pairs_in_closure s) (fn (x y : Vec E) (h : (nearbyPairs K E (x. y. S x y)) x y) => h)) ;
+Schema multiple_stays_near (d e : Scalar) (d0 : 0 <= d) (x y : Vec E) (n : IsNear K E e x y) : IsNear K E (d * e) (d x) (d y) :=
+  (calc |d x -_E d y|_E = |d \Scaling_E (x -_E y)|_E by norm_eq (eq_sym scaled_sub) at |d x -_E d y|_E = d * |x -_E y|_E by positive_multiple_size d0 <= d * e by fmul_le d0 n) ;
+# P(h) Q(h) x = x - h (y + z) + o(h)
+Schema split_step_slope (P Q : TimeFamily K E) (l : FamilyLinear K E P) (c : IsContraction K E P) (sc : StronglyContinuous K E P) (x y z : Vec E)
+  (p : HasSlope0 K E P x y) (q : HasSlope0 K E Q x z) : HasSlope0 K E (splitStep K E P Q) x (y +_E z) :=
+  (split_step_vanishes K E P l c sc Q (fn (h : Scalar) (x : Vec E) => x -_E h \Scaling_E (y +_E z)) x y z q p
+    (fn (e : Scalar) (e0 : 0 < e) => exists_intro 1 (both fzero_lt_one
+      (fn (h : Scalar) (h0 : 0 <= h) (i : h <= 1) => near_itself (fmul_nonneg h0 (fst e0)) refl)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (ba : IsBanach K E) (cc : CountableChoice (Path K E))
+  (uc : UniqueChoice (Sigma (t : rel (ring K)) * el (vecs E)) (el (vecs E))) ;
+open normed_signs K ;
+Section (S(x : Vec E)(y : Vec E) : prop) (H(x : Vec E)(y : Vec E) : prop) (T : TimeFamily K E) (g : IsGeneratedBy K E (x. y. H x y) T)
+  (core : IsDenseInGraph K E (x. y. S x y) (x. y. H x y)) ;
+Schema dense_steps_of_core : HasDenseSteps K E (x. y. S x y) :=
+  (fn (d : Scalar) (d0 : 0 < d) (w : Vec E) (e : Scalar) (e0 : 0 < e) =>
+    proof
+      obtain (x : Vec E) where x1 : (Exists (y : Vec E) * Both (H x y) (x +_E d y =_E w)) by (generated_solves em complete ba cc uc g) d d0 w
+      obtain (y : Vec E) where h : H x y and s : x +_E d y =_E w by x1
+      obtain (r : Scalar) where r0 : 0 < r and r1 : (1 + d) * r <= e by short_enough (fadd_nonneg (fst (fzero_lt_one K)) (fst d0)) e0
+      obtain (x' : Vec E) where x2 : (Exists (y' : Vec E) * Both (S x' y') (Both (IsNear K E r x' x) (IsNear K E r y' y))) by (snd core) x y h r r0
+      obtain (y' : Vec E) where a : S x' y' and b : Both (IsNear K E r x' x) (IsNear K E r y' y) by x2
+      have near : IsNear K E e (x' +_E d y') w by near_replaced refl s
+        (near_less (fle_eq (calc (1 + d) * r = r + d * r by algebra) (refl e) r1) (near_sum (fst b) (multiple_stays_near (fst d0) (snd b))))
+      show (Exists (x y : Vec E) * Both (S x y) (IsNear K E e (x +_E d y) w)) by exists_intro x' (exists_intro y' (both a near))
+    qed) ;
+Schema dense_domain_of_core : MeetsEachBall K E (domainOf K E (x. y. S x y)) :=
+  (fn (w : Vec E) (e : Scalar) (e0 : 0 < e) =>
+    proof
+      let r := (half * e)
+      obtain (x : Vec E) where i : (domainOf K E (x. y. H x y)) x and n : IsNear K E r x w by (generated_domain_dense em complete ba cc uc g) w (half * e)
+        (fhalf_of_pos e0)
+      obtain (y : Vec E) where h : H x y by i
+      obtain (x' : Vec E) where x2 : (Exists (y' : Vec E) * Both (S x' y') (Both (IsNear K E r x' x) (IsNear K E r y' y))) by (snd core) x y h (half * e)
+        (fhalf_of_pos e0)
+      obtain (y' : Vec E) where a : S x' y' and b : Both (IsNear K E r x' x) (IsNear K E r y' y) by x2
+      have near : IsNear K E e x' w by near_less (fle_of_eq fhalf_sum) (near_trans (fst b) n)
+      show (Exists (u : Vec E) * Both ((domainOf K E (x. y. S x y)) u) (IsNear K E e u w)) by exists_intro x' (both (exists_intro y' a) near)
+    qed) ;
+# The theorem of Chernoff for a semigroup whose generator has the core S.
+Schema chernoff_for_core (F : TimeFamily K E) (l : FamilyLinear K E F) (c : IsContraction K E F) (sF : HasSlopesOf K E F (x. y. S x y)) (b : Scalar)
+  (b0 : 0 <= b) (x : Vec E) : ProductFormula K E F T b x :=
+  (chernoff_theorem em complete l c (fst g) (fst (snd (snd g))) sF (fn (x y : Vec E) (s : S x y) => (fst (snd (snd (snd (snd g))))) x y ((fst core) x y s))
+    (dense_steps_of_core em complete ba cc uc g core) (dense_domain_of_core em complete ba cc uc g core) (fst (snd g)) b0) ;
+End ;
+Section (G(x : el (vecs E))(y : el (vecs E)) : prop) (H(x : el (vecs E))(y : el (vecs E)) : prop) (P Q : TimeFamily K E)
+  (gP : IsGeneratedBy K E (x. y. G x y) P) (gQ : IsGeneratedBy K E (x. y. H x y) Q) ;
+let AddedGraph := (sumOfGraphs K E (x. y. G x y) (x. y. H x y)) ;
+Schema split_step_slopes : HasSlopesOf K E (splitStep K E P Q) (x. y. AddedGraph x y) :=
+  (fn (x y : Vec E) (s : AddedGraph x y) => exists_elim (a. s'. exists_elim (c. i. transport (z. HasSlope0 K E (splitStep K E P Q) x z) (eq_sym (snd i))
+    (split_step_slope (fst gP) (fst (snd (snd gP))) (fst (snd (snd (snd gP)))) ((fst (snd (snd (snd (snd gP))))) x a (fst (fst i)))
+      ((fst (snd (snd (snd (snd gQ))))) x c (snd (fst i))))) s') s) ;
+Schema split_step_contracts : IsContraction K E (splitStep K E P Q) :=
+  (fn (h : Scalar) (h0 : 0 <= h) (x : Vec E) => fle_trans ((fst (snd (snd gP))) h h0 ((Q h) x))
+    (fle_eq (calc |(Q h) x|_E = 1 * |(Q h) x|_E by algebra) refl ((fst (snd (snd gQ))) h h0 x))) ;
+Schema product_with_core (D(x : el (vecs E))(y : el (vecs E)) : prop) (T : TimeFamily K E) (gT : IsGeneratedBy K E (x. y. D x y) T)
+  (core : IsDenseInGraph K E (x. y. AddedGraph x y) (x. y. D x y)) (b : Scalar) (b0 : 0 <= b) (x : Vec E) : ProductFormula K E (splitStep K E P Q) T b x :=
+  (chernoff_for_core em complete ba cc uc gT core (fn (h : Scalar) => linear_compose ((fst gP) h) ((fst gQ) h))
+    (split_step_contracts em complete ba cc uc gP gQ) (split_step_slopes em complete ba cc uc gP gQ) b0) ;
+# See the head of the file.
+Schema product_with_closure (T : TimeFamily K E) (gT : IsGeneratedBy K E (x. y. (nearbyPairs K E (x. y. AddedGraph x y)) x y) T) (b : Scalar) (b0 : 0 <= b)
+  (x : Vec E) : ProductFormula K E (splitStep K E P Q) T b x :=
+  (product_with_core em complete ba cc uc gP gQ gT dense_in_closure b0) ;
+End ;
+End ;

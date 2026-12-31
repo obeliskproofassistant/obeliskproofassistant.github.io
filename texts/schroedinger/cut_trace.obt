@@ -1,0 +1,83 @@
+# texts/schroedinger/cut_trace.obt
+# The trace of the operator b S(t) b on L^2, for a semigroup S(t) with a kernel p and the multiplication by a real function b: it is the integral of b(x)^2 p(t, x, x).
+# With b = 1 on a cube and 0 elsewhere this is the trace of e^(-tH) cut to the cube (section 6.4 of the author's thesis on Schroedinger operators, #19).
+#
+# How to read the names (kk(t, x) are the rows of S(t), so p(t, x, y) = <kk(t/2, x), kk(t/2, y)>; C is the operator of f -> b f):
+#   weightedRow b kk h x    the vector b(x) kk(h, x)
+# Proved, for each complete orthonormal sequence e:
+# - cut_trace: if b(x)^2 p(t, x, x) has the integral T over x, then T is the sum of the <e(n), C S(t) C e(n)>;
+# - cut_trace_integral: the converse.
+#
+# [WHY] C S(t) C = A A' with A = C S(t/2). The sum of all |A e(n)|^2 is the integral of |b(x) kk(t/2, x)|^2 (trace_of_rows.obt), and it is the trace of A A' (square_trace.obt).
+use "trace_of_rows.obt";
+use "l2_order.obt";
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) ;
+# See the head of the file.
+# Example: for b = 1 on [0, 1] and 0 elsewhere it is kk(h, x) for x in [0, 1] and the vector 0 for the other x.
+abbrevTerm weightedRow (b : (NumFun (cf_reals Z) X)) (kk : (Pi (t : (rel (ring (cf_reals Z)))) (x : X) -> (el G))) (h : (rel (ring (cf_reals Z)))) (x : X) : (el G) := ((m ((cf_real Z) (b x))) ((kk h) x)) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z X L I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) (hil : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (cc : CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))
+  (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z))))) (pr : (SimpleProducts (cf_reals Z) X L)) (l : (L2Laws Z X L I rpart ipart))
+  (S : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (kk : (Pi (t : (rel (ring (cf_reals Z)))) (x : X) -> (el G))) (kg : (KernelGives Z X L I rpart ipart G B R S kk))
+  (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t))
+  (b : (NumFun (cf_reals Z) X)) (C : (Map G G)) (jC : (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (mulReal Z X b) C)) (b2 : (Forall (f : (ComplexFun Z X)) (a : ((IsL2 Z X L I rpart ipart) f)) -> ((IsL2 Z X L I rpart ipart) ((mulReal Z X b) f)))) ;
+open normed_signs (cf_reals Z) ;
+let K := (cf_reals Z) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let InL2 := (IsL2 Z X L I rpart ipart) ;
+let h := (half * t) ;
+let row := (fn (x : X) => (weightedRow em Z complete X L I w rpart ipart join p G m B Q R b kk h x)) ;
+let A := (fn (v : (el G)) => (C ((S h) v))) ;
+let Pt x := (kernelOf Z X G B kk t x x) ;
+let given v := (fn (x : X) => (B ((kk h) x) v)) ;
+Schema given_class (v : (el G)) : (Both (InL2 (given v)) (R (given v) ((S h) v))) :=
+  (exists_elim (f. i. snd (kg h (half_time_positive t0) v f (fst i) (snd i))) ((fst (fst s)) v)) ;
+Schema row_product (v : (el G)) (x : X) : (Id (rel (cf_ring Z)) (((mulReal Z X b) (given v)) x) (B (row x) v)) :=
+  (eq_sym (real_moves_left Space (b x) ((kk h) x) v)) ;
+let lhs v := ((mulReal Z X b) (given v)) ;
+let rhs v := (fn (x : X) => (B (row x) v)) ;
+Schema row_function_in (v : (el G)) : (InL2 (rhs v)) := (l2_same em complete w p (b2 (given v) (fst (given_class em complete w p s hil cc un uc pr l kg t0 jC b2 v))) (fn (x : X) => row_product s hil cc un uc pr l kg t0 jC b2)) ;
+Schema weighted_rows_give : (IsGivenByRows em Z complete X L I w rpart ipart join p G m B Q R row A) :=
+  (fn (v : (el G)) => (both (row_function_in s hil cc un uc pr l kg t0 jC b2)
+    (class_of_same em complete w p l s (b2 (given v) (fst (given_class em complete w p s hil cc un uc pr l kg t0 jC b2 v))) (row_function_in s hil cc un uc pr l kg t0 jC b2)
+      (same_everywhere w (fn (x : X) => row_product s hil cc un uc pr l kg t0 jC b2)) (jC (given v) (fst (given_class em complete w p s hil cc un uc pr l kg t0 jC b2 v)) ((S h) v) (snd (given_class em complete w p s hil cc un uc pr l kg t0 jC b2 v)))))) ;
+Schema row_square (x : X) : (Q (row x)) = b x * b x * rpart (Pt x) :=
+  (eq_trans (square_real_multiple Space (b x) ((kk h) x))
+    (eq_map (z. b x * b x * z)
+      (eq_trans (eq_sym (real_real_part p (Q ((kk h) x))))
+        (eq_map (z. rpart z) (square_real Space ((kk h) x)))))) ;
+Section (cs : (SymmetricOperator (mkInnerProductSpace Z G m B Q q) C)) (sh : (SymmetricOperator (mkInnerProductSpace Z G m B Q q) (S (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) t))))
+  (split : (Forall (v : (el G)) -> (Id (el G) ((S (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) t)) ((S (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) t)) v)) ((S t) v)))) ;
+Schema factors_adjoint : (IsAdjointPair Space A (fn (v : (el G)) => ((S h) (C v)))) :=
+  (fn (x y : (el G)) => (eq_trans ((cs ((S h) x)) y) ((sh x) (C y)))) ;
+Section (e : (Pi (n : Nat) -> (el G))) (we : (IsWholeSequence (mkInnerProductSpace Z G m B Q q) e)) ;
+Schema cut_square_trace (T : Scalar) (i : (IntegralIs K X L I (fn (x : X) => b x * b x * rpart (Pt x)) T)) : (HasSquareTrace Space A e T) :=
+  (square_trace_from_rows s hil cc (weighted_rows_give em complete w p s hil cc un uc pr l kg t0 jC b2) we
+    (integral_is_same em complete w i (fn (x : X) => (eq_sym (row_square s hil cc un uc pr l kg t0 jC b2))))) ;
+# See the head of the file.
+Schema cut_trace (T : Scalar) (i : (IntegralIs K X L I (fn (x : X) => b x * b x * rpart (Pt x)) T)) : (HasTrace Space (fn (v : (el G)) => (C ((S t) (C v)))) e T) :=
+  (exists_elim (c. o. (exists_intro c
+      (both
+        (fn (n : Nat) => (transport (z. (Id (rel (cf_ring Z)) (B (e n) (C z)) ((cf_real Z) (c n)))) (split (C (e n))) ((fst o) n))) (snd o))))
+    (trace_of_square em hil (factors_adjoint em complete w p s hil cc un uc pr l kg t0 jC b2 cs sh split) we we (cut_square_trace em complete w p s hil cc un uc pr l kg t0 jC b2 cs sh split we i))) ;
+# See the head of the file.
+Schema cut_trace_integral (T : Scalar) (o : (HasTrace Space (fn (v : (el G)) => (C ((S t) (C v)))) e T)) : (IntegralIs K X L I (fn (x : X) => b x * b x * rpart (Pt x)) T) :=
+  (exists_elim (c. o. (integral_is_same em complete w
+      (rows_from_square_trace s hil cc (weighted_rows_give em complete w p s hil cc un uc pr l kg t0 jC b2) we
+        (square_trace_from_trace Space em hil A (fn (v : (el G)) => ((S h) (C v))) (factors_adjoint em complete w p s hil cc un uc pr l kg t0 jC b2 cs sh split) e e we we T
+          (exists_intro c
+            (both
+              (fn (n : Nat) => (transport (z. (Id (rel (cf_ring Z)) (B (e n) (C z)) ((cf_real Z) (c n))))
+                (eq_sym (split (C (e n)))) ((fst o) n))) (snd o))))) (fn (x : X) => row_square s hil cc un uc pr l kg t0 jC b2))) o) ;
+End ;
+End ;
+End ;

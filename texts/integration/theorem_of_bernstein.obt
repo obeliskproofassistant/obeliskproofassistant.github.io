@@ -1,0 +1,38 @@
+# texts/integration/theorem_of_bernstein.obt
+# The theorem of Bernstein in one place: a function l(t), t > 0, whose repeated differences are all >= 0 is the Laplace transform of exactly one measure on the numbers
+# u >= 0, and the measure depends continuously on l. From the author's thesis on Schroedinger operators (#19), section 6.4 (density of states).
+# d(t) is e^(-t) for t >= 0 (scalar_decay.obt).
+#
+#   IsTransformMeasure l I   I is an integral on the bumps, it is 0 for f = 0 on the numbers >= 0, and e^(-t|u|) has the integral l(t) for each t > 0
+# Proved:
+# - transform_measure_exists, transform_measure_unique;
+# - transform_measures_tend: if l(n)(t) tends to l(t) for each t > 0, then I(n)(f) tends to I(f) for each bump f.
+use "alternating_continuous.obt";
+use "transform_continuity.obt";
+
+Section (K : OrderedField) (d l : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (I : (Pi (f : (NumFun K (rel (ring K)))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: l(t) = e^(-2t) and I f = f(2).
+# Counterexample: the same l and I f = f(-2): then I f = 1 for a bump f with f(-2) = 1 and f = 0 on the numbers >= 0.
+abbrevFm IsTransformMeasure := (Both (BumpIntegral K (fieldNormed K) I) (Both (Forall (f : NumFun K Scalar) (b : IsBump K (fieldNormed K) f) (z : (Forall (u : Scalar) (u0 : 0 <= u) -> f u = 0)) -> I f = 0)
+  (Forall (t : Scalar) (t0 : 0 < t) -> IntegralIs K Scalar (fn (f : NumFun K Scalar) => IsBump K (fieldNormed K) f) I (lateDecay K d l t) (l t)))) ;
+End ;
+
+Section (K : OrderedField) (d : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (em : ExcludedMiddle) (complete : SupremumLaw K) ;
+open normed_signs K ;
+let Integral := (Pi (f : NumFun K Scalar) -> Scalar) ;
+Section (l : (NumFun K Scalar)) (m : IsMonotoneFamily K l) ;
+Schema measure_from_transform (cc : CountableChoice (Pi (n : Nat) -> NumFun K Scalar)) (I : Integral) (g : GivesTransform K d l I) : IsTransformMeasure K d l I :=
+  (both (transform_laws i em complete m g) (both (fn (f : NumFun K Scalar) (b : IsBump K (fieldNormed K) f) (z : (Forall (u : Scalar) (u0 : 0 <= u) -> f u = 0)) => measure_above_zero i em complete m g b z)
+    (fn (t : Scalar) (t0 : 0 < t) => transform_of_integral i em complete m g cc t0))) ;
+Schema transform_measure_exists (uf : UniqueChoice (NumFun K Scalar) Scalar) (cc : CountableChoice (Pi (n : Nat) -> NumFun K Scalar)) : (Exists (I : Integral) * IsTransformMeasure K d l I) :=
+  (exists_elim (I. g. (exists_intro I (measure_from_transform i em complete m cc g))) (transform_integral_exists i em complete m uf)) ;
+Schema transform_from_measure (I : Integral) (h : IsTransformMeasure K d l I) : GivesTransform K d l I := (measure_gives_transform i em complete m (fst h) (fst (snd h)) (snd (snd h))) ;
+Schema transform_measure_unique (I I' : Integral) (h : IsTransformMeasure K d l I) (h' : IsTransformMeasure K d l I') (f : NumFun K Scalar) (b : IsBump K (fieldNormed K) f) : I f = I' f :=
+  (laplace_measure_determined i em complete m (fst h) (fst (snd h)) (snd (snd h)) (transform_from_measure i em complete m h') b) ;
+Schema transform_measures_tend (I : Integral) (h : IsTransformMeasure K d l I) (ln : (Pi (n : Nat) -> NumFun K Scalar)) (mn : (Forall (n : Nat) -> IsMonotoneFamily K (ln n))) (In : (Pi (n : Nat) -> Integral)) (hn : (Forall (n : Nat) -> IsTransformMeasure K d (ln n) (In n)))
+    (points : (Forall (t : Scalar) (t0 : 0 < t) -> TendsTo K (fn (n : Nat) => (ln n) t) (l t))) (f : NumFun K Scalar) (b : IsBump K (fieldNormed K) f) : TendsTo K (fn (n : Nat) => (In n) f) (I f) :=
+  (measures_tend i em complete m mn points (transform_from_measure i em complete m h) (fn (n : Nat) => transform_from_measure i em complete (mn n) (hn n)) b) ;
+End ;
+End ;

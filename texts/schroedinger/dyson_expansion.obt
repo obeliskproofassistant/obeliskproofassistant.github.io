@@ -1,0 +1,95 @@
+# texts/schroedinger/dyson_expansion.obt
+# The Dyson series as a power series in a number e: if A(m) are the terms for the perturbation V (dyson.obt), then e^m A(m) are the terms for e V, so for the semigroups T(e) of
+# -(A + e V) and |e| <= 1
+#   |g(T(e)(t) x, y) - (the sum of g(A(m)(t) x, y) e^m over m < n)| <= |e|^n (h t)^n/n! g(P(t) k, y)   if |T(e)(t) x| <= P(t) k   (paired_expansion).
+# Letters as in ordered_dyson.obt. From the Theorem on the analytic dependence of the kernel on the potential, section 6.5 of the author's thesis on Schroedinger operators (#19).
+use "ordered_dyson.obt";
+use "../analysis/scaled_signs.obt";
+use "../integration/limit_of_power_series.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema exp_term_scaled (e z : Scalar) (n : Nat) : expTerm K (e * z) n = powered K e (expTerm K z n) n :=
+  (nat_rec (n. expTerm K (e * z) n = powered K e (expTerm K z n) n) refl
+    (n. h. (eq_trans (eq_map (u. inv (fnat K (succ n)) * (e * z * u)) (eq_trans h (powered_times e (expTerm K z n) n)))
+      (eq_trans (calc inv (fnat K (succ n)) * (e * z * (powered K e 1 n * expTerm K z n)) = e * (powered K e 1 n * (inv (fnat K (succ n)) * (z * expTerm K z n))) by algebra)
+        (eq_map (u. e * u) (eq_sym (powered_times e (expTerm K z (succ n)) n)))))) n) ;
+Section (E : NormedSpace K) (q : (rel (ring K))) ;
+Schema number_map_linear : IsLinear K E E (fn (z : Vec E) => q \Scaling_E z) :=
+  (both (fn (x y : Vec E) => scaled_add) (fn (c : Scalar) (x : Vec E) => (eq_trans (eq_sym mul_scaled) (eq_trans (eq_map (z. z \Scaling_E x) (rmul_comm q c)) (mul_scaled c q x))))) ;
+Schema number_map_bounded : BoundedBy K E E (fn (z : Vec E) => q \Scaling_E z) (|q|) := (fn (x : Vec E) => (fle_of_eq norm_scaled)) ;
+Section (V : Fun K E E) (lV : IsLinear K E E V) (h : (rel (ring K))) (v : BoundedBy K E E V h) ;
+Schema number_after_linear : IsLinear K E E (fn (z : Vec E) => q \Scaling_E (V z)) :=
+  (both (fn (x y : Vec E) => (eq_trans (eq_map (z. q \Scaling_E z) ((fst lV) x y)) scaled_add))
+    (fn (c : Scalar) (x : Vec E) => (eq_trans (eq_map (z. q \Scaling_E z) ((snd lV) c x)) ((snd (number_map_linear E q)) c (V x))))) ;
+Schema number_after_bounded : BoundedBy K E E (fn (z : Vec E) => q \Scaling_E (V z)) (|q| * h) :=
+  (fn (x : Vec E) => (fle_eq (eq_sym norm_scaled) (calc |q| * (h * |x|_E) = |q| * h * |x|_E by algebra) (fmul_le (fabs_nonneg q) (v x)))) ;
+End ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (P : TimeFamily K E) (lP : FamilyLinear K E P) (sP : IsSemigroup K E P) (cP : StronglyContinuous K E P) (c : IsContraction K E P)
+  (V : Fun K E E) (lV : IsLinear K E E V) (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (v : BoundedBy K E E V h) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b))
+  (A : (Pi (n : Nat) -> TimeFamily K E)) (a : IsDysonFamily em K E complete P lP sP cP c V lV h h0 v b b0 A) (e : (rel (ring K))) ;
+open normed_signs K ;
+let eh := (|e| * h) ;
+let eV := (fn (z : Vec E) => e \Scaling_E (V z)) ;
+# e^n A(n)(t) x. Example: A(n)(t) x for e = 1.
+abbrevTerm scaledTerms (n : Nat) : TimeFamily K E := (fn (t : Scalar) (x : Vec E) => powered K e 1 n \Scaling_E (((A n) t) x)) ;
+Schema scaled_strength_nonneg : 0 <= eh := (fmul_nonneg fabs_nonneg h0) ;
+let eA := (fn (n : Nat) => (scaledTerms em K E complete P lP sP cP c V lV h h0 v b b0 A a e n)) ;
+Schema scaled_curve (n : Nat) (t : Scalar) (x : Vec E) (s : Scalar) : powered K e 1 (succ n) \Scaling_E ((duhamelCurve K E P V (A n) t x) s) =_E (duhamelCurve K E P eV (eA n) t x) s :=
+  (eq_sym (eq_trans (eq_map (z. (P (t - s)) z) (eq_trans (eq_map (z. e \Scaling_E z) ((snd lV) (powered K e 1 n) (((A n) s) x))) (eq_sym (mul_scaled e (powered K e 1 n) (V (((A n) s) x))))))
+    ((snd (lP (t - s))) (powered K e 1 (succ n)) (V (((A n) s) x))))) ;
+Schema scaled_terms_continuous (n : Nat) : ContinuousFamily em K E complete P lP sP cP c eV (number_after_linear K E e V lV h v) eh (scaled_strength_nonneg em K E complete P lP sP cP c V lV h h0 v b b0 A a e) (number_after_bounded K E e V lV h v) b b0 (eA n) :=
+  (fn (x : Vec E) => (continuous_through number_map_linear fabs_nonneg (number_map_bounded E (powered K e 1 n)) ((fst ((snd a) n)) x))) ;
+Schema scaled_terms_integral (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) : IsCurveIntegral K E (duhamelCurve K E P eV (eA n) t x) 0 t (-_E (((eA (succ n)) t) x)) :=
+  (transport (z. IsCurveIntegral K E (duhamelCurve K E P eV (eA n) t x) 0 t z) (scaled_neg (powered K e 1 (succ n)) (((A (succ n)) t) x))
+    (curve_integral_same em
+      (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => scaled_curve)
+      (integral_through em number_map_linear fabs_nonneg (number_map_bounded E (powered K e 1 (succ n))) ((snd ((snd a) n)) t t0 tb x)))) ;
+Schema scaled_dyson_family : IsDysonFamily em K E complete P lP sP cP c eV (number_after_linear K E e V lV h v) eh (scaled_strength_nonneg em K E complete P lP sP cP c V lV h h0 v b b0 A a e) (number_after_bounded K E e V lV h v) b b0 eA :=
+  (both (fn (t : Scalar) (x : Vec E) => (eq_trans one_scaled ((fst a) t x)))
+    (fn (n : Nat) => (both scaled_terms_continuous (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) => (scaled_terms_integral t0 tb))))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema bound_as_power (e h t G : Scalar) (n : Nat) : expTerm K (|e| * h * t) n * G = powered K (|e|) (expTerm K (h * t) n * G) n :=
+  (eq_trans (eq_map (z. z * G) (eq_trans (eq_map (z. expTerm K z n) (rmul_assoc (|e|) h t)) (eq_trans (exp_term_scaled (|e|) (h * t) n) (powered_times (|e|) (expTerm K (h * t) n) n))))
+    (eq_trans rmul_assoc (eq_sym (powered_times (|e|) (expTerm K (h * t) n * G) n)))) ;
+Schema absolute_multiple (e w r : Scalar) (l : |w| <= r) : |e * w| <= |e| * r := (fle_eq (eq_sym fabs_mul) refl (fmul_le (fabs_nonneg e) l)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (P : TimeFamily K E) (lP : FamilyLinear K E P) (sP : IsSemigroup K E P) (cP : StronglyContinuous K E P) (c : IsContraction K E P)
+  (V : Fun K E E) (lV : IsLinear K E E V) (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (v : BoundedBy K E E V h) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b))
+  (A : (Pi (n : Nat) -> TimeFamily K E)) (a : IsDysonFamily em K E complete P lP sP cP c V lV h h0 v b b0 A)
+  (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (N : (Pi (k : (el (vecs E))) -> prop))
+  (kP : (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) -> KeepsCone K E (fn (x : (el (vecs E))) => DualCone K E (x. y. g x y) ig N x) (P t)))
+  (vN : (Forall (x : (el (vecs E))) (o : DualCone K E (x. y. g x y) ig N x) -> IsWithin K E (x. y. g x y) ig N h x (V x))) (e : (rel (ring K))) ;
+open normed_signs K ;
+let eh := (|e| * h) ;
+let eV := (fn (z : Vec E) => e \Scaling_E (V z)) ;
+let eA := (fn (n : Nat) => (scaledTerms em K E complete P lP sP cP c V lV h h0 v b b0 A a e n)) ;
+let linV9 := (number_after_linear K E e V lV h v) ;
+let strong9 := (scaled_strength_nonneg em K E complete P lP sP cP c V lV h h0 v b b0 A a e) ;
+let bound9 := (number_after_bounded K E e V lV h v) ;
+let family := (scaled_dyson_family em K E complete P lP sP cP c V lV h h0 v b b0 A a e) ;
+Schema scaled_within (x : Vec E) (o : DualCone K E (x. y. g x y) ig N x) : IsWithin K E (x. y. g x y) ig N eh x (eV x) :=
+  (fn (y : Vec E) (q : N y) => (fle_eq (eq_map (z. |z|) (eq_sym (form_left_multiple ig e (V x) y))) (calc |e| * (h * g x y) = |e| * h * g x y by algebra) (absolute_multiple (vN x o y q)))) ;
+Schema scaled_sum_paired (n : Nat) (t : Scalar) (x y : Vec E) : g (dysonSum em K E complete P lP sP cP c eV linV9 eh strong9 bound9 b b0 eA family n t x) y = powerSum K (fn (m : Nat) => g (((A m) t) x) y) n e :=
+  (nat_rec (n. g (dysonSum em K E complete P lP sP cP c eV linV9 eh strong9 bound9 b b0 eA family n t x) y = powerSum K (fn (m : Nat) => g (((A m) t) x) y) n e)
+    (eq_trans (eq_map (z. g z y) (calc 0_E =_E 0_E -_E 0_E by algebra)) (eq_trans (form_left_gap ig 0_E 0_E y) (calc g 0_E y - g 0_E y = 0 by algebra)))
+    (n. i. (eq_trans (form_left_sum ig (dysonSum em K E complete P lP sP cP c eV linV9 eh strong9 bound9 b b0 eA family n t x) (((eA n) t) x) y)
+      (eq_trans (eq_map (z. z + g (((eA n) t) x) y) i) (eq_map (z. powerSum K (fn (m : Nat) => g (((A m) t) x) y) n e + z)
+        (eq_trans (form_left_multiple ig (powered K e 1 n) (((A n) t) x) y) (eq_sym (powered_times e (g (((A n) t) x) y) n))))))) n) ;
+Section (T : TimeFamily K E) (B : (rel (ring K))) (B0 : (fle K (rzero (ring K)) B)) (tB : BoundedUpTo K E T b B) (kT : (Forall (x : (el (vecs E))) -> CurveContinuous K E (fn (s : (rel (ring K))) => (T s) x) (rzero (ring K)) b))
+    (d : (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (tb : (fle K t b)) (x : (el (vecs E))) -> IsCurveIntegral K E (duhamelCurve K E P (fn (z : (el (vecs E))) => (scaled E e (V z))) T t x) (rzero (ring K)) t (gadd (vecs E) ((P t) x) (gneg (vecs E) ((T t) x))))) ;
+Schema paired_expansion (x k y : Vec E) (o : DualCone K E (x. y. g x y) ig N k) (q : N y) (first : (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) -> IsWithin K E (x. y. g x y) ig N 1 ((P t) k) ((T t) x))) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (n : Nat)
+    : |g ((T t) x) y - powerSum K (fn (m : Nat) => g (((A m) t) x) y) n e| <= powered K (|e|) (expTerm K (h * t) n * g ((P t) k) y) n :=
+  (fle_eq (eq_map (z. |z|) (eq_trans (form_left_gap ig ((T t) x) (dysonSum em K E complete P lP sP cP c eV linV9 eh strong9 bound9 b b0 eA family n t x) y)
+      (eq_map (z. g ((T t) x) y - z) (scaled_sum_paired a kP vN e n t x y))))
+    bound_as_power
+    ((dyson_rest_within kP (fn (x : Vec E) (o : DualCone K E (x. y. g x y) ig N x) => (scaled_within a kP vN o)) family B0 tB kT d o first n) t t0 tb y q)) ;
+End ;
+End ;

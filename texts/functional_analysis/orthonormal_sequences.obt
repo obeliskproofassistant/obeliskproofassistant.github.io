@@ -1,0 +1,46 @@
+# texts/functional_analysis/orthonormal_sequences.obt
+# Orthonormal sequences, complete ones, and pairs of adjoint operators: the definitions and first rules, without any theorem on compact operators.
+#
+# How to read the names (u and e are sequences of vectors, S and S' operators):
+#   IsOrthonormalSequence u   |u n| = 1, and u n is orthogonal to each later u k
+#   IsWholeSequence e         the e(n) are orthonormal, and only 0 is orthogonal to all of them
+#   IsAdjointPair S S'        <S x, y> = <x, S' y>
+use "operator_limits.obt";
+use "lax_milgram.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+Schema times_one (a : Scalar) : a * 1 = a := (calc a * 1 = a by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+# The vectors have length 1, and each is orthogonal to the later ones.
+# Example: u n = the n-th unit vector of l^2.
+# Counterexample: a sequence with u 3 = u 5.
+abbrevFm IsOrthonormalSequence (u : Sequence E) := Both (Forall (n : Nat) -> sqnorm (u n) =_R 1_R) (Forall (n k : Nat) -> inner (u n) (u (nadd (succ n) k)) =_C 0_C) ;
+# See the head of the file.
+# Example: the unit vectors of l^2.
+# Counterexample: the unit vectors of l^2 without the first one, as that one is orthogonal to the others.
+abbrevFm IsWholeSequence (e : Sequence E) := Both (IsOrthonormalSequence E e) (Forall (x : Vec) (o : (Forall (n : Nat) -> inner (e n) x =_C 0_C)) -> x = 0) ;
+# <S x, y> = <x, S' y>
+# Example: a matrix and its conjugate transpose.
+# Counterexample: S = c and S' = c for a number c that is not real.
+abbrevFm IsAdjointPair (S S' : Op) := (Forall (x y : Vec) -> inner (S x) y =_C inner x (S' y)) ;
+Schema right_nothing (y : Vec) : inner y 0 =_C 0_C := (group_hom_zero (vectors E) (t. z. ip_add_right y t z)) ;
+Schema turned_orthogonal (x y : Vec) (h : inner x y =_C 0_C) : inner y x =_C 0_C :=
+  (eq_trans ip_hermitian (eq_trans (eq_map (t. conj t) h) (group_hom_zero C (z. w. cbar_add z w)))) ;
+Schema minus_left (x y z : Vec) : inner (vsub E x y) z =_C inner x z -_C inner y z := (group_hom_sub (t. w. ip_add_left t w z) x y) ;
+Schema adjoint_pair_turned (S S' : Op) (h : IsAdjointPair E S S') : IsAdjointPair E S' S :=
+  (fn (x y : Vec) => eq_trans ip_hermitian
+    (eq_trans (eq_map (t. conj t) (eq_sym ((h y) x))) (eq_sym (ip_hermitian x (S y))))) ;
+Schema one_times_inner (v x : Vec) : complex 1_R *_C inner v x =_C inner v x := (calc complex 1_R *_C inner v x =_C inner v (complex 1_R \Scaling x) by sym ip_scale_right =_C inner v x by scale_one in Vec) ;
+Schema times_unit_square (u y x : Vec) (h : sqnorm x =_R 1_R) : inner u y *_C inner x x =_C inner u y :=
+  (calc inner u y *_C inner x x =_C inner x x *_C inner u y by rmul_comm (cf_ring (field_of E)) (inner u y) (inner x x) =_C complex
+    (sqnorm x) *_C inner u y by sym square_real =_C complex 1_R *_C inner u y by h in Real
+    =_C inner u y by one_times_inner) ;
+Schema no_scalar_difference (z : Complex) (d : Real) (d0 : pos E d) : sqabs (csub E z z) <=_R d :=
+  (transport (r. r <=_R d) (eq_sym
+    (eq_trans (eq_map (u. sqabs u) (group_neg_right z)) (modulus_zero E))) (fst d0)) ;
+End ;

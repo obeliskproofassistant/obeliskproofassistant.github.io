@@ -1,0 +1,82 @@
+# texts/integration/uniform_slopes.obt
+# Slopes at 0 of a family of functions f(z, x) that are the same limit for all z at once, and their continuity in z. For the derivatives of the kernels along the orbits, section 6.5
+# of the author's thesis on Schroedinger operators (#19). HasSlopeAtZero, IsUniformTangent: slope_of_power_series.obt.
+#
+#   HasSlopesAtOnce f c   f(z, x) = f(z, 0) + x c(z) + o(x), for all z at once
+# Proved:
+# - zero_slope_unique: a function has at most one slope at 0;
+# - slopes_continuous: if z -> f(z, x) is continuous at a point for each x, then so is z -> c(z).
+use "slope_of_power_series.obt";
+use "../analysis/normed_limits.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Fn := (NumFun K Scalar) ;
+Schema size_divided (q a A : Scalar) (q0 : 0 < q) (h : |q * a| <= |q| * A) : |a| <= A :=
+  (positive_cancel q0 (fle_eq (eq_trans fabs_mul (eq_map (z. z * |a|) (fabs_of_nonneg (fst q0)))) (eq_map (z. z * A) (fabs_of_nonneg (fst q0))) h)) ;
+Schema same_if_near (a b : Scalar) (h : (Forall (e : Scalar) (e0 : 0 < e) -> |a - b| <= e)) : a = b :=
+  (zero_from_size (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => fle_eq refl (calc e = 0 + e by algebra) (h e e0)))) ;
+Schema two_slopes_near (D x c c' e : Scalar) (x0 : 0 < x) (h : |D - x * c| <= |x| * (half * e)) (h' : |D - x * c'| <= |x| * (half * e)) : |c - c'| <= e :=
+  (size_divided x0 (fle_trans (fle_of_eq (eq_map (z. |z|) (calc x * (c - c') = (-(D - x * c)) + (D - x * c') by algebra)))
+    (fle_trans fabs_triangle (halves_joined (fle_trans (fle_of_eq (fabs_neg (D - x * c))) h) h')))) ;
+Schema slope_size_of_step (q : Scalar) (q0 : 0 < q) (b : Scalar) (l : q <= b) : |q| <= b := (fle_trans (fle_of_eq (fabs_of_nonneg (fst q0))) l) ;
+Schema zero_slope_unique (g : Fn) (c c' : Scalar) (s : HasSlopeAtZero K g c) (s' : HasSlopeAtZero K g c') : c = c' :=
+  (same_if_near (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. h. (exists_elim (r'. h'. (exists_elim (q. k. (exists_elim (q'. k'.
+      (two_slopes_near (fst k')
+        ((snd h) q' (slope_size_of_step (fst k') (snd (snd k'))) (slope_size_of_step (fst k') (fle_trans (fst (snd k')) (fst (snd k)))))
+        ((snd h') q' (slope_size_of_step (fst k') (snd (snd k'))) (slope_size_of_step (fst k') (fle_trans (fst (snd k')) (snd (snd k)))))))
+      (common_radius (fst k) (fzero_lt_one K)))) (common_radius (fst h) (fst h')))) (s' (half * e) (fhalf_of_pos e0)))) (s (half * e) (fhalf_of_pos e0))))) ;
+End ;
+
+Section (K : OrderedField) (Om : (LargeType 0)) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: f(z, x) = sin(z + x) and c(z) = cos z, for all real z. Counterexample: f(z, x) = z x^2 and c = 0, for all real z.
+abbrevFm HasSlopesAtOnce (f : (Pi (z : Om) -> NumFun K Scalar)) (c : NumFun K Om) := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (x : Scalar) (x1 : |x| <= 1) (h : |x| <= r) (z : Om) -> |((f z) x - (f z) 0) - x * c z| <= |x| * e))) ;
+Section (dist(z : Om)(w : Om) : Scalar) ;
+# f is continuous at the point z0: for each e > 0 there is r > 0 with |f(z) - f(z0)| <= e if dist(z, z0) <= r
+# Example: f(z) = z^2 on the line. Counterexample: f(z) = 1 for z > 0 and 0 otherwise, at z0 = 0.
+abbrevFm IsNearlyConstantAt (f : NumFun K Om) (z0 : Om) := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (z : Om) (l : dist z z0 <= r) -> |f z - f z0| <= e))) ;
+End ;
+Section (f : (Pi (z : Om) -> NumFun K Scalar)) (c : NumFun K Om) (s : HasSlopesAtOnce K Om f c) ;
+Schema slope_at_each (z : Om) : HasSlopeAtZero K (f z) (c z) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. h. (exists_intro r
+    (both (fst h) (fn (x : Scalar) (x1 : |x| <= 1) (l : |x| <= r) => (snd h) x x1 l z)))) (s e e0))) ;
+Section (dist(z : Om)(w : Om) : Scalar) (z0 : Om) (near : (Forall (x : Scalar) (x1 : |x| <= 1) -> IsNearlyConstantAt K Om (z. w. dist z w) (fn (z : Om) => (f z) x) z0)) ;
+Schema slope_four_terms (x u u0 w w0 p q A e : Scalar) (h : |(u - u0) - x * p| <= A) (h' : |(w - w0) - x * q| <= A) (k : |u - w| <= e) (k0 : |u0 - w0| <= e) : |x * (p - q)| <= (A + A) + (e + e) :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc x * (p - q) = ((-((u - u0) - x * p)) + ((w - w0) - x * q)) + ((u - w) + (-(u0 - w0))) by algebra)))
+    (fle_trans fabs_triangle (fle_add_both (fle_trans (fabs_triangle (-((u - u0) - x * p)) ((w - w0) - x * q)) (fle_add_both (fle_trans (fle_of_eq (fabs_neg ((u - u0) - x * p))) h) h')) (fle_trans (fabs_triangle (u - w) (-(u0 - w0))) (fle_add_both k (fle_trans (fle_of_eq (fabs_neg (u0 - w0))) k0)))))) ;
+let q_ e := (half * (half * e)) ;
+Schema slope_quarters (x e : Scalar) : (x * q_ e + x * q_ e) + (x * q_ e + x * q_ e) = x * e :=
+  (eq_trans (eq_map (z. z + z) (eq_trans (calc x * q_ e + x * q_ e = x * (q_ e + q_ e) by algebra) (eq_map (z. x * z) (fhalf_sum K (half * e)))))
+    (eq_trans (calc x * (half * e) + x * (half * e) = x * (half * e + half * e) by algebra) (eq_map (z. x * z) (fhalf_sum e)))) ;
+Schema slope_near_with (e x : Scalar) (x0 : 0 < x) (z : Om) (h : |((f z) x - (f z) 0) - x * c z| <= |x| * q_ e) (h' : |((f z0) x - (f z0) 0) - x * c z0| <= |x| * q_ e)
+    (k : |(f z) x - (f z0) x| <= |x| * q_ e) (k0 : |(f z) 0 - (f z0) 0| <= |x| * q_ e) : |c z - c z0| <= e :=
+  (size_divided x0 (fle_trans (slope_four_terms s near h h' k k0) (fle_of_eq (slope_quarters s near)))) ;
+let Goal e := (Exists (r : Scalar) * Both (0 < r) (Forall (z : Om) (l : dist z z0 <= r) -> |c z - c z0| <= e)) ;
+Schema slope_near_step (e x : Scalar) (x0 : 0 < x) (x1 : |x| <= 1) (h : (Forall (z : Om) -> |((f z) x - (f z) 0) - x * c z| <= |x| * q_ e)) (p0 : 0 < |x| * q_ e) : Goal e :=
+  (exists_elim (r. k. (exists_elim (r'. k'. (exists_elim (q. o. (exists_intro q
+    (both (fst o)
+      (fn (z : Om) (l : dist z z0 <= q) => slope_near_with s near x0 (h z) (h z0) ((snd k) z (fle_trans l (fst (snd o)))) ((snd k') z (fle_trans l (snd (snd o))))))))
+    (common_radius (fst k) (fst k')))) (near 0 (zero_size_small (fst (fzero_lt_one K))) (|x| * q_ e) p0))) (near x x1 (|x| * q_ e) p0)) ;
+Schema slopes_continuous : IsNearlyConstantAt K Om (z. w. dist z w) c z0 :=
+  (fn (e : Scalar) (e0 : 0 < e) => ((fn (e1 : 0 < q_ e) => (exists_elim (r. h. (exists_elim (x. k.
+    (slope_near_step s near (fst k) (slope_size_of_step (fst k) (snd (snd k))) (fn (z : Om) => (snd h) x (slope_size_of_step (fst k) (snd (snd k))) (slope_size_of_step (fst k) (fst (snd k))) z)
+      (fmul_pos (transport (z. 0 < z) (eq_sym (fabs_of_nonneg (fst (fst k)))) (fst k)) e1)))
+    (common_radius (fst h) (fzero_lt_one K)))) (s (q_ e) e1))) (fhalf_of_pos (fhalf_of_pos e0)))) ;
+End ;
+End ;
+End ;
+
+Section (K : OrderedField) (Om : (LargeType 0)) ;
+open normed_signs K ;
+Schema slopes_gathered (uo : UniqueChoice Om Scalar) (f : (Pi (z : Om) -> NumFun K Scalar)) (v : NumFun K Om) (h : (Forall (z : Om) -> (Exists (q : Scalar) * Both (|q| <= v z) (HasSlopeAtZero K (f z) q)))) :
+    (Exists (c : NumFun K Om) * (Forall (z : Om) -> Both (|c z| <= v z) (HasSlopeAtZero K (f z) (c z)))) :=
+  ((uo (fn (z : Om) (q : Scalar) => Both (|q| <= v z) (HasSlopeAtZero K (f z) q))) (fn (z : Om) => (exists_elim (q. k. (exists_intro q
+    (both k (fn (q' : Scalar) (h' : Both (|q'| <= v z) (HasSlopeAtZero K (f z) q')) => zero_slope_unique (snd h') (snd k))))) (h z)))) ;
+# z -> T(z) is continuous at z0, and k is continuous at T(z0)
+Schema nearly_constant_after (dist(z : Om)(w : Om) : Scalar) (k : NumFun K Om) (T : (Pi (z : Om) -> Om)) (z0 : Om) (kc : IsNearlyConstantAt K Om (z. w. dist z w) k (T z0))
+    (tc : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (z : Om) (l : dist z z0 <= r) -> dist (T z) (T z0) <= e)))) : IsNearlyConstantAt K Om (z. w. dist z w) (fn (z : Om) => k (T z)) z0 :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. h. (exists_elim (q. o. (exists_intro q
+    (both (fst o) (fn (z : Om) (l : dist z z0 <= q) => (snd h) (T z) ((snd o) z l))))) (tc r (fst h)))) (kc e e0))) ;
+End ;

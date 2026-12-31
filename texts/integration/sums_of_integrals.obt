@@ -1,0 +1,36 @@
+# texts/integration/sums_of_integrals.obt
+# A series of integrable functions u(n) >= 0 may be integrated term by term. J(n) is the integral of u(n), and f(x) the sum of the u(n)(x) at each x.
+#
+# Proved:
+# - sum_from_integral: if f has the integral T, then the J(n) have the sum T;
+# - integral_from_sum: if the J(n) have the sum T, then f has the integral T.
+use "monotone_convergence.obt";
+use "double_series.obt";
+use "square_integrable.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (u : (Pi (n : Nat) -> NumFun K X)) (J : (Pi (n : Nat) -> (rel (ring K)))) (j : (Forall (n : Nat) -> IntegralIs K X L I (u n) (J n))) (u0 : (Forall (n : Nat) (x : X) -> (fle K (rzero (ring K)) ((u n) x))))
+  (f : NumFun K X) (d : (Forall (x : X) -> SumsTo K (fn (n : Nat) => (u n) x) (f x))) ;
+open normed_signs K ;
+Schema integral_of_partial_sum (N : Nat) : IntegralIs K X L I (fn (x : X) => psum K (fn (n : Nat) => (u n) x) N) (psum K J N) :=
+  (nat_rec (N. IntegralIs K X L I (fn (x : X) => psum K (fn (n : Nat) => (u n) x) N) (psum K J N)) (integral_of_zero_function em complete w)
+    (N. h. integral_is_sum em complete w h (j N)) N) ;
+Schema partial_sum_below (N : Nat) (x : X) : psum K (fn (n : Nat) => (u n) x) N <= f x := (partial_sum_at_most (fn (n : Nat) => (u0 n) x) (d x)) ;
+Section (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) ;
+Schema sum_and_integral (C : Scalar) (b : PartialSumsBelow K J C) : (Exists (G : Scalar) * Both (SumsTo K J G) (IntegralIs K X L I f G)) :=
+  (monotone_convergence em K complete X L I w cc (fn (N : Nat) (x : X) => psum K (fn (n : Nat) => (u n) x) N) (fn (N : Nat) => psum K J N)
+    (fn (N : Nat) => integral_of_partial_sum em complete w j u0 d) C b (fn (x : X) => False) (null_empty w)
+    (fn (x : X) (o : Not False) (N : Nat) => psum_grows K (fn (n : Nat) => (u n) x) (fn (n : Nat) => (u0 n) x) N (succ zero)) f (fn (x : X) (o : Not False) => d x)) ;
+# See the head of the file.
+Schema sum_from_integral (T : Scalar) (i : IntegralIs K X L I f T) : SumsTo K J T :=
+  (exists_elim (G. h. transport (z. SumsTo K J z) (integral_determined em complete w (snd h) i) (fst h))
+    (sum_and_integral em K complete X L I w u J j u0 f d cc T
+      (fn (N : Nat) => integral_is_monotone em complete w
+        (integral_of_partial_sum em complete w j u0 d N) i (fn (x : X) => partial_sum_below em complete w j u0 d)))) ;
+Schema integrals_nonneg (n : Nat) : 0 <= J n := (integral_is_nonneg em complete w (j n) (u0 n)) ;
+# See the head of the file.
+Schema integral_from_sum (T : Scalar) (t : SumsTo K J T) : IntegralIs K X L I f T :=
+  (exists_elim (G. h. transport (z. IntegralIs K X L I f z) (tends_unique K (fn (N : Nat) => psum K J N) G T (fst h) t) (snd h))
+    (sum_and_integral em K complete X L I w u J j u0 f d cc T (fn (N : Nat) => partial_sum_at_most (fn (n : Nat) => integrals_nonneg em complete w j u0 d cc) t))) ;
+End ;
+End ;

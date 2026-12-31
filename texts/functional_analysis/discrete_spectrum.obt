@@ -65,7 +65,7 @@ let Fam := (Pi (r : Real) -> Operator E) ;
 # See the head of the file.
 # Example: P the family of A(x1, x2) = (2 x1, 3 x2), a = 2, e = 1/2 and x = (1, 0).
 # Counterexample: the same P, a and e with x = (0, 1).
-abbrevFm IsNearPoint (P : Fam) (a e : Real) (x : Vec) := (stepOf E P (a -_R e) (a +_R e)) x = x ;
+abbrevFm IsNearPoint (P : Fam) (a e : Real) (x : Vec) := (familyStep E P (a -_R e) (a +_R e)) x = x ;
 
 # a is in the spectrum of A, and for some e > 0 the range of P(a + e) - P(a - e) has finite dimension.
 # Example: each eigenvalue of a matrix; 3 for A(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) on l^2.
@@ -94,16 +94,16 @@ abbrevFm IsFiniteEigenvalue (G : Relation E) (a : Real) :=
 Schema less_same (x y z : Vec) (h : vsub E x y = vsub E x z) : y = z := (eq_trans Vec y (vsub E x (vsub E x y)) z (taken_twice E x y) (eq_trans Vec (vsub E x (vsub E x y)) (vsub E x (vsub E x z)) z (eq_map Vec Vec (v. vsub E x v) (vsub E x y) (vsub E x z) h) (eq_sym Vec z (vsub E x (vsub E x z)) (taken_twice E x z)))) ;
 
 Section (P : Fam) (f : IsProjectionFamily E P) ;
-Schema step_fixed (r s : Real) (x : Vec) (a : (P s) x = x) (b : (P r) x = 0) : (stepOf E P r s) x = x :=
+Schema step_fixed (r s : Real) (x : Vec) (a : (P s) x = x) (b : (P r) x = 0) : (familyStep E P r s) x = x :=
   (eq_trans Vec (vsub E ((P s) x) ((P r) x)) (vsub E x 0) x (eq_map2 Vec Vec Vec (v. w. vsub E v w) ((P s) x) x ((P r) x) 0 a b) (less_nothing E x)) ;
 Schema killed_lower (r s : Real) (l : r <=_R s) (x : Vec) (h : (P s) x = 0) : (P r) x = 0 :=
   (eq_trans Vec ((P r) x) ((P r) ((P s) x)) 0 (eq_sym Vec ((P r) ((P s) x)) ((P r) x) (family_absorbs E P f r s l x))
     (eq_trans Vec ((P r) ((P s) x)) ((P r) 0) 0 (eq_map Vec Vec (v. (P r) v) ((P s) x) 0 h) (group_hom_zero (vectors E) (vectors E) (v. (P r) v) (v. w. symmetric_additive E (P r) ((fst f) r) v w)))) ;
 Schema kept_higher (r s : Real) (l : r <=_R s) (x : Vec) (h : (P r) x = x) : (P s) x = x := (transport Vec (v. (P s) v = v) ((P r) x) x h ((snd f) r s l x)) ;
 # the range of P(s') - P(r') is in that of P(s) - P(r) if r <= r' <= s' <= s
-Schema step_range_grows (r r' s' s : Real) (l : r <=_R r') (m : r' <=_R s') (n : s' <=_R s) (x : Vec) (h : (stepOf E P r' s') x = x) : (stepOf E P r s) x = x :=
-  (step_fixed E P f r s x (transport Vec (v. (P s) v = v) ((stepOf E P r' s') x) x h (step_kept E P f r' s' s m n x))
-    (killed_lower E P f r r' l x (transport Vec (v. (P r') v = 0) ((stepOf E P r' s') x) x h (step_killed E P f r' s' m x)))) ;
+Schema step_range_grows (r r' s' s : Real) (l : r <=_R r') (m : r' <=_R s') (n : s' <=_R s) (x : Vec) (h : (familyStep E P r' s') x = x) : (familyStep E P r s) x = x :=
+  (step_fixed E P f r s x (transport Vec (v. (P s) v = v) ((familyStep E P r' s') x) x h (step_kept E P f r' s' s m n x))
+    (killed_lower E P f r r' l x (transport Vec (v. (P r') v = 0) ((familyStep E P r' s') x) x h (step_killed E P f r' s' m x)))) ;
 
 # ---- P(a + e) and 1 - P(a - e) shrink with e ----
 Schema right_family (a : Real) : IsProjectionFamily E (fn (e : Real) => P (a +_R e)) :=
@@ -176,7 +176,7 @@ Schema unit_near_in_spectrum (h : (Forall (e : Real) (e0 : pos E e) -> (Exists (
     proof
       obtain e where he by resolvent_gives_gap em E hs G t P p a o k
       obtain x where hx by h e (fst he)
-      have z : x = 0 by eq_trans Vec x ((stepOf E P (a -_R e) (a +_R e)) x) 0 (eq_sym Vec ((stepOf E P (a -_R e) (a +_R e)) x) x (snd hx))
+      have z : x = 0 by eq_trans Vec x ((familyStep E P (a -_R e) (a +_R e)) x) 0 (eq_sym Vec ((familyStep E P (a -_R e) (a +_R e)) x) x (snd hx))
         (eq_trans Vec (vsub E ((P (a +_R e)) x) ((P (a -_R e)) x)) (vsub E ((P (a -_R e)) x) ((P (a -_R e)) x)) 0 (eq_map Vec Vec (v. vsub E v ((P (a -_R e)) x)) ((P (a +_R e)) x) ((P (a -_R e)) x) ((snd he) x)) (group_neg_right (vectors E) ((P (a -_R e)) x)))
       show False by (snd (fzero_lt_one Reals)) (eq_trans Real 0_R (sqnorm x) 1_R (eq_sym Real (sqnorm x) 0_R (eq_trans Real (sqnorm x) (sqnorm 0) 0_R (eq_map Vec Real (v. sqnorm v) x 0 z) (square_zero E))) (fst hx))
     qed) ;
@@ -244,7 +244,7 @@ Schema flat_has_eigenvector (uc : UniqueChoice Vec Vec) (s : InGraphSpectrum E G
     (exists_intro (e. Both (pos E e) (Forall (x : Vec) -> (P (a +_R e)) x = (P (a -_R e)) x)) d (both (pos E d) (Forall (x : Vec) -> (P (a +_R d)) x = (P (a -_R d)) x) d0
       (fn (x : Vec) =>
         proof
-          let y := ((stepOf E P (a -_R d) (a +_R d)) x)
+          let y := ((familyStep E P (a -_R d) (a +_R d)) x)
           have r : (a -_R d) <=_R (a +_R d) by fle_trans Reals (a -_R d) a (a +_R d) (fst (fbelow Reals a d d0)) (fst (fabove Reals a d d0))
           have z : y = 0 by by_contradiction em (y = 0) (n. m (exists_intro (x. Both (Not (x = 0)) (G x (complex a \Scaling x))) y (both (Not (y = 0)) (G y (complex a \Scaling y)) n
             (near_point_eigenvector em E hs G t o P p a d d0 h y (step_twice E P f (a -_R d) (a +_R d) r x)))))
