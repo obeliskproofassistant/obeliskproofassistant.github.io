@@ -198,7 +198,8 @@ class TestPortalOutlines(unittest.TestCase):
             page.locator(f'[id="{row}"]').wait_for()
 
     def test_the_buttons_can_be_hidden(self):
-        """Operator 2026-12-28: one button hides the header; every page load shows it."""
+        """Operator 2026-12-28: one button hides the header. A page load shows it on the outlines
+        page, and hides it in the portal on a phone (Morty, 2026-12-30)."""
         with sync_playwright() as pw, pw.chromium.launch() as browser:
             for start in (OUTLINES, HOME):
                 with self.subTest(start=start), browser.new_page(viewport={"width": 360, "height": 640}) as page:
@@ -209,6 +210,9 @@ class TestPortalOutlines(unittest.TestCase):
                     viewer = page if start == OUTLINES else page.frame_locator("#outlines-pane")
                     buttons = viewer.locator("#outline-buttons")
                     outline = viewer.locator("#portal-outline")
+                    if start == HOME:
+                        self.assertTrue(buttons.is_hidden())
+                        viewer.get_by_role("button", name="Show buttons", exact=True).click()
                     viewer.get_by_role("button", name="ZFCT outline", exact=True).click()
                     self.assertEqual(viewer.locator("#outline-current").inner_text(), "ZFCT outline")
                     self.assertTrue(buttons.is_visible())
@@ -222,8 +226,8 @@ class TestPortalOutlines(unittest.TestCase):
                     self.assertEqual(outline.bounding_box()["height"], shown)
                     viewer.get_by_role("button", name="Hide buttons", exact=True).click()
                     page.reload()
-                    viewer.get_by_role("button", name="Hide buttons", exact=True).wait_for()
-                    self.assertTrue(buttons.is_visible())
+                    viewer.get_by_role("button", name="Show buttons" if start == HOME else "Hide buttons", exact=True).wait_for()
+                    self.assertEqual(buttons.is_visible(), start == OUTLINES)
 
     def test_every_outline_keeps_its_position(self):
         """Operator 2026-12-14: switching between the systems does not forget the vertical position."""

@@ -41,6 +41,8 @@ are English only.
 - Never edit `NBGT/`, `MKTDS/`, `BASE/`, `MKTD1A/`, `MKTD2/`, `MKTD3/`, `ZFCT/`, `ROCQ/`, `LEAN3/`, `LEAN4/`, `HoTT/`, `DIHoTT/`, `AnTT/`, `HiObTT/`, `CuAgda/`, `SimplexTT/`, `ISABELLE/`, `Metamath/` or `generated/` by hand.
 - When reading formulas, prefer the text mirrors `generated/*.txt` over the multi-megabyte HTML
   pages.
+- The search on the front page (`js/search.js`) reads `generated/theory_db.json` and `generated/*_library.json`; a new system
+  is added to its list `SYSTEMS`. The libraries over MKTD3 (Analysis and others) publish no such list, so they are not in it.
 - Hand-written pages must not state counts or "verified" status; link to generated pages instead.
 - Commit generated output separately from hand-written changes, naming the `set_theory_prover`
   commit it was generated from.
