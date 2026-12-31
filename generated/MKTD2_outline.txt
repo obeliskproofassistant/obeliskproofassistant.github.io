@@ -3,7 +3,7 @@
 # Source: set_theory_prover/program/mktd3/library/verified_theorems.ML; membership: program/mktd2/mktd2_classification.ML
 # Generator: set_theory_prover/program/mktd2/site/MKTD2_html_generator.ML (outline2_rows)
 # Sections: set_theory_prover/program/mktd3/theories/library.mktd3
-# An entry: kind, name; statement. Kinds: Def Axm Thm, with Schema for a schema; declarations: Typ Symb Axm Pst Notation.
+# An entry: kind, name; statement. Kinds: Def Axm Thm, with Schema for a schema; declarations: TypeDeclaration Typ Symb Axm Pst Notation.
 # The statements are written in the notation of the outline, without proofs; this file is not checked.
 
 # MKTD2 is the strict part of the dependent type theory MKTD3: every type is a predicate on classes. It is developed in Obelisk.
@@ -11,423 +11,193 @@
 # Good for: dependent types that keep a direct meaning in class theory; the rule on types is there so that the system can be modelled inside MKTD1A.
 # Official source: https://obeliskproofassistant.github.io/rules/mktd2_rules.pdf
 # About Morse–Kelley class theory: https://en.wikipedia.org/wiki/Morse–Kelley_set_theory
-
-# = Rules
-
-# The rules of the types. Not written yet: the universes.
-# MKTD2 restricts these rules further (docs/reference/rules/mktd2_rules.tex); the blocks do not show it.
-
-# An element of prop is a type; its elements are its proofs.
-Type prop
-  Formation
-    prop : type ;
-  Introduction
-    # No rule here: a type enters prop by its own Formation rule.
-  Elimination
-    (P : prop) |- P : type ;
-  Computation
-    # No rule: the Elimination rule leaves the term P as it is, so there is nothing to compute.
-  Uniqueness
-    # No rule: the Elimination rule leaves the term P as it is, so there is nothing to put together again.
-End ;
-
-Type Class
-  Formation
-    Class : type ;
-  Introduction
-    # No rule: Class is a primitive symbol. The symbols of the library whose type is Class, such as Kappa, make the
-    # classes, and a class is used through its elements.
-  Elimination
-    # No rule: Class is a primitive symbol. The symbols of the library whose type is Class, such as Kappa, make the
-    # classes, and a class is used through its elements.
-  Computation
-    # No rule: a Computation rule says what an Elimination rule gives, and there is none.
-  Uniqueness
-    # No rule: a Uniqueness rule puts an element together again from its parts, and without an Elimination rule it
-    # has none.
-End ;
-
-# for all, implies: B is a family of propositions.
-# Forall stands before Pi: every proposition is a type, so the rules of Pi also fit a function whose
-# values are proofs. The type checker takes the first rules that fit, and these give it the type Forall.
-Type Forall (A : type) (B(x : A) : prop)
-  Formation
-    (Forall (x : A) -> (B x)) : prop ;
-  Introduction
-    (b(x : A) : (B x))
-      |- (fn (x : A) => (b x)) : (Forall (x : A) -> (B x)) ;
-  Elimination
-    (f : (Forall (x : A) -> (B x))) (a : A)
-      |- (f a) : (B a) ;
-  Computation
-    (b(x : A) : (B x)) (a : A)
-      |- ((fn (x : A) => (b x)) a) =COMP= (b a) : (B a) ;
-  Uniqueness
-    (f : (Forall (x : A) -> (B x)))
-      |- (fn (x : A) => (f x)) =COMP= f : (Forall (x : A) -> (B x)) ;
-End ;
-
-# functions: B is a family of types
-Type Pi (A : type) (B(x : A) : type)
-  Formation
-    (Pi (x : A) -> (B x)) : type ;
-  Introduction
-    (b(x : A) : (B x))
-      |- (fn (x : A) => (b x)) : (Pi (x : A) -> (B x)) ;
-  Elimination
-    (f : (Pi (x : A) -> (B x))) (a : A)
-      |- (f a) : (B a) ;
-  Computation
-    (b(x : A) : (B x)) (a : A)
-      |- ((fn (x : A) => (b x)) a) =COMP= (b a) : (B a) ;
-  Uniqueness
-    (f : (Pi (x : A) -> (B x)))
-      |- (fn (x : A) => (f x)) =COMP= f : (Pi (x : A) -> (B x)) ;
-End ;
-
-# the empty proposition: a proof of it is a proof of every proposition, and is used only with false_elim
-Type False
-  Formation
-    False : prop ;
-  Introduction
-    (f : (Forall (P : prop) -> P))
-      |- (false_intro f) : False ;
-  Elimination
-    (P : prop) (e : False)
-      |- (false_elim P e) : P ;
-  Computation
-    (P : prop) (f : (Forall (P : prop) -> P))
-      |- (false_elim P (false_intro f)) =COMP= (f P) : P ;
-  Uniqueness
-    (e : False)
-      |- (false_intro (fn (P : prop) => (false_elim P e))) =COMP= e : False ;
-End ;
-
-# and: both parts are propositions. And stands before Sigma, as Forall before Pi.
-Type And (A : prop) (B(x : A) : prop)
-  Formation
-    (And (x : A) * (B x)) : prop ;
-  Introduction
-    (a : A) (b : (B a))
-      |- (pair B a b) : (And (x : A) * (B x)) ;
-  Elimination
-    (p : (And (x : A) * (B x))) |- (fst p) : A ;
-    (p : (And (x : A) * (B x))) |- (snd p) : (B (fst p)) ;
-  Computation
-    (a : A) (b : (B a)) |- (fst (pair B a b)) =COMP= a : A ;
-    (a : A) (b : (B a)) |- (snd (pair B a b)) =COMP= b : (B a) ;
-  Uniqueness
-    (p : (And (x : A) * (B x)))
-      |- (pair B (fst p) (snd p)) =COMP= p : (And (x : A) * (B x)) ;
-End ;
-
-# there is: A is a type, B a family of propositions. From a proof of Exists follow only propositions (C : prop):
-# with a first projection into A the rules would be inconsistent. The last computation rule is the definition
-# that the pedestal uses.
-Type Exists (A : type) (B(x : A) : prop)
-  Formation
-    (Exists (x : A) * (B x)) : prop ;
-  Introduction
-    (a : A) (b : (B a))
-      |- (exists_intro B a b) : (Exists (x : A) * (B x)) ;
-  Elimination
-    (C : prop) (c(x : A) (h : (B x)) : C) (e : (Exists (x : A) * (B x)))
-      |- (exists_elim c e) : C ;
-  Computation
-    (C : prop) (c(x : A) (h : (B x)) : C) (a : A) (b : (B a))
-      |- (exists_elim c (exists_intro B a b)) =COMP= (c a b) : C ;
-    (Exists (x : A) * (B x))
-      =COMP= (Forall (C : prop) -> (Forall (k : (Forall (x : A) -> (Forall (h : (B x)) -> C))) -> C)) : prop ;
-  Uniqueness
-    (e : (Exists (x : A) * (B x)))
-      |- (exists_elim (x. h. (exists_intro B x h)) e) =COMP= e : (Exists (x : A) * (B x)) ;
-End ;
-
-# pairs: the parts are types
-Type Sigma (A : type) (B(x : A) : type)
-  Formation
-    (Sigma (x : A) * (B x)) : type ;
-  Introduction
-    (a : A) (b : (B a))
-      |- (pair B a b) : (Sigma (x : A) * (B x)) ;
-  Elimination
-    (p : (Sigma (x : A) * (B x))) |- (fst p) : A ;
-    (p : (Sigma (x : A) * (B x))) |- (snd p) : (B (fst p)) ;
-  Computation
-    (a : A) (b : (B a)) |- (fst (pair B a b)) =COMP= a : A ;
-    (a : A) (b : (B a)) |- (snd (pair B a b)) =COMP= b : (B a) ;
-  Uniqueness
-    (p : (Sigma (x : A) * (B x)))
-      |- (pair B (fst p) (snd p)) =COMP= p : (Sigma (x : A) * (B x)) ;
-End ;
-
-# equality
-Type Id (A : type)
-  Formation
-    (x : A) (y : A) |- (Id A x y) : prop ;
-  Introduction
-    (x : A) |- (refl x) : (Id A x x) ;
-  Elimination
-    (P(z : A) : prop) (x : A) (y : A) (e : (Id A x y)) (p : (P x))
-      |- (transport A P x y e p) : (P y) ;
-  Computation
-    (P(z : A) : prop) (x : A) (p : (P x))
-      |- (transport A P x x (refl x) p) =COMP= p : (P x) ;
-  Uniqueness
-    (x : A) (y : A) (e : (Id A x y))
-      |- (transport A (z. (Id A x z)) x y e (refl x)) =COMP= e : (Id A x y) ;
-End ;
-
-# the sort of sets
-Type SetSort
-  Formation
-    SetSort : type ;
-  Introduction
-    # No rule: no symbol of this file makes an element of SetSort.
-  Elimination
-    # No rule: SetSort is only the name of a sort, and nothing here takes its elements apart.
-  Computation
-    # No rule: a Computation rule says what an Elimination rule gives, and there is none.
-  Uniqueness
-    # No rule: a Uniqueness rule puts an element together again from its parts, and without an Elimination rule it
-    # has none.
-End ;
-
-# the natural numbers: 0, 1 = (succ 0), 2, ...
-Type Nat
-  Formation
-    Nat : type ;
-  Introduction
-    0 : Nat ;
-    (n : Nat) |- (succ n) : Nat ;
-  Elimination
-    (P(n : Nat) : type) (z : (P 0)) (s(k : Nat) (h : (P k)) : (P (succ k))) (n : Nat)
-      |- (nat_rec P z s n) : (P n) ;
-  Computation
-    (P(n : Nat) : type) (z : (P 0)) (s(k : Nat) (h : (P k)) : (P (succ k)))
-      |- (nat_rec P z s 0) =COMP= z : (P 0) ;
-    (P(n : Nat) : type) (z : (P 0)) (s(k : Nat) (h : (P k)) : (P (succ k))) (n : Nat)
-      |- (nat_rec P z s (succ n))
-         =COMP= (s n (nat_rec P z s n)) : (P (succ n)) ;
-  Uniqueness
-    (n : Nat) |- (nat_rec (k. Nat) 0 (k. h. (succ h)) n) =COMP= n : Nat ;
-End ;
-
-# one of two types
-Type Sum (A : type) (B : type)
-  Formation
-    (Sum A B) : type ;
-  Introduction
-    (a : A) |- (inl A B a) : (Sum A B) ;
-    (b : B) |- (inr A B b) : (Sum A B) ;
-  Elimination
-    (P(s : (Sum A B)) : type) (l(a : A) : (P (inl A B a))) (r(b : B) : (P (inr A B b))) (s : (Sum A B))
-      |- (sum_rec P l r s) : (P s) ;
-  Computation
-    (P(s : (Sum A B)) : type) (l(a : A) : (P (inl A B a))) (r(b : B) : (P (inr A B b))) (a : A)
-      |- (sum_rec P l r (inl A B a)) =COMP= (l a) : (P (inl A B a)) ;
-    (P(s : (Sum A B)) : type) (l(a : A) : (P (inl A B a))) (r(b : B) : (P (inr A B b))) (b : B)
-      |- (sum_rec P l r (inr A B b)) =COMP= (r b) : (P (inr A B b)) ;
-  Uniqueness
-    (s : (Sum A B))
-      |- (sum_rec (w. (Sum A B)) (a. (inl A B a)) (b. (inr A B b)) s) =COMP= s : (Sum A B) ;
-End ;
-
-# lists
-Type List (A : type)
-  Formation
-    (List A) : type ;
-  Introduction
-    (nil A) : (List A) ;
-    (a : A) (t : (List A)) |- (cons A a t) : (List A) ;
-  Elimination
-    (P(t : (List A)) : type) (z : (P (nil A)))
-    (s(a : A) (t : (List A)) (h : (P t)) : (P (cons A a t))) (t : (List A))
-      |- (list_rec P z s t) : (P t) ;
-  Computation
-    (P(t : (List A)) : type) (z : (P (nil A)))
-    (s(a : A) (t : (List A)) (h : (P t)) : (P (cons A a t)))
-      |- (list_rec P z s (nil A)) =COMP= z : (P (nil A)) ;
-    (P(t : (List A)) : type) (z : (P (nil A)))
-    (s(a : A) (t : (List A)) (h : (P t)) : (P (cons A a t))) (a : A) (t : (List A))
-      |- (list_rec P z s (cons A a t))
-         =COMP= (s a t (list_rec P z s t)) : (P (cons A a t)) ;
-  Uniqueness
-    (t : (List A))
-      |- (list_rec (w. (List A)) (nil A) (a. t. h. (cons A a h)) t) =COMP= t : (List A) ;
-End ;
-
-# binary trees with an element of A at each leaf
-Type Tree (A : type)
-  Formation
-    (Tree A) : type ;
-  Introduction
-    (a : A) |- (leaf A a) : (Tree A) ;
-    (l : (Tree A)) (r : (Tree A)) |- (branch A l r) : (Tree A) ;
-  Elimination
-    (P(t : (Tree A)) : type) (z(a : A) : (P (leaf A a)))
-    (s(l : (Tree A)) (r : (Tree A)) (h : (P l)) (k : (P r)) : (P (branch A l r))) (t : (Tree A))
-      |- (tree_rec P z s t) : (P t) ;
-  Computation
-    (P(t : (Tree A)) : type) (z(a : A) : (P (leaf A a)))
-    (s(l : (Tree A)) (r : (Tree A)) (h : (P l)) (k : (P r)) : (P (branch A l r))) (a : A)
-      |- (tree_rec P z s (leaf A a)) =COMP= (z a) : (P (leaf A a)) ;
-    (P(t : (Tree A)) : type) (z(a : A) : (P (leaf A a)))
-    (s(l : (Tree A)) (r : (Tree A)) (h : (P l)) (k : (P r)) : (P (branch A l r))) (l : (Tree A)) (r : (Tree A))
-      |- (tree_rec P z s (branch A l r))
-         =COMP= (s l r (tree_rec P z s l)
-                       (tree_rec P z s r)) : (P (branch A l r)) ;
-  Uniqueness
-    (t : (Tree A))
-      |- (tree_rec (w. (Tree A)) (a. (leaf A a)) (l. r. h. k. (branch A h k)) t) =COMP= t : (Tree A) ;
-End ;
-
-# trees whose nodes have a label a : A and one subtree for each element of (B a). The value at a node may
-# use the values at its subtrees: a function, so w_rec is for a family of types (Pi) and w_ind for one of
-# propositions (Forall).
-Type W (A : type) (B(x : A) : type)
-  Formation
-    (W (x : A) | (B x)) : type ;
-  Introduction
-    (a : A) (s : (Pi (y : (B a)) -> (W (x : A) | (B x))))
-      |- (sup B a s) : (W (x : A) | (B x)) ;
-  Elimination
-    (P(t : (W (x : A) | (B x))) : type)
-    (e(a : A) (s : (Pi (y : (B a)) -> (W (x : A) | (B x)))) (h : (Pi (y : (B a)) -> (P (s y))))
-      : (P (sup B a s)))
-    (t : (W (x : A) | (B x)))
-      |- (w_rec P e t) : (P t) ;
-    (P(t : (W (x : A) | (B x))) : prop)
-    (e(a : A) (s : (Pi (y : (B a)) -> (W (x : A) | (B x)))) (h : (Forall (y : (B a)) -> (P (s y))))
-      : (P (sup B a s)))
-    (t : (W (x : A) | (B x)))
-      |- (w_ind P e t) : (P t) ;
-  Computation
-    (P(t : (W (x : A) | (B x))) : type)
-    (e(a : A) (s : (Pi (y : (B a)) -> (W (x : A) | (B x)))) (h : (Pi (y : (B a)) -> (P (s y))))
-      : (P (sup B a s)))
-    (a : A) (s : (Pi (y : (B a)) -> (W (x : A) | (B x))))
-      |- (w_rec P e (sup B a s))
-         =COMP= (e a s (fn (y : (B a)) => (w_rec P e (s y)))) : (P (sup B a s)) ;
-    (P(t : (W (x : A) | (B x))) : prop)
-    (e(a : A) (s : (Pi (y : (B a)) -> (W (x : A) | (B x)))) (h : (Forall (y : (B a)) -> (P (s y))))
-      : (P (sup B a s)))
-    (a : A) (s : (Pi (y : (B a)) -> (W (x : A) | (B x))))
-      |- (w_ind P e (sup B a s))
-         =COMP= (e a s (fn (y : (B a)) => (w_ind P e (s y)))) : (P (sup B a s)) ;
-  Uniqueness
-    (t : (W (x : A) | (B x)))
-      |- (w_rec (w. (W (x : A) | (B x))) (a. s. h. (sup B a h)) t) =COMP= t : (W (x : A) | (B x)) ;
-End ;
-
-# The levels of the universes: 0, 1 = (succ 0), 2, ... They are written as the numbers of Nat are, and they are
-# no elements of Nat. (max u v) is the larger of two levels. The pedestal has only the numerals, no variable for a level.
-Type Level
-  Formation
-    Level : type ;
-  Introduction
-    0 : Level ;
-    (u : Level) |- (succ u) : Level ;
-  Elimination
-    (u : Level) (v : Level) |- (max u v) : Level ;
-  Computation
-    (u : Level) |- (max u 0) =COMP= u : Level ;
-    (u : Level) |- (max 0 u) =COMP= u : Level ;
-    (u : Level) |- (max u u) =COMP= u : Level ;
-    (u : Level) (v : Level) |- (max (succ u) (succ v)) =COMP= (succ (max u v)) : Level ;
-  Uniqueness
-    # No rule: the Elimination rule combines levels and takes none apart, so there are no parts to put a level
-    # together again from.
-End ;
-
-# The small types of level u. A rule (P : S) |- P : T says that every element of S is an element of T.
-# The pedestal also takes an element of (SmallType u) for one of (SmallType v) with u < v; this file does not.
-Type SmallType
-  Formation
-    (u : Level) |- (SmallType u) : type ;
-    (u : Level) |- (SmallType u) : (SmallType (succ u)) ;
-  Introduction
-    (P : prop) |- P : (SmallType 0) ;
-    prop : (SmallType 0) ;
-    Nat : (SmallType 0) ;
-    (u : Level) (v : Level) (A : (SmallType u)) (B(x : A) : (SmallType v))
-      |- (Pi (x : A) -> (B x)) : (SmallType (max u v)) ;
-    (u : Level) (v : Level) (A : (SmallType u)) (B(x : A) : (SmallType v))
-      |- (Sigma (x : A) * (B x)) : (SmallType (max u v)) ;
-    (u : Level) (v : Level) (A : (SmallType u)) (B(x : A) : (SmallType v))
-      |- (W (x : A) | (B x)) : (SmallType (max u v)) ;
-    (u : Level) (v : Level) (A : (SmallType u)) (B : (SmallType v)) |- (Sum A B) : (SmallType (max u v)) ;
-    (u : Level) (A : (SmallType u)) |- (List A) : (SmallType u) ;
-    (u : Level) (A : (SmallType u)) |- (Tree A) : (SmallType u) ;
-  Elimination
-    (u : Level) (A : (SmallType u)) |- A : type ;
-  Computation
-    # No rule: the Elimination rule leaves the term A as it is, so there is nothing to compute.
-  Uniqueness
-    # No rule: the Elimination rule leaves the term A as it is, so there is nothing to put together again.
-End ;
-
-# The large types of level u. Every small type is one of level 0; no large type is in two levels.
-Type LargeType
-  Formation
-    (u : Level) |- (LargeType u) : type ;
-    (u : Level) |- (LargeType u) : (LargeType (succ u)) ;
-  Introduction
-    (u : Level) (A : (SmallType u)) |- A : (LargeType 0) ;
-    SetSort : (LargeType 0) ;
-    Class : (LargeType 1) ;
-    (u : Level) (v : Level) (A : (LargeType u)) (B(x : A) : (LargeType v))
-      |- (Pi (x : A) -> (B x)) : (LargeType (max u v)) ;
-    (u : Level) (v : Level) (A : (LargeType u)) (B(x : A) : (LargeType v))
-      |- (Sigma (x : A) * (B x)) : (LargeType (max u v)) ;
-    (u : Level) (v : Level) (A : (LargeType u)) (B(x : A) : (LargeType v))
-      |- (W (x : A) | (B x)) : (LargeType (max u v)) ;
-    (u : Level) (v : Level) (A : (LargeType u)) (B : (LargeType v)) |- (Sum A B) : (LargeType (max u v)) ;
-    (u : Level) (A : (LargeType u)) |- (List A) : (LargeType u) ;
-    (u : Level) (A : (LargeType u)) |- (Tree A) : (LargeType u) ;
-  Elimination
-    (u : Level) (A : (LargeType u)) |- A : type ;
-  Computation
-    # No rule: the Elimination rule leaves the term A as it is, so there is nothing to compute.
-  Uniqueness
-    # No rule: the Elimination rule leaves the term A as it is, so there is nothing to put together again.
-End ;
+# The restrictions of MKTD2 are not in the rules of the types: docs/reference/rules/mktd2_rules.tex.
 
 # = Notation
 
 Notation mktd3-application mixfix "_ _"   # Function application
 Notation exists-binder binder "∃"   # Existential quantification
 Notation lambda-binder binder "λ"   # Lambda abstraction
-Notation func-arrow   # Function type (→)
-Notation prod-type   # Binary product
-Notation pi-binder   # Dependent product (Π)
 
 # = Types
 
-Typ LargeType   # pedestal type former, shown at level 0
-  LargeType_1
-Typ SmallType   # pedestal type former, shown at level 0
-  SmallType_1
-Typ Prop   # pedestal type former, shown at level 0
-  LargeType_0
-Typ Class   # pedestal type former, shown at level 0
-  LargeType_1
-Typ Nat   # pedestal type former, shown at level 0
-  LargeType_0
-Typ SetSort   # pedestal type former, shown at level 0
-  LargeType_0
-Typ Id   # pedestal type former, shown at level 0
-  Π(A:LargeType_0), (A → (A → Prop))
+TypeDeclaration prop
+  # An element of prop is a type; its elements are its proofs.
+  prop.form   Prop : type
+  prop.intro  # No rule here: a type enters prop by its own Formation rule.
+  prop.elim   P : Prop ⊢ P : type
+  prop.comp   # No rule: the Elimination rule leaves the term P as it is, so there is nothing to compute.
+  prop.uniq   # No rule: the Elimination rule leaves the term P as it is, so there is nothing to put together again.
+TypeDeclaration Class
+  Class.form   Class : type
+  Class.intro  # No rule: Class is a primitive symbol. The symbols of the library whose type is Class, such as Kappa, make the
+               # classes, and a class is used through its elements.
+  Class.elim   # No rule: Class is a primitive symbol. The symbols of the library whose type is Class, such as Kappa, make the
+               # classes, and a class is used through its elements.
+  Class.comp   # No rule: a Computation rule says what an Elimination rule gives, and there is none.
+  Class.uniq   # No rule: a Uniqueness rule puts an element together again from its parts, and without an Elimination rule it
+               # has none.
+TypeDeclaration Forall (A : type) (B(x : A) : Prop)
+  # for all, implies: B is a family of propositions.
+  # Forall stands before Pi: every proposition is a type, so the rules of Pi also fit a function whose
+  # values are proofs. The type checker takes the first rules that fit, and these give it the type Forall.
+  Forall.form   Π(x:A), B(x) : Prop
+  Forall.intro  b(x : A) : B(x) ⊢ (λ(x:A). b(x)) : Π(x:A), B(x)
+  Forall.elim   f : Π(x:A), B(x), a : A ⊢ (f a) : B(a)
+  Forall.comp   b(x : A) : B(x), a : A ⊢ ((λ(x:A). b(x)) a) ≡ b(a) : B(a)
+  Forall.uniq   f : Π(x:A), B(x) ⊢ (λ(x:A). (f x)) ≡ f : Π(x:A), B(x)
+TypeDeclaration Pi (A : type) (B(x : A) : type)
+  # functions: B is a family of types
+  Pi.form   Π(x:A), B(x) : type
+  Pi.intro  b(x : A) : B(x) ⊢ (λ(x:A). b(x)) : Π(x:A), B(x)
+  Pi.elim   f : Π(x:A), B(x), a : A ⊢ (f a) : B(a)
+  Pi.comp   b(x : A) : B(x), a : A ⊢ ((λ(x:A). b(x)) a) ≡ b(a) : B(a)
+  Pi.uniq   f : Π(x:A), B(x) ⊢ (λ(x:A). (f x)) ≡ f : Π(x:A), B(x)
+TypeDeclaration False
+  # the empty proposition: a proof of it is a proof of every proposition, and is used only with false_elim
+  False.form   𝟘 : Prop
+  False.intro  f : Π(P:Prop), P ⊢ false_intro(f) : 𝟘
+  False.elim   P : Prop, e : 𝟘 ⊢ false_elim(P, e) : P
+  False.comp   P : Prop, f : Π(P:Prop), P ⊢ false_elim(P, false_intro(f)) ≡ (f P) : P
+  False.uniq   e : 𝟘 ⊢ false_intro((λ(P:Prop). false_elim(P, e))) ≡ e : 𝟘
+TypeDeclaration And (A : Prop) (B(x : A) : Prop)
+  # and: both parts are propositions. And stands before Sigma, as Forall before Pi.
+  And.form    Σ(x:A), B(x) : Prop
+  And.intro   a : A, b : B(a) ⊢ ⟨a, b⟩ : Σ(x:A), B(x)
+  And.elim.1  p : Σ(x:A), B(x) ⊢ fst(p) : A
+  And.elim.2  p : Σ(x:A), B(x) ⊢ snd(p) : B(fst(p))
+  And.comp.1  a : A, b : B(a) ⊢ fst(⟨a, b⟩) ≡ a : A
+  And.comp.2  a : A, b : B(a) ⊢ snd(⟨a, b⟩) ≡ b : B(a)
+  And.uniq    p : Σ(x:A), B(x) ⊢ ⟨fst(p), snd(p)⟩ ≡ p : Σ(x:A), B(x)
+TypeDeclaration Exists (A : type) (B(x : A) : Prop)
+  # there is: A is a type, B a family of propositions. From a proof of Exists follow only propositions (C : prop):
+  # with a first projection into A the rules would be inconsistent. The last computation rule is the definition
+  # that the pedestal uses.
+  Exists.form    ∃(x:A)(B(x)) : Prop
+  Exists.intro   a : A, b : B(a) ⊢ exists_intro(B, a, b) : ∃(x:A)(B(x))
+  Exists.elim    C : Prop, c(x : A, h : B(x)) : C, e : ∃(x:A)(B(x)) ⊢ exists_elim(c, e) : C
+  Exists.comp.1  C : Prop, c(x : A, h : B(x)) : C, a : A, b : B(a) ⊢ exists_elim(c, exists_intro(B, a, b)) ≡ c(a, b) : C
+  Exists.comp.2  ∃(x:A)(B(x)) ≡ Π(C:Prop), Π(k:Π(x:A), Π(h:B(x)), C), C : Prop
+  Exists.uniq    e : ∃(x:A)(B(x)) ⊢ exists_elim(x. h. exists_intro(B, x, h), e) ≡ e : ∃(x:A)(B(x))
+TypeDeclaration Sigma (A : type) (B(x : A) : type)
+  # pairs: the parts are types
+  Sigma.form    Σ(x:A), B(x) : type
+  Sigma.intro   a : A, b : B(a) ⊢ ⟨a, b⟩ : Σ(x:A), B(x)
+  Sigma.elim.1  p : Σ(x:A), B(x) ⊢ fst(p) : A
+  Sigma.elim.2  p : Σ(x:A), B(x) ⊢ snd(p) : B(fst(p))
+  Sigma.comp.1  a : A, b : B(a) ⊢ fst(⟨a, b⟩) ≡ a : A
+  Sigma.comp.2  a : A, b : B(a) ⊢ snd(⟨a, b⟩) ≡ b : B(a)
+  Sigma.uniq    p : Σ(x:A), B(x) ⊢ ⟨fst(p), snd(p)⟩ ≡ p : Σ(x:A), B(x)
+TypeDeclaration Id (A : type)
+  # equality
+  Id.form   x : A, y : A ⊢ (x = y) : Prop
+  Id.intro  x : A ⊢ refl(x) : (x = x)
+  Id.elim   P(z : A) : Prop, x : A, y : A, e : (x = y), p : P(x) ⊢ transport(A, P, x, y, e, p) : P(y)
+  Id.comp   P(z : A) : Prop, x : A, p : P(x) ⊢ transport(A, P, x, x, refl(x), p) ≡ p : P(x)
+  Id.uniq   x : A, y : A, e : (x = y) ⊢ transport(A, z. (x = z), x, y, e, refl(x)) ≡ e : (x = y)
   # defining axioms: pst_proof_irrelevance, pst_funext_small
-Typ Sum   # pedestal type former, shown at level 0
-  (LargeType_0 → (LargeType_0 → LargeType_0))
-Typ List   # pedestal type former, shown at level 0
-  (LargeType_0 → LargeType_0)
-Typ Tree   # pedestal type former, shown at level 0
-  (LargeType_0 → LargeType_0)
+TypeDeclaration SetSort
+  # the sort of sets
+  SetSort.form   SetSort : type
+  SetSort.intro  # No rule: no symbol of this file makes an element of SetSort.
+  SetSort.elim   # No rule: SetSort is only the name of a sort, and nothing here takes its elements apart.
+  SetSort.comp   # No rule: a Computation rule says what an Elimination rule gives, and there is none.
+  SetSort.uniq   # No rule: a Uniqueness rule puts an element together again from its parts, and without an Elimination rule it
+                 # has none.
+TypeDeclaration Nat
+  # the natural numbers: 0, 1 = (succ 0), 2, ...
+  Nat.form     Nat : type
+  Nat.intro.1  0 : Nat
+  Nat.intro.2  n : Nat ⊢ succ(n) : Nat
+  Nat.elim     P(n : Nat) : type, z : P(0), s(k : Nat, h : P(k)) : P(succ(k)), n : Nat ⊢ nat_rec(P, z, s, n) : P(n)
+  Nat.comp.1   P(n : Nat) : type, z : P(0), s(k : Nat, h : P(k)) : P(succ(k)) ⊢ nat_rec(P, z, s, 0) ≡ z : P(0)
+  Nat.comp.2   P(n : Nat) : type, z : P(0), s(k : Nat, h : P(k)) : P(succ(k)), n : Nat ⊢ nat_rec(P, z, s, succ(n)) ≡ s(n, nat_rec(P, z, s, n)) : P(succ(n))
+  Nat.uniq     n : Nat ⊢ nat_rec(k. Nat, 0, k. h. succ(h), n) ≡ n : Nat
+TypeDeclaration Sum (A : type) (B : type)
+  # one of two types
+  Sum.form     Sum(A, B) : type
+  Sum.intro.1  a : A ⊢ inl(A, B, a) : Sum(A, B)
+  Sum.intro.2  b : B ⊢ inr(A, B, b) : Sum(A, B)
+  Sum.elim     P(s : Sum(A, B)) : type, l(a : A) : P(inl(A, B, a)), r(b : B) : P(inr(A, B, b)), s : Sum(A, B) ⊢ sum_rec(P, l, r, s) : P(s)
+  Sum.comp.1   P(s : Sum(A, B)) : type, l(a : A) : P(inl(A, B, a)), r(b : B) : P(inr(A, B, b)), a : A ⊢ sum_rec(P, l, r, inl(A, B, a)) ≡ l(a) : P(inl(A, B, a))
+  Sum.comp.2   P(s : Sum(A, B)) : type, l(a : A) : P(inl(A, B, a)), r(b : B) : P(inr(A, B, b)), b : B ⊢ sum_rec(P, l, r, inr(A, B, b)) ≡ r(b) : P(inr(A, B, b))
+  Sum.uniq     s : Sum(A, B) ⊢ sum_rec(w. Sum(A, B), a. inl(A, B, a), b. inr(A, B, b), s) ≡ s : Sum(A, B)
+TypeDeclaration List (A : type)
+  # lists
+  List.form     List(A) : type
+  List.intro.1  nil(A) : List(A)
+  List.intro.2  a : A, t : List(A) ⊢ cons(A, a, t) : List(A)
+  List.elim     P(t : List(A)) : type, z : P(nil(A)), s(a : A, t : List(A), h : P(t)) : P(cons(A, a, t)), t : List(A) ⊢ list_rec(P, z, s, t) : P(t)
+  List.comp.1   P(t : List(A)) : type, z : P(nil(A)), s(a : A, t : List(A), h : P(t)) : P(cons(A, a, t)) ⊢ list_rec(P, z, s, nil(A)) ≡ z : P(nil(A))
+  List.comp.2   P(t : List(A)) : type, z : P(nil(A)), s(a : A, t : List(A), h : P(t)) : P(cons(A, a, t)), a : A, t : List(A) ⊢ list_rec(P, z, s, cons(A, a, t)) ≡ s(a, t, list_rec(P, z, s, t)) : P(cons(A, a, t))
+  List.uniq     t : List(A) ⊢ list_rec(w. List(A), nil(A), a. t. h. cons(A, a, h), t) ≡ t : List(A)
+TypeDeclaration Tree (A : type)
+  # binary trees with an element of A at each leaf
+  Tree.form     Tree(A) : type
+  Tree.intro.1  a : A ⊢ leaf(A, a) : Tree(A)
+  Tree.intro.2  l : Tree(A), r : Tree(A) ⊢ branch(A, l, r) : Tree(A)
+  Tree.elim     P(t : Tree(A)) : type, z(a : A) : P(leaf(A, a)), s(l : Tree(A), r : Tree(A), h : P(l), k : P(r)) : P(branch(A, l, r)), t : Tree(A) ⊢ tree_rec(P, z, s, t) : P(t)
+  Tree.comp.1   P(t : Tree(A)) : type, z(a : A) : P(leaf(A, a)), s(l : Tree(A), r : Tree(A), h : P(l), k : P(r)) : P(branch(A, l, r)), a : A ⊢ tree_rec(P, z, s, leaf(A, a)) ≡ z(a) : P(leaf(A, a))
+  Tree.comp.2   P(t : Tree(A)) : type, z(a : A) : P(leaf(A, a)), s(l : Tree(A), r : Tree(A), h : P(l), k : P(r)) : P(branch(A, l, r)), l : Tree(A), r : Tree(A) ⊢ tree_rec(P, z, s, branch(A, l, r)) ≡ s(l, r, tree_rec(P, z, s, l), tree_rec(P, z, s, r)) : P(branch(A, l, r))
+  Tree.uniq     t : Tree(A) ⊢ tree_rec(w. Tree(A), a. leaf(A, a), l. r. h. k. branch(A, h, k), t) ≡ t : Tree(A)
+TypeDeclaration W (A : type) (B(x : A) : type)
+  # trees whose nodes have a label a : A and one subtree for each element of (B a). The value at a node may
+  # use the values at its subtrees: a function, so w_rec is for a family of types (Pi) and w_ind for one of
+  # propositions (Forall).
+  W.form    W(A, B) : type
+  W.intro   a : A, s : Π(y:B(a)), W(A, B) ⊢ sup(B, a, s) : W(A, B)
+  W.elim.1  P(t : W(A, B)) : type, e(a : A, s : Π(y:B(a)), W(A, B), h : Π(y:B(a)), P((s y))) : P(sup(B, a, s)), t : W(A, B) ⊢ w_rec(P, e, t) : P(t)
+  W.elim.2  P(t : W(A, B)) : Prop, e(a : A, s : Π(y:B(a)), W(A, B), h : Π(y:B(a)), P((s y))) : P(sup(B, a, s)), t : W(A, B) ⊢ w_ind(P, e, t) : P(t)
+  W.comp.1  P(t : W(A, B)) : type, e(a : A, s : Π(y:B(a)), W(A, B), h : Π(y:B(a)), P((s y))) : P(sup(B, a, s)), a : A, s : Π(y:B(a)), W(A, B) ⊢ w_rec(P, e, sup(B, a, s)) ≡ e(a, s, (λ(y:B(a)). w_rec(P, e, (s y)))) : P(sup(B, a, s))
+  W.comp.2  P(t : W(A, B)) : Prop, e(a : A, s : Π(y:B(a)), W(A, B), h : Π(y:B(a)), P((s y))) : P(sup(B, a, s)), a : A, s : Π(y:B(a)), W(A, B) ⊢ w_ind(P, e, sup(B, a, s)) ≡ e(a, s, (λ(y:B(a)). w_ind(P, e, (s y)))) : P(sup(B, a, s))
+  W.uniq    t : W(A, B) ⊢ w_rec(w. W(A, B), a. s. h. sup(B, a, h), t) ≡ t : W(A, B)
+TypeDeclaration Level
+  # The levels of the universes: 0, 1 = (succ 0), 2, ... They are written as the numbers of Nat are, and they are
+  # no elements of Nat. (max u v) is the larger of two levels. The pedestal has only the numerals, no variable for a level.
+  Level.form     Level : type
+  Level.intro.1  0 : Level
+  Level.intro.2  u : Level ⊢ succ(u) : Level
+  Level.elim     u : Level, v : Level ⊢ max(u, v) : Level
+  Level.comp.1   u : Level ⊢ max(u, 0) ≡ u : Level
+  Level.comp.2   u : Level ⊢ max(0, u) ≡ u : Level
+  Level.comp.3   u : Level ⊢ max(u, u) ≡ u : Level
+  Level.comp.4   u : Level, v : Level ⊢ max(succ(u), succ(v)) ≡ succ(max(u, v)) : Level
+  Level.uniq     # No rule: the Elimination rule combines levels and takes none apart, so there are no parts to put a level
+                 # together again from.
+TypeDeclaration SmallType
+  # The small types of level u. A rule (P : S) |- P : T says that every element of S is an element of T.
+  # The pedestal also takes an element of (SmallType u) for one of (SmallType v) with u < v; this file does not.
+  SmallType.form.1   u : Level ⊢ SmallType_u : type
+  SmallType.form.2   u : Level ⊢ SmallType_u : SmallType_succ(u)
+  SmallType.intro.1  P : Prop ⊢ P : SmallType_0
+  SmallType.intro.2  Prop : SmallType_0
+  SmallType.intro.3  Nat : SmallType_0
+  SmallType.intro.4  u : Level, v : Level, A : SmallType_u, B(x : A) : SmallType_v ⊢ Π(x:A), B(x) : SmallType_max(u, v)
+  SmallType.intro.5  u : Level, v : Level, A : SmallType_u, B(x : A) : SmallType_v ⊢ Σ(x:A), B(x) : SmallType_max(u, v)
+  SmallType.intro.6  u : Level, v : Level, A : SmallType_u, B(x : A) : SmallType_v ⊢ W(A, B) : SmallType_max(u, v)
+  SmallType.intro.7  u : Level, v : Level, A : SmallType_u, B : SmallType_v ⊢ Sum(A, B) : SmallType_max(u, v)
+  SmallType.intro.8  u : Level, A : SmallType_u ⊢ List(A) : SmallType_u
+  SmallType.intro.9  u : Level, A : SmallType_u ⊢ Tree(A) : SmallType_u
+  SmallType.elim     u : Level, A : SmallType_u ⊢ A : type
+  SmallType.comp     # No rule: the Elimination rule leaves the term A as it is, so there is nothing to compute.
+  SmallType.uniq     # No rule: the Elimination rule leaves the term A as it is, so there is nothing to put together again.
+TypeDeclaration LargeType
+  # The large types of level u. Every small type is one of level 0; no large type is in two levels.
+  LargeType.form.1   u : Level ⊢ LargeType_u : type
+  LargeType.form.2   u : Level ⊢ LargeType_u : LargeType_succ(u)
+  LargeType.intro.1  u : Level, A : SmallType_u ⊢ A : LargeType_0
+  LargeType.intro.2  SetSort : LargeType_0
+  LargeType.intro.3  Class : LargeType_1
+  LargeType.intro.4  u : Level, v : Level, A : LargeType_u, B(x : A) : LargeType_v ⊢ Π(x:A), B(x) : LargeType_max(u, v)
+  LargeType.intro.5  u : Level, v : Level, A : LargeType_u, B(x : A) : LargeType_v ⊢ Σ(x:A), B(x) : LargeType_max(u, v)
+  LargeType.intro.6  u : Level, v : Level, A : LargeType_u, B(x : A) : LargeType_v ⊢ W(A, B) : LargeType_max(u, v)
+  LargeType.intro.7  u : Level, v : Level, A : LargeType_u, B : LargeType_v ⊢ Sum(A, B) : LargeType_max(u, v)
+  LargeType.intro.8  u : Level, A : LargeType_u ⊢ List(A) : LargeType_u
+  LargeType.intro.9  u : Level, A : LargeType_u ⊢ Tree(A) : LargeType_u
+  LargeType.elim     u : Level, A : LargeType_u ⊢ A : type
+  LargeType.comp     # No rule: the Elimination rule leaves the term A as it is, so there is nothing to compute.
+  LargeType.uniq     # No rule: the Elimination rule leaves the term A as it is, so there is nothing to put together again.
 Typ True
-  Prop
-Typ False
   Prop
 Typ Unit
   LargeType_0
@@ -1587,6 +1357,8 @@ Thm thm_class_map_func
 Thm thm_class_map_total
   Π(f:Class), Π(A:Class), Π(B:Class), ((f : A → B) → Π(x:Class), ((x ∈ A) → has_value_in(f, x, B)))
   where has_value_in(F, x, B) := ∃(y∈B)((DOPair(x, y) ∈ F))
+Thm thm_pigraph_domain
+  Π(F:Class), ∀(f∈PiGraph(F))((Dom(f) = Dom(F)))
 Thm thm_pigraph_characterization
   Π(F:Class), Π(f:Class), ((f ∈ PiGraph(F)) ↔ (isSet(f) × (isClassFunction(f) × FamIn(f, F))))
 Def Schema def_at_most_one
@@ -1894,6 +1666,8 @@ Thm thm_least_cardinality_among_ordinals
   Π(A:Class), ((A ⊆ ON) → ((∃(x:Class)((x ∈ A))) → ∃(m∈A)(∀(y∈A)((m ≼ y)))))
 Thm thm_cardinality_of_universe
   Π(U:Class), (isUniverse(U) → (Cardinality(U) = (U ∩ ON)))
+Thm Schema thm_at_most_one_of_two_cases
+  Π(P:(Class → Prop)), Π(Q:(Class → Prop)), (AtMostOne(P) → (AtMostOne(Q) → ((Π(x:Class), Π(u:Class), ((P x) → ((Q u) → 𝟘))) → AtMostOne((λ(x:Class). ((P x) ∨ (Q x)))))))
 Thm thm_omega_injection_shrinks
   Π(n:Class), ((ω ≼ Succ(n)) → (ω ≼ n))
 Thm thm_omega_not_card_less_eq_member
@@ -2208,6 +1982,17 @@ Thm Schema thm_iteration_equation
   where applied_values(S, f) := Kappa((λ(z:Class). ∃(c:Class)(applied_at(S, f, z, c))))
   where applied_at(S, f, z, c) := ∃(y:Class)(applied_pair(S, f, z, c, y))
   where applied_pair(S, f, z, c, y) := ((DOPair(c, y) ∈ f) × (z = ((S c) y)))
+Thm Schema thm_iteration_applied_value
+  Π(C:Class), Π(A:Class), Π(S:(Class → (Class → Class))), Π(b:Class), (iterable(C, A, S) → ((b ∈ ON) → Π(z:Class), ((z ∈ applied_values(S, Restrict(iteration_graph(A, S), b))) ↔ (∃(c:Class)(iterated_value(A, S, b, z, c))))))
+  where iterable(C, A, S) := (closed_under_unions(C) × ((A ∈ C) × closed_under_step(C, S)))
+  where applied_values(S, f) := Kappa((λ(z:Class). ∃(c:Class)(applied_at(S, f, z, c))))
+  where iteration_graph(A, S) := RecOn((λ(f:Class). iteration_step(A, S, f)))
+  where iterated_value(A, S, b, z, c) := ((c ∈ b) × (z = ((S c) OrdIter(A, S, c))))
+  where closed_under_unions(C) := Π(a:Class), Π(k:Class), ((a ∈ C) → (isSet(k) → ((k ⊆ C) → ((a ∪ ⋃(k)) ∈ C))))
+  where closed_under_step(C, S) := Π(c:Class), Π(x:Class), ((c ∈ ON) → ((x ∈ C) → (((S c) x) ∈ C)))
+  where applied_at(S, f, z, c) := ∃(y:Class)(applied_pair(S, f, z, c, y))
+  where iteration_step(A, S, f) := (A ∪ ⋃(applied_values(S, f)))
+  where applied_pair(S, f, z, c, y) := ((DOPair(c, y) ∈ f) × (z = ((S c) y)))
 Thm Schema thm_iteration_member
   Π(C:Class), Π(A:Class), Π(S:(Class → (Class → Class))), Π(b:Class), (iterable(C, A, S) → ((b ∈ ON) → Π(x:Class), ((x ∈ OrdIter(A, S, b)) ↔ iterated_member(A, S, b, x))))
   where iterable(C, A, S) := (closed_under_unions(C) × ((A ∈ C) × closed_under_step(C, S)))
@@ -2238,6 +2023,11 @@ Thm Schema thm_iteration_monotone
   where iterable(C, A, S) := (closed_under_unions(C) × ((A ∈ C) × closed_under_step(C, S)))
   where closed_under_unions(C) := Π(a:Class), Π(k:Class), ((a ∈ C) → (isSet(k) → ((k ⊆ C) → ((a ∪ ⋃(k)) ∈ C))))
   where closed_under_step(C, S) := Π(c:Class), Π(x:Class), ((c ∈ ON) → ((x ∈ C) → (((S c) x) ∈ C)))
+Thm Schema thm_iteration_successor_subset
+  Π(C:Class), Π(A:Class), Π(S:(Class → (Class → Class))), Π(b:Class), (iterable(C, A, S) → ((b ∈ ON) → (OrdIter(A, S, Succ(b)) ⊆ (OrdIter(A, S, b) ∪ ((S b) OrdIter(A, S, b))))))
+  where iterable(C, A, S) := (closed_under_unions(C) × ((A ∈ C) × closed_under_step(C, S)))
+  where closed_under_unions(C) := Π(a:Class), Π(k:Class), ((a ∈ C) → (isSet(k) → ((k ⊆ C) → ((a ∪ ⋃(k)) ∈ C))))
+  where closed_under_step(C, S) := Π(c:Class), Π(x:Class), ((c ∈ ON) → ((x ∈ C) → (((S c) x) ∈ C)))
 Thm Schema thm_iteration_successor
   Π(C:Class), Π(A:Class), Π(S:(Class → (Class → Class))), Π(b:Class), (iterable(C, A, S) → ((b ∈ ON) → ((OrdIter(A, S, b) ⊆ ((S b) OrdIter(A, S, b))) → (OrdIter(A, S, Succ(b)) = ((S b) OrdIter(A, S, b))))))
   where iterable(C, A, S) := (closed_under_unions(C) × ((A ∈ C) × closed_under_step(C, S)))
@@ -2252,6 +2042,13 @@ Thm Schema thm_iteration_limit
 
 # == An iteration of an iteration
 
+Thm Schema thm_iteration_general_transfer
+  Π(B:Class), Π(A:Class), Π(D:Class), Π(R:(Class → (Class → Class))), Π(S:(Class → (Class → Class))), Π(T:(Class → (Class → Class))), (iterable(ON, B, R) → (iterable(ON, A, S) → (iterable(ON, D, T) → (nearly_carries_iteration(B, A, D, R, S, T) → ∀(c∈ON)((OrdIter(B, R, OrdIter(A, S, c)) = OrdIter(D, T, c)))))))
+  where iterable(C, A, S) := (closed_under_unions(C) × ((A ∈ C) × closed_under_step(C, S)))
+  where nearly_carries_iteration(B, A, D, R, S, T) := ((OrdIter(B, R, A) = D) × (Π(d:Class), Π(x:Class), ((d ∈ ON) → ((x ∈ ON) → equal_over(OrdIter(B, R, x), ((T d) OrdIter(B, R, x)), OrdIter(B, R, ((S d) x)))))))
+  where closed_under_unions(C) := Π(a:Class), Π(k:Class), ((a ∈ C) → (isSet(k) → ((k ⊆ C) → ((a ∪ ⋃(k)) ∈ C))))
+  where closed_under_step(C, S) := Π(c:Class), Π(x:Class), ((c ∈ ON) → ((x ∈ C) → (((S c) x) ∈ C)))
+  where equal_over(w, t, u) := ((t ⊆ u) × (u ⊆ (w ∪ t)))
 Thm Schema thm_iteration_transfer
   Π(B:Class), Π(A:Class), Π(D:Class), Π(R:(Class → (Class → Class))), Π(S:(Class → (Class → Class))), Π(T:(Class → (Class → Class))), (iterable(ON, B, R) → (iterable(ON, A, S) → (iterable(ON, D, T) → (carries_iteration(B, A, D, R, S, T) → ∀(c∈ON)((OrdIter(B, R, OrdIter(A, S, c)) = OrdIter(D, T, c)))))))
   where iterable(C, A, S) := (closed_under_unions(C) × ((A ∈ C) × closed_under_step(C, S)))
@@ -2558,6 +2355,8 @@ Thm thm_times_pair_members
   Π(A:Class), Π(B:Class), Π(x:Class), Π(y:Class), ((DOPair(x, y) ∈ Times(A, B)) → ((x ∈ A) × (y ∈ B)))
 Thm thm_pairs_with_equal_parts
   Π(A:Class), Π(B:Class), Π(C:Class), Π(D:Class), Π(p:Class), Π(q:Class), ((p ∈ Times(A, B)) → ((q ∈ Times(C, D)) → ((pr1(p) = pr1(q)) → ((pr2(p) = pr2(q)) → (p = q)))))
+Thm Schema thm_card_less_eq_into_times
+  Π(X:Class), Π(B:Class), Π(C:Class), Π(h:(Class → Class)), Π(k:(Class → Class)), ((∀(x∈X)(((h x) ∈ B))) → ((∀(x∈X)(((k x) ∈ C))) → ((Π(x:Class), Π(y:Class), ((x ∈ X) → ((y ∈ X) → (((h x) = (h y)) → (((k x) = (k y)) → (x = y)))))) → (X ≼ Times(B, C)))))
 Thm thm_times_monotone
   Π(A:Class), Π(B:Class), Π(C:Class), Π(D:Class), ((A ≼ C) → ((B ≼ D) → (Times(A, B) ≼ Times(C, D))))
 Thm thm_times_commutes
@@ -2610,6 +2409,8 @@ Thm thm_disjoint_union_associates
   Π(A:Class), Π(B:Class), Π(C:Class), (DisjointUnion(DisjointUnion(A, B), C) ≼ DisjointUnion(A, DisjointUnion(B, C)))
 Thm thm_times_subset
   Π(A:Class), Π(B:Class), Π(C:Class), ((B ⊆ C) → (Times(A, B) ⊆ Times(A, C)))
+Thm thm_times_of_union
+  Π(A:Class), Π(B:Class), Π(C:Class), (Times(A, (B ∪ C)) ⊆ (Times(A, B) ∪ Times(A, C)))
 Thm thm_times_distributes
   Π(A:Class), Π(B:Class), Π(C:Class), ((Times(A, DisjointUnion(B, C)) ≼ DisjointUnion(Times(A, B), Times(A, C))) × (DisjointUnion(Times(A, B), Times(A, C)) ≼ Times(A, DisjointUnion(B, C))))
 Thm thm_disjoint_union_set
@@ -2662,6 +2463,9 @@ Thm Schema thm_operation_in_maps
   where op_into(A, B, h) := Π(x:Class), ((x ∈ A) → ((h x) ∈ B))
   where map_of(A, h) := Kappa((λ(p:Class). ∃(x:Class)(op_pair(A, h, p, x))))
   where op_pair(A, h, p, x) := ((x ∈ A) × (p = DOPair(x, (h x))))
+Thm Schema thm_card_less_eq_into_maps
+  Π(X:Class), Π(D:Class), Π(E:Class), Π(h:(Class → (Class → Class))), (isSet(D) → (isSet(E) → ((Π(f:Class), ((f ∈ X) → op_into(D, E, (λ(x:Class). ((h f) x))))) → ((Π(f:Class), Π(k:Class), ((f ∈ X) → ((k ∈ X) → ((∀(x∈D)((((h f) x) = ((h k) x)))) → (f = k))))) → (X ≼ Maps(D, E))))))
+  where op_into(A, B, h) := Π(x:Class), ((x ∈ A) → ((h x) ∈ B))
 Thm thm_maps_set
   Π(A:Class), Π(B:Class), (isSet(A) → (isSet(B) → isSet(Maps(A, B))))
 Thm thm_maps_monotone
@@ -2718,6 +2522,20 @@ Thm thm_joined_value
   Π(p:Class), Π(t:Class), Π(x:Class), Π(f:Class), ((side(p, t) = f) → (joined(p, DOPair(t, x)) = ValOf(f, x)))
   where side(p, t) := chosen_set((λ(w:Class). is_side(p, t, w)))
   where joined(p, q) := ValOf(side(p, pr1(q)), pr2(q))
+  where chosen_set(P) := choice(Kappa(P))
+  where is_side(p, t, w) := (((t = ∅) × (w = pr1(p))) ∨ ((t = set1) × (w = pr2(p))))
+Thm thm_joined_values
+  Π(A:Class), Π(B:Class), Π(C:Class), Π(p:Class), ((p ∈ Times(Maps(A, C), Maps(B, C))) → joins(A, B, p))
+  where joins(A, B, p) := ((Π(x:Class), ((x ∈ A) → (joined(p, DOPair(∅, x)) = ValOf(pr1(p), x)))) × (Π(y:Class), ((y ∈ B) → (joined(p, DOPair(set1, y)) = ValOf(pr2(p), y)))))
+  where joined(p, q) := ValOf(side(p, pr1(q)), pr2(q))
+  where side(p, t) := chosen_set((λ(w:Class). is_side(p, t, w)))
+  where chosen_set(P) := choice(Kappa(P))
+  where is_side(p, t, w) := (((t = ∅) × (w = pr1(p))) ∨ ((t = set1) × (w = pr2(p))))
+Thm thm_joined_into
+  Π(A:Class), Π(B:Class), Π(C:Class), Π(p:Class), ((p ∈ Times(Maps(A, C), Maps(B, C))) → op_into(DisjointUnion(A, B), C, (λ(q:Class). joined(p, q))))
+  where op_into(A, B, h) := Π(x:Class), ((x ∈ A) → ((h x) ∈ B))
+  where joined(p, q) := ValOf(side(p, pr1(q)), pr2(q))
+  where side(p, t) := chosen_set((λ(w:Class). is_side(p, t, w)))
   where chosen_set(P) := choice(Kappa(P))
   where is_side(p, t, w) := (((t = ∅) × (w = pr1(p))) ∨ ((t = set1) × (w = pr2(p))))
 Thm thm_times_of_maps_from
