@@ -264,10 +264,22 @@ for (const comment of document.querySelectorAll('.ol-comment')) {
 
 // Statements of MKTD3 and of the libraries over it: each sign gets a class for its role, and css/formula_display.css has the colours.
 // MKTD1A has its colours from its own printer (set_theory_prover/program/shared/libs/colors.ML).
-const COLOURED = ['MKTD3', 'Analysis', 'FunctionalAnalysis', 'DifferentialGeometry'];
+const COLOURED = ['MKTD3', 'Analysis', 'FunctionalAnalysis', 'DifferentialGeometry', 'MKTDS', 'SelectorProofs'];
+// The class theories among them write predicates and connectives with signs of their own, and every variable is a link.
+const CLASS_THEORIES = ['MKTDS', 'SelectorProofs'];
+const ofClasses = CLASS_THEORIES.includes(document.body?.dataset.theory);
 // The role of a sign that is a link: href is the link and text the sign.
-function signRole(href, text) {
+function signRole(href, text, ofClasses = false) {
   if (href.startsWith('#term-binding-')) return 'variable';
+  if (ofClasses) {
+    if (href.endsWith('#metavariable')) return 'variable';
+    if (href.endsWith('#code-of-a-name')) return 'literal';
+    if (/#(NotFree|FreeFor|Distinct|side-condition|theorem-scheme)$/.test(href)) return 'relation';
+    if (/^[|/⊢]$/.test(text)) return 'mark';
+    if (/^[¬∧∨⋀⋁⟶⟷⊥]$/.test(text)) return 'connective';
+    if (text === '∃!' || text === 'set') return 'binder';
+    if (/^is\p{Lu}/u.test(text)) return 'type';
+  }
   if (href.endsWith('#judgement') || /^[()[\]{}⟨⟩:,]$/.test(text)) return 'mark';
   if (/^[ΠΣλ∀∃→×]$/.test(text)) return 'binder';
   if (/^[=≠<>≤≥≼≺∈∉⊆⊂↔]$/.test(text)) return 'relation';
@@ -281,11 +293,15 @@ for (const statements of COLOURED.includes(document.body?.dataset.theory) ? docu
   // the parts with colours of their own: comments, names, numbers, kinds, headings, proofs and blocks of a theory file
   const other = '.ol-num, .ol-kind, .ol-name, .ol-head, .ol-side, .ol-comment, .ol-proof, .obt';
   for (const link of statements.querySelectorAll('a.sym-link')) {
-    if (!link.closest(other)) link.classList.add('sign-' + signRole(link.getAttribute('href'), link.textContent));
+    // the formulas in the comments of a class theory have links too, and the same colours
+    if (!link.closest(other) || ofClasses && link.closest('.ol-comment')) {
+      link.classList.add('sign-' + signRole(link.getAttribute('href'), link.textContent, ofClasses));
+    }
   }
   for (const place of statements.querySelectorAll('[id^="term-binding-"]')) {
     if (!place.closest(other)) place.classList.add('sign-variable');
   }
+  if (ofClasses) continue;     // what is no link there is a word, such as "from" and "infer"
   const texts = document.createTreeWalker(statements, NodeFilter.SHOW_TEXT), found = [];
   while (texts.nextNode()) {
     const node = texts.currentNode;
