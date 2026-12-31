@@ -10,8 +10,9 @@
   const SYSTEMS = ['MKTD1A', 'MKTD3', 'MKTD2', 'MKTD1B', 'MKTDS', 'NBGT', 'BASE', 'ZFCT', 'HoTT', 'DIHoTT', 'AnTT', 'HiObTT',
     'CuAgda', 'SimplexTT', 'ROCQ', 'LEAN3', 'LEAN4', 'ISABELLE', 'Metamath'];
   const KINDS = { Axm: 'Axiom', AxmSch: 'Axiom scheme', Pst: 'Postulate', Def: 'Definition', Thm: 'Theorem', ThmSch: 'Theorem scheme',
-    Rul: 'Rule', Symb: 'Symbol', Derived: 'Theorem', Definitional: 'Definition', Axiomatic: 'Axiom', 'Inference Rule': 'Rule' };
-  const FOLDERS = { Axiom: 'axioms', 'Axiom scheme': 'axioms', Definition: 'definitions', Theorem: 'theorems', 'Theorem scheme': 'theorem_schemes' };
+    Rul: 'Rule', Symb: 'Symbol', Derived: 'Theorem', Definitional: 'Definition', Axiomatic: 'Axiom', TypeDeclaration: 'Type declaration', 'Inference Rule': 'Rule' };
+  const FOLDERS = { Axiom: 'axioms', 'Axiom scheme': 'axioms', Definition: 'definitions', Theorem: 'theorems', 'Theorem scheme': 'theorem_schemes',
+    'Type declaration': 'types' };
   // the axioms of pure logic have a folder of their own in BASE and NBGT
   const LOGIC = new Set(['weakening', 'frege', 'double_negation', 'instantiation', 'quantified_implication', 'refl', 'leibniz']);
   const SHOWN = 10;
@@ -32,7 +33,8 @@
     const kind = KINDS[record.kind] || record.kind;
     const title = record.title && record.title !== record.name ? record.title : '';
     const words = record.plain_words || '';
-    const formula = record.formula_unicode || record.statement || record.statement_unicode || '';
+    const rules = (record.rules || []).map(rule => `${rule.name || ''} ${rule.statement || ''}`).join('; ');   // of a type declaration
+    const formula = record.formula_unicode || record.statement || record.statement_unicode || rules;
     return { system, kind, name: record.name, title, words, formula, url: address(system, kind, record.name),
       heading: plain(`${record.name} ${title}`), text: plain(`${words} ${formula}`) };
   }
