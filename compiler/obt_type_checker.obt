@@ -3408,7 +3408,7 @@ abbrevTerm xOnce : String := "once" ;
 abbrevTerm xLaterFn : String := " (fn () => " ;
 abbrevTerm xNow : String := "now (" ;
 abbrevTerm xNowL : String := "now (L (" ;
-abbrevTerm xFn : String := ", fn " ;
+abbrevTerm xFn : String := ", fn xs => case xs of " ;
 abbrevTerm xThen1 : String := " => " ;
 abbrevTerm xArity : String := " | _ => raise Stuck \"arity\"))" ;
 abbrevTerm xIfZero : String := "(if isZero (force " ;
@@ -3451,17 +3451,14 @@ abbrevTerm xArgsAnd : String := ", args)\n  and " ;
 # \n    | 
 abbrevTerm xOrRule : String := "\n    | " ;
 
-abbrevTerm xBodyOf : String := " : V = " ;
+abbrevTerm xBodyHead : String := " (xs : Th list) : V = case xs of " ;
 
-# \n  | 
-abbrevTerm xOr : String := "\n  | " ;
+# \n  | _ => raise Stuck 
+abbrevTerm xOrStuck : String := "\n  | _ => raise Stuck " ;
 
-abbrevTerm xStuck : String := " _ = raise Stuck " ;
 abbrevTerm xArgsOf : String := "the arguments of " ;
 abbrevTerm xFun : String := "  fun " ;
-
-# \n  and 
-abbrevTerm xAndFun : String := "\n  and " ;
+abbrevTerm xAndFun : String := "  and " ;
 
 abbrevTerm xNewline : String := "\n" ;
 abbrevTerm xValues : String := "  val values = " ;
@@ -4756,24 +4753,59 @@ Const function (kn : (List (Prod String String))) (d : Tree) (n : String) (e : D
          =COMP= (symbolName n (cat xHead (kindText (nativeKind kn n) (cat xIndent (ruleCall n 0 (cat xArgsAnd (symbolName n (cat xCaseOf (alternatives d n 0 rs r))))))))) : String ;
     (kn : (List (Prod String String))) (d : Tree) (n : String) (ps : (List Premise)) (t : Tm) (r : String)
       |- (function kn d n (bodyDef ps t) r)
-         =COMP= (symbolName n (cat xBlank (listed Premise (y1. y2. (premiseName y1 y2)) ps (cat xBodyOf (expr d t (cat xOr (symbolName n (cat xStuck (quoted (cat xArgsOf n) r))))))))) : String ;
+         =COMP= (symbolName n (cat xBodyHead (listed Premise (y1. y2. (premiseName y1 y2)) ps (cat xThen1 (expr d t (cat xOrStuck (quoted (cat xArgsOf n) r))))))) : String ;
 End ;
 
-Const functionOf (kn : (List (Prod String String))) (d : Tree) (en : (Prod String Def)) (r : String) |- (functionOf kn d en r) : String ;
+# the symbols on the right sides of a definition, as called in obt_extract.ML
+Const called (e : Def) |- (called e) : (List String) ;
   Computation
-    (kn : (List (Prod String String))) (d : Tree) (n : String) (e : Def) (r : String)
-      |- (functionOf kn d (pair String Def n e) r)
-         =COMP= (function kn d n e r) : String ;
+    (called (rulesDef (nil Rule)))
+         =COMP= (nil String) : (List String) ;
+    (ps : (List Premise)) (t : Tm) (ty : Tm) (rs : (List Rule))
+      |- (called (rulesDef (cons Rule (rule ps t (none Tm) ty) rs)))
+         =COMP= (called (rulesDef rs)) : (List String) ;
+    (ps : (List Premise)) (t : Tm) (u : Tm) (ty : Tm) (rs : (List Rule))
+      |- (called (rulesDef (cons Rule (rule ps t (some Tm u) ty) rs)))
+         =COMP= (append String (symbols u) (called (rulesDef rs))) : (List String) ;
+    (ps : (List Premise)) (t : Tm)
+      |- (called (bodyDef ps t))
+         =COMP= (symbols t) : (List String) ;
 End ;
 
-Const functions (kn : (List (Prod String String))) (d : Tree) (ds : (List (Prod String Def))) (r : String) |- (functions kn d ds r) : String ;
+# those of the names xs that are in d and not in seen
+Const waiting (d : Tree) (seen : Tree) (xs : (List String)) |- (waiting d seen xs) : (List String) ;
   Computation
-    (kn : (List (Prod String String))) (d : Tree) (r : String)
-      |- (functions kn d (nil (Prod String Def)) r)
+    (d : Tree) (seen : Tree)
+      |- (waiting d seen (nil String))
+         =COMP= (nil String) : (List String) ;
+    (d : Tree) (seen : Tree) (x : String) (xs : (List String))
+      |- (waiting d seen (cons String x xs))
+         =COMP= (ite (List String) (andb (isDefined d x) (notb (isDefined seen x))) (cons String x (waiting d seen xs)) (waiting d seen xs)) : (List String) ;
+End ;
+
+# the word before a function; ws: the functions that those before it call and that are not written yet
+Const groupWord (ws : (List String)) |- (groupWord ws) : String ;
+  Computation
+    (groupWord (nil String))
+         =COMP= xFun : String ;
+    (w : String) (ws : (List String))
+      |- (groupWord (cons String w ws))
+         =COMP= xAndFun : String ;
+End ;
+
+# The functions in groups, each after those it calls (written in obt_extract.ML). seen: the functions that are written; ws: as in groupWord.
+Const functions (kn : (List (Prod String String))) (d : Tree) (seen : Tree) (ws : (List String)) (ds : (List (Prod String Def))) (r : String) |- (functions kn d seen ws ds r) : String ;
+  and functionsAfter (kn : (List (Prod String String))) (d : Tree) (seen : Tree) (ws : (List String)) (ds : (List (Prod String Def))) (r : String) |- (functionsAfter kn d seen ws ds r) : String ;
+  Computation
+    (kn : (List (Prod String String))) (d : Tree) (seen : Tree) (ws : (List String)) (r : String)
+      |- (functions kn d seen ws (nil (Prod String Def)) r)
          =COMP= r : String ;
-    (kn : (List (Prod String String))) (d : Tree) (en : (Prod String Def)) (ds : (List (Prod String Def))) (r : String)
-      |- (functions kn d (cons (Prod String Def) en ds) r)
-         =COMP= (cat xFun (joined (Prod String Def) xAndFun (y1. y2. (functionOf kn d y1 y2)) (cons (Prod String Def) en ds) (cat xNewline r))) : String ;
+    (kn : (List (Prod String String))) (d : Tree) (seen : Tree) (ws : (List String)) (n : String) (e : Def) (ds : (List (Prod String Def))) (r : String)
+      |- (functions kn d seen ws (cons (Prod String Def) (pair String Def n e) ds) r)
+         =COMP= (cat (groupWord ws) (function kn d n e (cat xNewline (functionsAfter kn d (insert seen n (nil Use)) (append String (called e) ws) ds r)))) : String ;
+    (kn : (List (Prod String String))) (d : Tree) (seen : Tree) (ws : (List String)) (ds : (List (Prod String Def))) (r : String)
+      |- (functionsAfter kn d seen ws ds r)
+         =COMP= (functions kn d seen (waiting d seen ws) ds r) : String ;
 End ;
 
 Const valueText (d : Tree) (va : (Prod String Tm)) (r : String) |- (valueText d va r) : String ;
@@ -4787,7 +4819,7 @@ Const programText (n : String) (kn : (List (Prod String String))) (d : Tree) (ds
   Computation
     (n : String) (kn : (List (Prod String String))) (d : Tree) (ds : (List (Prod String Def))) (vs : (List (Prod String Tm)))
       |- (programText n kn d ds vs)
-         =COMP= (cat xStructure (cat n (cat xStruct (functions kn d ds (cat xValues (listed (Prod String Tm) (y1. y2. (valueText d y1 y2)) vs (cat xNewline xFileEnd))))))) : String ;
+         =COMP= (cat xStructure (cat n (cat xStruct (functions kn d tip (nil String) ds (cat xValues (listed (Prod String Tm) (y1. y2. (valueText d y1 y2)) vs (cat xNewline xFileEnd))))))) : String ;
 End ;
 
 Const program (n : String) (rd : (Result (List (Prod String Def)))) (vs : (List (Prod String Tm))) |- (program n rd vs) : (Result String) ;
