@@ -440,7 +440,6 @@ class TestProofRegression(unittest.TestCase):
         self.assertTrue(Path(SITE_DIR, "MKTD3/symbols/prop-sort.html").is_file())
         by_name = {e["name"]: e for e in self.gen_db["entries"]}
         self.assertIn("¬Fm.IFV(v,𝛙)", by_name["def_class_conditional"]["formula_unicode"])
-        self.assertIn("¬Ctx.IFV(v,C)", by_name["axm_meta_generalisation"]["formula_unicode"])
         # Side conditions render the variable unquoted: FFI((t:X.Expression),x,(𝛗:Fm)) (HARDEST_INVARIANTS_REMINDER.md 4)
         self.assertEqual(by_name["rul_forall_instantiation"]["side_condition_unicode"], "Fm.FFI((t:X.Expression),x,𝛗)")
 

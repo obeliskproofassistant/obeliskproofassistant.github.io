@@ -27,11 +27,11 @@ programs are theory files (.obt). Tickets: GitLab project 3, label <code>self-ho
 <li>The type checker of theory files written in a theory file, in the order of
    <code>program/obt/obt_type_checker.ML</code>. Done: <code>program/obt/obt_type_checker.obt</code> (<code>obt_type_checker.obt.dev.md</code>).</li>
 <li>Stage 1: the extracted program checks theory files and gives the same verdicts as
-   <code>obt_type_checker.ML</code> on every <code>.obt</code> file of the repository. Stage 2: it checks its own file.
+   <code>obt_type_checker.ML</code> on every <code>.obt</code> file directly in <code>program/obt</code>, <code>program/obt/std</code> and <code>examples/obt</code> (not on <code>texts/</code>). Stage 2: it checks its own file.
    Done: <code>tests/test_obt_type_checker_verdicts.py</code>. Fixpoint: the program extracted by the stage-1
    program from its own file is the same text. Done: the extractor is in the same theory file
    (<code>extract</code>), and <code>tests/test_obt_fixpoint.py</code> compares the texts. The runtime
-   (<code>obt_runtime.ML</code>) and the SML compiler stay outside.</li>
+   (<code>obt_runtime.ML</code>) and the SML compiler stay outside; step 6 replaces that compiler.</li>
 <li>Experiment: a partly typed translation, with datatypes instead of one universal value where a type of SML
    exists. It stays lazy, since nothing guarantees that a term has a normal form, and it erases only the types that no
    rule looks at (#8455). Written: <code>program/experiments/obt_extract_typed.ML</code>, beside <code>obt_extract.ML</code>, which stays the extractor.
@@ -39,10 +39,75 @@ programs are theory files (.obt). Tickets: GitLab project 3, label <code>self-ho
 <li>Every value and every verdict that was compared is the same.</li>
 <li>The types make a program faster if its functions have rules of their own, and not if they use an eliminator such as
      <code>list_rec</code>, whose result is a family of types and has no SML type.</li>
-<li>It stays an experiment (operator, 2026-12-23): clarity counts more here than speed. To become the extractor it would have
-     to be written in <code>program/obt/obt_type_checker.obt</code> too, or the fixpoint of step 4 is lost.</li>
+<li>
+<p>It stays an experiment (operator, 2026-12-23): clarity counts more here than speed. To become the extractor it would have
+     to be written in <code>program/obt/obt_type_checker.obt</code> too, or the fixpoint of step 4 is lost.</p>
+</li>
+<li>
+<p>CakeML, whose compiler is proved correct, as the target (#8523). Done: the type checker and the extractor, compiled by CakeML,
+   check their own files and write themselves again, the same text. How, and what is still trusted:
+   <code>program/experiments/cakeml/cakeml.dev.md</code>. <code>./obelisk compile FILE.obt -o PROGRAM --target cakeml</code> compiles any theory file that way; Poly/ML stays the default.</p>
+</li>
+<li>The proof checkers of the provers as theory files (Morty, 2026-12-30): next section.</li>
 </ol>
-<p>Separate: CakeML as the target (#8523), a termination checker as an external tool (#8524).</p>
+<p>Separate: a termination checker as an external tool (#8524). A second checker in Rust is not needed (operator, 2026-12-30).</p>
+<h2 id="the-proof-checkers-of-the-provers">The proof checkers of the provers</h2>
+<p>Each prover gets a checker in <code>program/obt/checkers/</code>: a theory file that states the language, the axioms and the rules, and is a program
+that reads recorded proofs and prints the theorems. The SML provers stay as they are, as the reference and as the place where proofs are
+found. A checker is done when it accepts every recorded theorem of its system, prints the same statements as the prover, and
+refuses broken proofs; a test with random proofs compares its verdicts with those of the prover, or with a model.</p>
+<table>
+<thead>
+<tr>
+<th>System</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BASE</td>
+<td>done: <code>base_checker.obt</code> (<code>base_checker.obt.dev.md</code>), all axioms and theorems, 15 seconds; proved correct: <code>base_checker_correct.obt</code></td>
+</tr>
+<tr>
+<td>MKTD3</td>
+<td>done: <code>mktd3_checker.obt</code> (<code>mktd3_checker.obt.dev.md</code>), all definitions, axioms and theorems, 4 seconds; proved correct: <code>mktd3_checker_correct.obt</code></td>
+</tr>
+<tr>
+<td>MKTD1A</td>
+<td>done: <code>mktd1a_checker.obt</code> (<code>mktd1a_checker.obt.dev.md</code>), all definitions, axioms and theorems, 3 minutes; proved correct: <code>mktd1a_checker_correct.obt</code></td>
+</tr>
+<tr>
+<td>NBGT</td>
+<td>done: <code>nbgt_checker.obt</code> (<code>nbgt_checker.obt.dev.md</code>), all axioms and theorems, 1 second; proved correct: <code>nbgt_checker_correct.obt</code></td>
+</tr>
+<tr>
+<td>MKTD2</td>
+<td>done: <code>mktd2_checker.obt</code> (<code>mktd2_checker.obt.dev.md</code>), the machine of MKTD3 with the strict rules, all definitions, axioms and theorems, 13 seconds; proved correct, also for the strict rules: <code>mktd2_checker_correct.obt</code></td>
+</tr>
+<tr>
+<td>MKTDS</td>
+<td>done: <code>mktds_checker.obt</code> (<code>mktds_checker.obt.dev.md</code>), all definitions, axioms, theorem schemes and theorems of the system, half a minute; the library of selector proofs is left out, because it is too large; proved correct: <code>mktds_checker_correct.obt</code></td>
+</tr>
+</tbody>
+</table>
+<p>All six checkers are proved correct. What each proof says and what it does not say: the <code>.dev.md</code> files.</p>
+<h3 id="not-begun-that-the-program-means-what-the-theory-file-says">Not begun: that the program means what the theory file says</h3>
+<p><code>checker_correct</code> is about the rules of the theory file. That the extracted program computes what they say has tests only
+(<code>program/obt/obt_extract.ML.dev.md</code>). It is enough to prove: if the program gives a value for a closed term, then the term is equal to this value
+by the rules. A guess from reading the extractor and the runtime, on 2026-12-31: 5,000 to 8,000 lines of theory file, against 2,200 lines for the
+correctness proofs of BASE and NBGT together. The parts:</p>
+<ul>
+<li>a formal meaning of the target language, with memory cells (an argument is computed once and kept), functions and exceptions;</li>
+<li>the extractor split into one that builds the tree of the program and one that prints it;</li>
+<li>laws of substitution for terms whose bound variables have names;</li>
+<li>that each clause does what its rule says. The order of the clauses does not matter here, because each rule is an equation;</li>
+<li>about ten functions on numbers, bytes and strings that the runtime computes directly (<code>nativeKinds</code> in <code>obt_extract.ML</code>);</li>
+<li>that different names stay different in the text;</li>
+<li>that a term with a type keeps it while it computes. This is the most uncertain part: a theory file may contain any computation rules, so it may hold only
+  for some files.</li>
+</ul>
+<p>Still trusted after that: that this meaning is the one CakeML has. The proof of CakeML is in HOL4.</p>
+<p>No short cut: the type checker does not compute a run of a checker itself. For a proof of one line by the checker of NBGT it gives up at its limit of 100,000 steps.</p>
 <h2 id="the-route-through-odl-proposal-of-2026-12-03">The route through ODL (proposal of 2026-12-03)</h2>
 <p>The intended first target is the <strong>MKTD1A proof checker implemented in MKTD3's
 executable dependent language (ODL)</strong>. This is a hosted checker. Implementing
@@ -123,8 +188,8 @@ settled. Track the obligations for the rest of the calculus separately.</p>
 <li>MKTD1A: settle reflective evaluation/truth dependencies and admissible
   assignments; justify each admitted reflective schema. Keep the agreed
   object-level predicate and one-step explicit substitutions unless a concrete
-  proof requires a change. The axiom-table refactor remains a separate proposal
-  in ../plans/PLAN_5_AXIOM_TABLE.md, not a prerequisite to the first small checker.</li>
+  proof requires a change. The axioms are one table since 2026-12-31
+  (plans/archive/PLAN_5_AXIOM_TABLE.md).</li>
 <li>Prove or precisely delimit the correspondence of the executable rules to
   these models. A stronger reference calculus does not automatically validate a
   partial implementation, and a hosted implementation does not prove its host

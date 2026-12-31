@@ -150,7 +150,7 @@ class TestLatexRendering(unittest.TestCase):
             with open(os.path.join(SITE_DIR, "MKTD1A", "theorems", name + ".html"),
                       encoding="utf-8") as page:
                 self.assertIn("Postulated (Unchecked Pedestal Schema, Not Derived)", page.read())
-        self.assertIn("axm_meta_conecessitation", mtxt)
+        self.assertIn("stm_meta_conecessitation", mtxt)
 
         for dep_rel in [
             "embedding_anti.html",

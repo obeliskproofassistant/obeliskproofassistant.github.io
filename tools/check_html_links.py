@@ -41,7 +41,7 @@ DATABASES = {"MKTD1A": "theory_db.json", "MKTD2": "MKTD2_library.json", "MKTD3":
 DERIVATIONS = "MKTD1A"
 # The first word of an outline row, which starts its line.
 ROW_RE = re.compile(r"(Sort|Var|Metavar|Param|TypeDeclaration|Typ|Symb|Pst|Notation|Judgement|Def|Axm|Thm|Lem|Rul|Stm)"
-                    r"( Schema)? +(\S+)")
+                    r"( Schema| Constructor)? +(\S+)")
 # A rule inside a TypeDeclaration, such as Sum.intro.1; a section without a rule has a comment there.
 RULE_RE = re.compile(r"  (([^\s.]+)\.(?:form|intro|elim|comp|uniq)(?:\.\d+)?)  +(?![ #])")
 # A big outline: the title of a part, and the rows of the other parts in the first one.
@@ -161,7 +161,7 @@ def outline_errors(path):
         if href in destinations and destinations[href] != name:
             errors.append((href, "duplicate outline destination"))
         destinations[href] = name
-        if system == "MKTD1A" and kind in ("Typ", "Symb", "Sort", "Sort Schema", "Var", "Metavar", "Param"):
+        if system == "MKTD1A" and kind in ("Typ", "Symb", "Sort", "Sort Schema", "Sort Constructor", "Var", "Metavar", "Param"):
             # MKTD1A symbol pages have descriptive slugs (fm-sort.html); any symbol page will do
             destination = href if href.startswith("symbols/") else "symbols/"
         elif system == "MKTD1A" and kind in ("Notation", "Judgement"):

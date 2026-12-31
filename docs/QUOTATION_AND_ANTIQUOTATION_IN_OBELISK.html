@@ -23,7 +23,7 @@ Source: <code>docs/explain/QUOTATION_AND_ANTIQUOTATION_IN_OBELISK.md</code> · <
 <strong>Implementation:</strong> Standard ML (Poly/ML), MKTD1A (<code>mktd1/main/all.ML</code>) &amp; MKTD3 (<code>DependentTypeChecker</code>)  </p>
 <hr />
 <h2 id="1-executive-summary-foundational-distinctions">1. Executive Summary &amp; Foundational Distinctions</h2>
-<p>In metaprogramming and formal reflection, three groups of operations are often conflated if their domains and codomains are not written out explicitly. Following the book's <code>010_logic.tex</code> and <code>130_classes_as_types.tex</code> together with the index (<code>generated/theory_db.json</code>) and <code>program/mktd1/pedestal/typetheory.ML</code>, the <strong>Obelisk Proof Assistant</strong> keeps these maps strictly separate:</p>
+<p>In metaprogramming and formal reflection, three groups of operations are often conflated. Following the book's <code>010_logic.tex</code> and <code>130_classes_as_types.tex</code> together with the index (<code>generated/theory_db.json</code>) and <code>program/mktd1/pedestal/typetheory.ML</code>, the <strong>Obelisk Proof Assistant</strong> keeps them separate:</p>
 <ol>
 <li><strong>Quotation (<code>‹e›</code>) and coding (<code>Enc</code>) are two operations.</strong>
    The quotation <code>‹e›</code> is an expression that names the expression <span class="math">$e : A.\mathrm{Expression}$</span> (for example a formula
@@ -31,15 +31,14 @@ Source: <code>docs/explain/QUOTATION_AND_ANTIQUOTATION_IN_OBELISK.md</code> · <
    <span class="math">$\operatorname{Enc} : A.\mathrm{Expression} \to \mathrm{Class}$</span>: <span class="math">$\operatorname{Enc}(e)$</span> is a hereditary set in
    <span class="math">$\operatorname{Code}_A \subseteq V$</span> (<code>MKTD1A/symbols/enc.html</code>). So <code>‹x ∈ y›</code> names a formula, and <code>Enc(‹x ∈ y›)</code> is a
    set, the code of that formula. Both act on <strong>syntax</strong>, not on arbitrary classes.</li>
-<li><strong>Antiquotation (<code>⟦u⟧</code>, constructor <code>EAnti</code>) and evaluation (<code>eval(u)</code>, constructor <code>EEval</code>):</strong> The dual of quotation (NOTATION.txt).
+<li><strong>Antiquotation (<code>⟦u⟧</code>, constructor <code>EAnti</code>):</strong> The dual of quotation (NOTATION.txt).
    Quotation <code>‹φ›</code> (LaTeX <code>\langle\varphi\rangle</code>) goes one metalevel up; antiquotation <code>⟦u⟧</code>
    (U+27E6/U+27E7, <code>MKTD1A/symbols/antiquotation.html</code>) takes <code>u : A.Expression</code> one metalevel down.
-   Inside a quotation template ‹… ⟦u⟧ …› it splices the syntax tree <span class="math">$u$</span>
-   (LaTeX <span class="math">$[\![ u ]\!]$</span>). Evaluation is a different constructor with its own
-   notation, <code>eval(u)</code> (<code>EEval</code>). White square brackets have no other meaning, and angle brackets
+   Inside a quotation ‹… ⟦u⟧ …› it splices the syntax tree <span class="math">$u$</span>
+   (LaTeX <span class="math">$[\![ u ]\!]$</span>). Outside a quotation it has the value of the expression that <span class="math">$u$</span> names. White square brackets have no other meaning, and angle brackets
    denote only quotation; the ordered pair is <code>(a, b)</code> (FACTBOOK §7).</li>
 <li><strong>Type-Indexed Expression Translation (<span class="math">$\mu_A$</span>) vs. Assignment-Indexed Valuation (<span class="math">$\mu^{\mathrm{val}}_\rho$</span>):</strong>
-   Reconciles the type-indexed translation <span class="math">$\mu_A : A.\mathrm{Expression} \to \mathrm{Class}.\mathrm{Expression}$</span> used in <code>130_classes_as_types.tex</code> and <code>axm_meta_generalisation</code> with the assignment-indexed valuation shorthand <span class="math">$\mu^{\mathrm{val}}_\rho : \mathrm{Class}.\mathrm{Expression} \to \mathrm{Class}$</span> used on the symbol pages (<code>MKTD1A/symbols/mu-interpretation.html</code>, <code>MKTD1A/symbols/eval.html</code>): <span class="math">$\mu^{\mathrm{val}}_\rho(e) = \operatorname{Val}_\rho(\mu_A(e))$</span>.</li>
+   The type-indexed translation <span class="math">$\mu_A : A.\mathrm{Expression} \to \mathrm{Class}.\mathrm{Expression}$</span> is used in <code>130_classes_as_types.tex</code>, and the assignment-indexed valuation <span class="math">$\mu^{\mathrm{val}}_\rho : \mathrm{Class}.\mathrm{Expression} \to \mathrm{Class}$</span> on the symbol pages (<code>MKTD1A/symbols/mu-interpretation.html</code>). They are related by <span class="math">$\mu^{\mathrm{val}}_\rho(e) = \operatorname{Val}_\rho(\mu_A(e))$</span>.</li>
 </ol>
 <p>The pedestal of MKTD1A has no decoding from codes back to expressions (decision <code>mktd1/dec</code>). That decoding inverts coding
 is a theorem of the book about the metatheory (<code>thm:decode_encode</code> in <code>010_logic.tex</code>).</p>
@@ -47,12 +46,12 @@ is a theorem of the book about the metatheory (<code>thm:decode_encode</code> in
 <h2 id="2-the-shift-to-term-architectural-principle">2. The "Shift-to-Term" Architectural Principle</h2>
 <h3 id="21-why-semantic-classes-are-distinguished-from-inductive-syntax-datatypes">2.1 Why Semantic Classes Are Distinguished from Inductive Syntax Datatypes</h3>
 <p>In guarded class theories such as NBG and Morse–Kelley (<code>thm_class_comprehension</code>: <span class="math">$x \in \{z \mid \varphi(z)\} \iff \operatorname{Set}(x) \land \varphi(x)$</span>):
-- <strong>The Russell Class Is a Legitimate Proper Class, Not a Contradiction:</strong> Forming <span class="math">$R = \{x \mid x \notin x\}$</span> under guarded comprehension yields <span class="math">$x \in R \iff \operatorname{Set}(x) \land x \notin x$</span>. By Regularity (<code>axm_regularity</code>), <span class="math">$R = V$</span>, and the standard Russell argument simply proves the theorem <span class="math">$\neg\operatorname{Set}(R)$</span> (<span class="math">$\operatorname{Proper}(R)$</span>), not a contradiction.
-- <strong>Why <code>Class</code> Cannot Be Replaced by a Naive Inductive Datatype:</strong> Finite syntax datatypes (<code>Fm</code>, <code>Class.Expression</code>) are inductively generated and perfectly compatible with a class-theoretic semantics. What would be unsound is asserting that every semantic class <span class="math">$X : \mathrm{Class}$</span> is the denotation of a finite syntax tree (surjectivity of valuation) or granting an unguarded sethood/comprehension elimination principle that omits <span class="math">$\operatorname{Set}(x)$</span>:
+- <strong>The Russell Class Is a Legitimate Proper Class, Not a Contradiction:</strong> Forming <span class="math">$R = \{x \mid x \notin x\}$</span> under guarded comprehension yields <span class="math">$x \in R \iff \operatorname{Set}(x) \land x \notin x$</span>. By Regularity (<code>axm_regularity</code>), <span class="math">$R = V$</span>, and the standard Russell argument proves the theorem <span class="math">$\neg\operatorname{Set}(R)$</span> (<span class="math">$\operatorname{Proper}(R)$</span>), not a contradiction.
+- <strong>Why <code>Class</code> Cannot Be Replaced by a Naive Inductive Datatype:</strong> Finite syntax datatypes (<code>Fm</code>, <code>Class.Expression</code>) are inductively generated and compatible with a class-theoretic semantics. What would be unsound is asserting that every semantic class <span class="math">$X : \mathrm{Class}$</span> is the denotation of a finite syntax tree (surjectivity of valuation) or granting an unguarded sethood/comprehension elimination principle that omits <span class="math">$\operatorname{Set}(x)$</span>:
   1. <strong>Cardinal / Diagonal Obstruction (<code>130_classes_as_types.tex</code>):</strong> The inductive datatype of finite expressions is countable, whereas the conglomerate of semantic classes (even subclasses of <span class="math">$\omega$</span>, corresponding to functions <span class="math">$\mathbb{N} \to \{0,1\}$</span>) is uncountable. As proved by diagonalization in <code>130_classes_as_types.tex</code> (evaluating the <span class="math">$n$</span>-th code at <span class="math">$n$</span> with a fixed default for non-codes and flipping the bit), no map from countable finite syntax can denote every semantic class in the fixed standard interpretation.
   2. <strong>Non-Injectivity of Valuation on Syntax:</strong> Distinct syntactic expressions can have identical semantic values: for example, the arithmetic expressions <span class="math">$0 + 0$</span> and <span class="math">$0$</span> satisfy <span class="math">$\operatorname{Val}_\rho(\text{‹}0 + 0\text{›}) = \operatorname{Val}_\rho(\text{‹}0\text{›}) = \emptyset$</span>, yet they are distinct ASTs with distinct codes <span class="math">$\operatorname{Enc}(\text{‹}0 + 0\text{›}) \neq \operatorname{Enc}(\text{‹}0\text{›})$</span>.</p>
 <h3 id="22-the-shift-to-term-architecture-programmktd1mainallml-130_classes_as_typestex">2.2 The Shift-to-Term Architecture (<code>program/mktd1/main/all.ML</code> &amp; <code>130_classes_as_types.tex</code>)</h3>
-<p>To maintain a rigorous separation between finite syntax in ML memory and arbitrary semantic classes in the model, Obelisk employs the <strong>Shift-to-Term</strong> principle:</p>
+<p>To keep finite syntax in ML memory apart from arbitrary semantic classes in the model, Obelisk follows the <strong>Shift-to-Term</strong> principle:</p>
 <blockquote>
 <p><em>"If something has type <code>'a</code> in theory, then it should have type <code>'a expression</code> in the implementation."</em></p>
 </blockquote>
@@ -61,26 +60,26 @@ is a theorem of the book about the metatheory (<code>thm:decode_encode</code> in
 - <strong>In the semantics (<code>010_logic.tex</code>, <code>130_classes_as_types.tex</code>):</strong> Semantic valuation <span class="math">$\operatorname{Val}_\rho(\varphi) = [\![ \varphi ]\!]_\rho \in \mathrm{Bool}$</span> and <span class="math">$\operatorname{Val}_\rho(t) = [\![ t ]\!]_\rho : \mathrm{Class}$</span> interprets those finite expressions under an assignment <span class="math">$\rho : \mathrm{Variable} \to \mathrm{Class}$</span>.</p>
 <hr />
 <h2 id="3-exact-signatures-of-coding-antiquotation-translation-and-valuation">3. Exact Signatures of Coding, Antiquotation, Translation, and Valuation</h2>
-<p>To prevent any ambiguity between the book (<code>010_logic.tex</code>, <code>130_classes_as_types.tex</code>), the index (<code>axm_meta_instantiation</code>, <code>axm_meta_generalisation</code>), and the symbol pages (<code>generated/symbols/*.html</code>), every reflection operator is equipped with its explicit domain, codomain, valid-code carrier, and parameters:</p>
+<p>This section gives the domain, the codomain and the parameters of each operator that the book (<code>010_logic.tex</code>, <code>130_classes_as_types.tex</code>), the index, or the symbol pages (<code>generated/symbols/*.html</code>) use.</p>
 <h3 id="31-syntactic-coding-enc">3.1 Syntactic Coding (<code>Enc</code>)</h3>
 <p>For each syntactic category <span class="math">$A.\mathrm{Expression}$</span> (such as <span class="math">$\mathrm{Class}.\mathrm{Expression}$</span>, <span class="math">$\mathrm{Variable}.\mathrm{Expression}$</span>, or <span class="math">$\mathrm{Truth}.\mathrm{Expression} = \mathrm{Fm}$</span>):
 - <strong>Syntactic Coding (<code>Enc_A</code>):</strong>
   <span class="math">$$\operatorname{Enc}_A : A.\mathrm{Expression} \longrightarrow \operatorname{Code}_A \subseteq V \subseteq \mathrm{Class}.$$</span>
   <code>Enc_A</code> is injective on syntax: <span class="math">$\operatorname{Enc}_A(e_1) = \operatorname{Enc}_A(e_2) \implies e_1 = e_2$</span> as syntactic expressions. Because <code>Enc_A</code> takes an <em>already represented expression</em> <span class="math">$e : A.\mathrm{Expression}$</span> as input, coding <span class="math">$e$</span> requires no universal naming theorem for arbitrary semantic classes.
 - <strong>Valid codes (<span class="math">$\operatorname{Code}_A$</span>):</strong> <span class="math">$\operatorname{Code}_A = \operatorname{im}(\operatorname{Enc}_A) \subseteq V$</span> is the set of the codes of category <span class="math">$A$</span>.</p>
-<h3 id="32-antiquotation-u-and-evaluation-evalu">3.2 Antiquotation (<code>⟦u⟧</code>) and evaluation (<code>eval(u)</code>)</h3>
+<h3 id="32-antiquotation-u">3.2 Antiquotation (<code>⟦u⟧</code>)</h3>
 <p>Quotation and antiquotation are written with different brackets (NOTATION.txt): quotation with angle
 brackets (<code>‹φ›</code>, LaTeX <code>\langle\varphi\rangle</code>), antiquotation with white square brackets (<code>⟦u⟧</code>,
 ASCII <code>[|u|]</code>).
 1. <strong>Splicing inside a quotation:</strong> in <span class="math">$\text{‹}\dots[\![ u]\!]\dots\text{›}$</span> the subterm
    <span class="math">$u : A.\mathrm{Expression}$</span> is placed into the quoted AST; for a variable <span class="math">$\varphi : \mathrm{Fm}$</span>:
    <span class="math">$$\text{‹}\forall x : \mathrm{Class}.\;[\![ \varphi ]\!]\text{›} \;:\; \mathrm{Fm}.$$</span>
-2. <strong>Evaluation:</strong> <code>eval(e)</code> (constructor <code>EEval</code>) evaluates <code>e</code> under the current assignment
+2. <strong>Value outside a quotation:</strong> <code>⟦u⟧</code> has the value of the expression <span class="math">$e$</span> named by <code>u</code> under the current assignment
    <span class="math">$\rho : \mathrm{Variable} \to \mathrm{Class}$</span>; semantically it is <span class="math">$\operatorname{Val}_\rho(e)$</span>, with
    <span class="math">$\operatorname{Val}_\rho : \mathrm{Class}.\mathrm{Expression} \to \mathrm{Class}$</span> and
    <span class="math">$\operatorname{Val}_\rho : \mathrm{Truth}.\mathrm{Expression} \to \mathrm{Bool}$</span>.</p>
-<h3 id="33-reconciling-the-two-conventions-for-mu-and-operatornameeval">3.3 Reconciling the Two Conventions for <span class="math">$\mu$</span> and <span class="math">$\operatorname{eval}$</span></h3>
-<p>Across the project documentation and symbol pages, the letter <span class="math">$\mu$</span> appears with two different subscript types. Both are mathematically sound once their signatures are distinguished:</p>
+<h3 id="33-reconciling-the-two-conventions-for-mu">3.3 Reconciling the Two Conventions for <span class="math">$\mu$</span></h3>
+<p>Across the project documentation and symbol pages, the letter <span class="math">$\mu$</span> appears with two different kinds of subscript:</p>
 <table>
 <thead>
 <tr>
@@ -95,7 +94,7 @@ ASCII <code>[|u|]</code>).
 <td style="text-align: left;"><strong><span class="math">$\mu_A$</span></strong> (Type-Indexed Translation)</td>
 <td style="text-align: left;">Type / Conglomerate <span class="math">$A : \mathrm{Type}$</span> (e.g. <span class="math">$A = \mathrm{Variable}$</span>)</td>
 <td style="text-align: left;"><span class="math">$\mu_A : A.\mathrm{Expression} \to \mathrm{Class}.\mathrm{Expression}$</span></td>
-<td style="text-align: left;">Syntactic coercion/translation from <span class="math">$A$</span>-expressions into class expressions (<code>130_classes_as_types.tex</code>; <code>axm_meta_generalisation</code>: <span class="math">$\mu_{\mathrm{Variable}} : \mathrm{Variable}.\mathrm{Expression} \to \mathrm{Class}.\mathrm{Expression}$</span>)</td>
+<td style="text-align: left;">Syntactic coercion/translation from <span class="math">$A$</span>-expressions into class expressions (<code>130_classes_as_types.tex</code>: <span class="math">$\mu_{\mathrm{Variable}} : \mathrm{Variable}.\mathrm{Expression} \to \mathrm{Class}.\mathrm{Expression}$</span>)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><span class="math">$\operatorname{Val}_\rho$</span></strong> (Semantic Valuation)</td>
@@ -111,7 +110,7 @@ ASCII <code>[|u|]</code>).
 </tr>
 </tbody>
 </table>
-<p>Two distinct expressions with the same value, such as <span class="math">$0+0$</span> and <span class="math">$0$</span>, still have distinct codes, because <span class="math">$\operatorname{Val}_\rho$</span> is not injective and <span class="math">$\operatorname{Enc}_A$</span> is.</p>
+<p><span class="math">$\operatorname{Val}_\rho$</span> is not injective, but <span class="math">$\operatorname{Enc}_A$</span> is: two distinct expressions with the same value, such as <span class="math">$0+0$</span> and <span class="math">$0$</span>, have distinct codes.</p>
 <hr />
 <h2 id="4-nested-quotation-sml-polymorphic-recursion-and-stratification">4. Nested Quotation, SML Polymorphic Recursion, and Stratification</h2>
 <h3 id="41-the-sml-polymorphic-recursion-barrier">4.1 The SML Polymorphic Recursion Barrier</h3>
@@ -123,15 +122,15 @@ ASCII <code>[|u|]</code>).
 </code></pre>
 <p>then a naive recursive evaluator <code>fun eval (EAnti ee) = eval (eval ee)</code> fails Damas–Milner type inference in Standard ML because the inner call requires type <code>'a expression expression -&gt; 'a expression</code> while the outer call has type <code>'a expression -&gt; 'a</code> (polymorphic recursion).</p>
 <h3 id="42-finite-type-stratification-vs-arbitrary-depth-code-trees">4.2 Finite Type Stratification vs. Arbitrary-Depth Code Trees</h3>
-<p>Obelisk resolves this in two complementary ways whose scopes should be clearly distinguished:
+<p>Obelisk resolves this in two ways, which have different scopes:
 1. <strong>Finite ML Stratification for Bounded-Depth Meta-Reasoning (<code>small_explanation.txt</code>):</strong>
    In <code>program/mktd1/library/small_explanation.txt</code>, Georgy Dunaev observed that standard proof-assistant work operates across a fixed, bounded number of meta-levels:
    - <strong>Level 1 (<code>Term</code> / <code>A.Expression</code>):</strong> Object-language formulas and class expressions of MK/NBG.
-   - <strong>Level 2 (<code>TermTerm</code>):</strong> Meta-level inference schemas (<code>axm_meta_instantiation</code>, <code>axm_meta_generalisation</code>) and sequent rules.
+   - <strong>Level 2 (<code>TermTerm</code>):</strong> Statements about sequents (<code>stm_meta_conecessitation</code>) and sequent rules.
    - <strong>Level 3 (<code>TermTermTerm</code>):</strong> Tactics and external certificate exporters.
    Fixing a finite ML stratification (<code>Term</code>, <code>TermTerm</code>) eliminates polymorphic recursion for the bounded-depth fragment (<span class="math">$k \le 2$</span>) used in everyday pedestal rules.
 2. <strong>First-Order Set Coding (<code>Enc_A : A.Expression → Class</code>) for Arbitrary Finite Depth:</strong>
-   Finite depth of each individual syntax tree does <em>not</em> imply a single uniform depth bound for an open-ended grammar closed under arbitrary nested quotation. Whenever expressions of arbitrary finite nesting depth must be represented uniformly (as in reflection and Gödel/Löb diagonalization, including <code>axm_meta_instantiation</code> and <code>thm_loeb</code>), Obelisk encodes syntax trees into the single first-order carrier <code>Class</code> via <span class="math">$\operatorname{Enc}_A : A.\mathrm{Expression} \to \operatorname{Code}_A \subseteq V_\omega \subseteq \mathrm{Class}$</span>. Because hereditary sets in <span class="math">$V_\omega$</span> can have arbitrary finite rank while all inhabiting the same type <code>Class</code>, nested codes <span class="math">$\operatorname{Enc}(\text{‹}\dots\text{›}) : \mathrm{Class}$</span> require no infinite tower of ML type constructors.</p>
+   Finite depth of each individual syntax tree does <em>not</em> imply a single uniform depth bound for an open-ended grammar closed under arbitrary nested quotation. Whenever expressions of arbitrary finite nesting depth must be represented uniformly (as in reflection and Gödel/Löb diagonalization, including <code>thm_loeb</code>), Obelisk encodes syntax trees into the single first-order carrier <code>Class</code> via <span class="math">$\operatorname{Enc}_A : A.\mathrm{Expression} \to \operatorname{Code}_A \subseteq V_\omega \subseteq \mathrm{Class}$</span>. Because hereditary sets in <span class="math">$V_\omega$</span> can have arbitrary finite rank while all inhabiting the same type <code>Class</code>, nested codes <span class="math">$\operatorname{Enc}(\text{‹}\dots\text{›}) : \mathrm{Class}$</span> require no infinite tower of ML type constructors.</p>
 <hr />
 <h2 id="5-classical-semantics-computation-and-checking">5. Classical semantics, computation and checking</h2>
 <p>The classical mathematical signature and the executable pure ODL core coexist.
@@ -203,13 +202,13 @@ val () = check (VerifiedTheorems.citationContext record_O11) proof_O11 stmt_O11;
 <td style="text-align: left;"><strong>Type-Indexed Expression Translation</strong></td>
 <td style="text-align: left;"><span class="math">$\mu_A(e)$</span></td>
 <td style="text-align: left;"><span class="math">$A.\mathrm{Expression} \to \mathrm{Class}.\mathrm{Expression}$</span></td>
-<td style="text-align: left;">Translates typed <span class="math">$A$</span>-expressions into class expressions (<code>130_classes_as_types.tex</code> <code>axm_meta_generalisation</code>)</td>
+<td style="text-align: left;">Translates typed <span class="math">$A$</span>-expressions into class expressions (<code>130_classes_as_types.tex</code>)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Semantic Valuation</strong></td>
 <td style="text-align: left;"><span class="math">$[\![ e ]\!]_\rho = \operatorname{Val}_\rho(e)$</span></td>
 <td style="text-align: left;"><span class="math">$\mathrm{Class}.\mathrm{Expression} \to \mathrm{Class}$</span> (or <span class="math">$\mathrm{Fm} \to \mathrm{Bool}$</span>)</td>
-<td style="text-align: left;">Evaluates syntax in the model under assignment <span class="math">$\rho : \mathrm{Variable} \to \mathrm{Class}$</span>; not injective (<span class="math">$0+0 \neq 0$</span>)</td>
+<td style="text-align: left;">Evaluates syntax in the model under assignment <span class="math">$\rho : \mathrm{Variable} \to \mathrm{Class}$</span>; not injective (<span class="math">$\text{‹}0+0\text{›}$</span> and <span class="math">$\text{‹}0\text{›}$</span> have the same value)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Assignment-Indexed Valuation</strong></td>
