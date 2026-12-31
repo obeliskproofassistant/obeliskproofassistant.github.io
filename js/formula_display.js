@@ -216,8 +216,8 @@ function belongsToFormula(pieces, i) {
   if (SIGN.test(piece)) return !(piece === '-' && before === '#');     // a line of a list
   if (!bare || /^https?:|\.(obt|ML|mktd\d)$|^\d{4}$|^\p{Lu}{3,}\d?$/u.test(bare)) return false;
   // the number of a theorem in a book: Proposition 7.2.2 (e)
-  if (/^\d+(\.\d+){2,}$/.test(bare) || /^\(\w\)/.test(piece) && /^\d+(\.\d+)+$/.test(before)) return false;
-  if (/^\d+(\.\d+)*$/.test(bare) && /^(Sections?|Chapters?|Propositions?|Theorems?|Lemmas?|Examples?|Definitions?|Corollary|Remark)$/.test(before)) return false;
+  if (/^\d+(\.\d+){2,}$/.test(bare) || /^\(\w\)/.test(piece) && /^\d+(\.\d+)+$/.test(before) || /^\([ivx]+\)/.test(piece) && /^\d+$/.test(before)) return false;
+  if (/^\d+(\.\d+)*(\([ivx]+\))?$/.test(piece.replace(/[.,:;]+$/, '')) && /^(Sections?|Chapters?|Propositions?|Theorems?|Lemmas?|Examples?|Definitions?|Corollary|Remark)$/.test(before)) return false;
   if (/^\p{Lu}\.$/u.test(piece) && /^\p{Lu}\p{Ll}{2}/u.test(next) && !/^(The|For|Example|Counterexample)/.test(next)) return false;     // C. Bär
   if (bare === 'a' || bare === 'A' || bare === 'I') {
     return SIGN.test(before) || /\|$|^(each|every|all|sets?|class|tree|terms?|formulas?|sentence|axiom|theory)$/.test(before) || SIGN.test(next) || i === pieces.length - 1 || /[,.;:)]$/.test(piece) ||
