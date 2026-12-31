@@ -17,7 +17,8 @@ process.stdout.write(JSON.stringify(lines.map(line => formulaParts(line.replace(
 # a formula stands in braces
 LINES = ["# {x <= y} gives {x + z <= y + z}", "# {T(x, y) = <x, y>}, for {x} and {y} in {R^2}.", "# A set with a lower bound, and {A} is a set.",
          "# the square root of {a}", "# {isSet} and {by_cases}, see order.obt.", "# Proposition 7.2.2 (e) of C. Baer, version of 2023.",
-         "# - (em : ExcludedMiddle): in MKTD3 it is a theorem.", '# "{x} divides {y}"', "# it is distributive over the sum."]
+         "# - (em : ExcludedMiddle): in MKTD3 it is a theorem.", '# "{x} divides {y}"', "# it is distributive over the sum.",
+         "# an explicit proof of {a ⟶ ¬¬a} from axioms", "# {¬e} and {φ[t/x]}, if {⟨a, b⟩ ∈ r}", "# for each {a} where {x} is free, a set {a} and a proof: '{a} is provable'", "# see Section 1.3 and Proposition 3"]
 
 
 class CommentFormulas(unittest.TestCase):
