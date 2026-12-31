@@ -45,6 +45,21 @@ def open_page(browser, address, language):
     return page
 
 
+def use_search(page):
+    """Bring up every text that js/search.js writes: lists that cannot be read, a result, none."""
+    unreadable = lambda route: route.abort()
+    page.route("**/generated/*", unreadable)
+    page.fill("#search-field", "class")
+    page.wait_for_function("document.querySelector('#search-state').textContent.length > 0")
+    page.wait_for_timeout(500)
+    page.unroute("**/generated/*", unreadable)
+    for text in ("empty class", "no such entry anywhere"):
+        page.fill("#search-field", text)
+        page.wait_for_timeout(300)
+        page.evaluate("siteSearch.load()")
+        page.wait_for_timeout(300)
+
+
 def report():
     from playwright.sync_api import sync_playwright
 
@@ -59,6 +74,8 @@ def report():
                     for _ in range(2):  # the second click brings the first text back
                         page.evaluate("button => document.querySelector(button)?.click()", button)
                         page.wait_for_timeout(100)
+                if address == "about.html":
+                    use_search(page)
                 found = page.evaluate("siteLanguage.report()")
                 used.update(found["used"])
                 if found["missing"]:
