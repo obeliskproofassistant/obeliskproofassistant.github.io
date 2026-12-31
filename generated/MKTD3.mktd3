@@ -1,6 +1,17 @@
 theory MKTD3;
 # The MKTD3 library in one file, with every proof; MKTD3.obt is the same as a theory file.
 # ---- prelude.mktd3 ----
+
+# The place of a type: the outline shows its rules here. The rules are in mktd3_types.obt.
+type Prop;
+type Class;
+type Forall;
+type Pi;
+type False;
+type And;
+type Exists;
+type Id;
+
 # Notations and proof abbreviations shared by the .mktd3 files of the MKTD3 library. Each one is
 # replaced by its body before the pedestal checks anything (pedestal_term_reader.ML.dev.md); the types of
 # the parameters are read for the reader of the file, and the pedestal checks every expansion.
@@ -142,6 +153,8 @@ term theorem thm_exists_intro :
 # ---- list_connectives.mktd3 ----
 
 section "Conjunction and disjunction of a list of propositions";
+
+type List;
 
 definition ConjList (l : (List Prop)) : Prop :=
   (list_rec Prop (fn (_ : (List Prop)) => Prop) True (fn (P : Prop) (_ : (List Prop)) (rest : Prop) => (And P rest)) l);
@@ -508,6 +521,8 @@ term theorem def_relational_func :
 # ---- naturals.mktd3 ----
 
 section "The natural numbers and omega";
+
+type Nat;
 
 term theorem thm_zero_is_nat :
   (Id Nat 0 0)
@@ -1729,6 +1744,8 @@ term theorem thm_reflexive_pair_on_members :
 
 section "Steps of transfinite recursion and the families of the ideal model";
 
+type Sigma;
+
 definition isLimitOrd (A : Class) : Prop := (And (isOrdClass A) (Pi (b : Class) (_ : (In b A)) -> (In (Succ b) A)));
 
 term theorem thm_limit_ordinal_successor_closure_proj :
@@ -2361,6 +2378,14 @@ term theorem thm_pigraph_ext :
 # ---- inductive_types.mktd3 ----
 
 section "Natural numbers, lists and trees encoded as W-types";
+
+type Sum;
+type Tree;
+type W;
+type SetSort;
+type Level;
+type SmallType;
+type LargeType;
 
 constant pst_proof_irrelevance : (Pi (P : Prop) (p q : P) -> (Id P p q));
 
@@ -3055,6 +3080,17 @@ term theorem thm_class_map_total :
     (has_value_in f x B))
   := (fn (f A B : Class) (m : (ClassMap f A B)) => (snd (snd (typed (class_map_unfolded f A B) m))));
 
+term theorem thm_pigraph_domain :
+  (Pi (F f : Class) (_ : (In f (PiGraph F))) -> (Id Class (Dom f) (Dom F)))
+  := (fn (F f : Class) (h : (In f (PiGraph F))) =>
+       (thm_subset_antisym (Dom f) (Dom F)
+         (((snd (def_subclass (Dom f) (Dom F)))
+             (fn (x : Class) (hx : (In x (Dom f))) =>
+               ((snd (typed (And (isSet x) (has_value f x)) hx)) (In x (Dom F)) (fn (y : Class) (hy : (In (DOPair x y) f)) => (fst (thm_pigraph_value F f x y h hy)))))),
+           ((snd (def_subclass (Dom F) (Dom f)))
+             (fn (x : Class) (hx : (In x (Dom F))) =>
+               (typed (In x (Dom f)) (typed (And (isSet x) (has_value f x)) ((thm_member_is_set x (Dom F) hx), (thm_pigraph_total F f x h hx)))))))));
+
 # The members of the product are the set functions f with FamIn f F, as in MKTD1A.
 term theorem thm_pigraph_characterization :
   (Pi (F f : Class) -> (Iff (In f (PiGraph F)) (And (isSet f) (And (isClassFunction f) (FamIn f F)))))
@@ -3083,14 +3119,7 @@ term theorem thm_pigraph_characterization :
                   (domains,
                     (fn (x : Class) (hx : (In x (BinInter (Dom f) (Dom F)))) =>
                       (thm_pigraph_application F f x h (snd ((fst (def_binary_inter (Dom f) (Dom F) x)) hx))))))))
-             (thm_subset_antisym (Dom f) (Dom F)
-               (((snd (def_subclass (Dom f) (Dom F)))
-                   (fn (x : Class) (hx : (In x (Dom f))) =>
-                     ((snd (typed (And (isSet x) (has_value f x)) hx)) (In x (Dom F))
-                       (fn (y : Class) (hy : (In (DOPair x y) f)) => (fst (thm_pigraph_value F f x y h hy)))))),
-                 ((snd (def_subclass (Dom F) (Dom f)))
-                   (fn (x : Class) (hx : (In x (Dom F))) =>
-                     (typed (In x (Dom f)) (typed (And (isSet x) (has_value f x)) ((thm_member_is_set x (Dom F) hx), (thm_pigraph_total F f x h hx)))))))))),
+             (thm_pigraph_domain F f h))),
          (fn (h : (And (isSet f) (And (isClassFunction f) (FamIn f F)))) =>
            ((fn (m : (ClassMap f (Dom f) V)) (domains : (Id Class (Dom f) (Dom F))) (values : (FamInOver f F (BinInter (Dom f) (Dom F)))) =>
               (thm_pigraph_intro F f (fst h)
@@ -3753,10 +3782,9 @@ abbrevTerm relation_graph (A B : Class) (R : (Pi (x y : Class) -> Prop)) : Class
       (And (In x A) (edge_from B R p x))))));
 
 # For an injection f from omega into n + 1: v + 1 goes to w, or, when v + 1 goes to n, 0 goes to w.
-abbrevFm shrink_kept (f n v w : Class) := (And (In (DOPair (Succ v) w) f) (Not (Id Class w n)));
-abbrevFm shrink_moved (f n v w : Class) := (And (In (DOPair (Succ v) n) f) (In (DOPair EmptySet w) f));
-abbrevFm shrink_case (f n v w : Class) := (Or (shrink_kept f n v w) (shrink_moved f n v w));
-abbrevFm shrink_relation (f n v w : Class) := (And (In v omega) (shrink_case f n v w));
+abbrevFm shrink_kept (f n v w : Class) := (And (In v omega) (And (In (DOPair (Succ v) w) f) (Not (Id Class w n))));
+abbrevFm shrink_moved (f n v w : Class) := (And (In v omega) (And (In (DOPair (Succ v) n) f) (In (DOPair EmptySet w) f)));
+abbrevFm shrink_relation (f n v w : Class) := (Or (shrink_kept f n v w) (shrink_moved f n v w));
 
 term theorem thm_relation_graph_edge :
   (Pi (A B : Class) (R : (Pi (_ : Class) (_ : Class) -> Prop)) (s t : Class) ->
@@ -4518,79 +4546,62 @@ term theorem thm_cardinality_of_universe :
                                        (thm_card_bound_on U y hb)
                                        (thm_card_bound_le U y hb)))))) z hz)))))));
 
+# If P and Q each hold of at most one class and never of two at once, then P or Q holds of at most one class.
+term theorem thm_at_most_one_of_two_cases :
+  (Pi (P Q : (Pi (_ : Class) -> Prop)) (_ : (AtMostOne P)) (_ : (AtMostOne Q)) (_ : (Pi (x u : Class) (_ : (P x)) (_ : (Q u)) -> False)) -> (AtMostOne (fn (x : Class) => (Or (P x) (Q x)))))
+  := (fn (P Q : (Pi (_ : Class) -> Prop)) (oneP : (AtMostOne P)) (oneQ : (AtMostOne Q)) (dis : (Pi (x u : Class) (_ : (P x)) (_ : (Q u)) -> False)) =>
+       (typed (AtMostOne (fn (x : Class) => (Or (P x) (Q x))))
+         (fn (x u : Class) (hx : (Or (P x) (Q x))) (hu : (Or (P u) (Q u))) =>
+           (or_elim (P x) (Q x) hx (Id Class x u)
+             (fn (px : (P x)) =>
+               (or_elim (P u) (Q u) hu (Id Class x u) (fn (pu : (P u)) => ((typed (Pi (x u : Class) (_ : (P x)) (_ : (P u)) -> (Id Class x u)) oneP) x u px pu))
+                 (fn (qu : (Q u)) => (false_elim (Id Class x u) (dis x u px qu)))))
+             (fn (qx : (Q x)) =>
+               (or_elim (P u) (Q u) hu (Id Class x u) (fn (pu : (P u)) => (false_elim (Id Class x u) (dis u x pu qx)))
+                 (fn (qu : (Q u)) => ((typed (Pi (x u : Class) (_ : (Q x)) (_ : (Q u)) -> (Id Class x u)) oneQ) x u qx qu))))))));
+
 term theorem thm_omega_injection_shrinks :
   (Pi (n : Class) (_ : (CardLessEq omega (Succ n))) -> (CardLessEq omega n))
   := (fn (n : Class) (h : (CardLessEq omega (Succ n))) =>
        ((typed (Exists Class (fn (x : Class) => (And (ClassMap x omega (Succ n)) (isInjective x)))) h)
          (CardLessEq omega n)
          (fn (f : Class) (mf : (And (ClassMap f omega (Succ n)) (isInjective f))) =>
-           (thm_card_less_eq_by_relation omega n (fn (v w : Class) => (shrink_relation f n v w))
-             (fn (x : Class) (hx : (In x omega)) =>
-               ((thm_class_map_total f omega (Succ n) (fst mf)) (Succ x)
-                 (thm_successor_in_omega x hx)
-                 (Exists Class (fn (x1 : Class) => (And (In x1 n) (shrink_relation f n x x1))))
-                 (fn (y : Class) (hy : (And (In y (Succ n)) (In (DOPair (Succ x) y) f))) =>
-                   (or_elim (In y n) (Id Class y n) (thm_successor_member_cases y n (fst hy)) (Exists Class (fn (x1 : Class) => (And (In x1 n) (shrink_relation f n x x1)))) (fn (s1 : (In y n)) =>
-                       (ex_intro Class (fn (x1 : Class) => (And (In x1 n) (shrink_relation f n x x1))) y
-                         (typed (And (In y n) (shrink_relation f n x y))
-                           (s1,
-                             (typed (shrink_relation f n x y)
-                               (hx,
-                                 (or_inl (shrink_kept f n x y)
-                                   (shrink_moved f n x y)
-                                   (typed (shrink_kept f n x y)
-                                     ((snd hy),
-                                       (fn (e : (Id Class y n)) =>
-                                         (thm_no_class_in_itself n (transport Class (fn (q : Class) => (In q n)) y n e s1)))))))))))) (fn (s2 : (Id Class y n)) => ((thm_class_map_total f omega (Succ n) (fst mf)) EmptySet
-                         thm_emptyset_in_omega
-                         (Exists Class (fn (x1 : Class) => (And (In x1 n) (shrink_relation f n x x1))))
-                         (fn (z : Class) (hz : (And (In z (Succ n)) (In (DOPair EmptySet z) f))) =>
-                           (or_elim (In z n) (Id Class z n) (thm_successor_member_cases z n (fst hz)) (Exists Class (fn (x1 : Class) => (And (In x1 n) (shrink_relation f n x x1)))) (fn (t1 : (In z n)) =>
-                               (ex_intro Class (fn (x1 : Class) => (And (In x1 n) (shrink_relation f n x x1))) z
-                                 (typed (And (In z n) (shrink_relation f n x z))
-                                   (t1,
-                                     (typed (shrink_relation f n x z)
-                                       (hx,
-                                         (or_inr (shrink_kept f n x z)
-                                           (shrink_moved f n x z)
-                                           (typed (shrink_moved f n x z)
-                                             ((transport Class (fn (q : Class) => (In (DOPair (Succ x) q) f)) y n s2 (snd hy)),
-                                               (snd hz)))))))))) (fn (t2 : (Id Class z n)) => (false_elim (Exists Class (fn (x1 : Class) => (And (In x1 n) (shrink_relation f n x x1))))
-                                 (dp_not_empty x (Succ x)
-                                   (thm_member_of_successor x (thm_member_is_set x omega hx))
-                                   (thm_injective_unique f (snd mf) n (Succ x) EmptySet (transport Class (fn (q : Class) => (In (DOPair (Succ x) q) f)) y n s2 (snd hy)) (transport Class (fn (q : Class) => (In (DOPair EmptySet q) f)) z n t2 (snd hz))))))))))))))
-             (fn (x y z : Class) (e1 : (shrink_relation f n x y)) (e2 : (shrink_relation f n x z)) =>
-               (or_elim (shrink_kept f n x y) (shrink_moved f n x y) (snd e1) (Id Class y z) (fn (l1 : (shrink_kept f n x y)) =>
-                   (or_elim (shrink_kept f n x z) (shrink_moved f n x z) (snd e2) (Id Class y z) (fn (l2 : (shrink_kept f n x z)) =>
-                       (thm_func_unique f (thm_class_map_func f omega (Succ n) (fst mf)) (Succ x) y z (typed (And (In (DOPair (Succ x) y) f) (In (DOPair (Succ x) z) f)) ((fst l1), (fst l2))))) (fn (r2 : (shrink_moved f n x z)) =>
-                       (false_elim (Id Class y z)
-                         ((snd l1)
-                           (thm_func_unique f (thm_class_map_func f omega (Succ n) (fst mf)) (Succ x) y n (typed (And (In (DOPair (Succ x) y) f) (In (DOPair (Succ x) n) f)) ((fst l1), (fst r2))))))))) (fn (r1 : (shrink_moved f n x y)) =>
-                   (or_elim (shrink_kept f n x z) (shrink_moved f n x z) (snd e2) (Id Class y z) (fn (l2 : (shrink_kept f n x z)) =>
-                       (false_elim (Id Class y z)
-                         ((snd l2)
-                           (thm_func_unique f (thm_class_map_func f omega (Succ n) (fst mf)) (Succ x) z n (typed (And (In (DOPair (Succ x) z) f) (In (DOPair (Succ x) n) f)) ((fst l2), (fst r1))))))) (fn (r2 : (shrink_moved f n x z)) =>
-                       (thm_func_unique f (thm_class_map_func f omega (Succ n) (fst mf)) EmptySet y z (typed (And (In (DOPair EmptySet y) f) (In (DOPair EmptySet z) f)) ((snd r1), (snd r2)))))))))
-             (fn (y x u : Class) (e1 : (shrink_relation f n x y)) (e2 : (shrink_relation f n u y)) =>
-               (or_elim (shrink_kept f n x y) (shrink_moved f n x y) (snd e1) (Id Class x u) (fn (l1 : (shrink_kept f n x y)) =>
-                   (or_elim (shrink_kept f n u y) (shrink_moved f n u y) (snd e2) (Id Class x u) (fn (l2 : (shrink_kept f n u y)) =>
-                       (thm_successor_injective x u
-                         (thm_member_is_set x omega (fst e1))
-                         (thm_member_is_set u omega (fst e2))
-                         (thm_injective_unique f (snd mf) y (Succ x) (Succ u) (fst l1) (fst l2)))) (fn (r2 : (shrink_moved f n u y)) =>
-                       (false_elim (Id Class x u)
-                         (dp_not_empty x (Succ x)
-                           (thm_member_of_successor x (thm_member_is_set x omega (fst e1)))
-                           (thm_injective_unique f (snd mf) y (Succ x) EmptySet (fst l1) (snd r2))))))) (fn (r1 : (shrink_moved f n x y)) =>
-                   (or_elim (shrink_kept f n u y) (shrink_moved f n u y) (snd e2) (Id Class x u) (fn (l2 : (shrink_kept f n u y)) =>
-                       (false_elim (Id Class x u)
-                         (dp_not_empty u (Succ u)
-                           (thm_member_of_successor u (thm_member_is_set u omega (fst e2)))
-                           (thm_injective_unique f (snd mf) y (Succ u) EmptySet (fst l2) (snd r1))))) (fn (r2 : (shrink_moved f n u y)) =>
-                       (thm_successor_injective x u
-                         (thm_member_is_set x omega (fst e1))
-                         (thm_member_is_set u omega (fst e2))
-                         (thm_injective_unique f (snd mf) n (Succ x) (Succ u) (fst r1) (fst r2))))))))))));
+           ((fn (func : (isFunc f)) (inj : (isInjective f)) (total : (Pi (x : Class) (_ : (In x omega)) -> (Exists Class (fn (y : Class) => (And (In y (Succ n)) (In (DOPair x y) f))))))
+                (not_zero : (Pi (x y : Class) (_ : (In x omega)) (_ : (In (DOPair (Succ x) y) f)) (_ : (In (DOPair EmptySet y) f)) -> False))
+                (same : (Pi (x u y : Class) (_ : (In x omega)) (_ : (In u omega)) (_ : (In (DOPair (Succ x) y) f)) (_ : (In (DOPair (Succ u) y) f)) -> (Id Class x u))) =>
+              (thm_card_less_eq_by_relation omega n (fn (v w : Class) => (shrink_relation f n v w))
+                (fn (x : Class) (hx : (In x omega)) =>
+                  (total (Succ x) (thm_successor_in_omega x hx) (Exists Class (fn (w : Class) => (And (In w n) (shrink_relation f n x w))))
+                    (fn (y : Class) (hy : (And (In y (Succ n)) (In (DOPair (Succ x) y) f))) =>
+                      (or_elim (In y n) (Id Class y n) (thm_successor_member_cases y n (fst hy)) (Exists Class (fn (w : Class) => (And (In w n) (shrink_relation f n x w))))
+                        (fn (below : (In y n)) =>
+                          (ex_intro Class (fn (w : Class) => (And (In w n) (shrink_relation f n x w))) y
+                            (below, (or_inl (shrink_kept f n x y) (shrink_moved f n x y)
+                              (hx, ((snd hy), (fn (e : (Id Class y n)) => (thm_no_class_in_itself n (transport Class (fn (q : Class) => (In q n)) y n e below)))))))))
+                        (fn (last : (Id Class y n)) =>
+                          ((fn (at_n : (In (DOPair (Succ x) n) f)) =>
+                             (total EmptySet thm_emptyset_in_omega (Exists Class (fn (w : Class) => (And (In w n) (shrink_relation f n x w))))
+                               (fn (z : Class) (hz : (And (In z (Succ n)) (In (DOPair EmptySet z) f))) =>
+                                 (or_elim (In z n) (Id Class z n) (thm_successor_member_cases z n (fst hz)) (Exists Class (fn (w : Class) => (And (In w n) (shrink_relation f n x w))))
+                                   (fn (below : (In z n)) =>
+                                     (ex_intro Class (fn (w : Class) => (And (In w n) (shrink_relation f n x w))) z (below, (or_inr (shrink_kept f n x z) (shrink_moved f n x z) (hx, (at_n, (snd hz)))))))
+                                   (fn (e : (Id Class z n)) => (false_elim (Exists Class (fn (w : Class) => (And (In w n) (shrink_relation f n x w)))) (not_zero x n hx at_n (transport Class (fn (q : Class) => (In (DOPair EmptySet q) f)) z n e (snd hz)))))))))
+                            (transport Class (fn (q : Class) => (In (DOPair (Succ x) q) f)) y n last (snd hy))))))))
+                (fn (x : Class) =>
+                  (thm_at_most_one_of_two_cases (fn (y : Class) => (shrink_kept f n x y)) (fn (y : Class) => (shrink_moved f n x y))
+                    (fn (y z : Class) (p : (shrink_kept f n x y)) (q : (shrink_kept f n x z)) => (thm_func_unique f func (Succ x) y z ((fst (snd p)), (fst (snd q)))))
+                    (fn (y z : Class) (p : (shrink_moved f n x y)) (q : (shrink_moved f n x z)) => (thm_func_unique f func EmptySet y z ((snd (snd p)), (snd (snd q)))))
+                    (fn (y z : Class) (p : (shrink_kept f n x y)) (q : (shrink_moved f n x z)) => ((snd (snd p)) (thm_func_unique f func (Succ x) y n ((fst (snd p)), (fst (snd q))))))))
+                (fn (y : Class) =>
+                  (thm_at_most_one_of_two_cases (fn (x : Class) => (shrink_kept f n x y)) (fn (x : Class) => (shrink_moved f n x y))
+                    (fn (x u : Class) (p : (shrink_kept f n x y)) (q : (shrink_kept f n u y)) => (same x u y (fst p) (fst q) (fst (snd p)) (fst (snd q))))
+                    (fn (x u : Class) (p : (shrink_moved f n x y)) (q : (shrink_moved f n u y)) => (same x u n (fst p) (fst q) (fst (snd p)) (fst (snd q))))
+                    (fn (x u : Class) (p : (shrink_kept f n x y)) (q : (shrink_moved f n u y)) => (not_zero x y (fst p) (fst (snd p)) (snd (snd q))))))))
+             (thm_class_map_func f omega (Succ n) (fst mf)) (snd mf) (thm_class_map_total f omega (Succ n) (fst mf))
+             (fn (x y : Class) (hx : (In x omega)) (p : (In (DOPair (Succ x) y) f)) (q : (In (DOPair EmptySet y) f)) =>
+               (dp_not_empty x (Succ x) (thm_member_of_successor x (thm_member_is_set x omega hx)) (thm_injective_unique f (snd mf) y (Succ x) EmptySet p q)))
+             (fn (x u y : Class) (hx : (In x omega)) (hu : (In u omega)) (p : (In (DOPair (Succ x) y) f)) (q : (In (DOPair (Succ u) y) f)) =>
+               (thm_successor_injective x u (thm_member_is_set x omega hx) (thm_member_is_set u omega hu) (thm_injective_unique f (snd mf) y (Succ x) (Succ u) p q)))))));
 
 abbrevFm below_omega (n : Class) := (And (In n omega) (Not (CardLessEq omega n)));
 term theorem thm_omega_not_card_less_eq_member :
@@ -5632,6 +5643,34 @@ term theorem thm_iteration_equation :
          (thm_iteration_is_recursion_value A S b)
          ((snd (thm_iteration_is_function_on_ordinals C A S H)) b ob)));
 
+# z is S applied to the value of the iteration at c in b.
+abbrevFm iterated_value (A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (b z c : Class) := (And (In c b) (Id Class z (S c (OrdIter A S c))));
+
+term theorem thm_iteration_applied_value :
+  (Pi (C A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (b : Class) (_ : (iterable C A S)) (_ : (In b ON)) (z : Class) ->
+    (Iff (In z (applied_values S (Restrict (iteration_graph A S) b))) (Exists Class (fn (c : Class) => (iterated_value A S b z c)))))
+  := (fn (C A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (b : Class) (H : (iterable C A S)) (ob : (In b ON)) (z : Class) =>
+       ((fn (h : (In z (applied_values S (Restrict (iteration_graph A S) b)))) =>
+           ((snd h) (Exists Class (fn (c : Class) => (iterated_value A S b z c)))
+             (fn (c : Class) (hc : (applied_at S (Restrict (iteration_graph A S) b) z c)) =>
+               (hc (Exists Class (fn (c : Class) => (iterated_value A S b z c)))
+                 (fn (y : Class) (hy : (applied_pair S (Restrict (iteration_graph A S) b) z c y)) =>
+                   ((fn (k : (And (In c b) (In (DOPair c y) (iteration_graph A S)))) =>
+                      (ex_intro Class (fn (c : Class) => (iterated_value A S b z c)) c
+                        ((fst k), (transport Class (fn (w : Class) => (Id Class z (S c w))) y (OrdIter A S c) (thm_iteration_graph_pair C A S c y H (snd k)) (snd hy)))))
+                     (thm_pair_of_restriction (iteration_graph A S) b c y (fst hy)))))))),
+         (fn (h : (Exists Class (fn (c : Class) => (iterated_value A S b z c)))) =>
+           (h (In z (applied_values S (Restrict (iteration_graph A S) b)))
+             (fn (c : Class) (hc : (iterated_value A S b z c)) =>
+               ((fn (oc : (In c ON)) =>
+                  (typed (In z (applied_values S (Restrict (iteration_graph A S) b)))
+                    (typed (And (isSet z) (Exists Class (fn (d : Class) => (applied_at S (Restrict (iteration_graph A S) b) z d))))
+                      ((thm_member_is_set z C (ms_member_from_eq (S c (OrdIter A S c)) C z (snd hc) ((snd (snd H)) c (OrdIter A S c) oc (thm_iteration_in_class C A S c H oc)))),
+                        (ex_intro Class (fn (d : Class) => (applied_at S (Restrict (iteration_graph A S) b) z d)) c
+                          (ex_intro Class (fn (y : Class) => (applied_pair S (Restrict (iteration_graph A S) b) z c y)) (OrdIter A S c)
+                            ((thm_pair_in_restriction (iteration_graph A S) b c (OrdIter A S c) (fst hc) (thm_iteration_pair_in_graph C A S c H oc)), (snd hc))))))))
+                 (thm_ordinal_member_in_on b c (snd ob) (fst hc))))))));
+
 # x is a member of some z among the applied values.
 abbrevFm in_applied_value (S : (Pi (_ : Class) (_ : Class) -> Class)) (f x z : Class) := (And (In z (applied_values S f)) (In x z));
 
@@ -5642,48 +5681,31 @@ term theorem thm_iteration_member :
        ((fn (h : (In x (OrdIter A S b))) =>
            (or_elim (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b))))
              (typed (Or (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))))
-               (transport Class (fn (w : Class) => (In x w)) (OrdIter A S b) (iteration_step A S (Restrict (iteration_graph A S) b))
-                 (thm_iteration_equation C A S b H ob) h))
+               (transport Class (fn (w : Class) => (In x w)) (OrdIter A S b) (iteration_step A S (Restrict (iteration_graph A S) b)) (thm_iteration_equation C A S b H ob) h))
              (iterated_member A S b x)
              (fn (hA : (In x A)) => (or_inl (In x A) (Exists Class (fn (c : Class) => (below_iterated A S b x c))) hA))
              (fn (hU : (In x (Union (applied_values S (Restrict (iteration_graph A S) b))))) =>
                ((typed (Exists Class (fn (z : Class) => (in_applied_value S (Restrict (iteration_graph A S) b) x z))) hU) (iterated_member A S b x)
                  (fn (z : Class) (hz : (in_applied_value S (Restrict (iteration_graph A S) b) x z)) =>
-                   ((snd (fst hz)) (iterated_member A S b x)
-                     (fn (c : Class) (hc : (applied_at S (Restrict (iteration_graph A S) b) z c)) =>
-                       (hc (iterated_member A S b x)
-                         (fn (y : Class) (hy : (applied_pair S (Restrict (iteration_graph A S) b) z c y)) =>
-                           ((fn (k : (And (In c b) (In (DOPair c y) (iteration_graph A S)))) =>
-                              (or_inr (In x A) (Exists Class (fn (c : Class) => (below_iterated A S b x c)))
-                                (ex_intro Class (fn (c : Class) => (below_iterated A S b x c)) c
-                                  ((fst k),
-                                    (transport Class (fn (w : Class) => (In x (S c w))) y (OrdIter A S c) (thm_iteration_graph_pair C A S c y H (snd k))
-                                      (transport Class (fn (w : Class) => (In x w)) z (S c y) (snd hy) (snd hz)))))))
-                             (thm_pair_of_restriction (iteration_graph A S) b c y (fst hy)))))))))))),
+                   ((fst (thm_iteration_applied_value C A S b H ob z)) (fst hz) (iterated_member A S b x)
+                     (fn (c : Class) (hc : (iterated_value A S b z c)) =>
+                       (or_inr (In x A) (Exists Class (fn (c : Class) => (below_iterated A S b x c)))
+                         (ex_intro Class (fn (c : Class) => (below_iterated A S b x c)) c
+                           ((fst hc), (transport Class (fn (w : Class) => (In x w)) z (S c (OrdIter A S c)) (snd hc) (snd hz)))))))))))),
          (fn (h : (iterated_member A S b x)) =>
            (transport Class (fn (w : Class) => (In x w)) (iteration_step A S (Restrict (iteration_graph A S) b)) (OrdIter A S b)
              (eq_sym (OrdIter A S b) (iteration_step A S (Restrict (iteration_graph A S) b)) (thm_iteration_equation C A S b H ob))
              (typed (In x (iteration_step A S (Restrict (iteration_graph A S) b)))
-               (typed (Or (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))))
-                 (or_elim (In x A) (Exists Class (fn (c : Class) => (below_iterated A S b x c))) h
-                   (Or (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))))
-                   (fn (hA : (In x A)) => (or_inl (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))) hA))
-                   (fn (hE : (Exists Class (fn (c : Class) => (below_iterated A S b x c)))) =>
-                     (hE (Or (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))))
-                       (fn (c : Class) (hc : (below_iterated A S b x c)) =>
-                         ((fn (oc : (In c ON)) =>
-                            (or_inr (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b))))
-                              (typed (In x (Union (applied_values S (Restrict (iteration_graph A S) b))))
-                                (ex_intro Class (fn (z : Class) => (in_applied_value S (Restrict (iteration_graph A S) b) x z)) (S c (OrdIter A S c))
-                                  ((typed (In (S c (OrdIter A S c)) (applied_values S (Restrict (iteration_graph A S) b)))
-                                     (typed (And (isSet (S c (OrdIter A S c))) (Exists Class (fn (d : Class) => (applied_at S (Restrict (iteration_graph A S) b) (S c (OrdIter A S c)) d))))
-                                       ((thm_member_is_set (S c (OrdIter A S c)) C ((snd (snd H)) c (OrdIter A S c) oc (thm_iteration_in_class C A S c H oc))),
-                                         (ex_intro Class (fn (d : Class) => (applied_at S (Restrict (iteration_graph A S) b) (S c (OrdIter A S c)) d)) c
-                                           (ex_intro Class (fn (y : Class) => (applied_pair S (Restrict (iteration_graph A S) b) (S c (OrdIter A S c)) c y)) (OrdIter A S c)
-                                             ((thm_pair_in_restriction (iteration_graph A S) b c (OrdIter A S c) (fst hc) (thm_iteration_pair_in_graph C A S c H oc)),
-                                               (refl (S c (OrdIter A S c))))))))),
-                                    (snd hc))))))
-                           (thm_ordinal_member_in_on b c (snd ob) (fst hc)))))))))))));
+               (or_elim (In x A) (Exists Class (fn (c : Class) => (below_iterated A S b x c))) h (Or (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))))
+                 (fn (hA : (In x A)) => (or_inl (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))) hA))
+                 (fn (hE : (Exists Class (fn (c : Class) => (below_iterated A S b x c)))) =>
+                   (hE (Or (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b)))))
+                     (fn (c : Class) (hc : (below_iterated A S b x c)) =>
+                       (or_inr (In x A) (In x (Union (applied_values S (Restrict (iteration_graph A S) b))))
+                         (typed (In x (Union (applied_values S (Restrict (iteration_graph A S) b))))
+                           (ex_intro Class (fn (z : Class) => (in_applied_value S (Restrict (iteration_graph A S) b) x z)) (S c (OrdIter A S c))
+                             (((snd (thm_iteration_applied_value C A S b H ob (S c (OrdIter A S c)))) (ex_intro Class (fn (d : Class) => (iterated_value A S b (S c (OrdIter A S c)) d)) c ((fst hc), (refl (S c (OrdIter A S c)))))),
+                               (snd hc))))))))))))));
 
 subsection "Monotonicity, zero, successors and limits";
 term theorem thm_iteration_start_subset :
@@ -5730,6 +5752,29 @@ term theorem thm_iteration_monotone :
                    (thm_subset_member (S d (OrdIter A S d)) (OrdIter A S b)
                      (thm_iteration_below_subset C A S b d H ob (thm_subset_member c b s d (fst hd))) x (snd hd)))))))));
 
+# The value at b + 1 has no elements but those of the value at b and those of the step at b.
+term theorem thm_iteration_successor_subset :
+  (Pi (C A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (b : Class) (_ : (iterable C A S)) (_ : (In b ON)) ->
+    (Subclass (OrdIter A S (Succ b)) (BinUnion (OrdIter A S b) (S b (OrdIter A S b)))))
+  := (fn (C A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (b : Class) (H : (iterable C A S)) (ob : (In b ON)) =>
+       (typed (Subclass (OrdIter A S (Succ b)) (BinUnion (OrdIter A S b) (S b (OrdIter A S b))))
+         (fn (x : Class) (h : (In x (OrdIter A S (Succ b)))) =>
+           ((fn (old : (Pi (_ : (In x (OrdIter A S b))) -> (In x (BinUnion (OrdIter A S b) (S b (OrdIter A S b)))))) =>
+              (or_elim (In x A) (Exists Class (fn (c : Class) => (below_iterated A S (Succ b) x c)))
+                ((fst (thm_iteration_member C A S (Succ b) H (thm_successor_is_ordinal b ob) x)) h) (In x (BinUnion (OrdIter A S b) (S b (OrdIter A S b))))
+                (fn (hA : (In x A)) => (old (thm_subset_member A (OrdIter A S b) (thm_iteration_start_subset C A S b H ob) x hA)))
+                (fn (hE : (Exists Class (fn (c : Class) => (below_iterated A S (Succ b) x c)))) =>
+                  (hE (In x (BinUnion (OrdIter A S b) (S b (OrdIter A S b))))
+                    (fn (c : Class) (hc : (below_iterated A S (Succ b) x c)) =>
+                      (or_elim (In c b) (Id Class c b) (thm_successor_member_cases c b (fst hc)) (In x (BinUnion (OrdIter A S b) (S b (OrdIter A S b))))
+                        (fn (l : (In c b)) =>
+                          (old (thm_subset_member (S c (OrdIter A S c)) (OrdIter A S b) (thm_iteration_below_subset C A S b c H ob l) x (snd hc))))
+                        (fn (e : (Id Class c b)) =>
+                          (thm_subset_member (S b (OrdIter A S b)) (BinUnion (OrdIter A S b) (S b (OrdIter A S b)))
+                            (thm_union_subset_right (OrdIter A S b) (S b (OrdIter A S b))) x
+                            (transport Class (fn (w : Class) => (In x (S w (OrdIter A S w)))) c b e (snd hc))))))))))
+             (thm_subset_member (OrdIter A S b) (BinUnion (OrdIter A S b) (S b (OrdIter A S b))) (thm_union_subset_left (OrdIter A S b) (S b (OrdIter A S b))) x)))));
+
 term theorem thm_iteration_successor :
   (Pi (C A : Class) (S : (Pi (_ : Class) (_ : Class) -> Class)) (b : Class) (_ : (iterable C A S)) (_ : (In b ON)) (_ : (Subclass (OrdIter A S b) (S b (OrdIter A S b)))) ->
     (Id Class (OrdIter A S (Succ b)) (S b (OrdIter A S b))))
@@ -5737,19 +5782,10 @@ term theorem thm_iteration_successor :
        (axm_extensionality (OrdIter A S (Succ b)) (S b (OrdIter A S b))
          (fn (x : Class) =>
            ((fn (h : (In x (OrdIter A S (Succ b)))) =>
-               (or_elim (In x A) (Exists Class (fn (c : Class) => (below_iterated A S (Succ b) x c)))
-                 ((fst (thm_iteration_member C A S (Succ b) H (thm_successor_is_ordinal b ob) x)) h) (In x (S b (OrdIter A S b)))
-                 (fn (hA : (In x A)) =>
-                   (thm_subset_member (OrdIter A S b) (S b (OrdIter A S b)) inc x
-                     (thm_subset_member A (OrdIter A S b) (thm_iteration_start_subset C A S b H ob) x hA)))
-                 (fn (hE : (Exists Class (fn (c : Class) => (below_iterated A S (Succ b) x c)))) =>
-                   (hE (In x (S b (OrdIter A S b)))
-                     (fn (c : Class) (hc : (below_iterated A S (Succ b) x c)) =>
-                       (or_elim (In c b) (Id Class c b) (thm_successor_member_cases c b (fst hc)) (In x (S b (OrdIter A S b)))
-                         (fn (l : (In c b)) =>
-                           (thm_subset_member (OrdIter A S b) (S b (OrdIter A S b)) inc x
-                             (thm_subset_member (S c (OrdIter A S c)) (OrdIter A S b) (thm_iteration_below_subset C A S b c H ob l) x (snd hc))))
-                         (fn (e : (Id Class c b)) => (transport Class (fn (w : Class) => (In x (S w (OrdIter A S w)))) c b e (snd hc))))))))),
+               (or_elim (In x (OrdIter A S b)) (In x (S b (OrdIter A S b)))
+                 ((fst (def_binary_union (OrdIter A S b) (S b (OrdIter A S b)) x)) (ms_restrict (OrdIter A S (Succ b)) (BinUnion (OrdIter A S b) (S b (OrdIter A S b))) x (thm_iteration_successor_subset C A S b H ob) h)) (In x (S b (OrdIter A S b)))
+                 (fn (old : (In x (OrdIter A S b))) => (thm_subset_member (OrdIter A S b) (S b (OrdIter A S b)) inc x old))
+                 (fn (new : (In x (S b (OrdIter A S b)))) => new))),
              (fn (h : (In x (S b (OrdIter A S b)))) =>
                (thm_subset_member (S b (OrdIter A S b)) (OrdIter A S (Succ b))
                  (thm_iteration_below_subset C A S (Succ b) b H (thm_successor_is_ordinal b ob) (thm_member_of_successor b (fst ob))) x h))))));
@@ -5791,23 +5827,25 @@ term theorem thm_iteration_limit :
 subsection "An iteration of an iteration";
 # [WHY] The sum, the product and the power are iterations, so h below is each of a + x, a . x and a ^ x; the
 # laws of ordinal arithmetic follow from this theorem and thm_iteration_of_sum without an induction of their own.
-# With h x = OrdIter B R x: if h A = D and h (S d x) = T d (h x), then h carries the iteration of S from A to
-# the iteration of T from D.
-abbrevFm carries_iteration (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) :=
+# u has the elements of t, and else only elements of w.
+abbrevFm equal_over (w t u : Class) := (And (Subclass t u) (Subclass u (BinUnion w t)));
+# With h x = OrdIter B R x: if h A = D and h (S d x) = T d (h x), up to elements of h x, then h carries the
+# iteration of S from A to the iteration of T from D.
+abbrevFm nearly_carries_iteration (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) :=
   (And (Id Class (OrdIter B R A) D)
-    (Pi (d x : Class) (_ : (In d ON)) (_ : (In x ON)) -> (Id Class (OrdIter B R (S d x)) (T d (OrdIter B R x)))));
-term theorem thm_iteration_transfer :
+    (Pi (d x : Class) (_ : (In d ON)) (_ : (In x ON)) -> (equal_over (OrdIter B R x) (T d (OrdIter B R x)) (OrdIter B R (S d x)))));
+term theorem thm_iteration_general_transfer :
   (Pi (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) (_ : (iterable ON B R)) (_ : (iterable ON A S)) (_ : (iterable ON D T))
-      (_ : (carries_iteration B A D R S T))
+      (_ : (nearly_carries_iteration B A D R S T))
       (c : Class) (_ : (In c ON)) ->
     (Id Class (OrdIter B R (OrdIter A S c)) (OrdIter D T c)))
   := (fn (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) (HR : (iterable ON B R)) (HS : (iterable ON A S)) (HT : (iterable ON D T))
-         (carried : (carries_iteration B A D R S T)) =>
+         (carried : (nearly_carries_iteration B A D R S T)) =>
        (thm_transfinite_induction (fn (c : Class) => (Id Class (OrdIter B R (OrdIter A S c)) (OrdIter D T c)))
          (fn (c : Class) (hc : (In c ON)) (ih : (Pi (d : Class) (_ : (In d c)) -> (Id Class (OrdIter B R (OrdIter A S d)) (OrdIter D T d)))) =>
            ((fn (oa : (In A ON)) (ov : (In (OrdIter A S c) ON))
                (next : (Pi (d : Class) (_ : (In d c)) -> (In (S d (OrdIter A S d)) ON)))
-               (value : (Pi (d : Class) (_ : (In d c)) -> (Id Class (OrdIter B R (S d (OrdIter A S d))) (T d (OrdIter D T d))))) =>
+               (value : (Pi (d : Class) (_ : (In d c)) -> (equal_over (OrdIter D T d) (T d (OrdIter D T d)) (OrdIter B R (S d (OrdIter A S d)))))) =>
               (axm_extensionality (OrdIter B R (OrdIter A S c)) (OrdIter D T c)
                 (fn (x : Class) =>
                   ((fn (h : (In x (OrdIter B R (OrdIter A S c)))) =>
@@ -5824,11 +5862,15 @@ term theorem thm_iteration_transfer :
                                    (fn (t : (Exists Class (fn (d : Class) => (below_iterated A S c e d)))) =>
                                      (t (In x (OrdIter D T c))
                                        (fn (d : Class) (hd : (below_iterated A S c e d)) =>
-                                         (ms_restrict (T d (OrdIter D T d)) (OrdIter D T c) x (thm_iteration_below_subset ON D T c d HT hc (fst hd))
-                                           (in_equal x (OrdIter B R (S d (OrdIter A S d))) (T d (OrdIter D T d))
-                                             (ms_restrict (R e (OrdIter B R e)) (OrdIter B R (S d (OrdIter A S d))) x
-                                               (thm_iteration_below_subset ON B R (S d (OrdIter A S d)) e HR (next d (fst hd)) (snd hd)) (snd he))
-                                             (value d (fst hd)))))))))))))
+                                         (or_elim (In x (OrdIter D T d)) (In x (T d (OrdIter D T d)))
+                                           ((fst (def_binary_union (OrdIter D T d) (T d (OrdIter D T d)) x))
+                                             (ms_restrict (OrdIter B R (S d (OrdIter A S d))) (BinUnion (OrdIter D T d) (T d (OrdIter D T d))) x (snd (value d (fst hd)))
+                                               (ms_restrict (R e (OrdIter B R e)) (OrdIter B R (S d (OrdIter A S d))) x
+                                                 (thm_iteration_below_subset ON B R (S d (OrdIter A S d)) e HR (next d (fst hd)) (snd hd)) (snd he))))
+                                           (In x (OrdIter D T c))
+                                           (thm_subset_member (OrdIter D T d) (OrdIter D T c)
+                                             (thm_iteration_monotone ON D T c d HT hc (on_below c d hc (fst hd)) (thm_trans_member_subset c d (fst (snd hc)) (fst hd))) x)
+                                           (thm_subset_member (T d (OrdIter D T d)) (OrdIter D T c) (thm_iteration_below_subset ON D T c d HT hc (fst hd)) x)))))))))))
                         (fn (l : (In x (OrdIter B R A))) =>
                           (ms_restrict D (OrdIter D T c) x (thm_iteration_start_subset ON D T c HT hc) (in_equal x (OrdIter B R A) D l (fst carried)))))),
                     (fn (h : (In x (OrdIter D T c))) =>
@@ -5843,13 +5885,30 @@ term theorem thm_iteration_transfer :
                             (fn (d : Class) (hd : (below_iterated D T c x d)) =>
                               (ms_restrict (OrdIter B R (S d (OrdIter A S d))) (OrdIter B R (OrdIter A S c)) x
                                 (thm_iteration_monotone ON B R (OrdIter A S c) (S d (OrdIter A S d)) HR ov (next d (fst hd)) (thm_iteration_below_subset ON A S c d HS hc (fst hd)))
-                                (in_equal x (T d (OrdIter D T d)) (OrdIter B R (S d (OrdIter A S d))) (snd hd)
-                                  (eq_sym (OrdIter B R (S d (OrdIter A S d))) (T d (OrdIter D T d)) (value d (fst hd))))))))))))))
+                                (ms_restrict (T d (OrdIter D T d)) (OrdIter B R (S d (OrdIter A S d))) x (fst (value d (fst hd))) (snd hd))))))))))))
              (fst (snd HS)) (thm_iteration_in_class ON A S c HS hc)
              (fn (d : Class) (hd : (In d c)) => ((snd (snd HS)) d (OrdIter A S d) (on_below c d hc hd) (thm_iteration_in_class ON A S d HS (on_below c d hc hd))))
              (fn (d : Class) (hd : (In d c)) =>
-               (transport Class (fn (w : Class) => (Id Class (OrdIter B R (S d (OrdIter A S d))) (T d w))) (OrdIter B R (OrdIter A S d)) (OrdIter D T d) (ih d hd)
+               (transport Class (fn (w : Class) => (equal_over w (T d w) (OrdIter B R (S d (OrdIter A S d))))) (OrdIter B R (OrdIter A S d)) (OrdIter D T d) (ih d hd)
                  ((snd carried) d (OrdIter A S d) (on_below c d hc hd) (thm_iteration_in_class ON A S d HS (on_below c d hc hd)))))))));
+
+abbrevFm carries_iteration (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) :=
+  (And (Id Class (OrdIter B R A) D)
+    (Pi (d x : Class) (_ : (In d ON)) (_ : (In x ON)) -> (Id Class (OrdIter B R (S d x)) (T d (OrdIter B R x)))));
+term theorem thm_iteration_transfer :
+  (Pi (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) (_ : (iterable ON B R)) (_ : (iterable ON A S)) (_ : (iterable ON D T))
+      (_ : (carries_iteration B A D R S T))
+      (c : Class) (_ : (In c ON)) ->
+    (Id Class (OrdIter B R (OrdIter A S c)) (OrdIter D T c)))
+  := (fn (B A D : Class) (R S T : (Pi (_ : Class) (_ : Class) -> Class)) (HR : (iterable ON B R)) (HS : (iterable ON A S)) (HT : (iterable ON D T))
+         (carried : (carries_iteration B A D R S T)) =>
+       (thm_iteration_general_transfer B A D R S T HR HS HT
+         ((fst carried),
+           (fn (d x : Class) (hd : (In d ON)) (hx : (In x ON)) =>
+             (transport Class (fn (u : Class) => (equal_over (OrdIter B R x) (T d (OrdIter B R x)) u)) (T d (OrdIter B R x)) (OrdIter B R (S d x))
+               (eq_sym (OrdIter B R (S d x)) (T d (OrdIter B R x)) ((snd carried) d x hd hx))
+               ((typed (Subclass (T d (OrdIter B R x)) (T d (OrdIter B R x))) (fn (z : Class) (hz : (In z (T d (OrdIter B R x)))) => hz)),
+                 (thm_union_subset_right (OrdIter B R x) (T d (OrdIter B R x)))))))));
 
 # ---- ordinal_arithmetic.mktd3 ----
 # [WHY] The sum, the product and the power are iterations (OrdIter), so the associative, distributive and exponent
@@ -5999,53 +6058,13 @@ term theorem thm_iteration_of_sum :
   (Pi (A : Class) (F : (Pi (_ : Class) -> Class)) (b c : Class) (_ : (iterable ON A (repeat F))) (_ : (In b ON)) (_ : (In c ON)) ->
     (Id Class (OrdIter A (repeat F) (OrdSum b c)) (OrdIter (OrdIter A (repeat F) b) (repeat F) c)))
   := (fn (A : Class) (F : (Pi (_ : Class) -> Class)) (b c : Class) (H : (iterable ON A (repeat F))) (hb : (In b ON)) =>
-       ((fn (K : (iterable ON (OrdIter A (repeat F) b) (repeat F))) =>
-         (thm_transfinite_induction (fn (c : Class) => (Id Class (OrdIter A (repeat F) (OrdSum b c)) (OrdIter (OrdIter A (repeat F) b) (repeat F) c)))
-           (fn (c : Class) (hc : (In c ON)) (ih : (Pi (d : Class) (_ : (In d c)) -> (Id Class (OrdIter A (repeat F) (OrdSum b d)) (OrdIter (OrdIter A (repeat F) b) (repeat F) d)))) =>
-             ((fn (os : (In (OrdSum b c) ON))
-                 (value : (Pi (d : Class) (_ : (In d c)) -> (Id Class (F (OrdIter A (repeat F) (OrdSum b d))) (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d))))) =>
-                (axm_extensionality (OrdIter A (repeat F) (OrdSum b c)) (OrdIter (OrdIter A (repeat F) b) (repeat F) c)
-                  (fn (x : Class) =>
-                    ((fn (h : (In x (OrdIter A (repeat F) (OrdSum b c)))) =>
-                        ((fn (low : (Pi (_ : (In x (OrdIter A (repeat F) b))) -> (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c)))) =>
-                           (or_elim (In x A) (Exists Class (fn (e : Class) => (below_iterated A (repeat F) (OrdSum b c) x e)))
-                             ((fst (thm_iteration_member ON A (repeat F) (OrdSum b c) H os x)) h) (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))
-                             (fn (l : (In x A)) => (low (ms_restrict A (OrdIter A (repeat F) b) x (thm_iteration_start_subset ON A (repeat F) b H hb) l)))
-                             (fn (r : (Exists Class (fn (e : Class) => (below_iterated A (repeat F) (OrdSum b c) x e)))) =>
-                               (r (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))
-                                 (fn (e : Class) (he : (below_iterated A (repeat F) (OrdSum b c) x e)) =>
-                                   (or_elim (In e b) (sum_tail b c e) ((fst (thm_ordinal_sum_member b c hb hc e)) (fst he)) (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))
-                                     (fn (k : (In e b)) => (low (ms_restrict (F (OrdIter A (repeat F) e)) (OrdIter A (repeat F) b) x (thm_iteration_below_subset ON A (repeat F) b e H hb k) (snd he))))
-                                     (fn (t : (sum_tail b c e)) =>
-                                       (t (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))
-                                         (fn (d : Class) (hd : (is_sum b c e d)) =>
-                                           (ms_restrict (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d)) (OrdIter (OrdIter A (repeat F) b) (repeat F) c) x
-                                             (thm_iteration_below_subset ON (OrdIter A (repeat F) b) (repeat F) c d K hc (fst hd))
-                                             (in_equal x (F (OrdIter A (repeat F) (OrdSum b d))) (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d))
-                                               (transport Class (fn (w : Class) => (In x (F (OrdIter A (repeat F) w)))) e (OrdSum b d) (snd hd) (snd he))
-                                               (value d (fst hd)))))))))))))
-                          (fn (l : (In x (OrdIter A (repeat F) b))) =>
-                            (ms_restrict (OrdIter A (repeat F) b) (OrdIter (OrdIter A (repeat F) b) (repeat F) c) x
-                              (thm_iteration_start_subset ON (OrdIter A (repeat F) b) (repeat F) c K hc) l)))),
-                      (fn (h : (In x (OrdIter (OrdIter A (repeat F) b) (repeat F) c))) =>
-                        (or_elim (In x (OrdIter A (repeat F) b)) (Exists Class (fn (d : Class) => (below_iterated (OrdIter A (repeat F) b) (repeat F) c x d)))
-                          ((fst (thm_iteration_member ON (OrdIter A (repeat F) b) (repeat F) c K hc x)) h) (In x (OrdIter A (repeat F) (OrdSum b c)))
-                          (fn (l : (In x (OrdIter A (repeat F) b))) =>
-                            (ms_restrict (OrdIter A (repeat F) b) (OrdIter A (repeat F) (OrdSum b c)) x
-                              (thm_iteration_monotone ON A (repeat F) (OrdSum b c) b H os hb (thm_ordinal_sum_left_subset b c hb hc)) l))
-                          (fn (r : (Exists Class (fn (d : Class) => (below_iterated (OrdIter A (repeat F) b) (repeat F) c x d)))) =>
-                            (r (In x (OrdIter A (repeat F) (OrdSum b c)))
-                              (fn (d : Class) (hd : (below_iterated (OrdIter A (repeat F) b) (repeat F) c x d)) =>
-                                (ms_restrict (F (OrdIter A (repeat F) (OrdSum b d))) (OrdIter A (repeat F) (OrdSum b c)) x
-                                  (thm_iteration_below_subset ON A (repeat F) (OrdSum b c) (OrdSum b d) H os (thm_ordinal_sum_strictly_monotone b c d hb hc (fst hd)))
-                                  (in_equal x (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d)) (F (OrdIter A (repeat F) (OrdSum b d))) (snd hd)
-                                    (eq_sym (F (OrdIter A (repeat F) (OrdSum b d))) (F (OrdIter (OrdIter A (repeat F) b) (repeat F) d)) (value d (fst hd))))))))))))))
-               (thm_ordinal_sum_is_ordinal b c hb hc)
-               (fn (d : Class) (hd : (In d c)) =>
-                 (transport Class (fn (w : Class) => (Id Class (F (OrdIter A (repeat F) (OrdSum b d))) (F w))) (OrdIter A (repeat F) (OrdSum b d)) (OrdIter (OrdIter A (repeat F) b) (repeat F) d)
-                   (ih d hd) (refl (F (OrdIter A (repeat F) (OrdSum b d))))))))
-           c))
-         ((fst H), ((thm_iteration_in_class ON A (repeat F) b H hb), (snd (snd H))))));
+       (thm_iteration_general_transfer A b (OrdIter A (repeat F) b) (repeat F) sum_step (repeat F) H (thm_sum_iterable b hb)
+         ((fst H), ((thm_iteration_in_class ON A (repeat F) b H hb), (snd (snd H))))
+         ((refl (OrdIter A (repeat F) b)),
+           (fn (d x : Class) (hd : (In d ON)) (hx : (In x ON)) =>
+             ((thm_iteration_below_subset ON A (repeat F) (Succ x) x H (thm_successor_is_ordinal x hx) (thm_member_of_successor x (fst hx))),
+               (thm_iteration_successor_subset ON A (repeat F) x H hx))))
+         c));
 
 term theorem thm_ordinal_sum_associative :
   (Pi (a b c : Class) (_ : (In a ON)) (_ : (In b ON)) (_ : (In c ON)) -> (Id Class (OrdSum (OrdSum a b) c) (OrdSum a (OrdSum b c))))
@@ -6953,6 +6972,19 @@ term theorem thm_pairs_with_equal_parts :
              (snd (snd (thm_times_member A B p hp)))))
          (eq_sym q (DOPair (DunaevPr1 q) (DunaevPr2 q)) (snd (snd (thm_times_member C D q hq))))));
 
+# Two operations that together tell the members of X apart give an injection into B x C.
+term theorem thm_card_less_eq_into_times :
+  (Pi (X B C : Class) (h k : (Pi (_ : Class) -> Class)) (_ : (Pi (x : Class) (_ : (In x X)) -> (In (h x) B))) (_ : (Pi (x : Class) (_ : (In x X)) -> (In (k x) C)))
+      (_ : (Pi (x y : Class) (_ : (In x X)) (_ : (In y X)) (_ : (Id Class (h x) (h y))) (_ : (Id Class (k x) (k y))) -> (Id Class x y))) ->
+    (CardLessEq X (Times B C)))
+  := (fn (X B C : Class) (h k : (Pi (_ : Class) -> Class)) (inh : (Pi (x : Class) (_ : (In x X)) -> (In (h x) B))) (ink : (Pi (x : Class) (_ : (In x X)) -> (In (k x) C)))
+         (inj : (Pi (x y : Class) (_ : (In x X)) (_ : (In y X)) (_ : (Id Class (h x) (h y))) (_ : (Id Class (k x) (k y))) -> (Id Class x y))) =>
+       (thm_card_less_eq_by_operation X (Times B C) (fn (x : Class) => (DOPair (h x) (k x)))
+         (fn (x : Class) (hx : (In x X)) => (thm_times_pair B C (h x) (k x) (inh x hx) (ink x hx)))
+         (fn (x y : Class) (hx : (In x X)) (hy : (In y X)) (e : (Id Class (DOPair (h x) (k x)) (DOPair (h y) (k y)))) =>
+           ((fn (both : (And (Id Class (h x) (h y)) (Id Class (k x) (k y)))) => (inj x y hx hy (fst both) (snd both)))
+             (thm_dunaev_pair_injectivity (h x) (k x) (h y) (k y) e)))));
+
 term theorem thm_times_monotone :
   (Pi (A B C D : Class) (_ : (CardLessEq A C)) (_ : (CardLessEq B D)) -> (CardLessEq (Times A B) (Times C D)))
   := (fn (A B C D : Class) (hA : (CardLessEq A C)) (hB : (CardLessEq B D)) =>
@@ -6960,49 +6992,40 @@ term theorem thm_times_monotone :
          (fn (f : Class) (hf : (injects f A C)) =>
            (thm_card_less_eq_gives_operation B D hB (CardLessEq (Times A B) (Times C D))
              (fn (g : Class) (hg : (injects g B D)) =>
-               (thm_card_less_eq_by_operation (Times A B) (Times C D) (fn (p : Class) => (DOPair (ValOf f (DunaevPr1 p)) (ValOf g (DunaevPr2 p))))
-                 (fn (p : Class) (hp : (In p (Times A B))) =>
-                   (thm_times_pair C D (ValOf f (DunaevPr1 p)) (ValOf g (DunaevPr2 p))
-                     ((fst hf) (DunaevPr1 p) (fst (thm_times_member A B p hp)))
-                     ((fst hg) (DunaevPr2 p) (fst (snd (thm_times_member A B p hp))))))
+               (thm_card_less_eq_into_times (Times A B) C D (fn (p : Class) => (ValOf f (DunaevPr1 p))) (fn (p : Class) => (ValOf g (DunaevPr2 p)))
+                 (fn (p : Class) (hp : (In p (Times A B))) => ((fst hf) (DunaevPr1 p) (fst (thm_times_member A B p hp))))
+                 (fn (p : Class) (hp : (In p (Times A B))) => ((fst hg) (DunaevPr2 p) (fst (snd (thm_times_member A B p hp)))))
                  (fn (p q : Class) (hp : (In p (Times A B))) (hq : (In q (Times A B)))
-                     (e : (Id Class (DOPair (ValOf f (DunaevPr1 p)) (ValOf g (DunaevPr2 p))) (DOPair (ValOf f (DunaevPr1 q)) (ValOf g (DunaevPr2 q))))) =>
-                   ((fn (both : (And (Id Class (ValOf f (DunaevPr1 p)) (ValOf f (DunaevPr1 q))) (Id Class (ValOf g (DunaevPr2 p)) (ValOf g (DunaevPr2 q))))) =>
-                      (thm_pairs_with_equal_parts A B A B p q hp hq
-                        ((snd hf) (DunaevPr1 p) (DunaevPr1 q) (fst (thm_times_member A B p hp)) (fst (thm_times_member A B q hq)) (fst both))
-                        ((snd hg) (DunaevPr2 p) (DunaevPr2 q) (fst (snd (thm_times_member A B p hp))) (fst (snd (thm_times_member A B q hq))) (snd both))))
-                     (thm_dunaev_pair_injectivity (ValOf f (DunaevPr1 p)) (ValOf g (DunaevPr2 p)) (ValOf f (DunaevPr1 q)) (ValOf g (DunaevPr2 q)) e)))))))));
+                     (e1 : (Id Class (ValOf f (DunaevPr1 p)) (ValOf f (DunaevPr1 q)))) (e2 : (Id Class (ValOf g (DunaevPr2 p)) (ValOf g (DunaevPr2 q)))) =>
+                   (thm_pairs_with_equal_parts A B A B p q hp hq
+                     ((snd hf) (DunaevPr1 p) (DunaevPr1 q) (fst (thm_times_member A B p hp)) (fst (thm_times_member A B q hq)) e1)
+                     ((snd hg) (DunaevPr2 p) (DunaevPr2 q) (fst (snd (thm_times_member A B p hp))) (fst (snd (thm_times_member A B q hq))) e2)))))))));
 
 term theorem thm_times_commutes :
   (Pi (A B : Class) -> (CardLessEq (Times A B) (Times B A)))
   := (fn (A B : Class) =>
-       (thm_card_less_eq_by_operation (Times A B) (Times B A) (fn (p : Class) => (DOPair (DunaevPr2 p) (DunaevPr1 p)))
-         (fn (p : Class) (hp : (In p (Times A B))) =>
-           (thm_times_pair B A (DunaevPr2 p) (DunaevPr1 p) (fst (snd (thm_times_member A B p hp))) (fst (thm_times_member A B p hp))))
-         (fn (p q : Class) (hp : (In p (Times A B))) (hq : (In q (Times A B))) (e : (Id Class (DOPair (DunaevPr2 p) (DunaevPr1 p)) (DOPair (DunaevPr2 q) (DunaevPr1 q)))) =>
-           ((fn (both : (And (Id Class (DunaevPr2 p) (DunaevPr2 q)) (Id Class (DunaevPr1 p) (DunaevPr1 q)))) =>
-              (thm_pairs_with_equal_parts A B A B p q hp hq (snd both) (fst both)))
-             (thm_dunaev_pair_injectivity (DunaevPr2 p) (DunaevPr1 p) (DunaevPr2 q) (DunaevPr1 q) e)))));
+       (thm_card_less_eq_into_times (Times A B) B A (fn (p : Class) => (DunaevPr2 p)) (fn (p : Class) => (DunaevPr1 p))
+         (fn (p : Class) (hp : (In p (Times A B))) => (fst (snd (thm_times_member A B p hp))))
+         (fn (p : Class) (hp : (In p (Times A B))) => (fst (thm_times_member A B p hp)))
+         (fn (p q : Class) (hp : (In p (Times A B))) (hq : (In q (Times A B))) (e2 : (Id Class (DunaevPr2 p) (DunaevPr2 q))) (e1 : (Id Class (DunaevPr1 p) (DunaevPr1 q))) =>
+           (thm_pairs_with_equal_parts A B A B p q hp hq e1 e2))));
 
 term theorem thm_times_associates :
   (Pi (A B C : Class) -> (CardLessEq (Times (Times A B) C) (Times A (Times B C))))
   := (fn (A B C : Class) =>
-       (thm_card_less_eq_by_operation (Times (Times A B) C) (Times A (Times B C)) (fn (p : Class) => (DOPair (DunaevPr1 (DunaevPr1 p)) (DOPair (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p))))
+       (thm_card_less_eq_into_times (Times (Times A B) C) A (Times B C) (fn (p : Class) => (DunaevPr1 (DunaevPr1 p))) (fn (p : Class) => (DOPair (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p)))
+         (fn (p : Class) (hp : (In p (Times (Times A B) C))) => (fst (thm_times_member A B (DunaevPr1 p) (fst (thm_times_member (Times A B) C p hp)))))
          (fn (p : Class) (hp : (In p (Times (Times A B) C))) =>
            ((fn (s : (splits (Times A B) C p)) =>
-              (thm_times_pair A (Times B C) (DunaevPr1 (DunaevPr1 p)) (DOPair (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p))
-                (fst (thm_times_member A B (DunaevPr1 p) (fst s)))
-                (thm_times_pair B C (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p) (fst (snd (thm_times_member A B (DunaevPr1 p) (fst s)))) (fst (snd s)))))
+              (thm_times_pair B C (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p) (fst (snd (thm_times_member A B (DunaevPr1 p) (fst s)))) (fst (snd s))))
              (thm_times_member (Times A B) C p hp)))
-         (fn (p q : Class) (hp : (In p (Times (Times A B) C))) (hq : (In q (Times (Times A B) C)))
-             (e : (Id Class (DOPair (DunaevPr1 (DunaevPr1 p)) (DOPair (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p))) (DOPair (DunaevPr1 (DunaevPr1 q)) (DOPair (DunaevPr2 (DunaevPr1 q)) (DunaevPr2 q))))) =>
-           ((fn (a : (And (Id Class (DunaevPr1 (DunaevPr1 p)) (DunaevPr1 (DunaevPr1 q))) (Id Class (DOPair (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p)) (DOPair (DunaevPr2 (DunaevPr1 q)) (DunaevPr2 q))))) =>
-              ((fn (b : (And (Id Class (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 (DunaevPr1 q))) (Id Class (DunaevPr2 p) (DunaevPr2 q)))) =>
-                 (thm_pairs_with_equal_parts (Times A B) C (Times A B) C p q hp hq
-                   (thm_pairs_with_equal_parts A B A B (DunaevPr1 p) (DunaevPr1 q) (fst (thm_times_member (Times A B) C p hp)) (fst (thm_times_member (Times A B) C q hq)) (fst a) (fst b))
-                   (snd b)))
-                (thm_dunaev_pair_injectivity (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p) (DunaevPr2 (DunaevPr1 q)) (DunaevPr2 q) (snd a))))
-             (thm_dunaev_pair_injectivity (DunaevPr1 (DunaevPr1 p)) (DOPair (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p)) (DunaevPr1 (DunaevPr1 q)) (DOPair (DunaevPr2 (DunaevPr1 q)) (DunaevPr2 q)) e)))));
+         (fn (p q : Class) (hp : (In p (Times (Times A B) C))) (hq : (In q (Times (Times A B) C))) (e : (Id Class (DunaevPr1 (DunaevPr1 p)) (DunaevPr1 (DunaevPr1 q))))
+             (e23 : (Id Class (DOPair (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p)) (DOPair (DunaevPr2 (DunaevPr1 q)) (DunaevPr2 q)))) =>
+           ((fn (b : (And (Id Class (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 (DunaevPr1 q))) (Id Class (DunaevPr2 p) (DunaevPr2 q)))) =>
+              (thm_pairs_with_equal_parts (Times A B) C (Times A B) C p q hp hq
+                (thm_pairs_with_equal_parts A B A B (DunaevPr1 p) (DunaevPr1 q) (fst (thm_times_member (Times A B) C p hp)) (fst (thm_times_member (Times A B) C q hq)) e (fst b))
+                (snd b)))
+             (thm_dunaev_pair_injectivity (DunaevPr2 (DunaevPr1 p)) (DunaevPr2 p) (DunaevPr2 (DunaevPr1 q)) (DunaevPr2 q) e23)))));
 
 term theorem thm_second_factor_card_less_eq :
   (Pi (A B a : Class) (_ : (In a A)) -> (CardLessEq B (Times A B)))
@@ -7105,35 +7128,18 @@ term theorem thm_union_card_less_eq :
                               (or_inr (glued_first f A x (ValOf g x)) (glued_second g A B x (ValOf g x)) (r, (b, (refl (ValOf g x))))))))
                          (or_elim (In x A) (In x B) ((fst (def_binary_union A B x)) hx) (In x B) (fn (l : (In x A)) => (false_elim (In x B) (r l))) (fn (b : (In x B)) => b))))))
                  (fn (x : Class) =>
-                   (typed (AtMostOne (fn (y : Class) => (glued f g A B x y)))
-                     (fn (y z : Class) (p : (glued f g A B x y)) (q : (glued f g A B x z)) =>
-                       (or_elim (glued_first f A x y) (glued_second g A B x y) p (Id Class y z)
-                         (fn (p1 : (glued_first f A x y)) =>
-                           (or_elim (glued_first f A x z) (glued_second g A B x z) q (Id Class y z)
-                             (fn (q1 : (glued_first f A x z)) => (eq_trans y (ValOf f x) z (snd p1) (eq_sym z (ValOf f x) (snd q1))))
-                             (fn (q2 : (glued_second g A B x z)) => (false_elim (Id Class y z) ((fst q2) (fst p1))))))
-                         (fn (p2 : (glued_second g A B x y)) =>
-                           (or_elim (glued_first f A x z) (glued_second g A B x z) q (Id Class y z)
-                             (fn (q1 : (glued_first f A x z)) => (false_elim (Id Class y z) ((fst p2) (fst q1))))
-                             (fn (q2 : (glued_second g A B x z)) => (eq_trans y (ValOf g x) z (snd (snd p2)) (eq_sym z (ValOf g x) (snd (snd q2)))))))))))
+                   (thm_at_most_one_of_two_cases (fn (y : Class) => (glued_first f A x y)) (fn (y : Class) => (glued_second g A B x y))
+                     (fn (y z : Class) (p : (glued_first f A x y)) (q : (glued_first f A x z)) => (eq_trans y (ValOf f x) z (snd p) (eq_sym z (ValOf f x) (snd q))))
+                     (fn (y z : Class) (p : (glued_second g A B x y)) (q : (glued_second g A B x z)) => (eq_trans y (ValOf g x) z (snd (snd p)) (eq_sym z (ValOf g x) (snd (snd q)))))
+                     (fn (y z : Class) (p : (glued_first f A x y)) (q : (glued_second g A B x z)) => ((fst q) (fst p)))))
                  (fn (y : Class) =>
-                   (typed (AtMostOne (fn (x : Class) => (glued f g A B x y)))
-                     (fn (x z : Class) (p : (glued f g A B x y)) (q : (glued f g A B z y)) =>
-                       (or_elim (glued_first f A x y) (glued_second g A B x y) p (Id Class x z)
-                         (fn (p1 : (glued_first f A x y)) =>
-                           (or_elim (glued_first f A z y) (glued_second g A B z y) q (Id Class x z)
-                             (fn (q1 : (glued_first f A z y)) =>
-                               ((snd hf) x z (fst p1) (fst q1) (eq_trans (ValOf f x) y (ValOf f z) (eq_sym y (ValOf f x) (snd p1)) (snd q1))))
-                             (fn (q2 : (glued_second g A B z y)) =>
-                               (false_elim (Id Class x z)
-                                 (dis y (ms_member_from_eq (ValOf f x) C y (snd p1) ((fst hf) x (fst p1))) (ms_member_from_eq (ValOf g z) D y (snd (snd q2)) ((fst hg) z (fst (snd q2)))))))))
-                         (fn (p2 : (glued_second g A B x y)) =>
-                           (or_elim (glued_first f A z y) (glued_second g A B z y) q (Id Class x z)
-                             (fn (q1 : (glued_first f A z y)) =>
-                               (false_elim (Id Class x z)
-                                 (dis y (ms_member_from_eq (ValOf f z) C y (snd q1) ((fst hf) z (fst q1))) (ms_member_from_eq (ValOf g x) D y (snd (snd p2)) ((fst hg) x (fst (snd p2)))))))
-                             (fn (q2 : (glued_second g A B z y)) =>
-                               ((snd hg) x z (fst (snd p2)) (fst (snd q2)) (eq_trans (ValOf g x) y (ValOf g z) (eq_sym y (ValOf g x) (snd (snd p2))) (snd (snd q2)))))))))))))))));
+                   (thm_at_most_one_of_two_cases (fn (x : Class) => (glued_first f A x y)) (fn (x : Class) => (glued_second g A B x y))
+                     (fn (x z : Class) (p : (glued_first f A x y)) (q : (glued_first f A z y)) =>
+                       ((snd hf) x z (fst p) (fst q) (eq_trans (ValOf f x) y (ValOf f z) (eq_sym y (ValOf f x) (snd p)) (snd q))))
+                     (fn (x z : Class) (p : (glued_second g A B x y)) (q : (glued_second g A B z y)) =>
+                       ((snd hg) x z (fst (snd p)) (fst (snd q)) (eq_trans (ValOf g x) y (ValOf g z) (eq_sym y (ValOf g x) (snd (snd p))) (snd (snd q)))))
+                     (fn (x z : Class) (p : (glued_first f A x y)) (q : (glued_second g A B z y)) =>
+                       (dis y (ms_member_from_eq (ValOf f x) C y (snd p) ((fst hf) x (fst p))) (ms_member_from_eq (ValOf g z) D y (snd (snd q)) ((fst hg) z (fst (snd q))))))))))))));
 
 abbrevTerm left_copy (A : Class) : Class := (Times set1 A);
 abbrevTerm right_copy (B : Class) : Class := (Times (Singleton set1) B);
@@ -7233,25 +7239,27 @@ term theorem thm_times_subset :
                 (thm_times_pair A C (DunaevPr1 p) (DunaevPr2 p) (fst q) (ms_restrict B C (DunaevPr2 p) s (fst (snd q))))))
              (thm_times_member A B p hp)))));
 
+# A product with a union is in the union of the products.
+term theorem thm_times_of_union :
+  (Pi (A B C : Class) -> (Subclass (Times A (BinUnion B C)) (BinUnion (Times A B) (Times A C))))
+  := (fn (A B C : Class) =>
+       (typed (Subclass (Times A (BinUnion B C)) (BinUnion (Times A B) (Times A C)))
+         (fn (p : Class) (hp : (In p (Times A (BinUnion B C)))) =>
+           ((fn (q : (splits A (BinUnion B C) p)) =>
+              ((fn (into : (Pi (X : Class) (_ : (In (DunaevPr2 p) X)) -> (In p (Times A X)))) =>
+                 (or_elim (In (DunaevPr2 p) B) (In (DunaevPr2 p) C) ((fst (def_binary_union B C (DunaevPr2 p))) (fst (snd q))) (In p (BinUnion (Times A B) (Times A C)))
+                   (fn (l : (In (DunaevPr2 p) B)) => (ms_restrict (Times A B) (BinUnion (Times A B) (Times A C)) p (thm_union_subset_left (Times A B) (Times A C)) (into B l)))
+                   (fn (r : (In (DunaevPr2 p) C)) => (ms_restrict (Times A C) (BinUnion (Times A B) (Times A C)) p (thm_union_subset_right (Times A B) (Times A C)) (into C r)))))
+                (fn (X : Class) (hX : (In (DunaevPr2 p) X)) =>
+                  (ms_member_from_eq (DOPair (DunaevPr1 p) (DunaevPr2 p)) (Times A X) p (snd (snd q)) (thm_times_pair A X (DunaevPr1 p) (DunaevPr2 p) (fst q) hX)))))
+             (thm_times_member A (BinUnion B C) p hp)))));
+
 term theorem thm_times_distributes :
   (Pi (A B C : Class) -> (And (CardLessEq (Times A (DisjointUnion B C)) (DisjointUnion (Times A B) (Times A C))) (CardLessEq (DisjointUnion (Times A B) (Times A C)) (Times A (DisjointUnion B C)))))
   := (fn (A B C : Class) =>
        ((thm_card_less_eq_transitive (Times A (DisjointUnion B C)) (BinUnion (Times A (left_copy B)) (Times A (right_copy C))) (DisjointUnion (Times A B) (Times A C))
            (thm_subclass_implies_card_less_eq (Times A (DisjointUnion B C)) (BinUnion (Times A (left_copy B)) (Times A (right_copy C)))
-             (typed (Subclass (Times A (DisjointUnion B C)) (BinUnion (Times A (left_copy B)) (Times A (right_copy C))))
-               (fn (p : Class) (hp : (In p (Times A (DisjointUnion B C)))) =>
-                 ((fn (q : (splits A (DisjointUnion B C) p)) (into : (Pi (X : Class) (_ : (In (DunaevPr2 p) X)) -> (In p (Times A X)))) =>
-                    (or_elim (In (DunaevPr2 p) (left_copy B)) (In (DunaevPr2 p) (right_copy C))
-                      ((fst (def_binary_union (left_copy B) (right_copy C) (DunaevPr2 p))) (typed (In (DunaevPr2 p) (BinUnion (left_copy B) (right_copy C))) (fst (snd q))))
-                      (In p (BinUnion (Times A (left_copy B)) (Times A (right_copy C))))
-                      (fn (l : (In (DunaevPr2 p) (left_copy B))) =>
-                        (ms_restrict (Times A (left_copy B)) (BinUnion (Times A (left_copy B)) (Times A (right_copy C))) p (thm_union_subset_left (Times A (left_copy B)) (Times A (right_copy C))) (into (left_copy B) l)))
-                      (fn (r : (In (DunaevPr2 p) (right_copy C))) =>
-                        (ms_restrict (Times A (right_copy C)) (BinUnion (Times A (left_copy B)) (Times A (right_copy C))) p (thm_union_subset_right (Times A (left_copy B)) (Times A (right_copy C))) (into (right_copy C) r)))))
-                   (thm_times_member A (DisjointUnion B C) p hp)
-                   (fn (X : Class) (hX : (In (DunaevPr2 p) X)) =>
-                     (ms_member_from_eq (DOPair (DunaevPr1 p) (DunaevPr2 p)) (Times A X) p (snd (snd (thm_times_member A (DisjointUnion B C) p hp)))
-                       (thm_times_pair A X (DunaevPr1 p) (DunaevPr2 p) (fst (thm_times_member A (DisjointUnion B C) p hp)) hX)))))))
+             (typed (Subclass (Times A (DisjointUnion B C)) (BinUnion (Times A (left_copy B)) (Times A (right_copy C)))) (thm_times_of_union A (left_copy B) (right_copy C))))
            (thm_card_less_eq_transitive (BinUnion (Times A (left_copy B)) (Times A (right_copy C))) (DisjointUnion (Times A (left_copy B)) (Times A (right_copy C))) (DisjointUnion (Times A B) (Times A C))
              (thm_union_card_less_eq_disjoint_union (Times A (left_copy B)) (Times A (right_copy C)))
              (thm_disjoint_union_monotone (Times A (left_copy B)) (Times A (right_copy C)) (Times A B) (Times A C)
@@ -7365,6 +7373,18 @@ term theorem thm_operation_in_maps :
        (typed (In (map_of A h) (Maps A B))
          ((thm_map_between_sets_is_set (map_of A h) A B sa sb (thm_operation_map A B h into)), (thm_operation_map A B h into))));
 
+# An operation h of two arguments gives an injection of X into the functions from D to E, if the values h f x for x in D tell the members f of X apart.
+term theorem thm_card_less_eq_into_maps :
+  (Pi (X D E : Class) (h : (Pi (_ _ : Class) -> Class)) (_ : (isSet D)) (_ : (isSet E)) (_ : (Pi (f : Class) (_ : (In f X)) -> (op_into D E (fn (x : Class) => (h f x)))))
+      (_ : (Pi (f k : Class) (_ : (In f X)) (_ : (In k X)) (_ : (Pi (x : Class) (_ : (In x D)) -> (Id Class (h f x) (h k x)))) -> (Id Class f k))) ->
+    (CardLessEq X (Maps D E)))
+  := (fn (X D E : Class) (h : (Pi (_ _ : Class) -> Class)) (sd : (isSet D)) (se : (isSet E)) (into : (Pi (f : Class) (_ : (In f X)) -> (op_into D E (fn (x : Class) => (h f x)))))
+         (inj : (Pi (f k : Class) (_ : (In f X)) (_ : (In k X)) (_ : (Pi (x : Class) (_ : (In x D)) -> (Id Class (h f x) (h k x)))) -> (Id Class f k))) =>
+       (thm_card_less_eq_by_operation X (Maps D E) (fn (f : Class) => (map_of D (fn (x : Class) => (h f x))))
+         (fn (f : Class) (hf : (In f X)) => (thm_operation_in_maps D E (fn (x : Class) => (h f x)) sd se (into f hf)))
+         (fn (f k : Class) (hf : (In f X)) (hk : (In k X)) (e : (Id Class (map_of D (fn (x : Class) => (h f x))) (map_of D (fn (x : Class) => (h k x))))) =>
+           (inj f k hf hk (thm_operation_maps_equal D E (fn (x : Class) => (h f x)) (fn (x : Class) => (h k x)) (into f hf) (into k hk) e)))));
+
 term theorem thm_maps_set :
   (Pi (A B : Class) (_ : (isSet A)) (_ : (isSet B)) -> (isSet (Maps A B)))
   := (fn (A B : Class) (sa : (isSet A)) (sb : (isSet B)) =>
@@ -7387,16 +7407,11 @@ term theorem thm_maps_monotone :
   := (fn (A B D : Class) (sa : (isSet A)) (sd : (isSet D)) (le : (CardLessEq B D)) =>
        (thm_card_less_eq_gives_operation B D le (CardLessEq (Maps A B) (Maps A D))
          (fn (g : Class) (hg : (injects g B D)) =>
-           ((fn (into : (Pi (f : Class) (_ : (In f (Maps A B))) -> (op_into A D (fn (x : Class) => (ValOf g (ValOf f x)))))) =>
-              (thm_card_less_eq_by_operation (Maps A B) (Maps A D) (fn (f : Class) => (map_of A (fn (x : Class) => (ValOf g (ValOf f x)))))
-                (fn (f : Class) (hf : (In f (Maps A B))) => (thm_operation_in_maps A D (fn (x : Class) => (ValOf g (ValOf f x))) sa sd (into f hf)))
-                (fn (f k : Class) (hf : (In f (Maps A B))) (hk : (In k (Maps A B)))
-                    (e : (Id Class (map_of A (fn (x : Class) => (ValOf g (ValOf f x)))) (map_of A (fn (x : Class) => (ValOf g (ValOf k x)))))) =>
-                  (thm_maps_equal A B f k hf hk
-                    (fn (x : Class) (hx : (In x A)) =>
-                      ((snd hg) (ValOf f x) (ValOf k x) (thm_maps_value A B f x hf hx) (thm_maps_value A B k x hk hx)
-                        (thm_operation_maps_equal A D (fn (x : Class) => (ValOf g (ValOf f x))) (fn (x : Class) => (ValOf g (ValOf k x))) (into f hf) (into k hk) e x hx)))))))
-             (fn (f : Class) (hf : (In f (Maps A B))) (x : Class) (hx : (In x A)) => ((fst hg) (ValOf f x) (thm_maps_value A B f x hf hx)))))));
+           (thm_card_less_eq_into_maps (Maps A B) A D (fn (f x : Class) => (ValOf g (ValOf f x))) sa sd
+             (fn (f : Class) (hf : (In f (Maps A B))) (x : Class) (hx : (In x A)) => ((fst hg) (ValOf f x) (thm_maps_value A B f x hf hx)))
+             (fn (f k : Class) (hf : (In f (Maps A B))) (hk : (In k (Maps A B))) (e : (Pi (x : Class) (_ : (In x A)) -> (Id Class (ValOf g (ValOf f x)) (ValOf g (ValOf k x))))) =>
+               (thm_maps_equal A B f k hf hk
+                 (fn (x : Class) (hx : (In x A)) => ((snd hg) (ValOf f x) (ValOf k x) (thm_maps_value A B f x hf hx) (thm_maps_value A B k x hk hx) (e x hx)))))))));
 
 # The member x of A with i x = d, if there is one, and some member of A otherwise.
 abbrevFm has_source (i A d : Class) := (Exists Class (fn (x : Class) => (And (In x A) (Id Class d (ValOf i x)))));
@@ -7420,22 +7435,18 @@ term theorem thm_maps_exponent_monotone :
   := (fn (A D B a : Class) (sd : (isSet D)) (sb : (isSet B)) (ha : (In a A)) (le : (CardLessEq A D)) =>
        (thm_card_less_eq_gives_operation A D le (CardLessEq (Maps A B) (Maps D B))
          (fn (i : Class) (hi : (injects i A D)) =>
-           ((fn (into : (Pi (f : Class) (_ : (In f (Maps A B))) -> (op_into D B (fn (d : Class) => (ValOf f (source i A d)))))) =>
-              (thm_card_less_eq_by_operation (Maps A B) (Maps D B) (fn (f : Class) => (map_of D (fn (d : Class) => (ValOf f (source i A d)))))
-                (fn (f : Class) (hf : (In f (Maps A B))) => (thm_operation_in_maps D B (fn (d : Class) => (ValOf f (source i A d))) sd sb (into f hf)))
-                (fn (f k : Class) (hf : (In f (Maps A B))) (hk : (In k (Maps A B)))
-                    (e : (Id Class (map_of D (fn (d : Class) => (ValOf f (source i A d)))) (map_of D (fn (d : Class) => (ValOf k (source i A d)))))) =>
-                  (thm_maps_equal A B f k hf hk
-                    (fn (x : Class) (hx : (In x A)) =>
-                      (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (source i A (ValOf i x)) x
-                        ((fn (s : (is_source i A (ValOf i x) (source i A (ValOf i x)))) =>
-                           (eq_sym x (source i A (ValOf i x))
-                             ((snd hi) x (source i A (ValOf i x)) hx (fst s)
-                               ((snd s) (ex_intro Class (fn (u : Class) => (And (In u A) (Id Class (ValOf i x) (ValOf i u)))) x (hx, (refl (ValOf i x))))))))
-                          (thm_source_chosen i A (ValOf i x) a ha))
-                        (thm_operation_maps_equal D B (fn (d : Class) => (ValOf f (source i A d))) (fn (d : Class) => (ValOf k (source i A d))) (into f hf) (into k hk) e
-                          (ValOf i x) ((fst hi) x hx))))))))
-             (fn (f : Class) (hf : (In f (Maps A B))) (d : Class) (hd : (In d D)) => (thm_maps_value A B f (source i A d) hf (fst (thm_source_chosen i A d a ha))))))));
+           (thm_card_less_eq_into_maps (Maps A B) D B (fn (f d : Class) => (ValOf f (source i A d))) sd sb
+             (fn (f : Class) (hf : (In f (Maps A B))) (d : Class) (hd : (In d D)) => (thm_maps_value A B f (source i A d) hf (fst (thm_source_chosen i A d a ha))))
+             (fn (f k : Class) (hf : (In f (Maps A B))) (hk : (In k (Maps A B))) (e : (Pi (d : Class) (_ : (In d D)) -> (Id Class (ValOf f (source i A d)) (ValOf k (source i A d))))) =>
+               (thm_maps_equal A B f k hf hk
+                 (fn (x : Class) (hx : (In x A)) =>
+                   (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (source i A (ValOf i x)) x
+                     ((fn (s : (is_source i A (ValOf i x) (source i A (ValOf i x)))) =>
+                        (eq_sym x (source i A (ValOf i x))
+                          ((snd hi) x (source i A (ValOf i x)) hx (fst s)
+                            ((snd s) (ex_intro Class (fn (u : Class) => (And (In u A) (Id Class (ValOf i x) (ValOf i u)))) x (hx, (refl (ValOf i x))))))))
+                       (thm_source_chosen i A (ValOf i x) a ha))
+                     (e (ValOf i x) ((fst hi) x hx))))))))));
 
 term theorem thm_card_less_eq_empty :
   (Pi (A : Class) (_ : (CardLessEq A EmptySet)) -> (Id Class A EmptySet))
@@ -7465,22 +7476,17 @@ term theorem thm_maps_curry :
   (Pi (A B C : Class) (_ : (isSet A)) (_ : (isSet B)) (_ : (isSet C)) -> (CardLessEq (Maps (Times A B) C) (Maps B (Maps A C))))
   := (fn (A B C : Class) (sa : (isSet A)) (sb : (isSet B)) (sc : (isSet C)) =>
        ((fn (inner : (Pi (f y : Class) (_ : (In f (Maps (Times A B) C))) (_ : (In y B)) -> (op_into A C (fn (x : Class) => (ValOf f (DOPair x y)))))) =>
-          ((fn (into : (Pi (f : Class) (_ : (In f (Maps (Times A B) C))) -> (op_into B (Maps A C) (fn (y : Class) => (row_of A f y))))) =>
-             (thm_card_less_eq_by_operation (Maps (Times A B) C) (Maps B (Maps A C)) (fn (f : Class) => (map_of B (fn (y : Class) => (row_of A f y))))
-               (fn (f : Class) (hf : (In f (Maps (Times A B) C))) => (thm_operation_in_maps B (Maps A C) (fn (y : Class) => (row_of A f y)) sb (thm_maps_set A C sa sc) (into f hf)))
-               (fn (f k : Class) (hf : (In f (Maps (Times A B) C))) (hk : (In k (Maps (Times A B) C)))
-                   (e : (Id Class (map_of B (fn (y : Class) => (row_of A f y))) (map_of B (fn (y : Class) => (row_of A k y))))) =>
-                 (thm_maps_equal (Times A B) C f k hf hk
-                   (fn (p : Class) (hp : (In p (Times A B))) =>
-                     ((fn (s : (splits A B p)) =>
-                        (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (DOPair (DunaevPr1 p) (DunaevPr2 p)) p (eq_sym p (DOPair (DunaevPr1 p) (DunaevPr2 p)) (snd (snd s)))
-                          (thm_operation_maps_equal A C (fn (x : Class) => (ValOf f (DOPair x (DunaevPr2 p)))) (fn (x : Class) => (ValOf k (DOPair x (DunaevPr2 p))))
-                            (inner f (DunaevPr2 p) hf (fst (snd s))) (inner k (DunaevPr2 p) hk (fst (snd s)))
-                            (thm_operation_maps_equal B (Maps A C) (fn (y : Class) => (row_of A f y)) (fn (y : Class) => (row_of A k y)) (into f hf) (into k hk) e (DunaevPr2 p) (fst (snd s)))
-                            (DunaevPr1 p) (fst s))))
-                       (thm_times_member A B p hp)))))))
+          (thm_card_less_eq_into_maps (Maps (Times A B) C) B (Maps A C) (fn (f y : Class) => (row_of A f y)) sb (thm_maps_set A C sa sc)
             (fn (f : Class) (hf : (In f (Maps (Times A B) C))) (y : Class) (hy : (In y B)) =>
-              (thm_operation_in_maps A C (fn (x : Class) => (ValOf f (DOPair x y))) sa sc (inner f y hf hy)))))
+              (thm_operation_in_maps A C (fn (x : Class) => (ValOf f (DOPair x y))) sa sc (inner f y hf hy)))
+            (fn (f k : Class) (hf : (In f (Maps (Times A B) C))) (hk : (In k (Maps (Times A B) C))) (e : (Pi (y : Class) (_ : (In y B)) -> (Id Class (row_of A f y) (row_of A k y)))) =>
+              (thm_maps_equal (Times A B) C f k hf hk
+                (fn (p : Class) (hp : (In p (Times A B))) =>
+                  ((fn (s : (splits A B p)) =>
+                     (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (DOPair (DunaevPr1 p) (DunaevPr2 p)) p (eq_sym p (DOPair (DunaevPr1 p) (DunaevPr2 p)) (snd (snd s)))
+                       (thm_operation_maps_equal A C (fn (x : Class) => (ValOf f (DOPair x (DunaevPr2 p)))) (fn (x : Class) => (ValOf k (DOPair x (DunaevPr2 p))))
+                         (inner f (DunaevPr2 p) hf (fst (snd s))) (inner k (DunaevPr2 p) hk (fst (snd s))) (e (DunaevPr2 p) (fst (snd s))) (DunaevPr1 p) (fst s))))
+                    (thm_times_member A B p hp)))))))
          (fn (f y : Class) (hf : (In f (Maps (Times A B) C))) (hy : (In y B)) (x : Class) (hx : (In x A)) =>
            (thm_maps_value (Times A B) C f (DOPair x y) hf (thm_times_pair A B x y hx hy)))));
 
@@ -7489,21 +7495,18 @@ abbrevTerm at_pair (g p : Class) : Class := (ValOf (ValOf g (DunaevPr2 p)) (Duna
 term theorem thm_maps_uncurry :
   (Pi (A B C : Class) (_ : (isSet A)) (_ : (isSet B)) (_ : (isSet C)) -> (CardLessEq (Maps B (Maps A C)) (Maps (Times A B) C)))
   := (fn (A B C : Class) (sa : (isSet A)) (sb : (isSet B)) (sc : (isSet C)) =>
-       ((fn (into : (Pi (g : Class) (_ : (In g (Maps B (Maps A C)))) -> (op_into (Times A B) C (fn (p : Class) => (at_pair g p))))) =>
-          (thm_card_less_eq_by_operation (Maps B (Maps A C)) (Maps (Times A B) C) (fn (g : Class) => (map_of (Times A B) (fn (p : Class) => (at_pair g p))))
-            (fn (g : Class) (hg : (In g (Maps B (Maps A C)))) => (thm_operation_in_maps (Times A B) C (fn (p : Class) => (at_pair g p)) (thm_times_set A B sa sb) sc (into g hg)))
-            (fn (g k : Class) (hg : (In g (Maps B (Maps A C)))) (hk : (In k (Maps B (Maps A C))))
-                (e : (Id Class (map_of (Times A B) (fn (p : Class) => (at_pair g p))) (map_of (Times A B) (fn (p : Class) => (at_pair k p))))) =>
-              (thm_maps_equal B (Maps A C) g k hg hk
-                (fn (y : Class) (hy : (In y B)) =>
-                  (thm_maps_equal A C (ValOf g y) (ValOf k y) (thm_maps_value B (Maps A C) g y hg hy) (thm_maps_value B (Maps A C) k y hk hy)
-                    (fn (x : Class) (hx : (In x A)) =>
-                      (transport Class (fn (w : Class) => (Id Class (ValOf (ValOf g w) x) (ValOf (ValOf k w) x))) (DunaevPr2 (DOPair x y)) y (thm_dunaev_pr2_derived x y)
-                        (transport Class (fn (w : Class) => (Id Class (ValOf (ValOf g (DunaevPr2 (DOPair x y))) w) (ValOf (ValOf k (DunaevPr2 (DOPair x y))) w))) (DunaevPr1 (DOPair x y)) x (thm_dunaev_pr1_derived x y)
-                          (thm_operation_maps_equal (Times A B) C (fn (p : Class) => (at_pair g p)) (fn (p : Class) => (at_pair k p)) (into g hg) (into k hk) e (DOPair x y) (thm_times_pair A B x y hx hy)))))))))))
+       (thm_card_less_eq_into_maps (Maps B (Maps A C)) (Times A B) C (fn (g p : Class) => (at_pair g p)) (thm_times_set A B sa sb) sc
          (fn (g : Class) (hg : (In g (Maps B (Maps A C)))) (p : Class) (hp : (In p (Times A B))) =>
            (thm_maps_value A C (ValOf g (DunaevPr2 p)) (DunaevPr1 p)
-             (thm_maps_value B (Maps A C) g (DunaevPr2 p) hg (fst (snd (thm_times_member A B p hp)))) (fst (thm_times_member A B p hp))))));
+             (thm_maps_value B (Maps A C) g (DunaevPr2 p) hg (fst (snd (thm_times_member A B p hp)))) (fst (thm_times_member A B p hp))))
+         (fn (g k : Class) (hg : (In g (Maps B (Maps A C)))) (hk : (In k (Maps B (Maps A C)))) (e : (Pi (p : Class) (_ : (In p (Times A B))) -> (Id Class (at_pair g p) (at_pair k p)))) =>
+           (thm_maps_equal B (Maps A C) g k hg hk
+             (fn (y : Class) (hy : (In y B)) =>
+               (thm_maps_equal A C (ValOf g y) (ValOf k y) (thm_maps_value B (Maps A C) g y hg hy) (thm_maps_value B (Maps A C) k y hk hy)
+                 (fn (x : Class) (hx : (In x A)) =>
+                   (transport Class (fn (w : Class) => (Id Class (ValOf (ValOf g w) x) (ValOf (ValOf k w) x))) (DunaevPr2 (DOPair x y)) y (thm_dunaev_pr2_derived x y)
+                     (transport Class (fn (w : Class) => (Id Class (ValOf (ValOf g (DunaevPr2 (DOPair x y))) w) (ValOf (ValOf k (DunaevPr2 (DOPair x y))) w))) (DunaevPr1 (DOPair x y)) x (thm_dunaev_pr1_derived x y)
+                       (e (DOPair x y) (thm_times_pair A B x y hx hy)))))))))));
 
 abbrevTerm first_part (A f : Class) : Class := (map_of A (fn (x : Class) => (DunaevPr1 (ValOf f x))));
 abbrevTerm second_part (A f : Class) : Class := (map_of A (fn (x : Class) => (DunaevPr2 (ValOf f x))));
@@ -7513,19 +7516,15 @@ term theorem thm_maps_into_times :
   := (fn (A B C : Class) (sa : (isSet A)) (sb : (isSet B)) (sc : (isSet C)) =>
        ((fn (in1 : (Pi (f : Class) (_ : (In f (Maps A (Times B C)))) -> (op_into A B (fn (x : Class) => (DunaevPr1 (ValOf f x))))))
             (in2 : (Pi (f : Class) (_ : (In f (Maps A (Times B C)))) -> (op_into A C (fn (x : Class) => (DunaevPr2 (ValOf f x)))))) =>
-          (thm_card_less_eq_by_operation (Maps A (Times B C)) (Times (Maps A B) (Maps A C)) (fn (f : Class) => (DOPair (first_part A f) (second_part A f)))
-            (fn (f : Class) (hf : (In f (Maps A (Times B C)))) =>
-              (thm_times_pair (Maps A B) (Maps A C) (first_part A f) (second_part A f)
-                (thm_operation_in_maps A B (fn (x : Class) => (DunaevPr1 (ValOf f x))) sa sb (in1 f hf))
-                (thm_operation_in_maps A C (fn (x : Class) => (DunaevPr2 (ValOf f x))) sa sc (in2 f hf))))
-            (fn (f k : Class) (hf : (In f (Maps A (Times B C)))) (hk : (In k (Maps A (Times B C)))) (e : (Id Class (DOPair (first_part A f) (second_part A f)) (DOPair (first_part A k) (second_part A k)))) =>
-              ((fn (both : (And (Id Class (first_part A f) (first_part A k)) (Id Class (second_part A f) (second_part A k)))) =>
-                 (thm_maps_equal A (Times B C) f k hf hk
-                   (fn (x : Class) (hx : (In x A)) =>
-                     (thm_pairs_with_equal_parts B C B C (ValOf f x) (ValOf k x) (thm_maps_value A (Times B C) f x hf hx) (thm_maps_value A (Times B C) k x hk hx)
-                       (thm_operation_maps_equal A B (fn (x : Class) => (DunaevPr1 (ValOf f x))) (fn (x : Class) => (DunaevPr1 (ValOf k x))) (in1 f hf) (in1 k hk) (fst both) x hx)
-                       (thm_operation_maps_equal A C (fn (x : Class) => (DunaevPr2 (ValOf f x))) (fn (x : Class) => (DunaevPr2 (ValOf k x))) (in2 f hf) (in2 k hk) (snd both) x hx)))))
-                (thm_dunaev_pair_injectivity (first_part A f) (second_part A f) (first_part A k) (second_part A k) e)))))
+          (thm_card_less_eq_into_times (Maps A (Times B C)) (Maps A B) (Maps A C) (fn (f : Class) => (first_part A f)) (fn (f : Class) => (second_part A f))
+            (fn (f : Class) (hf : (In f (Maps A (Times B C)))) => (thm_operation_in_maps A B (fn (x : Class) => (DunaevPr1 (ValOf f x))) sa sb (in1 f hf)))
+            (fn (f : Class) (hf : (In f (Maps A (Times B C)))) => (thm_operation_in_maps A C (fn (x : Class) => (DunaevPr2 (ValOf f x))) sa sc (in2 f hf)))
+            (fn (f k : Class) (hf : (In f (Maps A (Times B C)))) (hk : (In k (Maps A (Times B C)))) (e1 : (Id Class (first_part A f) (first_part A k))) (e2 : (Id Class (second_part A f) (second_part A k))) =>
+              (thm_maps_equal A (Times B C) f k hf hk
+                (fn (x : Class) (hx : (In x A)) =>
+                  (thm_pairs_with_equal_parts B C B C (ValOf f x) (ValOf k x) (thm_maps_value A (Times B C) f x hf hx) (thm_maps_value A (Times B C) k x hk hx)
+                    (thm_operation_maps_equal A B (fn (x : Class) => (DunaevPr1 (ValOf f x))) (fn (x : Class) => (DunaevPr1 (ValOf k x))) (in1 f hf) (in1 k hk) e1 x hx)
+                    (thm_operation_maps_equal A C (fn (x : Class) => (DunaevPr2 (ValOf f x))) (fn (x : Class) => (DunaevPr2 (ValOf k x))) (in2 f hf) (in2 k hk) e2 x hx)))))))
          (fn (f : Class) (hf : (In f (Maps A (Times B C)))) (x : Class) (hx : (In x A)) => (fst (thm_times_member B C (ValOf f x) (thm_maps_value A (Times B C) f x hf hx))))
          (fn (f : Class) (hf : (In f (Maps A (Times B C)))) (x : Class) (hx : (In x A)) => (fst (snd (thm_times_member B C (ValOf f x) (thm_maps_value A (Times B C) f x hf hx)))))));
 
@@ -7534,24 +7533,19 @@ abbrevTerm paired (p x : Class) : Class := (DOPair (ValOf (DunaevPr1 p) x) (ValO
 term theorem thm_times_of_maps :
   (Pi (A B C : Class) (_ : (isSet A)) (_ : (isSet B)) (_ : (isSet C)) -> (CardLessEq (Times (Maps A B) (Maps A C)) (Maps A (Times B C))))
   := (fn (A B C : Class) (sa : (isSet A)) (sb : (isSet B)) (sc : (isSet C)) =>
-       ((fn (into : (Pi (p : Class) (_ : (In p (Times (Maps A B) (Maps A C)))) -> (op_into A (Times B C) (fn (x : Class) => (paired p x))))) =>
-          (thm_card_less_eq_by_operation (Times (Maps A B) (Maps A C)) (Maps A (Times B C)) (fn (p : Class) => (map_of A (fn (x : Class) => (paired p x))))
-            (fn (p : Class) (hp : (In p (Times (Maps A B) (Maps A C)))) => (thm_operation_in_maps A (Times B C) (fn (x : Class) => (paired p x)) sa (thm_times_set B C sb sc) (into p hp)))
-            (fn (p q : Class) (hp : (In p (Times (Maps A B) (Maps A C)))) (hq : (In q (Times (Maps A B) (Maps A C))))
-                (e : (Id Class (map_of A (fn (x : Class) => (paired p x))) (map_of A (fn (x : Class) => (paired q x))))) =>
-              ((fn (both : (Pi (x : Class) (_ : (In x A)) -> (And (Id Class (ValOf (DunaevPr1 p) x) (ValOf (DunaevPr1 q) x)) (Id Class (ValOf (DunaevPr2 p) x) (ValOf (DunaevPr2 q) x)))))
-                   (sp : (splits (Maps A B) (Maps A C) p)) (sq : (splits (Maps A B) (Maps A C) q)) =>
-                 (thm_pairs_with_equal_parts (Maps A B) (Maps A C) (Maps A B) (Maps A C) p q hp hq
-                   (thm_maps_equal A B (DunaevPr1 p) (DunaevPr1 q) (fst sp) (fst sq) (fn (x : Class) (hx : (In x A)) => (fst (both x hx))))
-                   (thm_maps_equal A C (DunaevPr2 p) (DunaevPr2 q) (fst (snd sp)) (fst (snd sq)) (fn (x : Class) (hx : (In x A)) => (snd (both x hx))))))
-                (fn (x : Class) (hx : (In x A)) =>
-                  (thm_dunaev_pair_injectivity (ValOf (DunaevPr1 p) x) (ValOf (DunaevPr2 p) x) (ValOf (DunaevPr1 q) x) (ValOf (DunaevPr2 q) x)
-                    (thm_operation_maps_equal A (Times B C) (fn (x : Class) => (paired p x)) (fn (x : Class) => (paired q x)) (into p hp) (into q hq) e x hx)))
-                (thm_times_member (Maps A B) (Maps A C) p hp) (thm_times_member (Maps A B) (Maps A C) q hq)))))
+       (thm_card_less_eq_into_maps (Times (Maps A B) (Maps A C)) A (Times B C) (fn (p x : Class) => (paired p x)) sa (thm_times_set B C sb sc)
          (fn (p : Class) (hp : (In p (Times (Maps A B) (Maps A C)))) (x : Class) (hx : (In x A)) =>
            (thm_times_pair B C (ValOf (DunaevPr1 p) x) (ValOf (DunaevPr2 p) x)
              (thm_maps_value A B (DunaevPr1 p) x (fst (thm_times_member (Maps A B) (Maps A C) p hp)) hx)
-             (thm_maps_value A C (DunaevPr2 p) x (fst (snd (thm_times_member (Maps A B) (Maps A C) p hp))) hx)))));
+             (thm_maps_value A C (DunaevPr2 p) x (fst (snd (thm_times_member (Maps A B) (Maps A C) p hp))) hx)))
+         (fn (p q : Class) (hp : (In p (Times (Maps A B) (Maps A C)))) (hq : (In q (Times (Maps A B) (Maps A C)))) (e : (Pi (x : Class) (_ : (In x A)) -> (Id Class (paired p x) (paired q x)))) =>
+           ((fn (both : (Pi (x : Class) (_ : (In x A)) -> (And (Id Class (ValOf (DunaevPr1 p) x) (ValOf (DunaevPr1 q) x)) (Id Class (ValOf (DunaevPr2 p) x) (ValOf (DunaevPr2 q) x)))))
+                (sp : (splits (Maps A B) (Maps A C) p)) (sq : (splits (Maps A B) (Maps A C) q)) =>
+              (thm_pairs_with_equal_parts (Maps A B) (Maps A C) (Maps A B) (Maps A C) p q hp hq
+                (thm_maps_equal A B (DunaevPr1 p) (DunaevPr1 q) (fst sp) (fst sq) (fn (x : Class) (hx : (In x A)) => (fst (both x hx))))
+                (thm_maps_equal A C (DunaevPr2 p) (DunaevPr2 q) (fst (snd sp)) (fst (snd sq)) (fn (x : Class) (hx : (In x A)) => (snd (both x hx))))))
+             (fn (x : Class) (hx : (In x A)) => (thm_dunaev_pair_injectivity (ValOf (DunaevPr1 p) x) (ValOf (DunaevPr2 p) x) (ValOf (DunaevPr1 q) x) (ValOf (DunaevPr2 q) x) (e x hx)))
+             (thm_times_member (Maps A B) (Maps A C) p hp) (thm_times_member (Maps A B) (Maps A C) q hq)))));
 
 # A function on a disjoint union is a pair of functions.
 abbrevTerm part_at (A f t : Class) : Class := (map_of A (fn (x : Class) => (ValOf f (DOPair t x))));
@@ -7590,24 +7584,20 @@ term theorem thm_maps_from_disjoint_union :
   := (fn (A B C : Class) (sa : (isSet A)) (sb : (isSet B)) (sc : (isSet C)) =>
        ((fn (in1 : (Pi (f : Class) (_ : (In f (Maps (DisjointUnion A B) C))) -> (op_into A C (fn (x : Class) => (ValOf f (DOPair EmptySet x))))))
             (in2 : (Pi (f : Class) (_ : (In f (Maps (DisjointUnion A B) C))) -> (op_into B C (fn (x : Class) => (ValOf f (DOPair set1 x)))))) =>
-          (thm_card_less_eq_by_operation (Maps (DisjointUnion A B) C) (Times (Maps A C) (Maps B C)) (fn (f : Class) => (DOPair (part_at A f EmptySet) (part_at B f set1)))
-            (fn (f : Class) (hf : (In f (Maps (DisjointUnion A B) C))) =>
-              (thm_times_pair (Maps A C) (Maps B C) (part_at A f EmptySet) (part_at B f set1)
-                (thm_operation_in_maps A C (fn (x : Class) => (ValOf f (DOPair EmptySet x))) sa sc (in1 f hf))
-                (thm_operation_in_maps B C (fn (x : Class) => (ValOf f (DOPair set1 x))) sb sc (in2 f hf))))
+          (thm_card_less_eq_into_times (Maps (DisjointUnion A B) C) (Maps A C) (Maps B C) (fn (f : Class) => (part_at A f EmptySet)) (fn (f : Class) => (part_at B f set1))
+            (fn (f : Class) (hf : (In f (Maps (DisjointUnion A B) C))) => (thm_operation_in_maps A C (fn (x : Class) => (ValOf f (DOPair EmptySet x))) sa sc (in1 f hf)))
+            (fn (f : Class) (hf : (In f (Maps (DisjointUnion A B) C))) => (thm_operation_in_maps B C (fn (x : Class) => (ValOf f (DOPair set1 x))) sb sc (in2 f hf)))
             (fn (f k : Class) (hf : (In f (Maps (DisjointUnion A B) C))) (hk : (In k (Maps (DisjointUnion A B) C)))
-                (e : (Id Class (DOPair (part_at A f EmptySet) (part_at B f set1)) (DOPair (part_at A k EmptySet) (part_at B k set1)))) =>
-              ((fn (both : (And (Id Class (part_at A f EmptySet) (part_at A k EmptySet)) (Id Class (part_at B f set1) (part_at B k set1)))) =>
-                 (thm_maps_equal (DisjointUnion A B) C f k hf hk
-                   (fn (p : Class) (hp : (In p (DisjointUnion A B))) =>
-                     (or_elim (tagged_left A p) (tagged_right B p) (thm_disjoint_union_cases A B p hp) (Id Class (ValOf f p) (ValOf k p))
-                       (fn (l : (tagged_left A p)) =>
-                         (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (DOPair EmptySet (DunaevPr2 p)) p (eq_sym p (DOPair EmptySet (DunaevPr2 p)) (snd l))
-                           (thm_operation_maps_equal A C (fn (x : Class) => (ValOf f (DOPair EmptySet x))) (fn (x : Class) => (ValOf k (DOPair EmptySet x))) (in1 f hf) (in1 k hk) (fst both) (DunaevPr2 p) (fst l))))
-                       (fn (r : (tagged_right B p)) =>
-                         (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (DOPair set1 (DunaevPr2 p)) p (eq_sym p (DOPair set1 (DunaevPr2 p)) (snd r))
-                           (thm_operation_maps_equal B C (fn (x : Class) => (ValOf f (DOPair set1 x))) (fn (x : Class) => (ValOf k (DOPair set1 x))) (in2 f hf) (in2 k hk) (snd both) (DunaevPr2 p) (fst r))))))))
-                (thm_dunaev_pair_injectivity (part_at A f EmptySet) (part_at B f set1) (part_at A k EmptySet) (part_at B k set1) e)))))
+                (e1 : (Id Class (part_at A f EmptySet) (part_at A k EmptySet))) (e2 : (Id Class (part_at B f set1) (part_at B k set1))) =>
+              (thm_maps_equal (DisjointUnion A B) C f k hf hk
+                (fn (p : Class) (hp : (In p (DisjointUnion A B))) =>
+                  (or_elim (tagged_left A p) (tagged_right B p) (thm_disjoint_union_cases A B p hp) (Id Class (ValOf f p) (ValOf k p))
+                    (fn (l : (tagged_left A p)) =>
+                      (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (DOPair EmptySet (DunaevPr2 p)) p (eq_sym p (DOPair EmptySet (DunaevPr2 p)) (snd l))
+                        (thm_operation_maps_equal A C (fn (x : Class) => (ValOf f (DOPair EmptySet x))) (fn (x : Class) => (ValOf k (DOPair EmptySet x))) (in1 f hf) (in1 k hk) e1 (DunaevPr2 p) (fst l))))
+                    (fn (r : (tagged_right B p)) =>
+                      (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf k w))) (DOPair set1 (DunaevPr2 p)) p (eq_sym p (DOPair set1 (DunaevPr2 p)) (snd r))
+                        (thm_operation_maps_equal B C (fn (x : Class) => (ValOf f (DOPair set1 x))) (fn (x : Class) => (ValOf k (DOPair set1 x))) (in2 f hf) (in2 k hk) e2 (DunaevPr2 p) (fst r))))))))))
          (fn (f : Class) (hf : (In f (Maps (DisjointUnion A B) C))) (x : Class) (hx : (In x A)) => (thm_maps_value (DisjointUnion A B) C f (DOPair EmptySet x) hf (thm_left_pair_in_disjoint_union A B x hx)))
          (fn (f : Class) (hf : (In f (Maps (DisjointUnion A B) C))) (x : Class) (hx : (In x B)) => (thm_maps_value (DisjointUnion A B) C f (DOPair set1 x) hf (thm_right_pair_in_disjoint_union A B x hx)))));
 
@@ -7653,51 +7643,46 @@ abbrevFm joins (A B p : Class) :=
   (And (Pi (x : Class) (_ : (In x A)) -> (Id Class (joined p (DOPair EmptySet x)) (ValOf (DunaevPr1 p) x)))
     (Pi (y : Class) (_ : (In y B)) -> (Id Class (joined p (DOPair set1 y)) (ValOf (DunaevPr2 p) y))));
 
+term theorem thm_joined_values :
+  (Pi (A B C p : Class) (_ : (In p (Times (Maps A C) (Maps B C)))) -> (joins A B p))
+  := (fn (A B C p : Class) (hp : (In p (Times (Maps A C) (Maps B C)))) =>
+       ((fn (sp : (splits (Maps A C) (Maps B C) p)) =>
+          (typed (joins A B p)
+            ((fn (x : Class) (hx : (In x A)) => (thm_joined_value p EmptySet x (DunaevPr1 p) (thm_side_left p (thm_member_is_set (DunaevPr1 p) (Maps A C) (fst sp))))),
+              (fn (y : Class) (hy : (In y B)) => (thm_joined_value p set1 y (DunaevPr2 p) (thm_side_right p (thm_member_is_set (DunaevPr2 p) (Maps B C) (fst (snd sp)))))))))
+         (thm_times_member (Maps A C) (Maps B C) p hp)));
+
+term theorem thm_joined_into :
+  (Pi (A B C p : Class) (_ : (In p (Times (Maps A C) (Maps B C)))) -> (op_into (DisjointUnion A B) C (fn (q : Class) => (joined p q))))
+  := (fn (A B C p : Class) (hp : (In p (Times (Maps A C) (Maps B C)))) (q : Class) (hq : (In q (DisjointUnion A B))) =>
+       ((fn (sp : (splits (Maps A C) (Maps B C) p)) (j : (joins A B p)) =>
+          (or_elim (tagged_left A q) (tagged_right B q) (thm_disjoint_union_cases A B q hq) (In (joined p q) C)
+            (fn (l : (tagged_left A q)) =>
+              (transport Class (fn (w : Class) => (In (joined p w) C)) (DOPair EmptySet (DunaevPr2 q)) q (eq_sym q (DOPair EmptySet (DunaevPr2 q)) (snd l))
+                (ms_member_from_eq (ValOf (DunaevPr1 p) (DunaevPr2 q)) C (joined p (DOPair EmptySet (DunaevPr2 q))) ((fst j) (DunaevPr2 q) (fst l))
+                  (thm_maps_value A C (DunaevPr1 p) (DunaevPr2 q) (fst sp) (fst l)))))
+            (fn (r : (tagged_right B q)) =>
+              (transport Class (fn (w : Class) => (In (joined p w) C)) (DOPair set1 (DunaevPr2 q)) q (eq_sym q (DOPair set1 (DunaevPr2 q)) (snd r))
+                (ms_member_from_eq (ValOf (DunaevPr2 p) (DunaevPr2 q)) C (joined p (DOPair set1 (DunaevPr2 q))) ((snd j) (DunaevPr2 q) (fst r))
+                  (thm_maps_value B C (DunaevPr2 p) (DunaevPr2 q) (fst (snd sp)) (fst r)))))))
+         (thm_times_member (Maps A C) (Maps B C) p hp) (thm_joined_values A B C p hp)));
+
 term theorem thm_times_of_maps_from :
   (Pi (A B C : Class) (_ : (isSet A)) (_ : (isSet B)) (_ : (isSet C)) -> (CardLessEq (Times (Maps A C) (Maps B C)) (Maps (DisjointUnion A B) C)))
   := (fn (A B C : Class) (sa : (isSet A)) (sb : (isSet B)) (sc : (isSet C)) =>
-       ((fn (j : (Pi (p : Class) (_ : (In p (Times (Maps A C) (Maps B C)))) -> (joins A B p))) =>
-          ((fn (into : (Pi (p : Class) (_ : (In p (Times (Maps A C) (Maps B C)))) -> (op_into (DisjointUnion A B) C (fn (q : Class) => (joined p q))))) =>
-             (thm_card_less_eq_by_operation (Times (Maps A C) (Maps B C)) (Maps (DisjointUnion A B) C) (fn (p : Class) => (map_of (DisjointUnion A B) (fn (q : Class) => (joined p q))))
-               (fn (p : Class) (hp : (In p (Times (Maps A C) (Maps B C)))) =>
-                 (thm_operation_in_maps (DisjointUnion A B) C (fn (q : Class) => (joined p q)) (thm_disjoint_union_set A B sa sb) sc (into p hp)))
-               (fn (p r : Class) (hp : (In p (Times (Maps A C) (Maps B C)))) (hr : (In r (Times (Maps A C) (Maps B C))))
-                   (e : (Id Class (map_of (DisjointUnion A B) (fn (q : Class) => (joined p q))) (map_of (DisjointUnion A B) (fn (q : Class) => (joined r q))))) =>
-                 ((fn (at : (Pi (q : Class) (_ : (In q (DisjointUnion A B))) -> (Id Class (joined p q) (joined r q)))) (sp : (splits (Maps A C) (Maps B C) p)) (sr : (splits (Maps A C) (Maps B C) r)) =>
-                    (thm_pairs_with_equal_parts (Maps A C) (Maps B C) (Maps A C) (Maps B C) p r hp hr
-                      (thm_maps_equal A C (DunaevPr1 p) (DunaevPr1 r) (fst sp) (fst sr)
-                        (fn (x : Class) (hx : (In x A)) =>
-                          (eq_trans (ValOf (DunaevPr1 p) x) (joined p (DOPair EmptySet x)) (ValOf (DunaevPr1 r) x)
-                            (eq_sym (joined p (DOPair EmptySet x)) (ValOf (DunaevPr1 p) x) ((fst (j p hp)) x hx))
-                            (eq_trans (joined p (DOPair EmptySet x)) (joined r (DOPair EmptySet x)) (ValOf (DunaevPr1 r) x)
-                              (at (DOPair EmptySet x) (thm_left_pair_in_disjoint_union A B x hx)) ((fst (j r hr)) x hx)))))
-                      (thm_maps_equal B C (DunaevPr2 p) (DunaevPr2 r) (fst (snd sp)) (fst (snd sr))
-                        (fn (x : Class) (hx : (In x B)) =>
-                          (eq_trans (ValOf (DunaevPr2 p) x) (joined p (DOPair set1 x)) (ValOf (DunaevPr2 r) x)
-                            (eq_sym (joined p (DOPair set1 x)) (ValOf (DunaevPr2 p) x) ((snd (j p hp)) x hx))
-                            (eq_trans (joined p (DOPair set1 x)) (joined r (DOPair set1 x)) (ValOf (DunaevPr2 r) x)
-                              (at (DOPair set1 x) (thm_right_pair_in_disjoint_union A B x hx)) ((snd (j r hr)) x hx)))))))
-                   (fn (q : Class) (hq : (In q (DisjointUnion A B))) =>
-                     (thm_operation_maps_equal (DisjointUnion A B) C (fn (q : Class) => (joined p q)) (fn (q : Class) => (joined r q)) (into p hp) (into r hr) e q hq))
-                   (thm_times_member (Maps A C) (Maps B C) p hp) (thm_times_member (Maps A C) (Maps B C) r hr)))))
-            (fn (p : Class) (hp : (In p (Times (Maps A C) (Maps B C)))) (q : Class) (hq : (In q (DisjointUnion A B))) =>
-              ((fn (sp : (splits (Maps A C) (Maps B C) p)) =>
-                 (or_elim (tagged_left A q) (tagged_right B q) (thm_disjoint_union_cases A B q hq) (In (joined p q) C)
-                   (fn (l : (tagged_left A q)) =>
-                     (transport Class (fn (w : Class) => (In (joined p w) C)) (DOPair EmptySet (DunaevPr2 q)) q (eq_sym q (DOPair EmptySet (DunaevPr2 q)) (snd l))
-                       (ms_member_from_eq (ValOf (DunaevPr1 p) (DunaevPr2 q)) C (joined p (DOPair EmptySet (DunaevPr2 q))) ((fst (j p hp)) (DunaevPr2 q) (fst l))
-                         (thm_maps_value A C (DunaevPr1 p) (DunaevPr2 q) (fst sp) (fst l)))))
-                   (fn (r : (tagged_right B q)) =>
-                     (transport Class (fn (w : Class) => (In (joined p w) C)) (DOPair set1 (DunaevPr2 q)) q (eq_sym q (DOPair set1 (DunaevPr2 q)) (snd r))
-                       (ms_member_from_eq (ValOf (DunaevPr2 p) (DunaevPr2 q)) C (joined p (DOPair set1 (DunaevPr2 q))) ((snd (j p hp)) (DunaevPr2 q) (fst r))
-                         (thm_maps_value B C (DunaevPr2 p) (DunaevPr2 q) (fst (snd sp)) (fst r)))))))
-                (thm_times_member (Maps A C) (Maps B C) p hp)))))
-         (fn (p : Class) (hp : (In p (Times (Maps A C) (Maps B C)))) =>
-           ((fn (sp : (splits (Maps A C) (Maps B C) p)) =>
-              (typed (joins A B p)
-                ((fn (x : Class) (hx : (In x A)) => (thm_joined_value p EmptySet x (DunaevPr1 p) (thm_side_left p (thm_member_is_set (DunaevPr1 p) (Maps A C) (fst sp))))),
-                  (fn (y : Class) (hy : (In y B)) => (thm_joined_value p set1 y (DunaevPr2 p) (thm_side_right p (thm_member_is_set (DunaevPr2 p) (Maps B C) (fst (snd sp)))))))))
-             (thm_times_member (Maps A C) (Maps B C) p hp)))));
+       (thm_card_less_eq_into_maps (Times (Maps A C) (Maps B C)) (DisjointUnion A B) C (fn (p q : Class) => (joined p q)) (thm_disjoint_union_set A B sa sb) sc (thm_joined_into A B C)
+         (fn (p r : Class) (hp : (In p (Times (Maps A C) (Maps B C)))) (hr : (In r (Times (Maps A C) (Maps B C)))) (e : (Pi (q : Class) (_ : (In q (DisjointUnion A B))) -> (Id Class (joined p q) (joined r q)))) =>
+           ((fn (sp : (splits (Maps A C) (Maps B C) p)) (sr : (splits (Maps A C) (Maps B C) r)) (jp : (joins A B p)) (jr : (joins A B r)) =>
+              (thm_pairs_with_equal_parts (Maps A C) (Maps B C) (Maps A C) (Maps B C) p r hp hr
+                (thm_maps_equal A C (DunaevPr1 p) (DunaevPr1 r) (fst sp) (fst sr)
+                  (fn (x : Class) (hx : (In x A)) =>
+                    (eq_trans (ValOf (DunaevPr1 p) x) (joined p (DOPair EmptySet x)) (ValOf (DunaevPr1 r) x) (eq_sym (joined p (DOPair EmptySet x)) (ValOf (DunaevPr1 p) x) ((fst jp) x hx))
+                      (eq_trans (joined p (DOPair EmptySet x)) (joined r (DOPair EmptySet x)) (ValOf (DunaevPr1 r) x) (e (DOPair EmptySet x) (thm_left_pair_in_disjoint_union A B x hx)) ((fst jr) x hx)))))
+                (thm_maps_equal B C (DunaevPr2 p) (DunaevPr2 r) (fst (snd sp)) (fst (snd sr))
+                  (fn (x : Class) (hx : (In x B)) =>
+                    (eq_trans (ValOf (DunaevPr2 p) x) (joined p (DOPair set1 x)) (ValOf (DunaevPr2 r) x) (eq_sym (joined p (DOPair set1 x)) (ValOf (DunaevPr2 p) x) ((snd jp) x hx))
+                      (eq_trans (joined p (DOPair set1 x)) (joined r (DOPair set1 x)) (ValOf (DunaevPr2 r) x) (e (DOPair set1 x) (thm_right_pair_in_disjoint_union A B x hx)) ((snd jr) x hx)))))))
+             (thm_times_member (Maps A C) (Maps B C) p hp) (thm_times_member (Maps A C) (Maps B C) r hr) (thm_joined_values A B C p hp) (thm_joined_values A B C r hr)))));
 
 term theorem thm_maps_from_one :
   (Pi (A : Class) (_ : (isSet A)) -> (And (CardLessEq (Maps set1 A) A) (CardLessEq A (Maps set1 A))))
@@ -7708,10 +7693,8 @@ term theorem thm_maps_from_one :
              (thm_maps_equal set1 A f g hf hg
                (fn (x : Class) (hx : (In x set1)) =>
                  (transport Class (fn (w : Class) => (Id Class (ValOf f w) (ValOf g w))) EmptySet x (eq_sym x EmptySet (thm_member_of_one x hx)) e))))),
-         (thm_card_less_eq_by_operation A (Maps set1 A) (fn (a : Class) => (map_of set1 (fn (x : Class) => a)))
-           (fn (a : Class) (ha : (In a A)) => (thm_operation_in_maps set1 A (fn (x : Class) => a) thm_one_set sa (fn (x : Class) (hx : (In x set1)) => ha)))
-           (fn (a b : Class) (ha : (In a A)) (hb : (In b A)) (e : (Id Class (map_of set1 (fn (x : Class) => a)) (map_of set1 (fn (x : Class) => b)))) =>
-             (thm_operation_maps_equal set1 A (fn (x : Class) => a) (fn (x : Class) => b) (fn (x : Class) (hx : (In x set1)) => ha) (fn (x : Class) (hx : (In x set1)) => hb) e EmptySet thm_zero_in_one)))));
+         (thm_card_less_eq_into_maps A set1 A (fn (a x : Class) => a) thm_one_set sa (fn (a : Class) (ha : (In a A)) (x : Class) (hx : (In x set1)) => ha)
+           (fn (a b : Class) (ha : (In a A)) (hb : (In b A)) (e : (Pi (x : Class) (_ : (In x set1)) -> (Id Class a b))) => (e EmptySet thm_zero_in_one)))));
 
 # [WHY] Both classes have exactly one member: a class with a member and at most one member is as large as set1.
 term theorem thm_one_member_card :
