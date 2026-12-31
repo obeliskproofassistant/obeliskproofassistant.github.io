@@ -38,11 +38,12 @@ class DerivationPage(unittest.TestCase):
             {"alias": "Cut", "premises": [1, "thm_x"], "sequent": ["T", "[]", ["f(", 4, ",", 3, ")"]]}]}])[0]
         lines = ['id="f1">§1 = <code>A∧B</code>',
                  'id="ctx-1">Γ<sub>1</sub> = <code>[<a href="#f1">§1</a>]</code>',
-                 '<code>(T,<a href="#ctx-1">Γ<sub>1</sub></a>⊢<a href="#f1">§1</a>⟶C)</code>',
+                 '<code>(T,<a href="#ctx-1">Γ<sub>1</sub></a>'
+                 '<a href="symbols/turnstile-derivability.html">⊢</a><a href="#f1">§1</a>⟶C)</code>',
                  'id="t1">¶1 = <code>{x|x=x}</code>',
                  'id="f2">§2 = <code><a href="#t1">¶1</a>=y</code>',
                  'id="step-2"><span class="step-number" id="conclusion">2 </span>',
-                 '<code>(T,[]⊢f(<a href="#f2">§2</a>,<a href="#t1">¶1</a>))</code>']
+                 '<code>(T,[]<a href="symbols/turnstile-derivability.html">⊢</a>f(<a href="#f2">§2</a>,<a href="#t1">¶1</a>))</code>']
         places = [html.find(line) for line in lines]
         self.assertNotIn(-1, places)
         self.assertEqual(places, sorted(places))
@@ -55,11 +56,12 @@ class DerivationPage(unittest.TestCase):
                       {"rule": "PPedestalDef_prf", "definition": "def_x", "sequent": ["T", "[]", "B"]}],
             "formulas": ["B"]}])[0]
         for part in ('id="ctx-1">Γ<sub>1</sub> = <code>[A]</code>',
-                     '<a href="proofs/rule_PIdent_prf.html">Ident</a> : <code>(T,<a href="#ctx-1">Γ<sub>1</sub></a>⊢A)</code>',
+                     '<a href="proofs/rule_PIdent_prf.html">Ident</a> : <code>(T,<a href="#ctx-1">Γ<sub>1</sub></a>'
+                 '<a href="symbols/turnstile-derivability.html">⊢</a>A)</code>',
                      '<a href="proofs/alias_Cut.html">Cut</a> (<a href="#step-1">1</a>, '
                      '<a href="derivation.html?name=thm_x#conclusion">thm_x</a>)',
-                     '<code>(T,[]⊢f(<a href="#f1">§1</a>))</code>',
-                     '<a href="proofs/rule_PPedestalDef_prf.html">PedestalDef</a> def_x',
+                     '<code>(T,[]<a href="symbols/turnstile-derivability.html">⊢</a>f(<a href="#f1">§1</a>))</code>',
+                     '<a href="proofs/rule_PPedestalDef_prf.html">PedestalDef</a> <a href="definitions/def_x.html">def_x</a>',
                      'id="step-3"><span class="step-number" id="conclusion">3 </span>',
                      'id="f1">§1 = <code>B</code>'):
             self.assertIn(part, html)
@@ -70,7 +72,7 @@ class DerivationPage(unittest.TestCase):
             with self.subTest(text=text):
                 html = draw([{"postulates": [], "lines": [
                     {"rule": "PIdent_prf", "sequent": [text, text, [text]]}]}])[0]
-                code = re.search(r"<code>(.*)</code>", html)[1]
+                code = re.search(r"<code>(.*)</code>", html)[1].replace('<a href="symbols/turnstile-derivability.html">⊢</a>', "⊢")
                 self.assertNotIn("<", code)
                 shown = code.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
                 self.assertEqual(shown, f"({text},{text}⊢{text})")

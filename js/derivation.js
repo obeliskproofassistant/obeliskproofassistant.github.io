@@ -36,7 +36,7 @@ function rule(step) {
   if ('alias' in step) return [link(`proofs/alias_${step.alias}.html`, step.alias)];
   // the constructor PCut_prf is the rule Cut
   const name = link(`proofs/rule_${step.rule}.html`, step.rule.slice(1, -'_prf'.length));
-  return 'definition' in step ? [name, ' ' + step.definition] : [name];
+  return 'definition' in step ? [name, ' ', link(`definitions/${step.definition}.html`, step.definition)] : [name];
 }
 
 const premise = p => typeof p === 'number'
@@ -49,7 +49,7 @@ function stepLine(step, n, last, names) {
   const premises = step.premises ? [' (', ...separated(step.premises.map(premise), ', '), ')'] : [];
   const [theory, context, formula] = step.sequent.map(t => text(t, names));
   return element('div', { class: 'step', id: place.step(n) }, number, ...rule(step), ...premises, ' : ',
-    element('code', {}, '(', ...theory, ',', ...context, '⊢', ...formula, ')'));
+    element('code', {}, '(', ...theory, ',', ...context, link('symbols/turnstile-derivability.html', '⊢'), ...formula, ')'));
 }
 
 const sortOf = line => ['context', 'formula', 'term'].find(sort => sort in line);
